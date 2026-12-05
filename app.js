@@ -221,10 +221,12 @@ function h2h(a, b, keys, label) {
 function statLine(name) { const [, rows] = latestStats(); return rows.find(r => norm(r.name) === norm(name)); }
 /* ---------------- best fit: every club ranked for one player ---------------- */
 let FITSORT = "overall";
+const NOWXI = {built: null, m: {}};
 function bestFits(p) {
   const clubs = D.clubs.filter(c => c.league && norm(c.name) !== norm(p.club));
   const sq = c => D.players.filter(q => norm(q.club) === norm(c.name) && !q.retired && q.id !== p.id);
-  const now = {}; D.clubs.filter(c => c.league).forEach(c => now[c.id] = xiScore(currentXi(c, sq(c))[0]));
+  if (NOWXI.built !== D.built) { NOWXI.built = D.built; NOWXI.m = {}; D.clubs.filter(c => c.league).forEach(c => NOWXI.m[c.id] = xiScore(currentXi(c, D.players.filter(q => norm(q.club) === norm(c.name) && !q.retired))[0])); }
+  const now = NOWXI.m;
   const fee = p.price || p.value || 0;
   return clubs.map(c => {
     const f = clubFitJ(p, c), starts = !!f.slot;
@@ -276,7 +278,7 @@ function bestPage(p) {
     <div class="chips bf-sort">${sorts.map(([k, l]) => `<a href="#" data-bs="${k}" class="${FITSORT === k ? "on" : ""}">${l}</a>`).join("")}</div>
     <p class="hint" id="bfdesc">${cur[2]}.</p>
     <div class="bf-list" id="bflist">${bestList(p, rows)}</div>
-    <p class="hint">Click a club for the full report. Same rules as <code>/transfer fit</code>, run against every club.</p></section>`;
+    <p class="hint">Click a club for the full report. Same rules as <code>/transfer fit</code>, run against every club.${me() && D.players.some(x => x.o === me().id) ? ` Want this for all your OCs at once? <a href="#/profile/fits">Check them all on your profile</a>.` : ""}</p></section>`;
 }
 let BESTROWS = [];
 function fitPick(p, c) {
@@ -1117,6 +1119,50 @@ function bindEdit() {
   };
 }
 
+/* ---------------- profile: what you own, plus best fit for all your OCs at once ---------------- */
+let PROF = {who: "all", sort: "overall"};
+V.profile = (sub) => {
+  const u = me();
+  if (!D.api) return `<h1 class="page">Profile</h1><div class="empty">Logging in isn't switched on yet.</div>`;
+  if (!u) return `<h1 class="page">Profile</h1><p class="sub">Log in with Discord to see your OCs, the clubs you manage and where your players would fit best.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`;
+  const ocs = D.players.filter(p => p.o === u.id).sort((a, b) => b.ovr - a.ovr);
+  const act = ocs.filter(p => !p.retired), ret = ocs.filter(p => p.retired);
+  const clubs = D.clubs.filter(c => c.m === u.id), nts = Object.entries(D.nations || {}).filter(([, n]) => n.m === u.id).map(([k]) => k);
+  const tot = act.reduce((t, p) => t + (p.value || 0), 0), avgO = act.length ? act.reduce((t, p) => t + p.ovr, 0) / act.length : 0;
+  const fa = act.filter(p => p.club === "Free Agent").length;
+  return `<div class="prof-head">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="prof-av">${esc((u.name || "?")[0].toUpperCase())}</span>`}<div><h1 class="page" style="margin:0">${esc(u.name)}</h1><p class="sub" style="margin:4px 0 0">${isStaff(u) ? "SSA staff · " : ""}${act.length} OC${act.length === 1 ? "" : "s"}${clubs.length ? ` · manages ${clubs.map(c => esc(c.name)).join(", ")}` : ""}${nts.length ? ` · ${nts.map(esc).join(", ")} national team` : ""}</p></div></div>
+  <div class="fr-nums prof-nums"><div><b>${act.length}</b><small>active OCs</small></div><div><b>${avgO ? avgO.toFixed(1) : "–"}</b><small>average rating</small></div><div><b>${money(tot)}</b><small>combined value</small></div><div><b>${fa}</b><small>free agent${fa === 1 ? "" : "s"}</small></div></div>
+  <h2 class="sec">Your OCs</h2>
+  ${act.length ? `<div class="album prof-album">${act.map(sticker).join("")}</div>` : `<div class="empty card">No OCs are linked to your Discord account yet. Staff can set the owner with <code>/player edit</code>.</div>`}
+  ${ret.length ? `<p class="hint" style="margin-top:10px">Retired: ${ret.map(p => pLink(p.name)).join(", ")}</p>` : ""}
+  ${clubs.length || nts.length ? `<h2 class="sec">Teams you run</h2><div class="grid g2">${clubs.map(c => { const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired); const [xi] = currentXi(c, sq);
+      return `<div class="card prof-club"><h3><span>${crest(c.name)} ${esc(c.name)}</span><span class="mono">${esc(c.league || "")}</span></h3><p class="hint">${sq.length} players · team rating ${xi.length ? xiScore(xi).toFixed(1) : "–"} · ${money(c.budget)} to spend</p><p><a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Lineup and tactics</a> <a class="ghostlink" href="#/club/${encodeURIComponent(c.id)}">Club page</a></p></div>`; }).join("")}
+    ${nts.map(n => `<div class="card prof-club"><h3><span>${flagImg(n)} ${esc(n)}</span><span class="mono">national team</span></h3><p class="hint">${D.nations[n].squad.length} called up</p><p><a class="btn" href="#/edit/nation/${encodeURIComponent(n)}">Manage squad</a> <a class="ghostlink" href="#/nations/${encodeURIComponent(n)}">Team page</a></p></div>`).join("")}</div>` : ""}
+  ${act.length ? `<h2 class="sec">Best fit for all your OCs</h2>
+  <div class="card"><div class="bulk-bar"><div class="chips" id="bk-who">${[["all", "All my OCs"], ["fa", "Free agents"], ["club", "At clubs"]].map(([k, l]) => `<a href="#" data-who="${k}" class="${PROF.who === k ? "on" : ""}">${l}</a>`).join("")}</div>
+    <div class="chips" id="bk-sort">${[["overall", "Best overall"], ["indiv", "Individual success"], ["team", "Team success"], ["impact", "Biggest impact"], ["afford", "Can afford"]].map(([k, l]) => `<a href="#" data-bs2="${k}" class="${PROF.sort === k ? "on" : ""}">${l}</a>`).join("")}</div>
+    <button class="btn bf-btn" id="bk-run" type="button">Check them all</button></div>
+    <div id="bk-out"><p class="hint">Runs the same check as Best fit for each of your OCs and shows their top three clubs.</p></div></div>` : ""}
+  <h2 class="sec">Your recent edits</h2><div class="card" id="mine"><p class="hint">Loading…</p></div>`;
+};
+function bulkRun() {
+  const u = me(), out = $("#bk-out"); if (!u || !out) return;
+  const ps = D.players.filter(p => p.o === u.id && !p.retired && (PROF.who === "all" || (PROF.who === "fa" ? p.club === "Free Agent" : p.club !== "Free Agent"))).sort((a, b) => b.ovr - a.ovr);
+  if (!ps.length) { out.innerHTML = `<p class="hint">None of your OCs match that filter.</p>`; return; }
+  const key = {overall: "overall", team: "team", indiv: "indiv", impact: "impact", afford: "overall"}[PROF.sort];
+  out.innerHTML = `<div class="bulk" id="bk-list"></div><p class="hint" id="bk-prog">Checking 0 of ${ps.length}…</p>`;
+  let i = 0; const run = PROF.run = Symbol();
+  const step = () => {
+    if (PROF.run !== run || !$("#bk-list")) return;
+    const p = ps[i], rows = bestFits(p).filter(x => PROF.sort !== "afford" || x.afford).sort((a, b) => b[key] - a[key]).slice(0, 3);
+    const tag = x => x.starts ? (x.f.v[1] === "Starts" ? `<span class="vt first">Starts</span>` : `<span class="vt rotation">Rotation</span>`) : x.f.v[1] === "The Foden trap" ? `<span class="vt trap">Foden trap</span>` : `<span class="vt backup">Backup</span>`;
+    $("#bk-list").insertAdjacentHTML("beforeend", `<div class="bulk-row"><div class="bulk-p">${sticker(p)}<div><b>${esc(p.name)}</b><small>${p.ovr} ${esc(p.pos)} · ${esc(p.club)}</small><a class="ghostlink" href="#/fit/${encodeURIComponent(p.id)}/best" style="margin:0">All clubs</a></div></div>
+      <ol class="bulk-fits">${rows.map(x => `<li><a href="#/fit/${encodeURIComponent(p.id)}/${encodeURIComponent(x.c.id)}">${crest(x.c.name)}<span><b>${esc(x.c.name)}</b> ${tag(x)}<small>${x.starts ? `starts at ${x.pos} (${x.r})` : `${x.pos} ${x.r ?? ""}, #${x.rank} there`} · team ${x.f.sb.toFixed(1)} → ${x.f.sa.toFixed(1)}${x.afford ? "" : ` · <span class="neg">can't afford</span>`}</small></span></a></li>`).join("") || `<li class="hint">No club fits.</li>`}</ol></div>`);
+    i++; $("#bk-prog").textContent = i < ps.length ? `Checking ${i} of ${ps.length}…` : `Done: ${ps.length} OC${ps.length === 1 ? "" : "s"} checked. Click a club for the full report.`;
+    if (i < ps.length) setTimeout(step, 0);
+  };
+  setTimeout(step, 0);
+}
 V.settings = () => {
   const opt = (k, v, label, extra = "") => `<button class="opt ${SET[k] === v ? "on" : ""}" data-k="${k}" data-v="${v}" aria-pressed="${SET[k] === v}">${extra}${label}</button>`;
   const sw = c => `<span class="sw" style="background:${c}"></span>`;
@@ -1202,6 +1248,18 @@ function route() {
     };
   }
   if (page === "news") document.querySelectorAll(".chips a[data-f]").forEach(a => a.onclick = e => { e.preventDefault(); NEWSF = a.dataset.f; route(); });
+  if (page === "profile" && me()) {
+    if ($("#bk-run")) {
+      $("#bk-run").onclick = bulkRun;
+      document.querySelectorAll("[data-who]").forEach(a => a.onclick = e => { e.preventDefault(); PROF.who = a.dataset.who; document.querySelectorAll("[data-who]").forEach(b => b.classList.toggle("on", b === a)); if ($("#bk-list")) bulkRun(); });
+      document.querySelectorAll("[data-bs2]").forEach(a => a.onclick = e => { e.preventDefault(); PROF.sort = a.dataset.bs2; document.querySelectorAll("[data-bs2]").forEach(b => b.classList.toggle("on", b === a)); if ($("#bk-list")) bulkRun(); });
+      if (arg === "fits") bulkRun();
+    }
+    api("/mine").then(m => {
+      const rows = [...m.pending.map(x => `<li><span class="tag">Waiting</span>${esc(x.label)}</li>`), ...m.done.slice(0, 15).map(x => `<li><span class="tag ${x.ok ? "in" : "red"}">${x.ok ? "Done" : "Not saved"}</span>${esc(x.msg || x.label)}</li>`)];
+      $("#mine").innerHTML = rows.length ? `<ul class="mine-list">${rows.join("")}</ul>` : `<p class="hint">No edits yet.</p>`;
+    }).catch(() => { $("#mine").innerHTML = `<p class="hint">Couldn't load your edits right now.</p>`; });
+  }
   if (page === "settings" && me() && D.api) {
     $("#logout").onclick = () => { try { localStorage.removeItem("ssa-session"); } catch (e) {} route(); };
     api("/mine").then(m => {
