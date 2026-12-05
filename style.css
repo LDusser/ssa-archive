@@ -59,7 +59,8 @@ nav{display:flex;align-items:center;gap:4px;flex:1;margin-left:12px}
   .nav-right{margin:6px 0 0;border-top:1px solid var(--line);padding-top:8px;justify-content:space-between}
   .nav-gear-t{display:inline}
 }
-@media (max-width:460px){.ngmenu{grid-template-columns:1fr}.ngmenu a small{display:none}}
+@media (max-width:900px){.ngmenu a{background:var(--page);padding:10px 12px}.ngmenu a b{font-size:15px;font-weight:700}.ngmenu{gap:6px}nav .nav-top[data-p]{background:var(--page);font-weight:700;font-size:15px}}
+@media (max-width:460px){.ngmenu a small{display:none}}
 
 main{max-width:1200px;margin:0 auto;padding:28px 16px 48px}
 .loading{padding:80px;text-align:center;color:var(--mute)}
