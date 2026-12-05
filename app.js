@@ -56,7 +56,7 @@ function sticker(p) {
   const t = p.ovr >= 90 ? "t-gold" : p.ovr >= 80 ? "t-silver" : "t-bronze";
   const u_ = typeof me === "function" ? me() : null, mine_ = u_ && p.o && p.o === u_.id;
   return `<a class="stk ${t}${mine_ ? " mine" : ""}" style="--clubc:${clubColor(p.club)}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}"><div class="stk-in">
-    <div class="stk-face${p.img ? " has-img" : ""}" style="--club:${clubColor(p.club)}${p.img ? `;background-image:url('${esc(p.img)}')` : ""}"><span class="stk-ovr">${p.ovr ?? "–"}<small>${esc(p.pos || "")}</small></span>${p.img ? "" : `<span class="stk-ini">${esc(ini)}</span>`}<span class="stk-nat">${natHtml(p.nation, "code", 2)}</span></div>
+    <div class="stk-face${p.img ? " has-img" : ""}" style="--club:${clubColor(p.club)}${p.img ? `;background-image:url('${esc(p.img)}')` : ""}"><span class="stk-ovr">${p.ovr ?? "–"}<small>${esc(p.pos || "")}</small></span>${p.img ? "" : `<span class="stk-ini">${esc(ini)}</span>`}<span class="stk-nat">${natHtml(p.nation, SET.nat === "flag" ? "flag" : "code", 2)}</span></div>
     <div class="stk-name">${esc(p.name)}</div><div class="stk-club">${esc(p.club || "Free Agent")}</div></div></a>`;
 }
 function crest(name) {
@@ -606,7 +606,7 @@ V.player = (id) => {
   const tro = D.cabinet.filter(e => (e.players || []).some(n => norm(n) === norm(p.name)));
   const tr = D.transfers.filter(t => norm(t.player) === norm(p.name)).sort((a, b) => b.t - a.t);
   const sub = Object.entries(p.sub || {});
-  const meta = [cLink(p.club), p.nation ? natHtml(p.nation, SET.nat === "flag" ? "name" : SET.nat, 4) : "", p.age ? p.age + " years old" : "", esc(p.height || ""), p.foot ? esc(p.foot) + " foot" : ""].filter(Boolean).join(", ");
+  const meta = [cLink(p.club), p.nation ? natHtml(p.nation, SET.nat, 4) : "", p.age ? p.age + " years old" : "", esc(p.height || ""), p.foot ? esc(p.foot) + " foot" : ""].filter(Boolean).join(", ");
   return `<div class="phead">${sticker(p)}
     <div><h1 class="page">${esc(p.name)}</h1><div class="meta">${meta}. Valued at <b>${money(p.value)}</b>${p.pot ? `, potential ${p.pot}` : ""}.</div>
     ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}${claimBtn("player", p.id, p.name, p.o)}
@@ -1270,7 +1270,7 @@ V.settings = () => {
 
    <h2 class="sec">Lists</h2>
    ${sec("Players page opens as", "Takes effect the next time you open Players. You can also switch there with the Album and Table buttons.", opt("view", "album", "Sticker album") + opt("view", "table", "Table"))}
-   ${sec("Nationality", "How a player's country is shown in lists and on his page. Stickers always use the short code.", opt("nat", "name", "Flag and name") + opt("nat", "code", "Flag and code (JPN)") + opt("nat", "flag", "Flag only") + `<div class="natprev">Preview: ${natHtml("Japan / South Korea", SET.nat)} · ${natHtml("England", SET.nat)} · ${natHtml("USA", SET.nat)}</div>`)}
+   ${sec("Nationality", "How a player's country is shown in tables, on player pages and on stickers. Stickers use the short code unless you pick flag only.", opt("nat", "name", "Flag and name") + opt("nat", "code", "Flag and code (JPN)") + opt("nat", "flag", "Flag only") + `<div class="natprev">Preview: ${natHtml("Japan / South Korea", SET.nat)} · ${natHtml("England", SET.nat)} · ${natHtml("USA", SET.nat)}</div>`)}
    ${sec("Table rows", "", opt("zebra", "off", "Plain") + opt("zebra", "on", "Striped"))}
    ${sec("Highlight mine", "Outline the players and clubs you own or manage, once you're logged in.", opt("mine", "on", "On") + opt("mine", "off", "Off"))}
    ${sec("Start page", "Where the site opens when you visit the bare link.", opt("start", "home", "Home") + opt("start", "players", "Players") + opt("start", "club", "My favourite club") + opt("start", "news", "News") + opt("start", "fit", "Fit check"))}
