@@ -72,6 +72,102 @@ function leaders(rows, key, n = 5, fmt = v => v) {
     .map((r, i) => `<tr><td class="pos">${i + 1}</td><td>${pLink(r.name)}<br><small class="mute">${esc(r.club || "")}</small></td><td class="n pts">${fmt(r[key])}</td></tr>`).join("");
 }
 
+/* ---------------- fit engine (same rules as the bot's /transfer fit) ---------------- */
+const NPC_OVR = 72;
+const LINE_OF = {GK: "GK", RB: "DEF", LB: "DEF", CB: "DEF", RWB: "DEF", LWB: "DEF", CDM: "MID", CM: "MID", CAM: "MID", RM: "MID", LM: "MID", RW: "ATT", LW: "ATT", CF: "ATT", ST: "ATT"};
+const NEAR = {RB: ["RWB", "CB"], LB: ["LWB", "CB"], RWB: ["RB", "RM"], LWB: ["LB", "LM"], CB: ["CDM"], CDM: ["CM", "CB"], CM: ["CDM", "CAM"], CAM: ["CM", "CF"], RM: ["RW", "RWB"], LM: ["LW", "LWB"], RW: ["RM", "LW"], LW: ["LM", "RW"], CF: ["ST", "CAM"], ST: ["CF"], GK: []};
+const altsOf = p => [...new Set((p.alt || []).flatMap(a => String(a).split(/[\/,]/)).map(x => x.trim().toUpperCase()).filter(x => x && x !== p.pos))];
+function fitJ(p, pos) {
+  const alt = altsOf(p);
+  if (p.pos === pos) return [p.ovr, "✅"];
+  if (alt.includes(pos)) return [p.ovr - 2, "🔁"];
+  if ((NEAR[pos] || []).includes(p.pos) || alt.some(a => (NEAR[pos] || []).includes(a))) return [p.ovr - 5, "↪️"];
+  if (pos === "GK" || p.pos === "GK" || p.pos === "?") return [null, ""];
+  if (LINE_OF[p.pos] === LINE_OF[pos]) return [p.ovr - 8, "⚠️"];
+  return [null, ""];
+}
+function pickXi(ps, shape) {
+  const pairs = [];
+  shape.forEach((pos, i) => ps.forEach(p => { const [r, m] = fitJ(p, pos); if (r != null) pairs.push([r, i, p, m]); }));
+  pairs.sort((a, b) => b[0] - a[0]);
+  const slots = shape.map(() => null), used = new Set();
+  for (const [r, i, p, m] of pairs) if (!slots[i] && !used.has(p.name)) { slots[i] = [p, r, m]; used.add(p.name); }
+  return shape.map((pos, i) => [pos, slots[i]]);
+}
+const xiScore = xi => xi.reduce((t, [, s_]) => t + (s_ ? s_[1] : NPC_OVR), 0) / xi.length;
+function currentXi(c, ps) {
+  const F = D.meta?.formations || {}, lu = c.lineup;
+  if (lu && lu.players && lu.players.length) {
+    const shape = lu.shape || F[lu.formation] || F["4-3-3"], by = {}; ps.forEach(p => by[norm(p.name)] = p);
+    const slots = shape.map(() => null), used = new Set();
+    shape.forEach((pos, i) => { const p = by[norm(lu.players[i] || "")]; if (p && !used.has(p.name)) { const [r, m] = fitJ(p, pos); slots[i] = [p, r != null ? r : p.ovr - 12, m || "❌"]; used.add(p.name); } });
+    shape.forEach((pos, i) => { if (!slots[i] && lu.players[i] && !/^NPC/i.test(lu.players[i])) { let best = null; ps.forEach(p => { if (used.has(p.name)) return; const r = fitJ(p, pos)[0]; if (r != null && (!best || r > best[0])) best = [r, p]; }); if (best) { slots[i] = [best[1], best[0], fitJ(best[1], pos)[1]]; used.add(best[1].name); } } });
+    return [shape.map((pos, i) => [pos, slots[i]]), lu.formation, "saved"];
+  }
+  let best = null;
+  for (const [f, shape] of Object.entries(F)) { const xi = pickXi(ps, shape), sc = xiScore(xi); if (!best || sc > best[0]) best = [sc, xi, f]; }
+  return best ? [best[1], best[2], "best"] : [[], "", "best"];
+}
+function clubFitJ(p0, c) {
+  const p = {...p0, alt: altsOf(p0)};
+  const squad = D.players.filter(q => norm(q.club) === norm(c.name) && !q.retired && q.id !== p.id);
+  const [before, form, src] = currentXi(c, squad), shape = before.map(x => x[0]);
+  const after = pickXi([...squad, p], shape), sb = xiScore(before), sa = xiScore(after);
+  const si = after.findIndex(([, s_]) => s_ && s_[0] === p), slot = si >= 0 ? after[si] : null, replaced = si >= 0 ? before[si][1] : null;
+  const rows = []; let close = 0;
+  for (const pos of [...new Set([p.pos, ...p.alt])]) {
+    const [r, mark] = fitJ(p, pos); if (r == null) continue;
+    const here = before.filter(([ps]) => ps === pos).map(x => x[1]);
+    if (!here.length) { rows.push([pos, r, mark, "none", `no ${pos} slot in their ${form || "shape"}`]); continue; }
+    if (here.some(x => !x)) { rows.push([pos, r, mark, "first", "first choice (that slot is an NPC right now)"]); continue; }
+    const inc = here.reduce((a, b) => a[1] <= b[1] ? a : b), gap = r - inc[1];
+    if (gap > 0) rows.push([pos, r, mark, "first", `first choice over ${inc[0].name} (${inc[1]})`]);
+    else if (gap >= -2) { close++; rows.push([pos, r, mark, "rotation", `rotation with ${inc[0].name} (${inc[1]})`]); }
+    else { if (gap >= -5) close++; const b = here.reduce((a, c2) => a[1] >= c2[1] ? a : c2); rows.push([pos, r, mark, "backup", `backup behind ${b[0].name} (${b[1]})`]); }
+  }
+  const mainSlot = shape.includes(p.pos);
+  let v;
+  if (slot && sa - sb >= .5) v = ["✅", "Starts", `walks into the XI at <b>${slot[0]}</b>${replaced ? ` over <b>${esc(replaced[0].name)}</b>` : ", replacing an NPC"}. Team rating <b>${sb.toFixed(1)} → ${sa.toFixed(1)}</b>.`];
+  else if (slot) v = ["🔁", "Squad rotation", `would just about start at <b>${slot[0]}</b>${replaced ? ` over ${esc(replaced[0].name)}` : ""}, but it barely moves the team (${sb.toFixed(1)} → ${sa.toFixed(1)}). Expect to share minutes.`];
+  else if (close >= 2) v = ["⚠️", "The Foden trap", "good enough to cover several positions, but <b>first choice in none</b>. He'd be the utility man, not a starter."];
+  else if (!mainSlot && !rows.some(r => r[3] === "first")) v = ["❌", "Doesn't fit the system", `their <b>${esc(form || "shape")}</b> has no ${p.pos} spot, and he isn't better than anyone in the positions it does have.`];
+  else v = ["🪑", "Backup", "wouldn't start right now. Fine as depth, not a signing to build around."];
+  const line = LINE_OF[slot ? slot[0] : p.pos], mine = new Set(p.playstyles || []), dupes = [];
+  before.forEach(([pos, s_]) => { if (s_ && LINE_OF[pos] === line) (s_[0].playstyles || []).forEach(st => { if (mine.has(st) && !["Hard Worker", "Team Player"].includes(st) && dupes.length < 4 && !dupes.some(d2 => d2[0] === st)) dupes.push([st, s_[0].name]); }); });
+  const notes = [];
+  if (slot && slot[0] !== p.pos && !mainSlot) notes.push(`↪️ His best position (${p.pos}) isn't in their ${esc(form || "shape")}, so he'd play out of his main role.`);
+  if (p.age && p.age <= 21) notes.push(`🌱 ${p.age} years old: likely to keep improving, so a backup now could start in a season or two.`);
+  else if (p.age && p.age >= 32) notes.push(`⏳ ${p.age}: at or past his peak. Buy for now, not for later.`);
+  if (p.pot && p.pot - p.ovr >= 5) notes.push(`📈 Potential <b>${p.pot}</b>, ${p.pot - p.ovr} above his current rating.`);
+  return {v, rows, dupes, notes, form, src};
+}
+function fitHtml(p, c) {
+  const f = clubFitJ(p, c), ic = {first: "🟢", rotation: "🟡", backup: "🔴", none: "⚫"};
+  return `<div class="verdict v-${f.v[1].split(" ")[0].toLowerCase()}"><span>${f.v[0]}</span><div><b>${f.v[1]}</b><p>${f.v[2]}</p></div></div>
+  ${f.rows.length ? `<ul class="fitrows">${f.rows.map(([pos, r, m, k, t]) => `<li>${ic[k]} <b>${pos}</b> ${r}${m === "✅" ? "" : " " + m} · ${esc(t)}</li>`).join("")}</ul>` : ""}
+  ${f.dupes.length ? `<p class="hint">Overlap: ${f.dupes.map(([st, w]) => `${esc(st)} (${esc(w)} already brings that)`).join(", ")}.</p>` : ""}
+  ${f.notes.map(n => `<p class="hint">${n}</p>`).join("")}
+  <p class="hint">Compared with ${esc(c.name)}'s ${f.src === "saved" ? "saved lineup" : `best XI (${esc(f.form)})`}. Same check as <code>/transfer fit</code>.</p>`;
+}
+function transferBox(p) {
+  const u = me(), mine = myClubs().filter(c => norm(c.name) !== norm(p.club));
+  const managed = u ? D.clubs.filter(c => c.m === u.id && norm(c.name) !== norm(p.club)) : [];
+  const def = managed[0] || D.clubs.find(c => norm(c.name) === norm(SET.club) && norm(c.name) !== norm(p.club)) || null;
+  const opts = D.clubs.filter(c => c.league && norm(c.name) !== norm(p.club)).sort((a, b) => a.name.localeCompare(b.name));
+  const big = Math.max(p.value || 0, p.price || 0) >= (D.meta?.auction_min || 7e7) && p.club !== "Free Agent";
+  return `<div class="grid g2" style="margin-top:16px">
+   <div class="card"><h3>Would he fit?</h3><select id="fitclub" class="selbig"><option value="">Pick a club…</option>${opts.map(c => `<option value="${esc(c.id)}" ${def && def.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select><div id="fitout" style="margin-top:12px"></div></div>
+   ${D.api && u && mine.length ? `<div class="card"><h3>Make an offer</h3>${p.loan ? `<p class="hint">He's on loan, so offers for him go through Discord.</p>` : big ? `<p class="hint">He's worth over ${money(D.meta?.auction_min || 7e7)}, so he goes to an open auction. Start it with <code>/transfer offer</code> in Discord.</p>` :
+     `<form id="offer" class="edit" style="gap:12px">${!D.window_open && !isStaff(u) ? `<p class="hint">The transfer window is closed right now.</p>` : ""}
+      <label class="fld">Your club<select name="club">${mine.map(c => `<option value="${esc(c.name)}">${esc(c.name)} · ${money(c.budget)} to spend</option>`).join("")}</select></label>
+      <label class="fld">Fee in €<input name="fee" type="number" min="0" step="500000" value="${p.price || p.value || 0}"><small>${p.price ? `Asking price ${money(p.price)}. ` : ""}Value ${money(p.value)}. Way below value gets marked as a lowball.</small></label>
+      <label class="fld">Weekly wage in € (optional)<input name="wage" type="number" min="0" step="1000" value=""></label>
+      <div class="actions" style="position:static"><button class="btn" type="submit">Send offer</button><span class="status" role="status"></span></div>
+      <p class="hint">It's posted in #transfer-window with the usual buttons. His club and his owner accept or turn it down there.</p></form>`}</div>` : ""}
+  </div>`;
+}
+const myClubs = () => { const u = me(); if (!u) return []; return D.clubs.filter(c => c.league && (c.m === u.id || isStaff(u))); };
+
 /* ---------------- pages ---------------- */
 const V = {};
 V.home = () => {
@@ -140,6 +236,7 @@ V.club = (id) => {
   const row = D.tables[c.league]?.findIndex(r => norm(r.team) === norm(c.name));
   return `<h1 class="page">${crest(c.name)}${esc(c.name)}</h1>${canClub(c) ? `<a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Edit club</a>` : ""}
   ${c.about ? `<p class="about">${md(c.about)}</p>` : ""}
+  ${Object.keys(c.tactics || {}).length ? `<div class="tacsum">${["mentality", "press", "tempo", "width", "style"].filter(k => c.tactics[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === c.tactics[k])?.[1] || c.tactics[k])}</span>`).join("")}${["captain", "penalties", "free_kicks", "corners"].filter(k => c.tactics[k]).map(k => `<span class="tag">${{captain: "Captain", penalties: "Penalties", free_kicks: "Free kicks", corners: "Corners"}[k]}: ${esc(c.tactics[k])}</span>`).join("")}</div>` : ""}
   <p class="sub">${row >= 0 ? `<b>${row + 1}${["st", "nd", "rd"][row] || "th"}</b> in the ${esc(c.league)}. ` : c.league ? esc(c.league) + ". " : ""}${c.manager ? `Managed by <b>${esc(c.manager)}</b>. ` : ""}${squad.length} players with an average rating of ${avg || "—"}${c.budget ? `, and ${money(c.budget)} to spend` : ""}.</p>
   <div class="grid g2">
    <div class="card"><h3>Squad</h3>${playerTable(squad, {cols: ["ovr", "name", "pos", "nation", "age", "value"]})}</div>
@@ -257,6 +354,7 @@ V.player = (id) => {
     ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}
     <div style="margin-top:10px">${(p.alt || []).length ? `<span class="tag blue">Also plays ${(p.alt || []).map(esc).join(", ")}</span>` : ""}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}${p.regen ? `<span class="tag">Regen of ${esc(p.regen)}</span>` : ""}</div></div></div>
   ${p.farewell ? `<p class="farewell">“${esc(p.farewell)}”</p>` : ""}
+  ${p.retired ? "" : transferBox(p)}
   <div class="grid g2" style="margin-top:16px">
     <div class="card"><h3>Attributes</h3><div class="bars">${Object.entries(A).map(([k, v]) => bar(k, v)).join("") || '<div class="empty">No attributes yet.</div>'}</div>
       ${sub.length ? `<h3 style="margin-top:20px">Detailed attributes</h3><div class="subattrs">${sub.map(([k, v]) => `<div><span>${esc(k.replace(/_/g, " "))}</span><b class="mono">${v}</b></div>`).join("")}</div>` : ""}</div>
@@ -357,6 +455,7 @@ V.edit = (kind, id) => {
       <div class="card"><h3>Logo</h3><div class="imgrow">${crest(c.name)}<label class="file">Upload a logo<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label></div><p class="hint">A square picture with a transparent background works best.</p></div>
       <div class="card"><h3>Club colour</h3><label class="fld">Colour<input type="color" name="color" value="${esc(c.color || "#2346b0")}"></label><p class="hint">Used for the crest and the stickers of everyone at the club.</p></div>
       <div class="card"><h3>About the club</h3><textarea name="about" rows="5" maxlength="600" placeholder="Stadium, nickname, history…">${esc(c.about || "")}</textarea></div>
+      ${tacticsForm(c)}
       <div class="actions"><button class="btn big" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
   }
   const p = D.players.find(x => x.id === decodeURIComponent(id));
@@ -411,18 +510,47 @@ const SUB_W = {acceleration: .45, sprint_speed: .55, att_position: .05, finishin
 const TRAIT_CATS = {Attacking: "How he looks to score.", Dribbling: "How he carries the ball.", Passing: "How he moves the ball on.", Defending: "What he does without the ball.", Goalkeeping: "Goalkeepers only.", Mentality: "Big-game temperament.", Negative: "Flaws that can cost his team."};
 const tierWord = v => v >= 90 ? "World class" : v >= 80 ? "Very good" : v >= 70 ? "Good" : v >= 60 ? "Decent" : v >= 45 ? "Weak" : "Very weak";
 
+const TAC = {
+  mentality: ["Mentality", "How much risk the team takes. Attacking sides create more and concede more.", [["defensive", "Defensive", "Sit deep, fewer chances both ways"], ["balanced", "Balanced", "No change"], ["attacking", "Attacking", "More shots, a bit more open at the back"], ["all-out", "All-out attack", "Throw everything forward"]]],
+  press: ["Pressing", "Where the team wins the ball back.", [["low", "Low block", "Compact, fewer chances"], ["mid", "Mid block", "No change"], ["high", "High press", "Wins it high early, legs go after 65'"]]],
+  tempo: ["Tempo", "How quickly they move the ball forward.", [["slow", "Patient", "Fewer, better-built attacks"], ["normal", "Normal", "No change"], ["fast", "Fast", "More attacks, more turnovers"]]],
+  width: ["Width", "Where attacks go. Shown on the club page and used by the commentary.", [["narrow", "Narrow", "Through the middle"], ["normal", "Normal", "Mixed"], ["wide", "Wide", "Down the flanks"]]],
+  style: ["Style", "The team's identity. Shown on the club page and used by the commentary.", [["possession", "Possession", "Keep the ball"], ["direct", "Direct", "Get it forward quickly"], ["counter", "Counter-attack", "Sit and break"], ["mixed", "Mixed", "A bit of everything"]]],
+};
+function tacticsForm(c) {
+  const t = c.tactics || {}, F = D.meta?.formations || {}, lu = c.lineup || {};
+  const squad = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired).sort((a, b) => b.ovr - a.ovr);
+  const form = lu.formation && F[lu.formation] ? lu.formation : Object.keys(F)[0] || "4-3-3";
+  const radios = (k) => { const [label, desc, opts] = TAC[k], cur = t[k] || (k === "style" ? "mixed" : opts[1][0]); return `<fieldset class="ticks radio"><legend>${label}<small>${desc}</small></legend>${opts.map(([v, l, h]) => `<label class="tick" title="${h}"><input type="radio" name="tac_${k}" value="${v}" ${cur === v ? "checked" : ""}><span>${l}</span></label>`).join("")}<small>${opts.map(([, l, h]) => `<b>${l}</b>: ${h}`).join(" · ")}</small></fieldset>`; };
+  const who = (k, label) => `<label class="fld">${label}<select name="tac_${k}"><option value="">Not set</option>${squad.map(p => `<option ${t[k] === p.name ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>`;
+  return `<div class="card"><h3>Lineup</h3><p class="hint" style="margin:0 0 10px">This is the XI the bot uses for match sims and for <code>/transfer fit</code>. Leave a slot on NPC to use an unnamed squad player.</p>
+    <label class="fld" style="max-width:320px">Formation<select name="lu.formation" id="luform">${Object.keys(F).map(f => `<option ${f === form ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label>
+    <div id="luslots" class="lu-slots">${luSlots(c, form, lu)}</div></div>
+   <div class="card"><h3>Tactics</h3><p class="hint" style="margin:0 0 6px">Mentality, pressing and tempo change how live match sims play out for this club.</p>${radios("mentality")}${radios("press")}${radios("tempo")}${radios("width")}${radios("style")}</div>
+   <div class="card"><h3>Set pieces and captain</h3><div class="fgrid">${who("captain", "Captain")}${who("penalties", "Penalty taker")}${who("free_kicks", "Free kicks")}${who("corners", "Corners")}</div>
+    <label class="fld" style="margin-top:12px">Notes for the bot and the commentary<textarea name="tac_notes" rows="2" maxlength="500" placeholder="e.g. full-backs overlap, target the far post on corners">${esc(t.notes || "")}</textarea></label></div>`;
+}
+function luSlots(c, form, lu) {
+  const shape = (D.meta?.formations || {})[form] || [];
+  const squad = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired).sort((a, b) => b.ovr - a.ovr);
+  const cur = lu && lu.formation === form ? lu.players || [] : pickXi(squad, shape).map(([, s_]) => s_ ? s_[0].name : "");
+  return shape.map((pos, i) => `<label class="fld lu"><span><b>${pos}</b> ${POS_NAMES[pos] || ""}</span><select name="lu.${i}"><option value="">NPC</option>${squad.map(p => { const [r] = fitJ(p, pos); return `<option value="${esc(p.name)}" ${norm(cur[i] || "") === norm(p.name) ? "selected" : ""}>${esc(p.name)} · ${p.pos} ${r != null ? r : p.ovr - 12}</option>`; }).join("")}</select></label>`).join("");
+}
 function readForm(form) {
   const o = {};
   for (const el of form.elements) {
     if (!el.name || el.type === "file") continue;
     if (el.type === "checkbox") { (o[el.name] ||= []); if (el.checked) o[el.name].push(el.value); continue; }
-    if (el.name.includes(".")) { const [g, a] = el.name.split("."); (o[g] ||= {})[a] = +el.value; continue; }
+    if (el.name.includes(".")) { const [g, a] = el.name.split("."); (o[g] ||= {})[a] = (g === "attrs" || g === "sub") ? +el.value : el.value; continue; }
+    if (el.type === "radio") { if (el.checked) o[el.name] = el.value; else if (!(el.name in o)) o[el.name] = ""; continue; }
     o[el.name] = ["ovr", "pot", "age", "value"].includes(el.name) ? (el.value === "" ? "" : +el.value) : el.value;
   }
   return o;
 }
 function bindEdit() {
   const form = $("form.edit"); if (!form) return;
+  const lf = $("#luform");
+  if (lf) lf.onchange = () => { const c = D.clubs.find(x => x.id === form.dataset.id); $("#luslots").innerHTML = luSlots(c, lf.value, c.lineup); };
   const orig = readForm(form);
   const show = r => { const a = r.closest(".attr"); a.querySelector(":scope > .attr-top output").textContent = r.value; a.querySelector(":scope > .tier").textContent = tierWord(+r.value); };
   const subsOf = parent => [...form.querySelectorAll(`input[name^="sub."]`)].filter(x => SUB_INFO[x.name.slice(4)]?.[2] === parent);
@@ -456,6 +584,8 @@ function bindEdit() {
     for (const [k, v] of Object.entries(now)) {
       if (JSON.stringify(v) === JSON.stringify(orig[k])) continue;
       if (k === "attrs" || k === "sub") { const d = {}; for (const [a, x] of Object.entries(v)) if (x !== orig[k][a]) d[a] = x; changes[k] = d; }
+      else if (k === "lu") { const shape = (D.meta?.formations || {})[v.formation] || []; changes.lineup = {formation: v.formation, players: shape.map((_, i) => v[String(i)] || "")}; }
+      else if (k.startsWith("tac_")) { (changes.tactics ||= {})[k.slice(4)] = v; }
       else if (k === "traits" || k === "playstyles") { const p = D.players.find(x => x.id === form.dataset.id); const known = k === "traits" ? Object.values(D.meta?.traits || {}).flat() : Object.keys(D.meta?.playstyles || {}); changes[k] = [...v, ...(p ? p[k].filter(t => !known.includes(t)) : [])]; }
       else changes[k] = v;
     }
@@ -514,6 +644,21 @@ function route() {
   const fn = V[page || "home"] || V.home;
   $("#app").innerHTML = fn(arg, arg2);
   if (page === "edit") bindEdit();
+  if (page === "player" && $("#fitclub")) {
+    const p = D.players.find(x => x.id === decodeURIComponent(arg));
+    const draw = () => { const c = D.clubs.find(x => x.id === $("#fitclub").value); $("#fitout").innerHTML = c ? fitHtml(p, c) : '<p class="hint">Pick a club to see where he\'d play and who he\'d replace.</p>'; };
+    $("#fitclub").onchange = draw; draw();
+    const of = $("#offer");
+    if (of) of.onsubmit = async e => {
+      e.preventDefault();
+      const st = of.querySelector(".status"), btn = of.querySelector("button"), fd = new FormData(of);
+      btn.disabled = true; st.textContent = "Sending…";
+      try {
+        await api("/edit", {method: "POST", body: JSON.stringify({kind: "player", id: p.id, label: `Offer for ${p.name}`, changes: {_offer: {club: fd.get("club"), fee: +fd.get("fee") || 0, wage: +fd.get("wage") || 0}}})});
+        st.innerHTML = "Sent. Within a minute or two Kairo posts it in #transfer-window for everyone involved to accept. Track it in <a href='#/settings'>Settings</a>.";
+      } catch (err) { st.textContent = err.message; btn.disabled = false; }
+    };
+  }
   if (page === "news") document.querySelectorAll(".chips a[data-f]").forEach(a => a.onclick = e => { e.preventDefault(); NEWSF = a.dataset.f; route(); });
   if (page === "settings" && me() && D.api) {
     $("#logout").onclick = () => { try { localStorage.removeItem("ssa-session"); } catch (e) {} route(); };
