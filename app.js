@@ -1074,9 +1074,10 @@ function bindEdit() {
     const q = $("#ntq"); if (q) q.oninput = () => form.querySelectorAll("#ntel .ntrow").forEach(r => r.hidden = q.value && !norm(r.textContent).includes(norm(q.value)));
   }
   if (form.dataset.kind === "player") {
-    const p = D.players.find(x => x.id === form.dataset.id), raw0 = ovrRaw(p.attrs || {}, p.pos);
+    const p = D.players.find(x => x.id === form.dataset.id);
     const prev = () => {
-      const f = readForm(form), mode = f.ovr_mode || D.ovr_default || "follow", now = ovrRaw(f.attrs || {}, f.pos || p.pos), el = $("#ovrprev");
+      const f = readForm(form), mode = f.ovr_mode || D.ovr_default || "follow", now = ovrRaw(f.attrs || {}, f.pos || p.pos), raw0 = ovrRaw(p.attrs || {}, f.pos || p.pos), el = $("#ovrprev");
+      if (el && +f.ovr !== p.ovr) { el.innerHTML = `You typed a new overall rating (<b>${f.ovr}</b>), so that's what he gets. Stat changes in the same save don't move it.`; return; }
       if (!el) return;
       let txt;
       if (mode === "manual") txt = `His OVR stays at <b>${p.ovr}</b> whatever you do to his stats.`;
