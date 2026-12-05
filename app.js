@@ -786,6 +786,82 @@ function devSvg(v, age) {
   const me = age ? pts.find(([a]) => a === Math.max(16, Math.min(38, age))) : null;
   return `<svg class="devsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${me ? `<circle cx="${x(me[0])}" cy="${y(me[1])}" r="4" class="devme"/>` : ""}</svg>`;
 }
+/* custom career curve editor: ages 15-40 across, OVR 40-99 up */
+const CC = {W: 640, H: 340, L: 44, R: 14, T: 14, B: 34};
+const ccX = a => CC.L + (a - 15) / 25 * (CC.W - CC.L - CC.R), ccY = o => CC.T + (99 - o) / 59 * (CC.H - CC.T - CC.B);
+const ccA = x => Math.round(15 + (x - CC.L) / (CC.W - CC.L - CC.R) * 25), ccO = y => Math.round(99 - (y - CC.T) / (CC.H - CC.T - CC.B) * 59);
+const CCS = {pts: [], mode: "target", sel: null, p: null};
+function ccDefault(p) {   // a sensible starting curve from where he is now
+  const age = p.age || 20, o = p.ovr || 70, peak = Math.min(99, Math.max(o, o + Math.max(0, 27 - age) * 1.6));
+  const pts = {}; pts[Math.max(15, Math.min(age, 38))] = o;
+  if (age < 27) pts[27] = Math.round(peak);
+  if (age < 31) pts[31] = Math.round(peak - 1);
+  if (age < 35) pts[35] = Math.round(peak - 7);
+  pts[38] = Math.round(Math.max(40, peak - 14));
+  return pts;
+}
+function ccPanel(p) {
+  const cv = p.dcurve || {};
+  return `<div class="cc"><div class="cc-head"><b>Draw his career</b>
+    <span class="seg cc-mode"><button type="button" data-ccm="target" class="${(cv.mode || "target") === "target" ? "on" : ""}">He reaches these ratings</button><button type="button" data-ccm="cap" class="${cv.mode === "cap" ? "on" : ""}">Limit: he can't go above this</button></span></div>
+    <svg id="ccsvg" viewBox="0 0 ${CC.W} ${CC.H}" role="application" aria-label="Career curve editor"></svg>
+    <p class="hint" id="ccinfo"></p>
+    <p class="hint">Click the chart to add a point, drag a point to move it, double-click a point to remove it. Between points the line is straight; after the last point he stays there. <button type="button" class="ghost sm" data-cca="reset">Start over</button></p></div>`;
+}
+function ccDraw() {
+  const svg = $("#ccsvg"); if (!svg) return;
+  const pts = CCS.pts.slice().sort((a, b) => a[0] - b[0]), p = CCS.p;
+  let g = "";
+  for (let o = 40; o <= 99; o += 10) g += `<line x1="${CC.L}" x2="${CC.W - CC.R}" y1="${ccY(o)}" y2="${ccY(o)}" class="cc-grid"/><text x="${CC.L - 8}" y="${ccY(o) + 4}" class="cc-lab" text-anchor="end">${o}</text>`;
+  for (let a = 15; a <= 40; a += 5) g += `<line y1="${CC.T}" y2="${CC.H - CC.B}" x1="${ccX(a)}" x2="${ccX(a)}" class="cc-grid"/><text x="${ccX(a)}" y="${CC.H - CC.B + 18}" class="cc-lab" text-anchor="middle">${a}</text>`;
+  g += `<text x="${CC.W - CC.R}" y="${CC.H - 4}" class="cc-lab" text-anchor="end">age</text><text x="6" y="${CC.T + 4}" class="cc-lab">OVR</text>`;
+  [[90, "world class"], [80, "very good"]].forEach(([o, l]) => g += `<text x="${CC.W - CC.R - 4}" y="${ccY(o) - 4}" class="cc-lab cc-tier" text-anchor="end">${l}</text>`);
+  if (p.age) g += `<line y1="${CC.T}" y2="${CC.H - CC.B}" x1="${ccX(p.age)}" x2="${ccX(p.age)}" class="cc-now"/><text x="${ccX(p.age) + 5}" y="${CC.T + 12}" class="cc-lab">now</text>`;
+  if (pts.length) {
+    const last = pts[pts.length - 1], first = pts[0];
+    const d = pts.map(([a, o], i) => `${i ? "L" : "M"}${ccX(a)},${ccY(o)}`).join("") + (last[0] < 40 ? `L${ccX(40)},${ccY(last[1])}` : "");
+    if (CCS.mode === "cap") g += `<path d="${d}L${ccX(40)},${CC.T}L${ccX(first[0])},${CC.T}Z" class="cc-capfill"/>`;
+    g += `<path d="${d}" class="cc-line ${CCS.mode}"/>`;
+    pts.forEach(([a, o]) => g += `<g class="cc-pt ${CCS.sel === a ? "sel" : ""}" data-a="${a}"><circle cx="${ccX(a)}" cy="${ccY(o)}" r="9"/><text x="${ccX(a)}" y="${ccY(o) - 14}" text-anchor="middle" class="cc-val">${o}</text></g>`);
+  }
+  if (p.age && p.ovr) g += `<circle cx="${ccX(p.age)}" cy="${ccY(p.ovr)}" r="6" class="cc-me"><title>Now: ${p.ovr} at ${p.age}</title></circle>`;
+  svg.innerHTML = g;
+  const peak = pts.reduce((m, x) => x[1] > m[1] ? x : m, [0, 0]);
+  $("#ccinfo").innerHTML = pts.length < 2 ? "Add at least two points." :
+    `${CCS.mode === "target" ? "He'll reach" : "He can't go above"} <b>${peak[1]}</b> at <b>${peak[0]}</b>${p.age && p.ovr ? `, from ${p.ovr} at ${p.age} now` : ""}. ` +
+    (CCS.mode === "target" ? "Each summer his rating moves to the line, and training can't take him past it." : "He develops normally, but never above the line. If the line drops, so does he.");
+  const inp = document.querySelector("input[name=dev_curve]");
+  if (inp && pts.length >= 2) inp.value = JSON.stringify({mode: CCS.mode, pts: Object.fromEntries(pts.map(([a, o]) => [String(a), o]))});
+  inp && inp.dispatchEvent(new Event("change", {bubbles: true}));
+}
+function bindCurve(form, p) {
+  const wrap = $("#cc-wrap"); if (!wrap) return;
+  CCS.p = p; CCS.mode = p.dcurve?.mode || "target"; CCS.sel = null;
+  CCS.pts = Object.entries(p.dcurve?.pts || ccDefault(p)).map(([a, o]) => [+a, +o]);
+  const show = () => { const on = form.querySelector("input[name=regen_dev]:checked")?.value === "custom"; wrap.hidden = !on; if (on) ccDraw(); };
+  form.querySelectorAll("input[name=regen_dev]").forEach(r => r.addEventListener("change", show));
+  wrap.addEventListener("click", e => {
+    const m = e.target.closest("[data-ccm]"), r = e.target.closest("[data-cca]");
+    if (m) { CCS.mode = m.dataset.ccm; wrap.querySelectorAll("[data-ccm]").forEach(b => b.classList.toggle("on", b === m)); ccDraw(); }
+    if (r) { CCS.pts = Object.entries(ccDefault(p)).map(([a, o]) => [+a, +o]); ccDraw(); }
+  });
+  const svg = $("#ccsvg"); let drag = null;
+  const at = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()); return [Math.max(15, Math.min(40, ccA(q.x))), Math.max(40, Math.min(99, ccO(q.y)))]; };
+  svg.addEventListener("pointerdown", e => {
+    const g = e.target.closest(".cc-pt"); e.preventDefault();
+    if (g) { drag = +g.dataset.a; CCS.sel = drag; svg.setPointerCapture(e.pointerId); ccDraw(); return; }
+    const [a, o] = at(e); CCS.pts = CCS.pts.filter(x => x[0] !== a); CCS.pts.push([a, o]); CCS.sel = drag = a; svg.setPointerCapture(e.pointerId); ccDraw();
+  });
+  svg.addEventListener("pointermove", e => {
+    if (drag == null) return; const [a, o] = at(e);
+    if (a !== drag && CCS.pts.some(x => x[0] === a)) { const i = CCS.pts.findIndex(x => x[0] === drag); CCS.pts[i][1] = o; }
+    else { const i = CCS.pts.findIndex(x => x[0] === drag); CCS.pts[i] = [a, o]; drag = CCS.sel = a; }
+    ccDraw();
+  });
+  svg.addEventListener("pointerup", () => { drag = null; });
+  svg.addEventListener("dblclick", e => { const g = e.target.closest(".cc-pt"); if (g && CCS.pts.length > 2) { CCS.pts = CCS.pts.filter(x => x[0] !== +g.dataset.a); CCS.sel = null; ccDraw(); } });
+  show();
+}
 function careerCard(p) {
   const DV = D.meta?.dev || {}; if (!Object.keys(DV).length) return "";
   const auto = DV[p.dev_auto] || DV.standard;
@@ -793,7 +869,9 @@ function careerCard(p) {
   return `<div class="card"><h3>Career trajectory</h3><p class="hint" style="margin:0 0 10px">How he develops over the years. This drives his training gains, how his rating moves each season, when he starts to decline and how injury-prone he is.</p>
     <label class="fld" style="max-width:420px">Regen of<input name="regen" value="${esc(p.regen || "")}" maxlength="100" placeholder="e.g. Kaka, or Ronaldinho / Okocha"><small>The real player(s) he's based on. Famous names pick a curve automatically.</small></label>
     <div class="devgrid">${opt("", auto, `🧬 Automatic`, `From his regen. Right now: ${auto[1]} ${auto[0]}`)}${Object.entries(DV).map(([k, v]) => opt(k, v, `${v[1]} ${v[0]}`, v[2].charAt(0).toUpperCase() + v[2].slice(1))).join("")}</div>
-    <p class="hint">The line is the rough shape of a career from 16 to 38${p.age ? `. The dot is where he is now (${p.age})` : ""}.</p></div>`;
+    <p class="hint">The line is the rough shape of a career from 16 to 38${p.age ? `. The dot is where he is now (${p.age})` : ""}.</p>
+    <div id="cc-wrap" ${p.dev === "custom" ? "" : "hidden"}>${ccPanel(p)}</div>
+    <input type="hidden" name="dev_curve" value="${p.dcurve ? esc(JSON.stringify(p.dcurve)) : ""}"></div>`;
 }
 const OVR_MODES = {follow: ["Moves with his stats", "raise his stats and his OVR goes up by the same amount, lower them and it drops"],
   attributes: ["Exactly his stats", "OVR is always what his attributes work out to for his position"],
@@ -986,6 +1064,7 @@ function bindEdit() {
     };
     form.addEventListener("input", prev); form.addEventListener("change", prev); prev();
   }
+  if (form.dataset.kind === "player") bindCurve(form, D.players.find(x => x.id === form.dataset.id));
   const orig = readForm(form);
   const show = r => { const a = r.closest(".attr"); a.querySelector(":scope > .attr-top output").textContent = r.value; a.querySelector(":scope > .tier").textContent = tierWord(+r.value); };
   const subsOf = parent => [...form.querySelectorAll(`input[name^="sub."]`)].filter(x => SUB_INFO[x.name.slice(4)]?.[2] === parent);
@@ -1020,6 +1099,7 @@ function bindEdit() {
     for (const [k, v] of Object.entries(now)) {
       if (JSON.stringify(v) === JSON.stringify(orig[k])) continue;
       if (k === "attrs" || k === "sub") { const d = {}; for (const [a, x] of Object.entries(v)) if (x !== orig[k][a]) d[a] = x; changes[k] = d; }
+      else if (k === "dev_curve") { if (v && (now.regen_dev === "custom")) changes.dev_curve = JSON.parse(v); }
       else if (k === "lu") { const shape = (D.meta?.formations || {})[v.formation] || []; changes.lineup = {formation: v.formation, players: shape.map((_, i) => v[String(i)] || "")}; }
       else if (k.startsWith("tac_")) { (changes.tactics ||= {})[k.slice(4)] = v; }
       else if (k === "traits" || k === "playstyles") { const p = D.players.find(x => x.id === form.dataset.id); const known = k === "traits" ? Object.values(D.meta?.traits || {}).flat() : Object.keys(D.meta?.playstyles || {}); changes[k] = [...v, ...(p ? p[k].filter(t => !known.includes(t)) : [])]; }

@@ -556,3 +556,21 @@ button.ghost:hover{border-color:var(--blue);color:var(--blue)}button.ghost.sm{pa
 .devsvg{width:100%;height:54px;margin-top:6px;color:var(--mute)}
 .devopt input:checked + span .devsvg{color:var(--blue)}
 .devme{fill:var(--yellow);stroke:var(--ink);stroke-width:1.5}
+/* custom career curve */
+.cc{margin-top:14px;padding:14px;border-radius:14px;background:var(--page);box-shadow:inset 0 0 0 2px var(--blue)}
+.cc-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cc-head b{font-family:var(--disp);font-size:22px;font-weight:800}
+#ccsvg{width:100%;height:auto;background:var(--sheet);border-radius:10px;touch-action:none;cursor:crosshair;user-select:none}
+.cc-grid{stroke:var(--line);stroke-width:1}
+.cc-lab{fill:var(--mute);font-size:12px;font-family:var(--body)}
+.cc-tier{font-style:italic;font-size:11px}
+.cc-now{stroke:var(--yellow);stroke-width:2;stroke-dasharray:4 4}
+.cc-line{fill:none;stroke:var(--blue);stroke-width:3.5;stroke-linejoin:round}
+.cc-line.cap{stroke:var(--red);stroke-dasharray:8 5}
+.cc-capfill{fill:var(--red);opacity:.08}
+.cc-pt{cursor:grab}
+.cc-pt circle{fill:var(--sheet);stroke:var(--blue);stroke-width:3}
+.cc-pt.sel circle{fill:var(--blue)}
+.cc-val{fill:var(--ink);font-size:13px;font-weight:800;font-family:var(--body);pointer-events:none}
+.cc-me{fill:var(--yellow);stroke:var(--ink);stroke-width:2;pointer-events:none}
+.cc-mode button{font-size:13px}
