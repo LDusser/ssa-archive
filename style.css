@@ -546,3 +546,13 @@ button.ghost:hover{border-color:var(--blue);color:var(--blue)}button.ghost.sm{pa
 .ntrow-cap input{accent-color:var(--red)}
 #ntq{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font:inherit;width:100%}
 .ovrprev{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--page);color:var(--ink2)}.ovrprev:empty{display:none}
+.devgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:14px 0 6px}
+.devopt{position:relative;cursor:pointer}
+.devopt input{position:absolute;opacity:0}
+.devopt > span{display:flex;flex-direction:column;gap:2px;height:100%;padding:10px 12px;border-radius:12px;background:var(--page);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2)}
+.devopt b{color:var(--ink)}.devopt small{font-size:13px;color:var(--mute);line-height:1.3}
+.devopt input:checked + span{box-shadow:inset 0 0 0 2px var(--blue);background:var(--sheet);color:var(--blue)}
+.devopt input:focus-visible + span{outline:2px solid var(--blue);outline-offset:2px}
+.devsvg{width:100%;height:54px;margin-top:6px;color:var(--mute)}
+.devopt input:checked + span .devsvg{color:var(--blue)}
+.devme{fill:var(--yellow);stroke:var(--ink);stroke-width:1.5}

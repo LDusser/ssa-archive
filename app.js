@@ -588,7 +588,7 @@ V.player = (id) => {
   return `<div class="phead">${sticker(p)}
     <div><h1 class="page">${esc(p.name)}</h1><div class="meta">${meta}. Valued at <b>${money(p.value)}</b>${p.pot ? `, potential ${p.pot}` : ""}.</div>
     ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}
-    <div style="margin-top:10px">${(p.alt || []).length ? `<span class="tag blue">Also plays ${(p.alt || []).map(esc).join(", ")}</span>` : ""}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}${p.regen ? `<span class="tag">Regen of ${esc(p.regen)}</span>` : ""}</div></div></div>
+    <div style="margin-top:10px">${(p.alt || []).length ? `<span class="tag blue">Also plays ${(p.alt || []).map(esc).join(", ")}</span>` : ""}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${(() => { const v = (D.meta?.dev || {})[p.dev || p.dev_auto]; return v && (p.dev || p.dev_auto !== "standard") ? `<span class="tag" title="${esc(v[2])}">${v[1]} ${esc(v[0])}</span>` : ""; })()}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}${p.regen ? `<span class="tag">Regen of ${esc(p.regen)}</span>` : ""}</div></div></div>
   ${p.farewell ? `<p class="farewell">“${esc(p.farewell)}”</p>` : ""}
   ${p.retired ? "" : transferBox(p)}
   <div class="grid g2" style="margin-top:16px">
@@ -761,6 +761,7 @@ V.edit = (kind, id) => {
       <fieldset class="ticks radio ovrmode">${[["", `Server default (${OVR_MODES[D.ovr_default || "follow"][0].toLowerCase()})`], ["follow", OVR_MODES.follow[0]], ["attributes", OVR_MODES.attributes[0]], ["manual", OVR_MODES.manual[0]]].map(([v, l]) => `<label class="tick"><input type="radio" name="ovr_mode" value="${v}" ${(p.om || "") === v ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}
       <small>${Object.values(OVR_MODES).map(([l, h]) => `<b>${l}</b>: ${h}`).join(" · ")}</small></fieldset>
       <p class="ovrprev" id="ovrprev" role="status"></p></div>
+    ${careerCard(p)}
     <div class="card"><h3>Personality</h3><textarea name="personality" rows="3" maxlength="500" placeholder="How he acts on and off the pitch">${esc(p.personality)}</textarea></div>
     <div class="card"><h3>Attributes</h3><p class="hint" style="margin:0 0 10px">Drag to set each one. 90+ is world class, 80s are very good, 70s are solid, below 60 is a weakness.</p>${attrRows}</div>
     <div class="card"><h3>Playstyles</h3><p class="hint" style="margin:0 0 10px">These change what happens in match sims. Tick the ones that fit him.</p>${psBoxes}${extraPs.length ? `<p class="hint">Also on his card: ${extraPs.map(esc).join(", ")}. These stay as they are.</p>` : ""}</div>
@@ -768,6 +769,32 @@ V.edit = (kind, id) => {
     <div class="actions"><button class="btn big" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
 };
 const POS_NAMES = {GK: "Goalkeeper", RB: "Right back", RWB: "Right wing-back", CB: "Centre back", LB: "Left back", LWB: "Left wing-back", CDM: "Defensive midfielder", CM: "Central midfielder", RM: "Right midfielder", LM: "Left midfielder", CAM: "Attacking midfielder", RW: "Right winger", LW: "Left winger", CF: "Centre forward", ST: "Striker"};
+// career curve: rough shape of a career for each development type (same numbers the bot uses for training and seasons)
+function devCurve(v) {
+  const [, , , g1, g2, g3, ceil, dshift] = v; let o = 58; const pts = [];
+  for (let a = 16; a <= 38; a++) {
+    pts.push([a, o]);
+    const grow = a <= 21 ? 3.2 * g1 : a <= 26 ? 1.6 * g2 : a <= 29 ? 0.6 * g3 : 0;
+    const dStart = 30 + dshift, dec = a >= dStart ? Math.min(4, 0.8 + (a - dStart) * 0.45) : 0;
+    o = Math.min(92 + ceil, o + grow) - dec;
+  }
+  return pts;
+}
+function devSvg(v, age) {
+  const pts = devCurve(v), W = 150, H = 54, x = a => (a - 16) / 22 * (W - 8) + 4, y = o => H - 4 - (o - 45) / 55 * (H - 8);
+  const d = pts.map(([a, o], i) => `${i ? "L" : "M"}${x(a).toFixed(1)},${y(o).toFixed(1)}`).join("");
+  const me = age ? pts.find(([a]) => a === Math.max(16, Math.min(38, age))) : null;
+  return `<svg class="devsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${me ? `<circle cx="${x(me[0])}" cy="${y(me[1])}" r="4" class="devme"/>` : ""}</svg>`;
+}
+function careerCard(p) {
+  const DV = D.meta?.dev || {}; if (!Object.keys(DV).length) return "";
+  const auto = DV[p.dev_auto] || DV.standard;
+  const opt = (k, v, label, desc) => `<label class="devopt"><input type="radio" name="regen_dev" value="${k}" ${(p.dev || "") === k ? "checked" : ""}><span><b>${label}</b><small>${esc(desc)}</small>${devSvg(v, p.age)}</span></label>`;
+  return `<div class="card"><h3>Career trajectory</h3><p class="hint" style="margin:0 0 10px">How he develops over the years. This drives his training gains, how his rating moves each season, when he starts to decline and how injury-prone he is.</p>
+    <label class="fld" style="max-width:420px">Regen of<input name="regen" value="${esc(p.regen || "")}" maxlength="100" placeholder="e.g. Kaka, or Ronaldinho / Okocha"><small>The real player(s) he's based on. Famous names pick a curve automatically.</small></label>
+    <div class="devgrid">${opt("", auto, `🧬 Automatic`, `From his regen. Right now: ${auto[1]} ${auto[0]}`)}${Object.entries(DV).map(([k, v]) => opt(k, v, `${v[1]} ${v[0]}`, v[2].charAt(0).toUpperCase() + v[2].slice(1))).join("")}</div>
+    <p class="hint">The line is the rough shape of a career from 16 to 38${p.age ? `. The dot is where he is now (${p.age})` : ""}.</p></div>`;
+}
 const OVR_MODES = {follow: ["Moves with his stats", "raise his stats and his OVR goes up by the same amount, lower them and it drops"],
   attributes: ["Exactly his stats", "OVR is always what his attributes work out to for his position"],
   manual: ["Set by hand", "stats never change his OVR"]};
