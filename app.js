@@ -25,7 +25,7 @@ const clubColor = n => { if (!n || n === "Free Agent") return "#5b6488"; const c
 function sticker(p) {
   const ini = (p.name || "?").replace(/["“”].*?["“”]/g, " ").split(/\s+/).filter(w => /^[A-Za-zÀ-ÿ]/.test(w)).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const t = p.ovr >= 90 ? "t-gold" : p.ovr >= 80 ? "t-silver" : "t-bronze";
-  return `<a class="stk ${t}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}"><div class="stk-in">
+  return `<a class="stk ${t}" style="--clubc:${clubColor(p.club)}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}"><div class="stk-in">
     <div class="stk-face${p.img ? " has-img" : ""}" style="--club:${clubColor(p.club)}${p.img ? `;background-image:url('${esc(p.img)}')` : ""}"><span class="stk-ovr">${p.ovr ?? "–"}<small>${esc(p.pos || "")}</small></span>${p.img ? "" : `<span class="stk-ini">${esc(ini)}</span>`}<span class="stk-nat">${esc((p.nation || "").split("/")[0].trim())}</span></div>
     <div class="stk-name">${esc(p.name)}</div><div class="stk-club">${esc(p.club || "Free Agent")}</div></div></a>`;
 }
@@ -56,7 +56,7 @@ function playerTable(list, opts = {}) {
 function leagueTable(rows, compact) {
   const n = rows.length;
   return `<div class="scroll"><table class="tbl"><thead><tr><th class="pos">#</th><th>Club</th>${compact ? "" : "<th class='n'>W</th><th class='n'>D</th><th class='n'>L</th><th class='n'>GF</th><th class='n'>GA</th>"}<th class="n">P</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>
-  ${rows.map((r, i) => `<tr class="${i === 0 ? "lead ucl" : i < 4 ? "ucl" : i >= n - 1 && n > 6 ? "rel" : ""}"><td class="pos">${i + 1}</td><td>${crest(r.team)}${cLink(r.team)}</td>${compact ? "" : `<td class="n">${r.W}</td><td class="n">${r.D}</td><td class="n">${r.L}</td><td class="n">${r.GF}</td><td class="n">${r.GA}</td>`}<td class="n">${r.P}</td><td class="n">${r.GD > 0 ? "+" : ""}${r.GD}</td><td class="n pts">${r.PTS}</td></tr>`).join("")}</tbody></table></div>`;
+  ${rows.map((r, i) => `<tr class="${i === 0 ? "lead ucl" : i < 4 ? "ucl" : i >= n - 1 && n > 6 ? "rel" : ""}${SET.club && norm(r.team) === norm(SET.club) ? " fav" : ""}"><td class="pos">${i + 1}</td><td>${crest(r.team)}${cLink(r.team)}</td>${compact ? "" : `<td class="n">${r.W}</td><td class="n">${r.D}</td><td class="n">${r.L}</td><td class="n">${r.GF}</td><td class="n">${r.GA}</td>`}<td class="n">${r.P}</td><td class="n">${r.GD > 0 ? "+" : ""}${r.GD}</td><td class="n pts">${r.PTS}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function matchCard(m) {
   const ev = side => m.events.filter(e => e.side === side && /goal/.test(e.t)).map(e => `⚽ ${pLink(e.who)} ${e.min}'${e.assist ? ` <span class="mute">(${esc(e.assist)})</span>` : ""}`)
@@ -85,7 +85,7 @@ V.home = () => {
     <div class="facts"><span class="chip ${D.window_open ? "go" : "stop"}">Transfer window ${D.window_open ? "open" : "closed"}</span><span class="chip">${D.players.filter(p => !p.retired).length} players</span><span class="chip">${D.clubs.filter(c => c.league).length} clubs</span><span class="chip">${D.cabinet.length} trophies</span></div>
     <div class="strip">${top.map(sticker).join("")}</div>
   </div></section>
-
+  ${favClub()}
   <h2 class="sec">League tables <a class="more" href="#/leagues">See full tables</a></h2>
   <div class="grid g3">${LEAGUES.filter(l => D.tables[l]).map(l => `<div class="card"><h3><span>${l}</span><a href="#/leagues/${slug(l)}">Full table</a></h3>${leagueTable(D.tables[l].slice(0, 4), true)}</div>`).join("")}</div>
 
@@ -97,6 +97,17 @@ V.home = () => {
   </div>
   ${D.matches.length ? `<h2 class="sec">Latest results <a class="more" href="#/results">All results</a></h2><div class="grid g2">${D.matches.slice(-2).reverse().map(matchCard).join("")}</div>` : ""}`;
 };
+
+function favClub() {
+  const c = SET.club && D.clubs.find(x => norm(x.name) === norm(SET.club));
+  if (!c) return "";
+  const rows = D.tables[c.league] || [], i = rows.findIndex(r => norm(r.team) === norm(c.name)), r = rows[i];
+  const squad = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired).sort((a, b) => b.ovr - a.ovr);
+  const last = D.matches.filter(m => norm(m.home) === norm(c.name) || norm(m.away) === norm(c.name)).slice(-1)[0];
+  return `<h2 class="sec">Your club <a class="more" href="#/club/${encodeURIComponent(c.id)}">Open ${esc(c.name)}</a></h2>
+  <div class="card favcard" style="--clubc:${clubColor(c.name)}"><div class="fav-head">${crest(c.name)}<div><b>${esc(c.name)}</b><p>${r ? `${i + 1}${["st", "nd", "rd"][i] || "th"} in the ${esc(c.league)} with ${r.PTS} points from ${r.P} games.` : esc(c.league || "")}${last ? ` Last result: ${esc(last.home)} ${last.score.home}–${last.score.away} ${esc(last.away)}.` : ""}</p></div></div>
+  <div class="strip">${squad.slice(0, 8).map(sticker).join("")}</div></div>`;
+}
 
 V.leagues = (lg) => {
   const cur = LEAGUES.find(l => slug(l) === lg) || LEAGUES[0];
@@ -160,12 +171,13 @@ function transferRows(list) {
   return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-const SET = (() => { try { return Object.assign({theme: "system", accent: "blue", view: "album", league: ""}, JSON.parse(localStorage.getItem("ssa-settings") || "{}")); } catch (e) { return {theme: "system", accent: "blue", view: "album", league: ""}; } })();
+const SET_DEF = {theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
+const LOOK_KEYS = ["theme", "accent", "font", "size", "bg", "stk", "motion", "density"];
+const SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem("ssa-settings") || "{}")); } catch (e) { return {...SET_DEF}; } })();
 function saveSet() {
   try { localStorage.setItem("ssa-settings", JSON.stringify(SET)); } catch (e) {}
   const r = document.documentElement;
-  if (SET.theme === "system") delete r.dataset.theme; else r.dataset.theme = SET.theme;
-  if (SET.accent === "blue") delete r.dataset.accent; else r.dataset.accent = SET.accent;
+  for (const k of LOOK_KEYS) { if (SET[k] === SET_DEF[k]) delete r.dataset[k]; else r.dataset[k] = SET[k]; }
 }
 /* ---- Discord login (session token from the edit backend) ---- */
 function me() {
@@ -398,19 +410,37 @@ function bindEdit() {
 V.settings = () => {
   const opt = (k, v, label, extra = "") => `<button class="opt ${SET[k] === v ? "on" : ""}" data-k="${k}" data-v="${v}" aria-pressed="${SET[k] === v}">${extra}${label}</button>`;
   const sw = c => `<span class="sw" style="background:${c}"></span>`;
-  return `<h1 class="page">Settings</h1><p class="sub">These are saved in this browser only, so set them again on another device.</p>
+  const sec = (title, desc, body) => `<div class="card"><h3>${title}</h3>${desc ? `<p>${desc}</p>` : ""}<div class="opts">${body}</div></div>`;
+  const clubs = D.clubs.filter(c => c.league).sort((a, b) => a.name.localeCompare(b.name));
+  return `<h1 class="page">Settings</h1><p class="sub">Changes apply straight away and are saved in this browser only.</p>
   <div class="set">
    ${D.api ? `<div class="card"><h3>Your account</h3>${me() ? `<div class="acct">${me().avatar ? `<img src="${esc(me().avatar)}" alt="">` : ""}<div><b>${esc(me().name)}</b><p>You can edit ${isStaff(me()) ? "every player and club, as SSA staff" : "your own players, and clubs you manage"}. Look for the Edit button on their pages.</p></div><button class="opt" id="logout">Log out</button></div><div id="mine" class="mine"></div>` : `<p>Log in with Discord to edit your players and clubs. The site only sees your Discord name and ID.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`}</div>` : ""}
-   <div class="card"><h3>Theme</h3><p>Light, dark, or match your device.</p><div class="opts">
-    ${opt("theme", "system", "Match device", '<span class="prev" style="background:linear-gradient(90deg,#eef2f8 50%,#0d1430 50%)"></span>')}
-    ${opt("theme", "light", "Light", '<span class="prev" style="background:#eef2f8"></span>')}
-    ${opt("theme", "dark", "Dark", '<span class="prev" style="background:#0d1430"></span>')}</div></div>
-   <div class="card"><h3>Colour</h3><p>The colour of the top bar, buttons and links.</p><div class="opts">
-    ${opt("accent", "blue", "Album blue", sw("#2346b0"))}${opt("accent", "red", "Red card", sw("#c22b36"))}${opt("accent", "green", "Pitch green", sw("#168a57"))}${opt("accent", "purple", "Purple", sw("#6233c2"))}${opt("accent", "slate", "Slate", sw("#2c3550"))}</div></div>
-   <div class="card"><h3>Players page</h3><p>How the player list opens.</p><div class="opts">
-    ${opt("view", "album", "Sticker album")}${opt("view", "table", "Table")}</div></div>
-   <div class="card"><h3>Favourite league</h3><p>The Players page starts filtered to this league.</p><div class="opts">
-    ${opt("league", "", "All leagues")}${LEAGUES.map(l => opt("league", l, l)).join("")}</div></div>
+
+   <h2 class="sec">Look</h2>
+   ${sec("Theme", "Light, dark, or match your device.",
+     opt("theme", "system", "Match device", '<span class="prev" style="background:linear-gradient(90deg,#eef2f8 50%,#0d1430 50%)"></span>') + opt("theme", "light", "Light", '<span class="prev" style="background:#eef2f8"></span>') + opt("theme", "dark", "Dark", '<span class="prev" style="background:#0d1430"></span>'))}
+   ${sec("Colour", "The top bar, buttons and links.",
+     opt("accent", "blue", "Album blue", sw("#2346b0")) + opt("accent", "red", "Red card", sw("#c22b36")) + opt("accent", "green", "Pitch green", sw("#168a57")) + opt("accent", "purple", "Purple", sw("#6233c2")) + opt("accent", "orange", "Sunset", sw("#d2601a")) + opt("accent", "teal", "Teal", sw("#0f8586")) + opt("accent", "rose", "Rose", sw("#c2336f")) + opt("accent", "slate", "Slate", sw("#2c3550")))}
+   ${sec("Headline font", "",
+     opt("font", "sporty", '<span style="font-family:\'Big Shoulders Display\';font-weight:900;font-size:19px">Stadium</span>') + opt("font", "editorial", '<span style="font-family:Fraunces,serif;font-weight:700;font-size:18px">Matchday programme</span>') + opt("font", "clean", '<span style="font-family:Barlow;font-weight:700;font-size:17px">Clean</span>'))}
+   ${sec("Text size", "", opt("size", "normal", "Normal") + opt("size", "large", '<span style="font-size:18px">Larger</span>'))}
+   ${sec("Background", "", opt("bg", "plain", "Plain", '<span class="prev" style="background:var(--page)"></span>') + opt("bg", "dots", "Album dots", '<span class="prev pv-dots"></span>') + opt("bg", "stripes", "Pitch stripes", '<span class="prev pv-stripes"></span>'))}
+
+   <h2 class="sec">Stickers</h2>
+   ${sec("Sticker style", "How player stickers are framed everywhere on the site.",
+     opt("stk", "tiers", "Gold, silver, bronze", sw("linear-gradient(145deg,#f6d27a,#b8862b)")) + opt("stk", "club", "Club colours", sw("linear-gradient(145deg,#fff,#2346b0)")) + opt("stk", "holo", "Holographic", sw("linear-gradient(135deg,#ffd6e8,#c9f0ff,#d9ffd6,#fff2c2)")))}
+   ${sec("Shine", "The moving foil on gold and holographic stickers.", opt("motion", "on", "On") + opt("motion", "off", "Off"))}
+
+   <h2 class="sec">Lists</h2>
+   ${sec("Players page opens as", "Takes effect the next time you open Players. You can also switch there with the Album and Table buttons.", opt("view", "album", "Sticker album") + opt("view", "table", "Table"))}
+   ${sec("Spacing", "", opt("density", "comfortable", "Comfortable") + opt("density", "compact", "Compact"))}
+   ${sec("Favourite league", "The Players page starts filtered to this league.", opt("league", "", "All leagues") + LEAGUES.map(l => opt("league", l, l)).join(""))}
+
+   <h2 class="sec">Your club</h2>
+   <div class="card"><h3>Favourite club</h3><p>Shown at the top of the home page and highlighted in the league tables.</p>
+     <select id="favclub" class="selbig"><option value="">No favourite</option>${clubs.map(c => `<option ${norm(SET.club) === norm(c.name) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
+
+   <div><button class="opt" id="reset">Reset all settings</button></div>
   </div>`;
 };
 
@@ -440,10 +470,12 @@ function route() {
     $("#f-league").onchange = e => { PS.league = e.target.value; drawPlayers(); };
     $("#f-nation").onchange = e => { PS.nation = e.target.value; drawPlayers(); };
     $("#f-ret").onchange = e => { PS.ret = e.target.checked; drawPlayers(); };
-    document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { PS.view = b.dataset.v; document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); drawPlayers(); });
+    document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { PS.view = SET.view = b.dataset.v; saveSet(); document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); drawPlayers(); });
   }
   if (page === "settings") {
-    document.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    $("#favclub").onchange = e => { SET.club = e.target.value; saveSet(); };
+    $("#reset").onclick = () => { Object.assign(SET, SET_DEF); PS.view = SET.view; PS.league = ""; saveSet(); route(); };
+    document.querySelectorAll(".opt[data-k]").forEach(b => b.onclick = () => {
       SET[b.dataset.k] = b.dataset.v; saveSet();
       if (b.dataset.k === "view") PS.view = SET.view;
       if (b.dataset.k === "league") PS.league = SET.league;

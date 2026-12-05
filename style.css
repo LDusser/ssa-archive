@@ -279,3 +279,55 @@ form.edit textarea{resize:vertical}
 .mine h4{margin:16px 0 6px}
 .mine ul{list-style:none;padding:0;margin:0;font-size:14px}
 .mine li{padding:5px 0;border-bottom:1px solid var(--line)}
+
+/* more accents */
+:root[data-accent=orange]{--blue:#d2601a;--blue2:#b24e10;--bar:#8f3d0b;--cover:#c4561a}
+:root[data-accent=teal]{--blue:#0f8586;--blue2:#0b6c6d;--bar:#0a5152;--cover:#0f7778}
+:root[data-accent=rose]{--blue:#c2336f;--blue2:#a2275b;--bar:#7f1d47;--cover:#b02c64}
+@media (prefers-color-scheme:dark){
+ :root:not([data-theme=light])[data-accent=orange]{--blue:#ff9a5a;--blue2:#f07c36;--bar:#3a1a06;--cover:#8a3f10}
+ :root:not([data-theme=light])[data-accent=teal]{--blue:#4fd6d6;--blue2:#2bb8b8;--bar:#062a2b;--cover:#0d5c5d}
+ :root:not([data-theme=light])[data-accent=rose]{--blue:#ff7fb0;--blue2:#ec5b95;--bar:#3a0b20;--cover:#86214d}
+}
+:root[data-theme=dark][data-accent=orange]{--blue:#ff9a5a;--blue2:#f07c36;--bar:#3a1a06;--cover:#8a3f10}
+:root[data-theme=dark][data-accent=teal]{--blue:#4fd6d6;--blue2:#2bb8b8;--bar:#062a2b;--cover:#0d5c5d}
+:root[data-theme=dark][data-accent=rose]{--blue:#ff7fb0;--blue2:#ec5b95;--bar:#3a0b20;--cover:#86214d}
+
+/* fonts and size */
+:root[data-font=editorial]{--disp:'Fraunces',Georgia,serif}
+:root[data-font=editorial] h1.page{letter-spacing:-1.5px;font-weight:800}
+:root[data-font=clean]{--disp:'Barlow',system-ui,sans-serif}
+:root[data-font=clean] h1.page{letter-spacing:-1.5px;font-weight:700}
+:root[data-size=large] body{font-size:18px}
+:root[data-size=large] .tbl{font-size:16.5px}
+
+/* backgrounds */
+:root[data-bg=dots] body{background-image:radial-gradient(color-mix(in srgb,var(--ink) 10%,transparent) 1.1px,transparent 1.3px);background-size:16px 16px}
+:root[data-bg=stripes] body{background-image:repeating-linear-gradient(90deg,transparent 0 70px,color-mix(in srgb,var(--ink) 3.5%,transparent) 70px 140px)}
+.pv-dots{background:radial-gradient(#8a93b8 1px,transparent 1.3px) 0 0/6px 6px,var(--page)}
+.pv-stripes{background:repeating-linear-gradient(90deg,var(--page) 0 6px,var(--page2) 6px 12px)}
+
+/* sticker styles */
+:root[data-stk=club] .stk{background:linear-gradient(145deg,#fff,var(--clubc,#2346b0))}
+:root[data-stk=holo] .stk{background:linear-gradient(135deg,#ffd6e8,#c9f0ff 30%,#d9ffd6 55%,#fff2c2 75%,#e3d4ff);position:relative;overflow:hidden}
+:root[data-stk=holo] .stk::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.6) 50%,transparent 60%);transform:translateX(-60%);animation:foil 4.5s ease-in-out infinite;pointer-events:none}
+:root[data-motion=off] *,:root[data-motion=off] *::after{animation:none!important;transition:none!important}
+:root[data-motion=off] .stk::after{display:none}
+
+/* density */
+:root[data-density=compact] .tbl td{padding:4px 8px}
+:root[data-density=compact] .card{padding:12px 14px}
+:root[data-density=compact] .album{grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px}
+:root[data-density=compact] .stk-ini{font-size:42px}
+:root[data-density=compact] .grid{gap:10px}
+
+/* favourite club */
+.tbl tr.fav td{background:color-mix(in srgb,var(--blue) 16%,transparent);font-weight:700}
+.favcard{border-top:5px solid var(--clubc)}
+.fav-head{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.fav-head b{font-family:var(--disp);font-weight:800;font-size:26px}
+.fav-head p{margin:2px 0 0;color:var(--ink2)}
+.fav-head .crest{width:44px;height:50px;font-size:16px}
+.favcard .strip .stk{flex:0 0 132px}
+.selbig{font:inherit;font-size:16px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--page);color:var(--ink);min-width:260px;max-width:100%}
+.set h2.sec{margin:22px 0 0}
