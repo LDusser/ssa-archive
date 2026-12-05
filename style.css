@@ -574,3 +574,34 @@ button.ghost:hover{border-color:var(--blue);color:var(--blue)}button.ghost.sm{pa
 .cc-val{fill:var(--ink);font-size:13px;font-weight:800;font-family:var(--body);pointer-events:none}
 .cc-me{fill:var(--yellow);stroke:var(--ink);stroke-width:2;pointer-events:none}
 .cc-mode button{font-size:13px}
+/* ---- more settings ---- */
+:root[data-corners=sharp]{--r:3px}
+:root[data-corners=sharp] .card,:root[data-corners=sharp] .btn,:root[data-corners=sharp] .opt,:root[data-corners=sharp] .chips a,:root[data-corners=sharp] .tag,:root[data-corners=sharp] .stk,:root[data-corners=sharp] .pc,:root[data-corners=sharp] .fpitch,:root[data-corners=sharp] input,:root[data-corners=sharp] select,:root[data-corners=sharp] textarea,:root[data-corners=sharp] .bf-row,:root[data-corners=sharp] .tick span{border-radius:3px!important}
+:root[data-corners=soft]{--r:22px}
+:root[data-corners=soft] .card{border-radius:22px}:root[data-corners=soft] .stk{border-radius:20px}:root[data-corners=soft] .stk-in{border-radius:14px}
+:root[data-contrast=high]{--ink2:var(--ink);--mute:color-mix(in srgb,var(--ink) 78%,var(--page));--line:color-mix(in srgb,var(--ink) 35%,var(--page))}
+:root[data-contrast=high] .card{box-shadow:0 0 0 2px var(--line)}
+:root[data-head=compact] .mast-in{padding:4px 16px}:root[data-head=compact] .brand-mark{width:32px;height:32px;font-size:13px}:root[data-head=compact] .brand-txt b{font-size:18px}:root[data-head=compact] nav a{padding:4px 8px;font-size:14px}
+:root[data-head=static] .mast{position:static}
+:root[data-pitch=night] .fpitch{background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.12),transparent 55%),radial-gradient(ellipse at 50% 100%,rgba(255,255,255,.1),transparent 55%),repeating-linear-gradient(180deg,#0f3b2a 0 8.33%,#0c3324 8.33% 16.66%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),inset 0 0 0 10px #0c3324,inset 0 0 0 12px rgba(255,255,255,.35)}
+:root[data-pitch=chalk] .fpitch{background:#2b3a33;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6),inset 0 0 0 10px #2b3a33,inset 0 0 0 12px rgba(255,255,255,.6)}
+:root[data-pitch=chalk] .pc{background:#f4f1e8;box-shadow:0 0 0 2px var(--rim)}
+:root[data-pitch=paper] .fpitch{background:#f3efe2;box-shadow:inset 0 0 0 2px #b9b196,inset 0 0 0 10px #f3efe2,inset 0 0 0 12px #b9b196}
+:root[data-pitch=paper] .fpitch::before,:root[data-pitch=paper] .fpitch::after,:root[data-pitch=paper] .fpitch .box,:root[data-pitch=paper] .fpitch .six{border-color:#b9b196}
+:root[data-pitch=paper] .pc{background:#fff;box-shadow:0 0 0 2px var(--rim),0 2px 6px rgba(0,0,0,.15)}
+:root[data-pitch=paper] .pc.npc{background:transparent;color:#6b6450;box-shadow:0 0 0 2px #b9b196}
+:root[data-bars=accent] .bar i,:root[data-bars=accent] .bar i.hi,:root[data-bars=accent] .bar i.top,:root[data-bars=accent] .bar i.lo{background:var(--blue)}
+:root[data-bars=mono] .bar i,:root[data-bars=mono] .bar i.hi,:root[data-bars=mono] .bar i.top,:root[data-bars=mono] .bar i.lo{background:var(--mute)}
+:root[data-stksize=small] .album{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+:root[data-stksize=small] .album .stk-ini{font-size:34px}
+:root[data-stksize=large] .album{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}
+:root[data-zebra=on] .tbl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--page) 70%,transparent)}
+:root:not([data-mine=off]) .stk.mine{outline:3px solid var(--yellow);outline-offset:3px}
+:root:not([data-mine=off]) .tbl tr.mine td:first-child{box-shadow:inset 4px 0 var(--yellow)}
+:root:not([data-mine=off]) .tbl tr.mine td{background:color-mix(in srgb,var(--yellow) 12%,transparent)}
+.subgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 22px;font-size:14px}
+.subgroup h4{margin:10px 0 2px;font-size:13px;color:var(--blue);font-weight:800}
+.subgroup div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0}
+.subgroup div.unset{color:var(--mute)}
+@media (max-width:420px){.subgroups{grid-template-columns:1fr 1fr;gap:4px 14px}}
+:root[data-stksize=small] .album .stk .stk-ini{font-size:26px!important}:root[data-stksize=small] .album .stk-ovr{font-size:16px;padding:3px 5px}:root[data-stksize=small] .album .stk-name{font-size:12px}:root[data-stksize=small] .album .stk-club{font-size:10px}:root[data-stksize=small] .album .stk-nat{display:none}

@@ -4,7 +4,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const norm = s => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const slug = s => norm(s).replace(/ /g, "-");
-const money = v => !v ? "—" : v >= 1e6 ? "€" + (v / 1e6).toFixed(v >= 1e8 ? 0 : 1).replace(/\.0$/, "") + "M" : "€" + Math.round(v / 1e3) + "K";
+const money = v => !v ? "—" : (typeof SET !== "undefined" && SET.money === "full") ? "€" + Math.round(v).toLocaleString("en-GB") : v >= 1e6 ? "€" + (v / 1e6).toFixed(v >= 1e8 ? 0 : 1).replace(/\.0$/, "") + "M" : "€" + Math.round(v / 1e3) + "K";
 const ovrCls = o => o >= 90 ? "o90" : o >= 85 ? "o85" : o >= 80 ? "o80" : o >= 75 ? "o75" : o >= 70 ? "o70" : "";
 const ovr = o => `<span class="ovr ${ovrCls(o)}">${o ?? "–"}</span>`;
 const date = t => t ? new Date(t * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"}) : "";
@@ -54,7 +54,8 @@ function natHtml(text, mode = SET.nat || "name", max = 3) {
 function sticker(p) {
   const ini = (p.name || "?").replace(/["“”].*?["“”]/g, " ").split(/\s+/).filter(w => /^[A-Za-zÀ-ÿ]/.test(w)).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const t = p.ovr >= 90 ? "t-gold" : p.ovr >= 80 ? "t-silver" : "t-bronze";
-  return `<a class="stk ${t}" style="--clubc:${clubColor(p.club)}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}"><div class="stk-in">
+  const u_ = typeof me === "function" ? me() : null, mine_ = u_ && p.o && p.o === u_.id;
+  return `<a class="stk ${t}${mine_ ? " mine" : ""}" style="--clubc:${clubColor(p.club)}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}"><div class="stk-in">
     <div class="stk-face${p.img ? " has-img" : ""}" style="--club:${clubColor(p.club)}${p.img ? `;background-image:url('${esc(p.img)}')` : ""}"><span class="stk-ovr">${p.ovr ?? "–"}<small>${esc(p.pos || "")}</small></span>${p.img ? "" : `<span class="stk-ini">${esc(ini)}</span>`}<span class="stk-nat">${natHtml(p.nation, "code", 2)}</span></div>
     <div class="stk-name">${esc(p.name)}</div><div class="stk-club">${esc(p.club || "Free Agent")}</div></div></a>`;
 }
@@ -80,7 +81,7 @@ function playerTable(list, opts = {}) {
     : c === "pos" ? `<td class="mono">${esc(p.pos || "")}</td>` : c === "club" ? `<td>${cLink(p.club)}</td>` : c === "nation" ? `<td>${natHtml(p.nation)}</td>`
     : c === "age" ? `<td class="n">${p.age ?? "—"}</td>` : `<td class="n">${money(p.value)}</td>`;
   return `<div class="scroll"><table class="tbl"><thead><tr>${cols.map(c => `<th class="${H[c][1]} ${opts.sortable ? "sort" : ""} ${opts.sortKey === c ? "sorted" : ""}" data-k="${c}">${H[c][0]}</th>`).join("")}</tr></thead>
-  <tbody>${list.map(p => `<tr>${cols.map(c => cell(p, c)).join("")}</tr>`).join("") || `<tr><td colspan="9" class="empty">Nobody here.</td></tr>`}</tbody></table></div>`;
+  <tbody>${list.map(p => `<tr class="${me() && p.o === me().id ? "mine" : ""}">${cols.map(c => cell(p, c)).join("")}</tr>`).join("") || `<tr><td colspan="9" class="empty">Nobody here.</td></tr>`}</tbody></table></div>`;
 }
 function leagueTable(rows, compact) {
   const n = rows.length;
@@ -478,8 +479,8 @@ function transferRows(list) {
   return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-const SET_DEF = {nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
-const LOOK_KEYS = ["theme", "accent", "font", "size", "bg", "stk", "motion", "density"];
+const SET_DEF = {corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
+const LOOK_KEYS = ["theme", "accent", "font", "size", "bg", "stk", "motion", "density", "corners", "contrast", "pitch", "bars", "head", "stksize", "zebra", "mine"];
 const SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem("ssa-settings") || "{}")); } catch (e) { return {...SET_DEF}; } })();
 function saveSet() {
   try { localStorage.setItem("ssa-settings", JSON.stringify(SET)); } catch (e) {}
@@ -593,7 +594,9 @@ V.player = (id) => {
   ${p.retired ? "" : transferBox(p)}
   <div class="grid g2" style="margin-top:16px">
     <div class="card"><h3>Attributes</h3><div class="bars">${Object.entries(A).map(([k, v]) => bar(k, v)).join("") || '<div class="empty">No attributes yet.</div>'}</div>
-      ${sub.length ? `<h3 style="margin-top:20px">Detailed attributes</h3><div class="subattrs">${sub.map(([k, v]) => `<div><span>${esc(k.replace(/_/g, " "))}</span><b class="mono">${v}</b></div>`).join("")}</div>` : ""}</div>
+      ${p.pos === "GK" && !sub.length ? "" : `<h3 style="margin-top:20px">Detailed attributes</h3>${sub.length ? "" : `<p class="hint">None set yet${canPlayer(p) ? ". Add them on the edit page" : ""}.</p>`}
+      ${sub.length ? `<div class="subgroups">${["pace", "shooting", "passing", "dribbling", "defending", "physical", "mental"].map(cat => { const ks = Object.entries(SUB_INFO).filter(([, x]) => x[2] === cat); const have = ks.filter(([k]) => (p.sub || {})[k] != null);
+        return have.length ? `<div class="subgroup"><h4>${cat === "mental" ? "Mental" : ATTR_INFO[cat][0]}</h4>${ks.map(([k, [l]]) => { const v = (p.sub || {})[k]; return `<div class="${v == null ? "unset" : ""}"><span>${esc(l)}</span><b class="mono">${v ?? "–"}</b></div>`; }).join("")}</div>` : ""; }).join("")}</div>` : ""}`}</div>
     <div>
       ${p.personality ? `<div class="card"><h3>Personality</h3><p class="quote">${esc(p.personality)}</p></div>` : ""}
       <div class="card" style="margin-top:${p.personality ? 16 : 0}px"><h3>Traits and playstyles</h3>${p.traits.map(t => `<span class="tag">${esc(t)}</span>`).join("") || '<span class="mute">—</span>'}<div style="margin-top:6px">${p.playstyles.map(t => `<span class="tag blue">${esc(t)}</span>`).join("")}</div></div>
@@ -737,7 +740,7 @@ V.edit = (kind, id) => {
     return `<div class="attr"><div class="attr-top"><div><b>${label}</b><small>${desc}</small></div><output>${v}</output></div>
       <input type="range" min="1" max="99" name="attrs.${k}" value="${v}" aria-label="${label}"><span class="tier">${tierWord(v)}</span>
       ${k === "mental" ? `<p class="hint" style="margin:4px 0 0">${(p.attrs || {}).mental == null ? "Not set yet, so this is a guess from his rating and age. " : ""}Doesn't change his overall rating. The match engine uses it for decisions, reading the game, movement and late concentration.</p>` : ""}
-      ${subs.length && (k === "mental" || (!gk && Object.keys(p.sub || {}).length)) ? `<details><summary>Detailed ${label.toLowerCase()} stats</summary><p class="hint" style="margin:6px 0 0">${label} is worked out from these, so changing one moves ${label} too. Moving ${label} shifts all of them together.</p>${subs.map(([sk, [sl, sd]]) => { const sv = (p.sub || {})[sk] ?? v; return `<div class="attr sub"><div class="attr-top"><div><b>${sl}</b><small>${sd}</small></div><output>${sv}</output></div><input type="range" min="1" max="99" name="sub.${sk}" value="${sv}" aria-label="${sl}"><span class="tier">${tierWord(sv)}</span></div>`; }).join("")}</details>` : ""}</div>`;
+      ${subs.length && (k === "mental" || !gk) ? `<details><summary>Detailed ${label.toLowerCase()} stats</summary><p class="hint" style="margin:6px 0 0">${label} is worked out from these, so changing one moves ${label} too. Moving ${label} shifts all of them together.</p>${subs.map(([sk, [sl, sd]]) => { const sv = (p.sub || {})[sk] ?? v; return `<div class="attr sub"><div class="attr-top"><div><b>${sl}</b><small>${sd}</small></div><output>${sv}</output></div><input type="range" min="1" max="99" name="sub.${sk}" value="${sv}" aria-label="${sl}"><span class="tier">${tierWord(sv)}</span></div>`; }).join("")}</details>` : ""}</div>`;
   }).join("");
   const T = D.meta?.traits || {}, PSY = D.meta?.playstyles || {};
   const traitBoxes = Object.entries(T).map(([cat, list]) => `<fieldset class="ticks"><legend>${cat === "Negative" ? "Weaknesses" : cat}<small>${TRAIT_CATS[cat] || ""}</small></legend>${list.map(t => `<label class="tick ${cat === "Negative" ? "neg" : ""}"><input type="checkbox" name="traits" value="${esc(t)}" ${p.traits.includes(t) ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</fieldset>`).join("");
@@ -1133,7 +1136,17 @@ V.settings = () => {
    ${sec("Text size", "", opt("size", "normal", "Normal") + opt("size", "large", '<span style="font-size:18px">Larger</span>'))}
    ${sec("Background", "", opt("bg", "plain", "Plain", '<span class="prev" style="background:var(--page)"></span>') + opt("bg", "dots", "Album dots", '<span class="prev pv-dots"></span>') + opt("bg", "stripes", "Pitch stripes", '<span class="prev pv-stripes"></span>'))}
 
+   ${sec("Corners", "", opt("corners", "round", "Rounded") + opt("corners", "sharp", "Sharp") + opt("corners", "soft", "Extra round"))}
+   ${sec("Contrast", "Darker text and clearer lines, easier to read in sunlight.", opt("contrast", "normal", "Normal") + opt("contrast", "high", "High contrast"))}
+   ${sec("Top bar", "", opt("head", "full", "Full") + opt("head", "compact", "Compact") + opt("head", "static", "Scrolls away"))}
+
+   <h2 class="sec">Football</h2>
+   ${sec("Pitch", "The lineup pitches on club, national team and fit pages.", opt("pitch", "classic", "Classic stripes", '<span class="prev" style="background:repeating-linear-gradient(180deg,#1d7f4b 0 6px,#228a53 6px 12px)"></span>') + opt("pitch", "night", "Floodlit night", '<span class="prev" style="background:linear-gradient(#0f3b2a,#06261a)"></span>') + opt("pitch", "chalk", "Tactics board", '<span class="prev" style="background:#2b3a33"></span>') + opt("pitch", "paper", "Paper", '<span class="prev" style="background:#f3efe2;box-shadow:inset 0 0 0 1px #c9c2a8"></span>'))}
+   ${sec("Stat bars", "The colours on attribute bars.", opt("bars", "tiers", "By quality", sw("linear-gradient(90deg,#d8343f,#2346b0,#1e9e62,#d9a520)")) + opt("bars", "accent", "Site colour", sw("var(--blue)")) + opt("bars", "mono", "Grey", sw("#8a93ad")))}
+   ${sec("Money", "", opt("money", "short", "Short (€62M)") + opt("money", "full", "Full (€62,000,000)"))}
+
    <h2 class="sec">Stickers</h2>
+   ${sec("Sticker size", "In the album and on club pages.", opt("stksize", "small", "Small") + opt("stksize", "normal", "Normal") + opt("stksize", "large", "Large"))}
    ${sec("Sticker style", "How player stickers are framed everywhere on the site.",
      opt("stk", "tiers", "Gold, silver, bronze", sw("linear-gradient(145deg,#f6d27a,#b8862b)")) + opt("stk", "club", "Club colours", sw("linear-gradient(145deg,#fff,#2346b0)")) + opt("stk", "holo", "Holographic", sw("linear-gradient(135deg,#ffd6e8,#c9f0ff,#d9ffd6,#fff2c2)")))}
    ${sec("Shine", "The moving foil on gold and holographic stickers.", opt("motion", "on", "On") + opt("motion", "off", "Off"))}
@@ -1141,6 +1154,9 @@ V.settings = () => {
    <h2 class="sec">Lists</h2>
    ${sec("Players page opens as", "Takes effect the next time you open Players. You can also switch there with the Album and Table buttons.", opt("view", "album", "Sticker album") + opt("view", "table", "Table"))}
    ${sec("Nationality", "How a player's country is shown in lists and on his page. Stickers always use the short code.", opt("nat", "name", "Flag and name") + opt("nat", "code", "Flag and code (JPN)") + opt("nat", "flag", "Flag only"))}
+   ${sec("Table rows", "", opt("zebra", "off", "Plain") + opt("zebra", "on", "Striped"))}
+   ${sec("Highlight mine", "Outline the players and clubs you own or manage, once you're logged in.", opt("mine", "on", "On") + opt("mine", "off", "Off"))}
+   ${sec("Start page", "Where the site opens when you visit the bare link.", opt("start", "home", "Home") + opt("start", "players", "Players") + opt("start", "club", "My favourite club") + opt("start", "news", "News") + opt("start", "fit", "Fit check"))}
    ${sec("Spacing", "", opt("density", "comfortable", "Comfortable") + opt("density", "compact", "Compact"))}
    ${sec("Favourite league", "The Players page starts filtered to this league.", opt("league", "", "All leagues") + LEAGUES.map(l => opt("league", l, l)).join(""))}
 
@@ -1226,5 +1242,10 @@ fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
   D = d; idx();
   $("#season-line").textContent = `Season ${d.season} · ${d.game_date}`;
   $("#built").textContent = "Last updated " + new Date(d.built * 1000).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"});
+  if ((!location.hash || location.hash === "#/" || location.hash === "#") && SET.start && SET.start !== "home") {
+    const fav = D.clubs.find(c => norm(c.name) === norm(SET.club));
+    const to = SET.start === "club" ? (fav ? `#/club/${encodeURIComponent(fav.id)}` : "") : `#/${SET.start}`;
+    if (to) { history.replaceState(null, "", to); }
+  }
   route();
 }).catch(e => { $("#app").innerHTML = `<div class="empty">Couldn't load the archive (${esc(e.message)}).</div>`; });
