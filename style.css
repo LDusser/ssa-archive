@@ -758,3 +758,25 @@ button.ghost:hover{border-color:var(--blue);color:var(--blue)}button.ghost.sm{pa
 :root[data-design=teletext] .tag{background:#00f;color:#ff0}
 :root[data-design=teletext] .fpitch{background:#000;box-shadow:inset 0 0 0 2px #0f0}
 :root[data-design=teletext] .pc{background:#ff0;color:#000}
+
+/* ---- logo ---- */
+.brand-logo{height:46px;width:auto;display:block;flex:none}
+:root[data-head=compact] .brand-logo{height:30px}
+.brand-txt b{font-size:24px}
+:root[data-design=clean] .brand-logo{content:url(logo-dark.png)}
+@media (prefers-color-scheme:dark){:root[data-design=clean]:not([data-theme=light]) .brand-logo{content:url(logo-white.png)}}
+:root[data-design=clean][data-theme=dark] .brand-logo{content:url(logo-white.png)}
+:root[data-design=teletext] .brand-logo{filter:brightness(0) saturate(100%) invert(88%) sepia(60%) saturate(1000%) hue-rotate(5deg)}
+
+/* ---- kit fonts (letters only, numbers fall back; EA Sports keeps its own numbers) ---- */
+@font-face{font-family:'SSA Twente';src:url(font-twente.ttf) format('truetype');font-display:swap;unicode-range:U+0041-005A,U+0061-007A,U+00C0-024F}
+@font-face{font-family:'SSA Milan';src:url(font-milan.ttf) format('truetype');font-display:swap;unicode-range:U+0041-005A,U+0061-007A,U+00C0-024F}
+@font-face{font-family:'SSA Denmark';src:url(font-denmark.ttf) format('truetype');font-display:swap;unicode-range:U+0041-005A,U+0061-007A,U+00C0-024F}
+@font-face{font-family:'SSA EA';src:url(font-easports.ttf) format('truetype');font-display:swap}
+html:root[data-font=kit-twente]{--disp:'SSA Twente','Big Shoulders Display',Impact,sans-serif}
+html:root[data-font=kit-milan]{--disp:'SSA Milan','Big Shoulders Display',Impact,sans-serif}
+html:root[data-font=kit-denmark]{--disp:'SSA Denmark','Big Shoulders Display',Impact,sans-serif}
+html:root[data-font=kit-ea]{--disp:'SSA EA','Big Shoulders Display',Impact,sans-serif}
+html:root[data-font=editorial]{--disp:'Fraunces',Georgia,serif}
+html:root[data-font=clean]{--disp:'Barlow',system-ui,sans-serif}
+html:root[data-font^=kit] :is(h1.page,h2.sec,.card h3,.brand-txt b,.fr-v h2,.fr-end h2,.bf-head h2,.nt-head h2){font-weight:400;font-synthesis:none;letter-spacing:.5px}
