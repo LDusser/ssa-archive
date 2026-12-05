@@ -139,7 +139,7 @@ function clubFitJ(p0, c) {
   if (p.age && p.age <= 21) notes.push(`🌱 ${p.age} years old: likely to keep improving, so a backup now could start in a season or two.`);
   else if (p.age && p.age >= 32) notes.push(`⏳ ${p.age}: at or past his peak. Buy for now, not for later.`);
   if (p.pot && p.pot - p.ovr >= 5) notes.push(`📈 Potential <b>${p.pot}</b>, ${p.pot - p.ovr} above his current rating.`);
-  return {v, rows, dupes, notes, form, src};
+  return {v, rows, dupes, notes, form, src, before, after, si, slot, replaced, sb, sa, squad, shape};
 }
 function fitHtml(p, c) {
   const f = clubFitJ(p, c), ic = {first: "🟢", rotation: "🟡", backup: "🔴", none: "⚫"};
@@ -156,7 +156,7 @@ function transferBox(p) {
   const opts = D.clubs.filter(c => c.league && norm(c.name) !== norm(p.club)).sort((a, b) => a.name.localeCompare(b.name));
   const big = Math.max(p.value || 0, p.price || 0) >= (D.meta?.auction_min || 7e7) && p.club !== "Free Agent";
   return `<div class="grid g2" style="margin-top:16px">
-   <div class="card"><h3>Would he fit?</h3><select id="fitclub" class="selbig"><option value="">Pick a club…</option>${opts.map(c => `<option value="${esc(c.id)}" ${def && def.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select><div id="fitout" style="margin-top:12px"></div></div>
+   <div class="card"><h3>Would he fit?</h3><select id="fitclub" class="selbig"><option value="">Pick a club…</option>${opts.map(c => `<option value="${esc(c.id)}" ${def && def.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select><div id="fitout" style="margin-top:12px"></div><p><a class="btn" id="fitfull" href="#/fit/${encodeURIComponent(p.id)}${def ? "/" + encodeURIComponent(def.id) : ""}">Full fit report</a></p></div>
    ${D.api && u && mine.length ? `<div class="card"><h3>Make an offer</h3>${p.loan ? `<p class="hint">He's on loan, so offers for him go through Discord.</p>` : big ? `<p class="hint">He's worth over ${money(D.meta?.auction_min || 7e7)}, so he goes to an open auction. Start it with <code>/transfer offer</code> in Discord.</p>` :
      `<form id="offer" class="edit" style="gap:12px">${!D.window_open && !isStaff(u) ? `<p class="hint">The transfer window is closed right now.</p>` : ""}
       <label class="fld">Your club<select name="club">${mine.map(c => `<option value="${esc(c.name)}">${esc(c.name)} · ${money(c.budget)} to spend</option>`).join("")}</select></label>
@@ -168,8 +168,123 @@ function transferBox(p) {
 }
 const myClubs = () => { const u = me(); if (!u) return []; return D.clubs.filter(c => c.league && (c.m === u.id || isStaff(u))); };
 
+/* ---------------- full fit report (its own tab) ---------------- */
+const ROLE_SUBS = {
+  ST: ["finishing", "att_position", "shot_power", "composure", "sprint_speed", "acceleration", "heading", "ball_control"],
+  WIDE: ["sprint_speed", "acceleration", "close_dribbling", "crossing", "agility", "ball_control", "finishing", "vision"],
+  CAM: ["vision", "short_passing", "ball_control", "close_dribbling", "long_shots", "composure", "agility", "att_position"],
+  CM: ["short_passing", "long_passing", "vision", "stamina", "ball_control", "interceptions", "composure", "reactions"],
+  CDM: ["interceptions", "def_awareness", "standing_tackle", "short_passing", "stamina", "strength", "aggression", "long_passing"],
+  CB: ["def_awareness", "standing_tackle", "interceptions", "heading", "strength", "jumping", "sliding_tackle", "short_passing"],
+  FB: ["sprint_speed", "stamina", "crossing", "standing_tackle", "interceptions", "def_awareness", "acceleration", "short_passing"],
+};
+const roleKey = pos => ({ST: "ST", CF: "ST", RW: "WIDE", LW: "WIDE", RM: "WIDE", LM: "WIDE", CAM: "CAM", CM: "CM", CDM: "CDM", CB: "CB", RB: "FB", LB: "FB", RWB: "FB", LWB: "FB"})[pos];
+const ROLE_WORD = {ST: "a striker", WIDE: "a wide player", CAM: "a number 10", CM: "a central midfielder", CDM: "a holding midfielder", CB: "a centre back", FB: "a full-back"};
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1).replace(/_/g, " ");
+let FITQ = "";
+function h2h(a, b, keys, label) {
+  const row = (k, l) => { const x = (a.attrs || {})[k] ?? (a.sub || {})[k], y = b ? ((b.attrs || {})[k] ?? (b.sub || {})[k]) : null; if (x == null && y == null) return "";
+    const w = y == null ? "" : x > y ? "a" : y > x ? "b" : "";
+    return `<div class="hh-row"><span class="hh-v ${w === "a" ? "win" : ""}">${x ?? "–"}</span><span class="hh-bar l"><i style="width:${x || 0}%" class="${w === "a" ? "win" : ""}"></i></span><span class="hh-l">${esc(l)}</span><span class="hh-bar r"><i style="width:${y || 0}%" class="${w === "b" ? "win" : ""}"></i></span><span class="hh-v ${w === "b" ? "win" : ""}">${y ?? "–"}</span></div>`; };
+  return `<div class="hh">${label ? `<h4>${label}</h4>` : ""}${keys.map(([k, l]) => row(k, l)).join("")}</div>`;
+}
+function statLine(name) { const [, rows] = latestStats(); return rows.find(r => norm(r.name) === norm(name)); }
+function fitPage(pid, cid) {
+  const p = pid ? D.players.find(x => x.id === decodeURIComponent(pid)) : null;
+  const c = cid ? D.clubs.find(x => x.id === decodeURIComponent(cid)) : (p && D.clubs.find(x => norm(x.name) === norm(SET.club) && norm(x.name) !== norm(p.club))) || null;
+  const clubs = D.clubs.filter(x => x.league).sort((a, b) => a.name.localeCompare(b.name));
+  const pick = `<div class="fit-pick card"><label class="fld">Player<input id="fitp" list="fitplist" placeholder="Type a name" value="${esc(p ? p.name : "")}" autocomplete="off"><datalist id="fitplist">${D.players.filter(x => !x.retired).map(x => `<option value="${esc(x.name)}">${esc(x.pos)} · ${x.ovr} · ${esc(x.club)}</option>`).join("")}</datalist></label>
+    <span class="fit-at">at</span><label class="fld">Club<select id="fitc"><option value="">Pick a club</option>${clubs.map(x => `<option value="${esc(x.id)}" ${c && c.id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label></div>`;
+  const head = `<h1 class="page">Fit check</h1><p class="lead">Would a player start for a club, who would he push out, and what does the team gain? Same rules as <code>/transfer fit</code>, worked through in full.</p>${pick}`;
+  if (!p || !c) return head + `<div class="empty card"><p>Pick a player and a club above to build the report.</p></div>`;
+  if (norm(p.club) === norm(c.name)) return head + `<div class="empty card"><p>${esc(p.name)} already plays for ${esc(c.name)}. Pick another club.</p></div>`;
+  const f = clubFitJ(p, c), shape = f.shape, isGk = p.pos === "GK";
+  const vk = f.v[1].split(" ")[0].toLowerCase();
+  // who he is measured against: the man he replaces, else the weakest starter in his best position, else the best in his line
+  const posT = f.slot ? f.slot[0] : (f.rows.find(r => r[3] !== "none") || [p.pos])[0];
+  let rival = f.replaced ? f.replaced[0] : null;
+  if (!rival) { const here = f.before.filter(([ps, s_]) => ps === posT && s_).map(x => x[1]); if (here.length) rival = here.reduce((a, b) => a[1] <= b[1] ? a : b)[0]; }
+  const rivalR = rival ? (fitJ(rival, posT)[0] ?? rival.ovr - 12) : null, myR = fitJ(p, posT)[0] ?? p.ovr - 12;
+  // pitch after the move, his card marked
+  const afterXi = f.after.map(x => x[1] ? x[1][0] : null);
+  const pitchHtml = pitchView(shape, afterXi, false).replace(new RegExp(`(<a class="pc )([^"]*" href="#/player/${encodeURIComponent(p.id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}")`), "$1new $2");
+  // line averages before/after
+  const lineAvg = xi => { const o = {}; xi.forEach(([pos, s_]) => { const l = LINE_OF[pos]; (o[l] ||= []).push(s_ ? s_[1] : NPC_OVR); }); return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length])); };
+  const lb = lineAvg(f.before), la = lineAvg(f.after);
+  const lineName = {GK: "Goalkeeper", DEF: "Defence", MID: "Midfield", ATT: "Attack"};
+  const delta = (a, b) => { const d = b - a; return `<span class="dl ${d > 0.05 ? "up" : d < -0.05 ? "down" : ""}">${d > 0.05 ? "+" : ""}${d.toFixed(1)}</span>`; };
+  // traits & playstyles: new vs already in the XI
+  const xiPs = f.before.filter(x => x[1]).map(x => x[1][0]);
+  const have = k => { const m = {}; xiPs.forEach(q => (q[k] || []).forEach(t => (m[t] ||= []).push(q.name))); return m; };
+  const hps = have("playstyles"), htr = have("traits");
+  const brings = (list, h) => list.map(t => h[t] ? `<li class="dup"><b>${esc(t)}</b><small>already in the XI: ${h[t].slice(0, 2).map(esc).join(", ")}${h[t].length > 2 ? ` +${h[t].length - 2}` : ""}</small></li>` : `<li class="fresh"><b>${esc(t)}</b><small>nobody in the XI has this</small></li>`).join("");
+  const freshN = (p.playstyles || []).filter(t => !hps[t]).length + (p.traits || []).filter(t => !htr[t]).length;
+  // depth chart at his spot
+  const depth = [...f.squad, p].map(q => [q, fitJ(q, posT)[0]]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
+  const rank = depth.findIndex(x => x[0] === p) + 1;
+  // stats
+  const sm = statLine(p.name), sr = rival ? statLine(rival.name) : null;
+  const sRow = (l, a, b, fmt = v => v) => `<tr><td class="n ${a != null && b != null && a > b ? "win" : ""}">${a == null ? "–" : fmt(a)}</td><td class="c">${l}</td><td class="n ${a != null && b != null && b > a ? "win" : ""}">${b == null ? "–" : fmt(b)}</td></tr>`;
+  const per = (r, k) => r && r.apps ? r[k] / r.apps : null;
+  // money
+  const fee = p.price || p.value || 0, bud = c.budget || 0, left = bud - fee;
+  const rk = roleKey(posT);
+  const mainKeys = Object.keys(p.attrs || {}).map(k => [k, cap(k)]);
+  const subKeys = !isGk && rk ? ROLE_SUBS[rk].map(k => [k, (SUB_INFO[k] || [cap(k)])[0]]) : [];
+  const summary = [];
+  if (f.slot) summary.push(`He goes straight in at <b>${f.slot[0]}</b>${f.replaced ? `, pushing <b>${esc(f.replaced[0].name)}</b> (${f.replaced[1]}) to the bench` : ", taking an NPC's place"}.`);
+  else if (rival) summary.push(`At <b>${posT}</b> he'd rate <b>${myR}</b>, against <b>${esc(rival.name)}</b>'s ${rivalR}. That's ${rivalR - myR} short.`);
+  summary.push(`Team rating goes <b>${f.sb.toFixed(1)} → ${f.sa.toFixed(1)}</b> (${(f.sa - f.sb >= 0 ? "+" : "") + (f.sa - f.sb).toFixed(1)}).`);
+  summary.push(freshN ? `He'd add <b>${freshN}</b> trait${freshN > 1 ? "s" : ""} or playstyle${freshN > 1 ? "s" : ""} the XI doesn't have yet.` : `Everything he does, someone in the XI already does.`);
+  if (fee) summary.push(left >= 0 ? `At ${money(fee)} he'd use ${Math.round(fee / Math.max(bud, 1) * 100)}% of their ${money(bud)} budget.` : `At ${money(fee)} he costs ${money(-left)} more than they have.`);
+  return head + `<div class="fitrep">
+  <section class="card fr-cover v-${vk}">
+    <div class="fr-who">${sticker(p)}<span class="fr-arrow">→</span><div class="fr-club">${crest(c.name)}<b>${esc(c.name)}</b><small>${esc(c.league || "")}${f.form ? " · " + esc(f.form) : ""}</small></div></div>
+    <div class="fr-v"><span class="fr-emo">${f.v[0]}</span><h2>${f.v[1]}</h2><p>${esc(p.name)} ${f.v[2]}</p>
+      <div class="fr-nums"><div><b>${f.slot ? f.slot[0] : posT}</b><small>${f.slot ? "his spot" : "best shot at"}</small></div><div><b>${myR}</b><small>rating there</small></div><div><b>${f.sb.toFixed(1)}<i>→</i>${f.sa.toFixed(1)}</b><small>team rating</small></div><div><b>#${rank}</b><small>of ${depth.length} at ${posT}</small></div></div></div>
+  </section>
+  <div class="grid g2">
+    <section class="card"><h3><span>Where he'd play</span><span class="mono">${esc(f.form || "")}</span></h3>${pitchHtml}<p class="hint">${f.slot ? `${esc(c.name)}'s XI with him in it. His card is outlined in yellow.` : `He doesn't make ${esc(c.name)}'s XI, so this is their team as it is.`} Compared with their ${f.src === "saved" ? "saved lineup" : "best XI"}.</p></section>
+    <section class="card"><h3>Every position he plays</h3>
+      <table class="tbl fr-pos"><thead><tr><th>Pos</th><th class="n">Him</th><th>Their man there</th><th>Verdict</th></tr></thead><tbody>
+      ${f.rows.map(([pos, r, m, k, t]) => { const here = f.before.filter(([ps]) => ps === pos); const inc = here.length ? here.map(x => x[1] ? `${esc(x[1][0].name)} <small>${x[1][1]}</small>` : "NPC").join("<br>") : `<span class="mute">no ${pos} in their shape</span>`;
+        return `<tr><td><b>${pos}</b>${m === "✅" ? "" : ` <small title="${m === "🔁" ? "alt position" : "close position"}">${m}</small>`}</td><td class="n pts">${r}</td><td>${inc}</td><td><span class="vt ${k}">${{first: "Starts", rotation: "Rotation", backup: "Backup", none: "No slot"}[k]}</span></td></tr>`; }).join("")}
+      </tbody></table>
+      <h4 style="margin-top:20px">Team rating by line</h4>
+      <table class="tbl fr-lines"><thead><tr><th></th><th class="n">Now</th><th class="n">With him</th><th class="n"></th></tr></thead><tbody>
+      ${["GK", "DEF", "MID", "ATT"].filter(l => lb[l] != null).map(l => `<tr class="${LINE_OF[posT] === l ? "hl" : ""}"><td>${lineName[l]}</td><td class="n">${lb[l].toFixed(1)}</td><td class="n">${la[l].toFixed(1)}</td><td class="n">${delta(lb[l], la[l])}</td></tr>`).join("")}
+      <tr class="tot"><td>Whole XI</td><td class="n">${f.sb.toFixed(1)}</td><td class="n">${f.sa.toFixed(1)}</td><td class="n">${delta(f.sb, f.sa)}</td></tr></tbody></table>
+    </section>
+  </div>
+  <section class="card"><h3><span>Head to head</span><span class="mono">at ${posT}</span></h3>
+    ${rival ? `<div class="hh-top"><div class="hh-p">${sticker(p)}<div><b>${esc(p.name)}</b><small>${myR} at ${posT}${p.age ? ` · ${p.age}` : ""}</small></div></div><span class="hh-vs">vs</span><div class="hh-p r">${sticker(rival)}<div><b>${esc(rival.name)}</b><small>${rivalR} at ${posT}${rival.age ? ` · ${rival.age}` : ""} · ${f.replaced ? "loses his place" : "keeps his place"}</small></div></div></div>
+    ${!Object.keys(rival.attrs || {}).length ? `<p class="hint">${esc(rival.name)} has no attributes saved yet, so only ${esc(p.name)}'s side is filled in.</p>` : ""}
+    <div class="grid g2">${h2h(p, rival, mainKeys, "Main attributes")}${subKeys.length ? h2h(p, rival, subKeys, `What matters for ${ROLE_WORD[rk]}`) : ""}</div>
+    ${sm || sr ? `<h4>Last season (${esc(latestStats()[0])})</h4><table class="tbl fr-stats"><thead><tr><th class="n">${esc(p.name.split(" ").slice(-1)[0])}</th><th class="c"></th><th class="n">${esc(rival.name.split(" ").slice(-1)[0])}</th></tr></thead><tbody>
+      ${sRow("Apps", sm?.apps, sr?.apps)}${sRow("Goals", sm?.goals, sr?.goals)}${sRow("Assists", sm?.assists, sr?.assists)}${sRow("G+A per game", per(sm, "goals") != null ? per(sm, "goals") + per(sm, "assists") : null, per(sr, "goals") != null ? per(sr, "goals") + per(sr, "assists") : null, v => v.toFixed(2))}${sRow("Avg rating", sm?.rating, sr?.rating, v => v.toFixed(2))}${isGk || posT === "CB" ? sRow("Clean sheets", sm?.cs, sr?.cs) : ""}</tbody></table>` : ""}`
+    : `<p class="hint">${esc(c.name)} use an NPC at ${posT}, so there's no one to compare him with. He'd walk in.</p>`}
+  </section>
+  <div class="grid g2">
+    <section class="card"><h3><span>What he brings</span><span class="mono">${freshN} new</span></h3>
+      <h4>Playstyles</h4><ul class="fr-tr">${brings(p.playstyles || [], hps) || `<li class="mute">None listed</li>`}</ul>
+      <h4>Traits</h4><ul class="fr-tr">${brings(p.traits || [], htr) || `<li class="mute">None listed</li>`}</ul></section>
+    <section class="card"><h3><span>Depth at ${posT}</span><span class="mono">#${rank} of ${depth.length}</span></h3>
+      <ol class="fr-depth">${depth.slice(0, 8).map(([q, r], i) => `<li class="${q === p ? "me" : ""}"><span class="n">${i + 1}</span><a href="#/player/${encodeURIComponent(q.id)}">${esc(q.name)}</a><small>${esc(q.pos)}${q.age ? ` · ${q.age}` : ""}</small><b>${r}</b></li>`).join("")}</ol>
+      <p class="hint">Everyone at ${esc(c.name)} who can play ${posT}, rated for that spot, with him added.</p>
+      <h3 style="margin-top:22px">The money</h3>
+      <div class="fr-money"><div><b>${money(fee)}</b><small>${p.price ? "asking price" : "value"}</small></div><div><b>${money(bud)}</b><small>their budget</small></div><div class="${left < 0 ? "neg" : ""}"><b>${left < 0 ? "−" + money(-left) : money(left)}</b><small>left after</small></div></div>
+      ${f.notes.map(n => `<p class="hint">${n}</p>`).join("")}
+    </section>
+  </div>
+  <section class="card fr-end v-${vk}"><span class="fr-emo">${f.v[0]}</span><div><h2>The verdict: ${f.v[1]}</h2><ul>${summary.map(x => `<li>${x}</li>`).join("")}</ul>
+    ${f.dupes.length ? `<p class="hint">Watch the overlap: ${f.dupes.map(([st, w]) => `${esc(st)} (${esc(w)})`).join(", ")}.</p>` : ""}
+    <p class="fr-links"><a class="btn" href="#/player/${encodeURIComponent(p.id)}">${D.api && me() && myClubs().some(x => x.id === c.id) ? "Make an offer" : "Open his page"}</a> <a class="ghostlink" href="#/club/${encodeURIComponent(c.id)}">${esc(c.name)}</a></p></div></section>
+  </div>`;
+}
+
 /* ---------------- pages ---------------- */
 const V = {};
+V.fit = fitPage;
 V.home = () => {
   const [ss, rows] = latestStats();
   const top = D.players.filter(p => !p.retired).sort((a, b) => b.ovr - a.ovr).slice(0, 10);
@@ -735,9 +850,13 @@ function route() {
   const fn = V[page || "home"] || V.home;
   $("#app").innerHTML = fn(arg, arg2);
   if (page === "edit") bindEdit();
+  if (page === "fit") {
+    const go = () => { const nm = $("#fitp").value.trim(), q = D.players.find(x => norm(x.name) === norm(nm)), c = $("#fitc").value; if (q) location.hash = `#/fit/${encodeURIComponent(q.id)}${c ? "/" + encodeURIComponent(c) : ""}`; };
+    $("#fitp").onchange = go; $("#fitc").onchange = go;
+  }
   if (page === "player" && $("#fitclub")) {
     const p = D.players.find(x => x.id === decodeURIComponent(arg));
-    const draw = () => { const c = D.clubs.find(x => x.id === $("#fitclub").value); $("#fitout").innerHTML = c ? fitHtml(p, c) : '<p class="hint">Pick a club to see where he\'d play and who he\'d replace.</p>'; };
+    const draw = () => { const c = D.clubs.find(x => x.id === $("#fitclub").value); $("#fitout").innerHTML = c ? fitHtml(p, c) : '<p class="hint">Pick a club to see where he\'d play and who he\'d replace.</p>'; $("#fitfull").href = `#/fit/${encodeURIComponent(p.id)}${c ? "/" + encodeURIComponent(c.id) : ""}`; };
     $("#fitclub").onchange = draw; draw();
     const of = $("#offer");
     if (of) of.onsubmit = async e => {
