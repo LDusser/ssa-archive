@@ -1154,7 +1154,7 @@ function bindClaims() {
       const st = box.querySelector(".status"), b = box.querySelector(".claim-send"); b.disabled = true; st.textContent = "Sending…";
       try {
         await api("/edit", {method: "POST", body: JSON.stringify({kind: box.dataset.ckind, id: box.dataset.cid, label: `Claim: ${box.dataset.clabel}`, changes: {_claim: {note: box.querySelector("textarea").value}}})});
-        st.textContent = "Sent. Staff will approve or turn it down. You'll see the answer on your profile.";
+        st.textContent = isStaff(me()) ? "Done. As staff it goes through straight away, within a minute or two." : "Sent. Staff will approve or turn it down. You'll see the answer on your profile.";
       } catch (err) { st.textContent = err.message; b.disabled = false; }
     };
   });
