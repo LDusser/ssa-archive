@@ -370,7 +370,7 @@ V.edit = (kind, id) => {
     const v = (p.attrs || {})[k] ?? 50, subs = Object.entries(SUB_INFO).filter(([, x]) => x[2] === k);
     return `<div class="attr"><div class="attr-top"><div><b>${label}</b><small>${desc}</small></div><output>${v}</output></div>
       <input type="range" min="1" max="99" name="attrs.${k}" value="${v}" aria-label="${label}"><span class="tier">${tierWord(v)}</span>
-      ${!gk && subs.length && Object.keys(p.sub || {}).length ? `<details><summary>Detailed ${label.toLowerCase()} stats</summary>${subs.map(([sk, [sl, sd]]) => { const sv = (p.sub || {})[sk] ?? v; return `<div class="attr sub"><div class="attr-top"><div><b>${sl}</b><small>${sd}</small></div><output>${sv}</output></div><input type="range" min="1" max="99" name="sub.${sk}" value="${sv}" aria-label="${sl}"><span class="tier">${tierWord(sv)}</span></div>`; }).join("")}</details>` : ""}</div>`;
+      ${!gk && subs.length && Object.keys(p.sub || {}).length ? `<details><summary>Detailed ${label.toLowerCase()} stats</summary><p class="hint" style="margin:6px 0 0">${label} is worked out from these, so changing one moves ${label} too. Moving ${label} shifts all of them together.</p>${subs.map(([sk, [sl, sd]]) => { const sv = (p.sub || {})[sk] ?? v; return `<div class="attr sub"><div class="attr-top"><div><b>${sl}</b><small>${sd}</small></div><output>${sv}</output></div><input type="range" min="1" max="99" name="sub.${sk}" value="${sv}" aria-label="${sl}"><span class="tier">${tierWord(sv)}</span></div>`; }).join("")}</details>` : ""}</div>`;
   }).join("");
   const T = D.meta?.traits || {}, PSY = D.meta?.playstyles || {};
   const traitBoxes = Object.entries(T).map(([cat, list]) => `<fieldset class="ticks"><legend>${cat === "Negative" ? "Weaknesses" : cat}<small>${TRAIT_CATS[cat] || ""}</small></legend>${list.map(t => `<label class="tick ${cat === "Negative" ? "neg" : ""}"><input type="checkbox" name="traits" value="${esc(t)}" ${p.traits.includes(t) ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</fieldset>`).join("");
@@ -405,6 +405,9 @@ const SUB_INFO = {acceleration: ["Acceleration", "First few yards", "pace"], spr
   agility: ["Agility", "Changing direction", "dribbling"], balance: ["Balance", "Staying on his feet", "dribbling"], reactions: ["Reactions", "Quick to loose balls", "dribbling"], ball_control: ["Ball control", "First touch", "dribbling"], close_dribbling: ["Dribbling", "Taking players on", "dribbling"], composure: ["Composure", "Calm under pressure", "dribbling"],
   interceptions: ["Interceptions", "Cutting out passes", "defending"], heading: ["Heading accuracy", "Directing headers", "defending"], def_awareness: ["Defensive awareness", "Reading danger early", "defending"], standing_tackle: ["Standing tackle", "Winning the ball on his feet", "defending"], sliding_tackle: ["Sliding tackle", "Last-ditch tackles", "defending"],
   jumping: ["Jumping", "Height he reaches", "physical"], stamina: ["Stamina", "Lasting 90 minutes", "physical"], strength: ["Strength", "Winning physical battles", "physical"], aggression: ["Aggression", "Going in hard", "physical"]};
+const SUB_W = {acceleration: .45, sprint_speed: .55, att_position: .05, finishing: .45, shot_power: .2, long_shots: .2, volleys: .05, penalties: .05,
+  vision: .2, crossing: .2, fk_accuracy: .05, short_passing: .35, long_passing: .15, curve: .05, agility: .1, balance: .05, reactions: .05, ball_control: .3,
+  close_dribbling: .5, composure: 0, interceptions: .2, heading: .1, def_awareness: .3, standing_tackle: .3, sliding_tackle: .1, jumping: .05, stamina: .25, strength: .5, aggression: .2};
 const TRAIT_CATS = {Attacking: "How he looks to score.", Dribbling: "How he carries the ball.", Passing: "How he moves the ball on.", Defending: "What he does without the ball.", Goalkeeping: "Goalkeepers only.", Mentality: "Big-game temperament.", Negative: "Flaws that can cost his team."};
 const tierWord = v => v >= 90 ? "World class" : v >= 80 ? "Very good" : v >= 70 ? "Good" : v >= 60 ? "Decent" : v >= 45 ? "Weak" : "Very weak";
 
@@ -421,7 +424,24 @@ function readForm(form) {
 function bindEdit() {
   const form = $("form.edit"); if (!form) return;
   const orig = readForm(form);
-  form.querySelectorAll('input[type=range]').forEach(r => r.oninput = () => { const a = r.closest(".attr"); a.querySelector(":scope > .attr-top output").textContent = r.value; a.querySelector(":scope > .tier").textContent = tierWord(+r.value); });
+  const show = r => { const a = r.closest(".attr"); a.querySelector(":scope > .attr-top output").textContent = r.value; a.querySelector(":scope > .tier").textContent = tierWord(+r.value); };
+  const subsOf = parent => [...form.querySelectorAll(`input[name^="sub."]`)].filter(x => SUB_INFO[x.name.slice(4)]?.[2] === parent);
+  form.querySelectorAll('input[type=range]').forEach(r => {
+    r.dataset.last = r.value;
+    r.oninput = () => {
+      show(r);
+      if (r.name.startsWith("sub.")) {            // detailed stat moved: recompute its main attribute (same weights as the bot)
+        const parent = SUB_INFO[r.name.slice(4)][2], subs = subsOf(parent);
+        const w = subs.reduce((t, x) => t + SUB_W[x.name.slice(4)], 0);
+        const pr = form.querySelector(`input[name="attrs.${parent}"]`);
+        if (pr && w) { pr.value = Math.round(subs.reduce((t, x) => t + (+x.value) * SUB_W[x.name.slice(4)], 0) / w); pr.dataset.last = pr.value; show(pr); }
+      } else if (r.name.startsWith("attrs.")) {   // main attribute moved: shift its detailed stats by the same amount
+        const d = +r.value - +r.dataset.last;
+        subsOf(r.name.slice(6)).forEach(x => { x.value = Math.max(1, Math.min(99, +x.value + d)); show(x); });
+      }
+      r.dataset.last = r.value;
+    };
+  });
   form.querySelectorAll('input[name=alt]').forEach(c => c.onchange = () => { const on = form.querySelectorAll('input[name=alt]:checked'); if (on.length > 4) c.checked = false; });
   form.querySelectorAll('input[name=traits]').forEach(c => c.onchange = () => { if (form.querySelectorAll('input[name=traits]:checked').length > 14) { c.checked = false; form.querySelector(".status").textContent = "That's the limit of 14 traits."; } });
   form.querySelector('input[type=file]').onchange = async e => {
