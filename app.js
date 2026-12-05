@@ -156,7 +156,7 @@ function transferBox(p) {
   const opts = D.clubs.filter(c => c.league && norm(c.name) !== norm(p.club)).sort((a, b) => a.name.localeCompare(b.name));
   const big = Math.max(p.value || 0, p.price || 0) >= (D.meta?.auction_min || 7e7) && p.club !== "Free Agent";
   return `<div class="grid g2" style="margin-top:16px">
-   <div class="card"><h3>Would he fit?</h3><select id="fitclub" class="selbig"><option value="">Pick a club…</option>${opts.map(c => `<option value="${esc(c.id)}" ${def && def.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select><div id="fitout" style="margin-top:12px"></div><p><a class="btn" id="fitfull" href="#/fit/${encodeURIComponent(p.id)}${def ? "/" + encodeURIComponent(def.id) : ""}">Full fit report</a></p></div>
+   <div class="card"><h3>Would he fit?</h3><select id="fitclub" class="selbig"><option value="">Pick a club…</option>${opts.map(c => `<option value="${esc(c.id)}" ${def && def.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select><div id="fitout" style="margin-top:12px"></div><p><a class="btn" href="#/fit/${encodeURIComponent(p.id)}/best">Best fit</a> <a class="btn" id="fitfull" href="#/fit/${encodeURIComponent(p.id)}${def ? "/" + encodeURIComponent(def.id) : ""}">Full fit report</a></p></div>
    ${D.api && u && mine.length ? `<div class="card"><h3>Make an offer</h3>${p.loan ? `<p class="hint">He's on loan, so offers for him go through Discord.</p>` : big ? `<p class="hint">He's worth over ${money(D.meta?.auction_min || 7e7)}, so he goes to an open auction. Start it with <code>/transfer offer</code> in Discord.</p>` :
      `<form id="offer" class="edit" style="gap:12px">${!D.window_open && !isStaff(u) ? `<p class="hint">The transfer window is closed right now.</p>` : ""}
       <label class="fld">Your club<select name="club">${mine.map(c => `<option value="${esc(c.name)}">${esc(c.name)} · ${money(c.budget)} to spend</option>`).join("")}</select></label>
@@ -189,14 +189,80 @@ function h2h(a, b, keys, label) {
   return `<div class="hh">${label ? `<h4>${label}</h4>` : ""}${keys.map(([k, l]) => row(k, l)).join("")}</div>`;
 }
 function statLine(name) { const [, rows] = latestStats(); return rows.find(r => norm(r.name) === norm(name)); }
+/* ---------------- best fit: every club ranked for one player ---------------- */
+let FITSORT = "overall";
+function bestFits(p) {
+  const clubs = D.clubs.filter(c => c.league && norm(c.name) !== norm(p.club));
+  const sq = c => D.players.filter(q => norm(q.club) === norm(c.name) && !q.retired && q.id !== p.id);
+  const now = {}; D.clubs.filter(c => c.league).forEach(c => now[c.id] = xiScore(currentXi(c, sq(c))[0]));
+  const fee = p.price || p.value || 0;
+  return clubs.map(c => {
+    const f = clubFitJ(p, c), starts = !!f.slot;
+    const best = f.rows.filter(r => r[3] !== "none").sort((a, b) => b[1] - a[1])[0];
+    const pos = starts ? f.slot[0] : best ? best[0] : p.pos, r = starts ? f.slot[1][1] : best ? best[1] : null;
+    const mark = starts ? f.slot[1][2] : best ? best[2] : "";
+    const others = f.before.filter(([ps, s_]) => ps === pos && s_).map(x => x[1][1]);
+    const lead = starts ? r - (f.replaced ? f.replaced[1] : NPC_OVR) : r != null && others.length ? r - Math.min(...others) : -10;
+    const depth = [...f.squad, p].map(q => fitJ(q, pos)[0]).filter(x => x != null).sort((a, b) => b - a), rank = depth.indexOf(r) + 1;
+    const xiPs = f.before.filter(x => x[1]).map(x => x[1][0]), has = new Set(xiPs.flatMap(q => [...(q.playstyles || []), ...(q.traits || [])]));
+    const fresh = [...(p.playstyles || []), ...(p.traits || [])].filter(t => !has.has(t)).length;
+    const rivals = D.clubs.filter(x => x.league === c.league && x.id !== c.id).map(x => now[x.id]);
+    const lgRank = 1 + rivals.filter(v => v > f.sa).length, lgSize = rivals.length + 1;
+    const afford = !fee || p.club === "Free Agent" || (c.budget || 0) >= fee;
+    // individual: does he start, in his natural role, as the clear main man, bringing something new
+    const indiv = (starts ? 40 : f.v[1] === "Squad rotation" ? 25 : 0) + ({"✅": 15, "🔁": 9, "↪️": 4}[mark] || 0) + Math.max(-10, Math.min(6, lead)) * 1.5 + (rank === 1 ? 10 : rank === 2 ? 4 : 0) + Math.min(fresh, 6) * 2;
+    // team success: how strong the side is with him, and where that puts them in their league
+    const role = starts ? (f.v[1] === "Starts" ? 1 : .85) : .55;
+    const team = ((f.sa - 70) * 4 + (lgSize > 1 ? (1 - (lgRank - 1) / (lgSize - 1)) * 30 : 15)) * role;
+    const impact = f.sa - f.sb;
+    const overall = indiv * .35 + team * .55 + impact * 6 + (afford ? 0 : -15);
+    return {c, f, starts, pos, r, mark, rank, depthN: depth.length, fresh, lgRank, lgSize, afford, indiv, team, impact, overall};
+  });
+}
+function bestList(p, rows) {
+  const key = {overall: "overall", team: "team", indiv: "indiv", impact: "impact", afford: "overall"}[FITSORT];
+  const list = rows.filter(x => FITSORT !== "afford" || x.afford).sort((a, b) => b[key] - a[key]);
+  const tag = x => x.starts ? (x.f.v[1] === "Starts" ? `<span class="vt first">Starts</span>` : `<span class="vt rotation">Rotation</span>`) : x.f.v[1] === "The Foden trap" ? `<span class="vt trap">Foden trap</span>` : x.f.v[1].startsWith("Doesn") ? `<span class="vt">No fit</span>` : `<span class="vt backup">Backup</span>`;
+  const why = x => { const b = [];
+    if (x.starts) b.push(`starts at <b>${x.pos}</b> (${x.r})${x.f.replaced ? ` over ${esc(x.f.replaced[0].name)}` : ""}`); else b.push(`best shot at ${x.pos} (${x.r ?? "–"}), #${x.rank} there`);
+    b.push(`team ${x.f.sb.toFixed(1)} → <b>${x.f.sa.toFixed(1)}</b>`);
+    b.push(x.lgRank === 1 ? `<b>strongest XI</b> in ${esc(x.c.league)}` : `${ordinal(x.lgRank)}-best XI in ${esc(x.c.league)}`);
+    if (x.fresh) b.push(`${x.fresh} new trait${x.fresh > 1 ? "s" : ""} for them`);
+    if (!x.afford) b.push(`<span class="neg">can't afford ${money(p.price || p.value)}</span>`);
+    return b.join(" · "); };
+  const mx = Math.max(...list.map(x => x[key]), 1), mn = Math.min(...list.map(x => x[key]), 0);
+  return list.slice(0, 20).map((x, i) => `<a class="bf-row" href="#/fit/${encodeURIComponent(p.id)}/${encodeURIComponent(x.c.id)}">
+    <span class="bf-n">${i + 1}</span>${crest(x.c.name)}<span class="bf-c"><b>${esc(x.c.name)}</b>${tag(x)}<small>${why(x)}</small></span>
+    <span class="bf-score"><i style="width:${Math.round(Math.max(4, (x[key] - mn) / (mx - mn || 1) * 100) * 1.2)}px"></i><b>${FITSORT === "impact" ? (x.impact >= 0 ? "+" : "") + x.impact.toFixed(1) : Math.round(x[key])}</b></span></a>`).join("") || `<p class="hint">No club can afford him right now.</p>`;
+}
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ({1: "st", 2: "nd", 3: "rd"}[n % 10] || "th"));
+function bestPage(p) {
+  const rows = bestFits(p); BESTROWS = rows;
+  const sorts = [["overall", "Best overall", "A mix of everything below, minus clubs that can't pay"], ["indiv", "Individual success", "Where he starts, in his best role, as the main man"], ["team", "Team success", "The strongest side he'd play for, and where they'd rank in their league"], ["impact", "Biggest impact", "Where he raises the team rating the most"], ["afford", "Can afford him", "Best overall, only clubs with the budget"]];
+  const cur = sorts.find(x => x[0] === FITSORT);
+  const top = [...rows].sort((a, b) => b.overall - a.overall)[0];
+  return `<section class="card bf">
+    <div class="bf-head">${sticker(p)}<div><h2>Best fits for ${esc(p.name)}</h2><p class="lead" style="margin:0">Every club ranked by where he'd do best. ${top ? `Top pick: <b>${esc(top.c.name)}</b>, ${top.starts ? `starting at ${top.pos}` : "as squad depth"}.` : ""}</p></div></div>
+    <div class="chips bf-sort">${sorts.map(([k, l]) => `<a href="#" data-bs="${k}" class="${FITSORT === k ? "on" : ""}">${l}</a>`).join("")}</div>
+    <p class="hint" id="bfdesc">${cur[2]}.</p>
+    <div class="bf-list" id="bflist">${bestList(p, rows)}</div>
+    <p class="hint">Click a club for the full report. Same rules as <code>/transfer fit</code>, run against every club.</p></section>`;
+}
+let BESTROWS = [];
+function fitPick(p, c) {
+  const clubs = D.clubs.filter(x => x.league).sort((a, b) => a.name.localeCompare(b.name));
+  return `<div class="fit-pick card"><label class="fld">Player<input id="fitp" list="fitplist" placeholder="Type a name" value="${esc(p ? p.name : "")}" autocomplete="off"><datalist id="fitplist">${D.players.filter(x => !x.retired).map(x => `<option value="${esc(x.name)}">${esc(x.pos)} · ${x.ovr} · ${esc(x.club)}</option>`).join("")}</datalist></label>
+    <span class="fit-at">at</span><label class="fld">Club<select id="fitc"><option value="">Pick a club</option>${clubs.map(x => `<option value="${esc(x.id)}" ${c && c.id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+    <button type="button" class="btn bf-btn" id="fitbest" ${p ? "" : "disabled"}>Best fit</button></div>`;
+}
 function fitPage(pid, cid) {
   const p = pid ? D.players.find(x => x.id === decodeURIComponent(pid)) : null;
+  if (p && cid === "best") return `<h1 class="page">Fit check</h1><p class="lead">Would a player start for a club, who would he push out, and what does the team gain? Same rules as <code>/transfer fit</code>, worked through in full.</p>` + fitPick(p, null) + bestPage(p);
   const c = cid ? D.clubs.find(x => x.id === decodeURIComponent(cid)) : (p && D.clubs.find(x => norm(x.name) === norm(SET.club) && norm(x.name) !== norm(p.club))) || null;
-  const clubs = D.clubs.filter(x => x.league).sort((a, b) => a.name.localeCompare(b.name));
-  const pick = `<div class="fit-pick card"><label class="fld">Player<input id="fitp" list="fitplist" placeholder="Type a name" value="${esc(p ? p.name : "")}" autocomplete="off"><datalist id="fitplist">${D.players.filter(x => !x.retired).map(x => `<option value="${esc(x.name)}">${esc(x.pos)} · ${x.ovr} · ${esc(x.club)}</option>`).join("")}</datalist></label>
-    <span class="fit-at">at</span><label class="fld">Club<select id="fitc"><option value="">Pick a club</option>${clubs.map(x => `<option value="${esc(x.id)}" ${c && c.id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label></div>`;
+  const pick = fitPick(p, c);
   const head = `<h1 class="page">Fit check</h1><p class="lead">Would a player start for a club, who would he push out, and what does the team gain? Same rules as <code>/transfer fit</code>, worked through in full.</p>${pick}`;
-  if (!p || !c) return head + `<div class="empty card"><p>Pick a player and a club above to build the report.</p></div>`;
+  if (p && !c) return head + bestPage(p);
+  if (!p) return head + `<div class="empty card"><p>Pick a player, then a club for the full report, or press <b>Best fit</b> to rank every club for him.</p></div>`;
   if (norm(p.club) === norm(c.name)) return head + `<div class="empty card"><p>${esc(p.name)} already plays for ${esc(c.name)}. Pick another club.</p></div>`;
   const f = clubFitJ(p, c), shape = f.shape, isGk = p.pos === "GK";
   const vk = f.v[1].split(" ")[0].toLowerCase();
@@ -853,6 +919,11 @@ function route() {
   if (page === "fit") {
     const go = () => { const nm = $("#fitp").value.trim(), q = D.players.find(x => norm(x.name) === norm(nm)), c = $("#fitc").value; if (q) location.hash = `#/fit/${encodeURIComponent(q.id)}${c ? "/" + encodeURIComponent(c) : ""}`; };
     $("#fitp").onchange = go; $("#fitc").onchange = go;
+    $("#fitp").oninput = () => { $("#fitbest").disabled = !D.players.some(x => norm(x.name) === norm($("#fitp").value.trim())); };
+    $("#fitbest").onclick = () => { const q = D.players.find(x => norm(x.name) === norm($("#fitp").value.trim())); if (q) location.hash = `#/fit/${encodeURIComponent(q.id)}/best`; };
+    document.querySelectorAll("[data-bs]").forEach(a => a.onclick = e => { e.preventDefault(); FITSORT = a.dataset.bs; const q = D.players.find(x => x.id === decodeURIComponent(arg));
+      document.querySelectorAll("[data-bs]").forEach(b => b.classList.toggle("on", b === a)); $("#bflist").innerHTML = bestList(q, BESTROWS);
+      $("#bfdesc").textContent = {overall: "A mix of everything below, minus clubs that can't pay", indiv: "Where he starts, in his best role, as the main man", team: "The strongest side he'd play for, and where they'd rank in their league", impact: "Where he raises the team rating the most", afford: "Best overall, only clubs with the budget"}[FITSORT] + "."; });
   }
   if (page === "player" && $("#fitclub")) {
     const p = D.players.find(x => x.id === decodeURIComponent(arg));

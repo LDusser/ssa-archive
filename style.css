@@ -498,3 +498,24 @@ button.ghost:hover{border-color:var(--blue);color:var(--blue)}button.ghost.sm{pa
 .fr-end ul{margin:6px 0 10px;padding-left:20px;font-size:17px;line-height:1.55}
 .ghostlink{margin-left:12px;font-weight:700;color:var(--blue)}
 .hh-p .stk{width:112px}@media (max-width:560px){.hh-top{grid-template-columns:1fr;text-align:center}.hh-p,.hh-p.r{flex-direction:column;text-align:center}.hh-row{grid-template-columns:26px 1fr minmax(80px,auto) 1fr 26px;font-size:13px}}
+.bf-btn{align-self:flex-end;margin:0 0 2px;padding:10px 20px;background:var(--yellow);color:#14204a}
+.bf-btn:disabled{opacity:.4;cursor:default}
+.bf-head{display:flex;gap:18px;align-items:center;margin-bottom:14px}
+.bf-head .stk{width:110px;flex:none}
+.bf-head h2{font-family:var(--disp);font-weight:900;font-size:clamp(30px,4.5vw,44px);line-height:.95;margin:0 0 6px}
+.bf-sort{margin:6px 0 4px}
+.bf-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.bf-row{display:grid;grid-template-columns:28px 44px minmax(0,1fr) 170px;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--page);text-decoration:none;color:var(--ink)}
+.bf-row:hover,.bf-row:focus-visible{box-shadow:inset 0 0 0 2px var(--blue);outline:none}
+.bf-row:first-child{background:rgba(255,201,60,.25)}
+.bf-n{font-family:var(--disp);font-weight:900;font-size:24px;color:var(--mute);text-align:center}
+.bf-row .crest{width:44px;height:44px;font-size:17px}
+.bf-c > b{font-family:var(--disp);font-weight:800;font-size:21px;margin-right:8px}
+.bf-c small{display:block;color:var(--ink2);font-size:14px;margin-top:2px}
+.bf-c .neg{color:var(--red);font-weight:700}
+.vt.trap{background:#e98b1f;color:#fff}
+.bf-score{display:flex;align-items:center;gap:8px}
+.bf-score i{display:block;height:10px;border-radius:9px;background:var(--blue);flex:none;max-width:120px;width:0}
+.bf-score{position:relative}.bf-score::before{content:"";position:absolute;left:0;width:120px;height:10px;border-radius:9px;background:var(--page2);z-index:0}.bf-score i{position:relative;z-index:1;max-width:120px}
+.bf-score b{font-family:var(--disp);font-size:22px;margin-left:auto}
+@media (max-width:640px){.bf-row{grid-template-columns:24px 36px minmax(0,1fr)}.bf-score{display:none}.bf-row .crest{width:36px;height:36px}.bf-head .stk{width:84px}}
