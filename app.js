@@ -86,7 +86,7 @@ function playerTable(list, opts = {}) {
 function leagueTable(rows, compact) {
   const n = rows.length;
   return `<div class="scroll"><table class="tbl"><thead><tr><th class="pos">#</th><th>Club</th>${compact ? "" : "<th class='n'>W</th><th class='n'>D</th><th class='n'>L</th><th class='n'>GF</th><th class='n'>GA</th>"}<th class="n">P</th><th class="n">GD</th><th class="n">Pts</th></tr></thead><tbody>
-  ${rows.map((r, i) => `<tr class="${i === 0 ? "lead ucl" : i < 4 ? "ucl" : i >= n - 1 && n > 6 ? "rel" : ""}${SET.club && norm(r.team) === norm(SET.club) ? " fav" : ""}"><td class="pos">${i + 1}</td><td>${crest(r.team)}${cLink(r.team)}</td>${compact ? "" : `<td class="n">${r.W}</td><td class="n">${r.D}</td><td class="n">${r.L}</td><td class="n">${r.GF}</td><td class="n">${r.GA}</td>`}<td class="n">${r.P}</td><td class="n">${r.GD > 0 ? "+" : ""}${r.GD}</td><td class="n pts">${r.PTS}</td></tr>`).join("")}</tbody></table></div>`;
+  ${rows.map((r, i) => `<tr class="${i === 0 ? "lead ucl" : i < 4 ? "ucl" : i >= n - 1 && n > 6 ? "rel" : ""}${SET.club && norm(r.team) === norm(SET.club) ? " fav" : ""}"><td class="pos">${i + 1}</td><td class="clubcell"><span class="cc-in">${crest(r.team)}<span class="cc-name">${cLink(r.team)}</span></span></td>${compact ? "" : `<td class="n">${r.W}</td><td class="n">${r.D}</td><td class="n">${r.L}</td><td class="n">${r.GF}</td><td class="n">${r.GA}</td>`}<td class="n">${r.P}</td><td class="n">${r.GD > 0 ? "+" : ""}${r.GD}</td><td class="n pts">${r.PTS}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function matchCard(m) {
   const ev = side => m.events.filter(e => e.side === side && /goal/.test(e.t)).map(e => `⚽ ${pLink(e.who)} ${e.min}'${e.assist ? ` <span class="mute">(${esc(e.assist)})</span>` : ""}`)
