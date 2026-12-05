@@ -240,7 +240,7 @@ V.club = (id) => {
   <p class="sub">${row >= 0 ? `<b>${row + 1}${["st", "nd", "rd"][row] || "th"}</b> in the ${esc(c.league)}. ` : c.league ? esc(c.league) + ". " : ""}${c.manager ? `Managed by <b>${esc(c.manager)}</b>. ` : ""}${squad.length} players with an average rating of ${avg || "—"}${c.budget ? `, and ${money(c.budget)} to spend` : ""}.</p>
   <div class="grid g2">
    <div class="card"><h3>Squad</h3>${playerTable(squad, {cols: ["ovr", "name", "pos", "nation", "age", "value"]})}</div>
-   <div>${c.lineup && c.lineup.players ? `<div class="card"><h3><span>Lineup</span><span class="mono">${esc(c.lineup.formation || "")}</span></h3>${pitch(c.lineup)}</div>` : ""}
+   <div>${c.lineup && c.lineup.players ? (() => { const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired), [xi, f] = currentXi(c, sq), shape = xi.map(x => x[0]), ps = xi.map(x => x[1] ? x[1][0] : null); return `<div class="card"><h3><span>Lineup</span><span class="mono">${esc(f || "")} · ${luRating(shape, ps).toFixed(1)}</span></h3>${pitchView(shape, ps, false)}</div>`; })() : ""}
     <div class="card" style="margin-top:16px"><h3>Trophy cabinet</h3>${tro.length ? tro.map(trophyRow).join("") : '<div class="empty">No trophies on record yet.</div>'}</div>
     <div class="card" style="margin-top:16px"><h3>Transfers</h3>${transferRows([...tin.map(t => ({...t, dir: "in"})), ...tout.map(t => ({...t, dir: "out"}))].sort((a, b) => b.t - a.t))}</div>
    </div></div>`;
@@ -523,18 +523,110 @@ function tacticsForm(c) {
   const form = lu.formation && F[lu.formation] ? lu.formation : Object.keys(F)[0] || "4-3-3";
   const radios = (k) => { const [label, desc, opts] = TAC[k], cur = t[k] || (k === "style" ? "mixed" : opts[1][0]); return `<fieldset class="ticks radio"><legend>${label}<small>${desc}</small></legend>${opts.map(([v, l, h]) => `<label class="tick" title="${h}"><input type="radio" name="tac_${k}" value="${v}" ${cur === v ? "checked" : ""}><span>${l}</span></label>`).join("")}<small>${opts.map(([, l, h]) => `<b>${l}</b>: ${h}`).join(" · ")}</small></fieldset>`; };
   const who = (k, label) => `<label class="fld">${label}<select name="tac_${k}"><option value="">Not set</option>${squad.map(p => `<option ${t[k] === p.name ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>`;
-  return `<div class="card"><h3>Lineup</h3><p class="hint" style="margin:0 0 10px">This is the XI the bot uses for match sims and for <code>/transfer fit</code>. Leave a slot on NPC to use an unnamed squad player.</p>
-    <label class="fld" style="max-width:320px">Formation<select name="lu.formation" id="luform">${Object.keys(F).map(f => `<option ${f === form ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label>
-    <div id="luslots" class="lu-slots">${luSlots(c, form, lu)}</div></div>
+  return `<div class="card"><h3>Lineup</h3><p class="hint" style="margin:0 0 10px">This is the XI the bot uses for match sims and for <code>/transfer fit</code>. Card colours show how well each player suits his spot. Empty spots are filled by an unnamed NPC (${NPC_OVR}).</p>
+    <div id="luwrap">${(luInit(c), luEditor())}</div></div>
    <div class="card"><h3>Tactics</h3><p class="hint" style="margin:0 0 6px">Mentality, pressing and tempo change how live match sims play out for this club.</p>${radios("mentality")}${radios("press")}${radios("tempo")}${radios("width")}${radios("style")}</div>
    <div class="card"><h3>Set pieces and captain</h3><div class="fgrid">${who("captain", "Captain")}${who("penalties", "Penalty taker")}${who("free_kicks", "Free kicks")}${who("corners", "Corners")}</div>
     <label class="fld" style="margin-top:12px">Notes for the bot and the commentary<textarea name="tac_notes" rows="2" maxlength="500" placeholder="e.g. full-backs overlap, target the far post on corners">${esc(t.notes || "")}</textarea></label></div>`;
 }
-function luSlots(c, form, lu) {
-  const shape = (D.meta?.formations || {})[form] || [];
-  const squad = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired).sort((a, b) => b.ovr - a.ovr);
-  const cur = lu && lu.formation === form ? lu.players || [] : pickXi(squad, shape).map(([, s_]) => s_ ? s_[0].name : "");
-  return shape.map((pos, i) => `<label class="fld lu"><span><b>${pos}</b> ${POS_NAMES[pos] || ""}</span><select name="lu.${i}"><option value="">NPC</option>${squad.map(p => { const [r] = fitJ(p, pos); return `<option value="${esc(p.name)}" ${norm(cur[i] || "") === norm(p.name) ? "selected" : ""}>${esc(p.name)} · ${p.pos} ${r != null ? r : p.ovr - 12}</option>`; }).join("")}</select></label>`).join("");
+const SLOT_Y = {GK: 89, CB: 73, RB: 70, LB: 70, RWB: 60, LWB: 60, CDM: 57, CM: 44, RM: 41, LM: 41, CAM: 30, RW: 20, LW: 20, CF: 19, ST: 9};
+const SLOT_X = {LB: 13, LWB: 10, LM: 12, LW: 15, RB: 87, RWB: 90, RM: 88, RW: 85};
+function slotXY(shape) {
+  const n = {}, seen = {};
+  shape.forEach(s => n[s] = (n[s] || 0) + 1);
+  const spread = {1: [50], 2: [63, 37], 3: [74, 50, 26], 4: [80, 60, 40, 20]};
+  return shape.map(s => { const k = seen[s] = (seen[s] || 0) + 1; return [SLOT_X[s] ?? (spread[n[s]] || spread[1])[k - 1] ?? 50, SLOT_Y[s] ?? 50]; });
+}
+// FIFA-style card on the pitch
+function luCard(pos, p, i, xy, edit) {
+  const [r, m] = p ? fitJ(p, pos) : [null, ""];
+  const rate = p ? (r != null ? r : p.ovr - 12) : NPC_OVR;
+  const cls = !p ? "npc" : m === "✅" ? "nat" : m === "🔁" ? "alt" : m === "↪️" ? "near" : "off";
+  const face = p && p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
+  const ini = p ? p.name.split(/\s+/).map(w => w[0]).slice(0, 2).join("") : "+";
+  const tag = edit ? "button" : "a";
+  const attrs = edit ? `type="button" data-slot="${i}" draggable="true"` : p ? `href="#/player/${encodeURIComponent(p.id)}"` : "";
+  return `<${tag} class="pc ${cls}" ${attrs} style="left:${xy[0]}%;top:${xy[1]}%" title="${esc(p ? `${p.name}: ${rate} at ${pos}${cls === "nat" ? "" : ` (plays ${p.pos})`}` : `${POS_NAMES[pos] || pos}: NPC`)}">
+    <span class="pc-top"><b>${rate}</b><i>${pos}</i></span><span class="pc-face${face ? " img" : ""}" ${face}>${face ? "" : esc(ini)}</span><span class="pc-name">${esc(p ? p.name.split(/\s+/).slice(-1)[0] : "NPC")}</span></${tag}>`;
+}
+function pitchView(shape, xi, edit, sel) {
+  const xy = slotXY(shape);
+  return `<div class="fpitch${edit ? " edit" : ""}"><i class="box top"></i><i class="box bot"></i><i class="six top"></i><i class="six bot"></i>${shape.map((pos, i) => luCard(pos, xi[i], i, xy[i], edit).replace('class="pc ', `class="pc ${sel === i ? "sel " : ""}`)).join("")}</div>`;
+}
+function luRating(shape, xi) { return shape.reduce((t, pos, i) => { const p = xi[i]; if (!p) return t + NPC_OVR; const r = fitJ(p, pos)[0]; return t + (r != null ? r : p.ovr - 12); }, 0) / (shape.length || 1); }
+const LU = {};
+function luInit(c) {
+  const F = D.meta?.formations || {}, lu = c.lineup || {};
+  LU.c = c; LU.sel = null; LU.q = "";
+  LU.squad = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired).sort((a, b) => b.ovr - a.ovr);
+  LU.form = lu.formation && F[lu.formation] ? lu.formation : null;
+  if (LU.form && lu.players) { const by = {}; LU.squad.forEach(p => by[norm(p.name)] = p); const used = new Set(); LU.xi = F[LU.form].map((_, i) => { const p = by[norm(lu.players[i] || "")]; if (p && !used.has(p.name)) { used.add(p.name); return p; } return null; }); }
+  else { const [xi, f] = currentXi(c, LU.squad); LU.form = f || Object.keys(F)[0]; LU.xi = (F[LU.form] || []).map((_, i) => xi[i] && xi[i][1] ? xi[i][1][0] : null); }
+}
+function luEditor() {
+  const F = D.meta?.formations || {}, shape = F[LU.form] || [], names = Object.keys(F);
+  const inXi = new Set(LU.xi.filter(Boolean).map(p => p.name));
+  const selPos = LU.sel != null ? shape[LU.sel] : null;
+  const roleR = p => { const r = fitJ(p, selPos)[0]; return r != null ? r : p.ovr - 12; };
+  const bench = LU.squad.filter(p => !inXi.has(p.name) && (!LU.q || norm(p.name).includes(norm(LU.q)) || (p.pos || "").toLowerCase() === LU.q.toLowerCase()));
+  if (selPos) bench.sort((a, b) => roleR(b) - roleR(a));
+  const benchRow = p => { const [r, m] = selPos ? fitJ(p, selPos) : [p.ovr, ""]; const v = selPos ? (r != null ? r : p.ovr - 12) : p.ovr;
+    return `<button type="button" class="bp" data-name="${esc(p.name)}" draggable="true"><span class="pc-face sm${p.img ? " img" : ""}" ${p.img ? `style="background-image:url('${esc(p.img)}')"` : ""}>${p.img ? "" : esc(p.name.split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span><span class="bp-n">${esc(p.name)}<small>${esc(p.pos)}${altsOf(p).length ? " · " + altsOf(p).join(" ") : ""}</small></span><b class="${selPos ? (m === "✅" ? "nat" : m === "🔁" ? "alt" : m === "↪️" ? "near" : "off") : ""}">${v}</b></button>`; };
+  return `<div class="lu-bar">
+      <button type="button" class="lu-arrow" data-step="-1" aria-label="Previous formation">‹</button>
+      <select name="lu.formation" id="luform" aria-label="Formation">${names.map(f => `<option ${f === LU.form ? "selected" : ""}>${esc(f)}</option>`).join("")}</select>
+      <button type="button" class="lu-arrow" data-step="1" aria-label="Next formation">›</button>
+      <span class="lu-rate">Team rating <b>${luRating(shape, LU.xi).toFixed(1)}</b></span>
+      <span class="lu-acts"><button type="button" class="ghost" data-act="auto">Best XI</button><button type="button" class="ghost" data-act="clear">Clear</button></span>
+    </div>
+    <div class="lu-grid">
+      ${pitchView(shape, LU.xi, true, LU.sel)}
+      <aside class="lu-bench" data-drop="bench">
+        <div class="lu-bench-h">${selPos ? `Choose a <b>${selPos}</b> · ${esc(POS_NAMES[selPos] || "")}${LU.xi[LU.sel] ? ` <button type="button" class="ghost sm" data-act="out">Take ${esc(LU.xi[LU.sel].name.split(/\s+/).slice(-1)[0])} off</button>` : ""}` : "Reserves"}</div>
+        <input type="search" id="luq" placeholder="Search name or position" value="${esc(LU.q)}" aria-label="Search the squad">
+        <div class="lu-list">${bench.map(benchRow).join("") || `<p class="hint">${LU.q ? "No one in the squad matches." : "Everyone in the squad is in the XI."}</p>`}</div>
+        <p class="hint">${selPos ? "Click a reserve to bring him in, or another card on the pitch to swap them." : "Click a card on the pitch to change who plays there, or drag players around."}</p>
+      </aside>
+    </div>
+    ${shape.map((_, i) => `<input type="hidden" name="lu.${i}" value="${esc(LU.xi[i] ? LU.xi[i].name : "")}">`).join("")}
+    <p class="lu-key"><span class="k nat"></span>Natural position <span class="k alt"></span>Alt position <span class="k near"></span>Close <span class="k off"></span>Out of position <span class="k npc"></span>NPC</p>`;
+}
+function bindLu(form) {
+  const w = $("#luwrap"); if (!w) return;
+  const F = D.meta?.formations || {};
+  const draw = (focusQ) => { w.innerHTML = luEditor(); if (focusQ) { const q = $("#luq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } };
+  const setForm = f => {   // keep the players, moving each to the most similar slot in the new shape
+    const old = LU.xi.filter(Boolean), shape = F[f];
+    const xi = pickXi(old, shape).map(([, s_]) => s_ ? s_[0] : null);
+    LU.form = f; LU.xi = xi; LU.sel = null; draw();
+  };
+  const put = (i, p) => { const j = LU.xi.findIndex(x => x && p && x.name === p.name); if (j >= 0) LU.xi[j] = LU.xi[i]; LU.xi[i] = p; };
+  const byName = n => LU.squad.find(p => p.name === n);
+  w.onclick = e => {
+    const st = e.target.closest("[data-step]"), act = e.target.closest("[data-act]"), card = e.target.closest(".pc"), bp = e.target.closest(".bp");
+    if (st) { const ks = Object.keys(F), k = (ks.indexOf(LU.form) + +st.dataset.step + ks.length) % ks.length; setForm(ks[k]); return; }
+    if (act) {
+      const a = act.dataset.act;
+      if (a === "auto") { LU.xi = pickXi(LU.squad, F[LU.form]).map(([, s_]) => s_ ? s_[0] : null); LU.sel = null; }
+      if (a === "clear") { LU.xi = LU.xi.map(() => null); LU.sel = null; }
+      if (a === "out" && LU.sel != null) LU.xi[LU.sel] = null;
+      draw(); return;
+    }
+    if (card) { const i = +card.dataset.slot; if (LU.sel == null) LU.sel = i; else if (LU.sel === i) LU.sel = null; else { [LU.xi[LU.sel], LU.xi[i]] = [LU.xi[i], LU.xi[LU.sel]]; LU.sel = null; } draw(); return; }
+    if (bp) { const p = byName(bp.dataset.name); let i = LU.sel; if (i == null) { i = LU.xi.findIndex(x => !x); if (i < 0) { const sh = F[LU.form]; i = sh.map((pos, k) => [fitJ(p, pos)[0] ?? -1, k]).sort((a, b) => b[0] - a[0])[0][1]; } } put(i, p); LU.sel = null; draw(); }
+  };
+  w.onchange = e => { if (e.target.id === "luform") setForm(e.target.value); };
+  w.oninput = e => { if (e.target.id === "luq") { LU.q = e.target.value; draw(true); } };
+  // drag and drop: card ↔ card swaps, reserve → card brings him in, card → reserves takes him off
+  w.ondragstart = e => { const c = e.target.closest(".pc,.bp"); if (!c) return; e.dataTransfer.setData("text/plain", c.dataset.slot != null ? "s:" + c.dataset.slot : "p:" + c.dataset.name); e.dataTransfer.effectAllowed = "move"; c.classList.add("drag"); };
+  w.ondragend = () => w.querySelectorAll(".drag,.over").forEach(x => x.classList.remove("drag", "over"));
+  w.ondragover = e => { const t = e.target.closest(".pc,.lu-bench"); if (t) { e.preventDefault(); w.querySelectorAll(".over").forEach(x => x !== t && x.classList.remove("over")); t.classList.add("over"); } };
+  w.ondrop = e => {
+    e.preventDefault(); const d = e.dataTransfer.getData("text/plain"), t = e.target.closest(".pc,.lu-bench"); if (!t || !d) return;
+    if (t.classList.contains("pc")) { const i = +t.dataset.slot; if (d.startsWith("s:")) { const j = +d.slice(2); [LU.xi[i], LU.xi[j]] = [LU.xi[j], LU.xi[i]]; } else put(i, byName(d.slice(2))); }
+    else if (d.startsWith("s:")) LU.xi[+d.slice(2)] = null;
+    LU.sel = null; draw();
+  };
 }
 function readForm(form) {
   const o = {};
@@ -549,8 +641,7 @@ function readForm(form) {
 }
 function bindEdit() {
   const form = $("form.edit"); if (!form) return;
-  const lf = $("#luform");
-  if (lf) lf.onchange = () => { const c = D.clubs.find(x => x.id === form.dataset.id); $("#luslots").innerHTML = luSlots(c, lf.value, c.lineup); };
+  bindLu(form);
   const orig = readForm(form);
   const show = r => { const a = r.closest(".attr"); a.querySelector(":scope > .attr-top output").textContent = r.value; a.querySelector(":scope > .tier").textContent = tierWord(+r.value); };
   const subsOf = parent => [...form.querySelectorAll(`input[name^="sub."]`)].filter(x => SUB_INFO[x.name.slice(4)]?.[2] === parent);
