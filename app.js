@@ -199,13 +199,13 @@ const myClubs = () => { const u = me(); if (!u) return []; return D.clubs.filter
 
 /* ---------------- full fit report (its own tab) ---------------- */
 const ROLE_SUBS = {
-  ST: ["finishing", "att_position", "shot_power", "composure", "sprint_speed", "acceleration", "heading", "ball_control"],
-  WIDE: ["sprint_speed", "acceleration", "close_dribbling", "crossing", "agility", "ball_control", "finishing", "vision"],
-  CAM: ["vision", "short_passing", "ball_control", "close_dribbling", "long_shots", "composure", "agility", "att_position"],
-  CM: ["short_passing", "long_passing", "vision", "stamina", "ball_control", "interceptions", "composure", "reactions"],
-  CDM: ["interceptions", "def_awareness", "standing_tackle", "short_passing", "stamina", "strength", "aggression", "long_passing"],
-  CB: ["def_awareness", "standing_tackle", "interceptions", "heading", "strength", "jumping", "sliding_tackle", "short_passing"],
-  FB: ["sprint_speed", "stamina", "crossing", "standing_tackle", "interceptions", "def_awareness", "acceleration", "short_passing"],
+  ST: ["finishing", "att_position", "shot_power", "composure", "sprint_speed", "acceleration", "heading", "ball_control", "off_the_ball"],
+  WIDE: ["sprint_speed", "acceleration", "close_dribbling", "crossing", "agility", "ball_control", "finishing", "vision", "decisions"],
+  CAM: ["vision", "short_passing", "ball_control", "close_dribbling", "long_shots", "composure", "agility", "att_position", "decisions"],
+  CM: ["short_passing", "long_passing", "vision", "stamina", "ball_control", "interceptions", "composure", "reactions", "decisions"],
+  CDM: ["interceptions", "def_awareness", "standing_tackle", "short_passing", "stamina", "strength", "aggression", "long_passing", "anticipation"],
+  CB: ["def_awareness", "standing_tackle", "interceptions", "heading", "strength", "jumping", "sliding_tackle", "short_passing", "anticipation", "concentration"],
+  FB: ["sprint_speed", "stamina", "crossing", "standing_tackle", "interceptions", "def_awareness", "acceleration", "short_passing", "work_rate"],
 };
 const roleKey = pos => ({ST: "ST", CF: "ST", RW: "WIDE", LW: "WIDE", RM: "WIDE", LM: "WIDE", CAM: "CAM", CM: "CM", CDM: "CDM", CB: "CB", RB: "FB", LB: "FB", RWB: "FB", LWB: "FB"})[pos];
 const ROLE_WORD = {ST: "a striker", WIDE: "a wide player", CAM: "a number 10", CM: "a central midfielder", CDM: "a holding midfielder", CB: "a centre back", FB: "a full-back"};
@@ -578,7 +578,7 @@ function drawPlayers() {
 V.player = (id) => {
   const p = D.players.find(x => x.id === decodeURIComponent(id));
   if (!p) return `<div class="empty">Player not found.</div>`;
-  const A = p.attrs || {}, labels = {pace: "Pace", shooting: "Shooting", passing: "Passing", dribbling: "Dribbling", defending: "Defending", physical: "Physical", diving: "Diving", handling: "Handling", kicking: "Kicking", reflexes: "Reflexes", speed: "Speed", positioning: "Positioning"};
+  const A = p.attrs || {}, labels = {pace: "Pace", shooting: "Shooting", passing: "Passing", dribbling: "Dribbling", defending: "Defending", physical: "Physical", mental: "Mental", diving: "Diving", handling: "Handling", kicking: "Kicking", reflexes: "Reflexes", speed: "Speed", positioning: "Positioning"};
   const bar = (k, v) => `<div><span>${labels[k] || esc(k)}</span><span class="bar"><i class="${v >= 90 ? "top" : v >= 80 ? "hi" : v < 50 ? "lo" : ""}" style="width:${Math.max(0, Math.min(99, v))}%"></i></span><b class="mono">${v}</b></div>`;
   const stats = Object.entries(D.stats || {}).map(([s, rows]) => [s, rows.find(r => norm(r.name) === norm(p.name))]).filter(x => x[1]);
   const tro = D.cabinet.filter(e => (e.players || []).some(n => norm(n) === norm(p.name)));
@@ -732,11 +732,12 @@ V.edit = (kind, id) => {
   const altBox = `<fieldset class="ticks"><legend>Other positions he can play</legend>${Object.entries(POS_NAMES).map(([k, v]) => `<label class="tick" title="${v}"><input type="checkbox" name="alt" value="${k}" ${(p.alt || []).includes(k) ? "checked" : ""}><span>${k}</span></label>`).join("")}<small>Up to 4.</small></fieldset>`;
   const footSel = `<label class="fld">Stronger foot<select name="foot">${[["", "Not set"], ["Right", "Right"], ["Left", "Left"], ["Both", "Both feet"]].map(([v, l]) => `<option value="${v}" ${p.foot === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
   const gk = p.pos === "GK" || Object.keys(p.attrs || {}).some(k => GK_INFO[k]);
-  const attrRows = Object.entries(gk ? GK_INFO : ATTR_INFO).map(([k, [label, desc]]) => {
-    const v = (p.attrs || {})[k] ?? 50, subs = Object.entries(SUB_INFO).filter(([, x]) => x[2] === k);
+  const attrRows = [...Object.entries(gk ? GK_INFO : ATTR_INFO), ["mental", MENTAL_INFO]].map(([k, [label, desc]]) => {
+    const v = (p.attrs || {})[k] ?? (k === "mental" ? mentalGuess(p) : 50), subs = Object.entries(SUB_INFO).filter(([, x]) => x[2] === k);
     return `<div class="attr"><div class="attr-top"><div><b>${label}</b><small>${desc}</small></div><output>${v}</output></div>
       <input type="range" min="1" max="99" name="attrs.${k}" value="${v}" aria-label="${label}"><span class="tier">${tierWord(v)}</span>
-      ${!gk && subs.length && Object.keys(p.sub || {}).length ? `<details><summary>Detailed ${label.toLowerCase()} stats</summary><p class="hint" style="margin:6px 0 0">${label} is worked out from these, so changing one moves ${label} too. Moving ${label} shifts all of them together.</p>${subs.map(([sk, [sl, sd]]) => { const sv = (p.sub || {})[sk] ?? v; return `<div class="attr sub"><div class="attr-top"><div><b>${sl}</b><small>${sd}</small></div><output>${sv}</output></div><input type="range" min="1" max="99" name="sub.${sk}" value="${sv}" aria-label="${sl}"><span class="tier">${tierWord(sv)}</span></div>`; }).join("")}</details>` : ""}</div>`;
+      ${k === "mental" ? `<p class="hint" style="margin:4px 0 0">${(p.attrs || {}).mental == null ? "Not set yet, so this is a guess from his rating and age. " : ""}Doesn't change his overall rating. The match engine uses it for decisions, reading the game, movement and late concentration.</p>` : ""}
+      ${subs.length && (k === "mental" || (!gk && Object.keys(p.sub || {}).length)) ? `<details><summary>Detailed ${label.toLowerCase()} stats</summary><p class="hint" style="margin:6px 0 0">${label} is worked out from these, so changing one moves ${label} too. Moving ${label} shifts all of them together.</p>${subs.map(([sk, [sl, sd]]) => { const sv = (p.sub || {})[sk] ?? v; return `<div class="attr sub"><div class="attr-top"><div><b>${sl}</b><small>${sd}</small></div><output>${sv}</output></div><input type="range" min="1" max="99" name="sub.${sk}" value="${sv}" aria-label="${sl}"><span class="tier">${tierWord(sv)}</span></div>`; }).join("")}</details>` : ""}</div>`;
   }).join("");
   const T = D.meta?.traits || {}, PSY = D.meta?.playstyles || {};
   const traitBoxes = Object.entries(T).map(([cat, list]) => `<fieldset class="ticks"><legend>${cat === "Negative" ? "Weaknesses" : cat}<small>${TRAIT_CATS[cat] || ""}</small></legend>${list.map(t => `<label class="tick ${cat === "Negative" ? "neg" : ""}"><input type="checkbox" name="traits" value="${esc(t)}" ${p.traits.includes(t) ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</fieldset>`).join("");
@@ -763,6 +764,8 @@ V.edit = (kind, id) => {
     <div class="actions"><button class="btn big" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
 };
 const POS_NAMES = {GK: "Goalkeeper", RB: "Right back", RWB: "Right wing-back", CB: "Centre back", LB: "Left back", LWB: "Left wing-back", CDM: "Defensive midfielder", CM: "Central midfielder", RM: "Right midfielder", LM: "Left midfielder", CAM: "Attacking midfielder", RW: "Right winger", LW: "Left winger", CF: "Centre forward", ST: "Striker"};
+const MENTAL_INFO = ["Mental", "Game intelligence: decisions, reading the game, movement, concentration and leadership."];
+const mentalGuess = p => { const a = p.age; return Math.max(20, Math.min(99, (p.ovr || 70) - 4 + (a == null ? 0 : a <= 19 ? -5 : a <= 21 ? -3 : a <= 26 ? 0 : a <= 31 ? 2 : 4))); };
 const ATTR_INFO = {pace: ["Pace", "How fast he is, from a standing start and at full sprint."], shooting: ["Shooting", "Finishing, shot power and how well he scores from range."], passing: ["Passing", "Short and long passes, crosses and vision."], dribbling: ["Dribbling", "Close control, agility and keeping the ball under pressure."], defending: ["Defending", "Tackling, interceptions and reading the game without the ball."], physical: ["Physical", "Strength, stamina, jumping and aggression."]};
 const GK_INFO = {diving: ["Diving", "Reaching shots towards the corners."], handling: ["Handling", "Holding on to the ball instead of spilling it."], kicking: ["Kicking", "Goal kicks and long distribution."], reflexes: ["Reflexes", "Reacting to close-range shots."], speed: ["Speed", "How quickly he gets off his line."], positioning: ["Positioning", "Being in the right place before the shot."]};
 const SUB_INFO = {acceleration: ["Acceleration", "First few yards", "pace"], sprint_speed: ["Sprint speed", "Top speed", "pace"],
@@ -770,10 +773,15 @@ const SUB_INFO = {acceleration: ["Acceleration", "First few yards", "pace"], spr
   vision: ["Vision", "Seeing the killer pass", "passing"], crossing: ["Crossing", "Balls into the box", "passing"], fk_accuracy: ["Free-kick accuracy", "Dead balls", "passing"], short_passing: ["Short passing", "Keeping it simple and accurate", "passing"], long_passing: ["Long passing", "Switches and long balls", "passing"], curve: ["Curve", "Bending the ball", "passing"],
   agility: ["Agility", "Changing direction", "dribbling"], balance: ["Balance", "Staying on his feet", "dribbling"], reactions: ["Reactions", "Quick to loose balls", "dribbling"], ball_control: ["Ball control", "First touch", "dribbling"], close_dribbling: ["Dribbling", "Taking players on", "dribbling"], composure: ["Composure", "Calm under pressure", "dribbling"],
   interceptions: ["Interceptions", "Cutting out passes", "defending"], heading: ["Heading accuracy", "Directing headers", "defending"], def_awareness: ["Defensive awareness", "Reading danger early", "defending"], standing_tackle: ["Standing tackle", "Winning the ball on his feet", "defending"], sliding_tackle: ["Sliding tackle", "Last-ditch tackles", "defending"],
-  jumping: ["Jumping", "Height he reaches", "physical"], stamina: ["Stamina", "Lasting 90 minutes", "physical"], strength: ["Strength", "Winning physical battles", "physical"], aggression: ["Aggression", "Going in hard", "physical"]};
+  jumping: ["Jumping", "Height he reaches", "physical"], stamina: ["Stamina", "Lasting 90 minutes", "physical"], strength: ["Strength", "Winning physical battles", "physical"], aggression: ["Aggression", "Going in hard", "physical"],
+  decisions: ["Decisions", "Picking the right option: shoot, pass, or keep it", "mental"], anticipation: ["Anticipation", "Reading play before it happens", "mental"],
+  off_the_ball: ["Off the ball", "Movement into space without the ball", "mental"], concentration: ["Concentration", "Staying switched on late and in big moments", "mental"],
+  work_rate: ["Work rate", "Pressing and tracking back for 90 minutes", "mental"], teamwork: ["Teamwork", "Plays for the team, not himself", "mental"],
+  leadership: ["Leadership", "Lifts the players around him", "mental"]};
 const SUB_W = {acceleration: .45, sprint_speed: .55, att_position: .05, finishing: .45, shot_power: .2, long_shots: .2, volleys: .05, penalties: .05,
   vision: .2, crossing: .2, fk_accuracy: .05, short_passing: .35, long_passing: .15, curve: .05, agility: .1, balance: .05, reactions: .05, ball_control: .3,
-  close_dribbling: .5, composure: 0, interceptions: .2, heading: .1, def_awareness: .3, standing_tackle: .3, sliding_tackle: .1, jumping: .05, stamina: .25, strength: .5, aggression: .2};
+  close_dribbling: .5, composure: 0, interceptions: .2, heading: .1, def_awareness: .3, standing_tackle: .3, sliding_tackle: .1, jumping: .05, stamina: .25, strength: .5, aggression: .2,
+  decisions: .25, anticipation: .2, off_the_ball: .15, concentration: .15, work_rate: .1, teamwork: .1, leadership: .05};
 const TRAIT_CATS = {Attacking: "How he looks to score.", Dribbling: "How he carries the ball.", Passing: "How he moves the ball on.", Defending: "What he does without the ball.", Goalkeeping: "Goalkeepers only.", Mentality: "Big-game temperament.", Negative: "Flaws that can cost his team."};
 const tierWord = v => v >= 90 ? "World class" : v >= 80 ? "Very good" : v >= 70 ? "Good" : v >= 60 ? "Decent" : v >= 45 ? "Weak" : "Very weak";
 
