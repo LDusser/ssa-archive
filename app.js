@@ -361,27 +361,69 @@ V.edit = (kind, id) => {
   }
   const p = D.players.find(x => x.id === decodeURIComponent(id));
   if (!p || !canPlayer(p)) return `<div class="empty">Only this player's owner or SSA staff can edit him.</div>`;
-  const inp = (n, l, v, t = "text", x = "") => `<label class="fld">${l}<input name="${n}" type="${t}" value="${esc(v ?? "")}" ${x}></label>`;
-  const nums = (grp, obj) => Object.entries(obj).map(([k, v]) => `<label class="fld sm">${esc(k.replace(/_/g, " "))}<input name="${grp}.${k}" type="number" min="1" max="99" value="${v}"></label>`).join("");
+  const inp = (n, l, v, t = "text", x = "", hint = "") => `<label class="fld">${l}<input name="${n}" type="${t}" value="${esc(v ?? "")}" ${x}>${hint ? `<small>${hint}</small>` : ""}</label>`;
+  const posSel = `<label class="fld">Main position<select name="pos">${Object.entries(POS_NAMES).map(([k, v]) => `<option value="${k}" ${p.pos === k ? "selected" : ""}>${k} · ${v}</option>`).join("")}</select><small>Where he plays most. His rating is worked out for this position.</small></label>`;
+  const altBox = `<fieldset class="ticks"><legend>Other positions he can play</legend>${Object.entries(POS_NAMES).map(([k, v]) => `<label class="tick" title="${v}"><input type="checkbox" name="alt" value="${k}" ${(p.alt || []).includes(k) ? "checked" : ""}><span>${k}</span></label>`).join("")}<small>Up to 4.</small></fieldset>`;
+  const footSel = `<label class="fld">Stronger foot<select name="foot">${[["", "Not set"], ["Right", "Right"], ["Left", "Left"], ["Both", "Both feet"]].map(([v, l]) => `<option value="${v}" ${p.foot === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
+  const gk = p.pos === "GK" || Object.keys(p.attrs || {}).some(k => GK_INFO[k]);
+  const attrRows = Object.entries(gk ? GK_INFO : ATTR_INFO).map(([k, [label, desc]]) => {
+    const v = (p.attrs || {})[k] ?? 50, subs = Object.entries(SUB_INFO).filter(([, x]) => x[2] === k);
+    return `<div class="attr"><div class="attr-top"><div><b>${label}</b><small>${desc}</small></div><output>${v}</output></div>
+      <input type="range" min="1" max="99" name="attrs.${k}" value="${v}" aria-label="${label}"><span class="tier">${tierWord(v)}</span>
+      ${!gk && subs.length && Object.keys(p.sub || {}).length ? `<details><summary>Detailed ${label.toLowerCase()} stats</summary>${subs.map(([sk, [sl, sd]]) => { const sv = (p.sub || {})[sk] ?? v; return `<div class="attr sub"><div class="attr-top"><div><b>${sl}</b><small>${sd}</small></div><output>${sv}</output></div><input type="range" min="1" max="99" name="sub.${sk}" value="${sv}" aria-label="${sl}"><span class="tier">${tierWord(sv)}</span></div>`; }).join("")}</details>` : ""}</div>`;
+  }).join("");
+  const T = D.meta?.traits || {}, PSY = D.meta?.playstyles || {};
+  const traitBoxes = Object.entries(T).map(([cat, list]) => `<fieldset class="ticks"><legend>${cat === "Negative" ? "Weaknesses" : cat}<small>${TRAIT_CATS[cat] || ""}</small></legend>${list.map(t => `<label class="tick ${cat === "Negative" ? "neg" : ""}"><input type="checkbox" name="traits" value="${esc(t)}" ${p.traits.includes(t) ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</fieldset>`).join("");
+  const extraTraits = p.traits.filter(t => !Object.values(T).flat().includes(t));
+  const psBoxes = `<div class="ps-grid">${Object.entries(PSY).map(([n, d]) => `<label class="ps"><input type="checkbox" name="playstyles" value="${esc(n)}" ${p.playstyles.includes(n) ? "checked" : ""}><span><b>${esc(n)}</b><small>${esc(d)}</small></span></label>`).join("")}</div>`;
+  const extraPs = p.playstyles.filter(t => !PSY[t]);
   return `<a class="back" href="#/player/${encodeURIComponent(p.id)}">Back to ${esc(p.name)}</a><h1 class="page">Edit ${esc(p.name)}</h1>
   <p class="sub">Same rules as the /ssa player commands. Changes go live a minute or two after you save, while Kairo is online.</p>
   <form class="edit" data-kind="player" data-id="${esc(p.id)}" data-label="${esc(p.name)}">
     <div class="card"><h3>Faceclaim</h3><div class="imgrow"><div class="mini">${sticker(p)}</div><label class="file">Upload a picture<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label></div><p class="hint">A portrait works best. It's shrunk to 640 pixels before it's sent.</p></div>
+    <div class="card"><h3>Position</h3><div class="fgrid">${posSel}${footSel}</div>${altBox}</div>
     <div class="card"><h3>Details</h3><div class="fgrid">
-      ${inp("pos", "Position", p.pos)}${inp("alt", "Other positions", (p.alt || []).join(", "), "text", 'placeholder="CF, LW"')}
-      ${inp("ovr", "Rating", p.ovr, "number", 'min="40" max="99"')}${inp("pot", "Potential", p.pot, "number", 'min="40" max="99"')}
-      ${inp("age", "Age", p.age, "number", 'min="15" max="45"')}${inp("value", "Value in €", p.value, "number", 'min="0" step="100000"')}
-      ${inp("nation", "Nation", p.nation)}${inp("height", "Height", p.height, "text", 'placeholder="5\'11"')}
-      <label class="fld">Foot<select name="foot">${["", "Right", "Left", "Both"].map(f => `<option ${p.foot === f ? "selected" : ""}>${f}</option>`).join("")}</select></label>
-      ${inp("birthday", "Birthday", p.birthday, "text", 'placeholder="07-21"')}</div></div>
-    <div class="card"><h3>Personality</h3><textarea name="personality" rows="3" maxlength="500">${esc(p.personality)}</textarea></div>
-    <div class="card"><h3>Traits and playstyles</h3><label class="fld">Traits, separated by commas<textarea name="traits" rows="2">${esc(p.traits.join(", "))}</textarea></label><label class="fld">Playstyles, separated by commas<textarea name="playstyles" rows="2">${esc(p.playstyles.join(", "))}</textarea></label></div>
-    <div class="card"><h3>Attributes</h3><div class="fgrid six">${nums("attrs", p.attrs || {})}</div>${Object.keys(p.sub || {}).length ? `<h3 style="margin-top:18px">Detailed attributes</h3><div class="fgrid six">${nums("sub", p.sub)}</div>` : ""}</div>
+      ${inp("ovr", "Overall rating", p.ovr, "number", 'min="40" max="99"', "40 to 99. If his rating follows his attributes, it updates by itself.")}
+      ${inp("pot", "Potential", p.pot, "number", 'min="40" max="99"', "The highest he can reach.")}
+      ${inp("age", "Age", p.age, "number", 'min="15" max="45"')}
+      ${inp("value", "Market value in €", p.value, "number", 'min="0" step="100000"')}
+      ${inp("nation", "Nation", p.nation, "text", "", "Two nations? Write Japan / USA.")}
+      ${inp("height", "Height", p.height, "text", 'placeholder="5\'11"')}
+      ${inp("birthday", "Birthday", p.birthday, "text", 'placeholder="07-21"', "Month-day, like 07-21.")}</div></div>
+    <div class="card"><h3>Personality</h3><textarea name="personality" rows="3" maxlength="500" placeholder="How he acts on and off the pitch">${esc(p.personality)}</textarea></div>
+    <div class="card"><h3>Attributes</h3><p class="hint" style="margin:0 0 10px">Drag to set each one. 90+ is world class, 80s are very good, 70s are solid, below 60 is a weakness.</p>${attrRows}</div>
+    <div class="card"><h3>Playstyles</h3><p class="hint" style="margin:0 0 10px">These change what happens in match sims. Tick the ones that fit him.</p>${psBoxes}${extraPs.length ? `<p class="hint">Also on his card: ${extraPs.map(esc).join(", ")}. These stay as they are.</p>` : ""}</div>
+    <div class="card"><h3>Traits</h3><p class="hint" style="margin:0 0 6px">Football Manager style habits. Pick a handful (up to 14), including at least one weakness so he isn't perfect.</p>${traitBoxes}${extraTraits.length ? `<p class="hint">Also on his card: ${extraTraits.map(esc).join(", ")}. These stay as they are.</p>` : ""}</div>
     <div class="actions"><button class="btn big" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
 };
+const POS_NAMES = {GK: "Goalkeeper", RB: "Right back", RWB: "Right wing-back", CB: "Centre back", LB: "Left back", LWB: "Left wing-back", CDM: "Defensive midfielder", CM: "Central midfielder", RM: "Right midfielder", LM: "Left midfielder", CAM: "Attacking midfielder", RW: "Right winger", LW: "Left winger", CF: "Centre forward", ST: "Striker"};
+const ATTR_INFO = {pace: ["Pace", "How fast he is, from a standing start and at full sprint."], shooting: ["Shooting", "Finishing, shot power and how well he scores from range."], passing: ["Passing", "Short and long passes, crosses and vision."], dribbling: ["Dribbling", "Close control, agility and keeping the ball under pressure."], defending: ["Defending", "Tackling, interceptions and reading the game without the ball."], physical: ["Physical", "Strength, stamina, jumping and aggression."]};
+const GK_INFO = {diving: ["Diving", "Reaching shots towards the corners."], handling: ["Handling", "Holding on to the ball instead of spilling it."], kicking: ["Kicking", "Goal kicks and long distribution."], reflexes: ["Reflexes", "Reacting to close-range shots."], speed: ["Speed", "How quickly he gets off his line."], positioning: ["Positioning", "Being in the right place before the shot."]};
+const SUB_INFO = {acceleration: ["Acceleration", "First few yards", "pace"], sprint_speed: ["Sprint speed", "Top speed", "pace"],
+  att_position: ["Positioning", "Getting into scoring spots", "shooting"], finishing: ["Finishing", "Scoring inside the box", "shooting"], shot_power: ["Shot power", "How hard he hits it", "shooting"], long_shots: ["Long shots", "Scoring from distance", "shooting"], volleys: ["Volleys", "Hitting it first time in the air", "shooting"], penalties: ["Penalties", "From the spot", "shooting"],
+  vision: ["Vision", "Seeing the killer pass", "passing"], crossing: ["Crossing", "Balls into the box", "passing"], fk_accuracy: ["Free-kick accuracy", "Dead balls", "passing"], short_passing: ["Short passing", "Keeping it simple and accurate", "passing"], long_passing: ["Long passing", "Switches and long balls", "passing"], curve: ["Curve", "Bending the ball", "passing"],
+  agility: ["Agility", "Changing direction", "dribbling"], balance: ["Balance", "Staying on his feet", "dribbling"], reactions: ["Reactions", "Quick to loose balls", "dribbling"], ball_control: ["Ball control", "First touch", "dribbling"], close_dribbling: ["Dribbling", "Taking players on", "dribbling"], composure: ["Composure", "Calm under pressure", "dribbling"],
+  interceptions: ["Interceptions", "Cutting out passes", "defending"], heading: ["Heading accuracy", "Directing headers", "defending"], def_awareness: ["Defensive awareness", "Reading danger early", "defending"], standing_tackle: ["Standing tackle", "Winning the ball on his feet", "defending"], sliding_tackle: ["Sliding tackle", "Last-ditch tackles", "defending"],
+  jumping: ["Jumping", "Height he reaches", "physical"], stamina: ["Stamina", "Lasting 90 minutes", "physical"], strength: ["Strength", "Winning physical battles", "physical"], aggression: ["Aggression", "Going in hard", "physical"]};
+const TRAIT_CATS = {Attacking: "How he looks to score.", Dribbling: "How he carries the ball.", Passing: "How he moves the ball on.", Defending: "What he does without the ball.", Goalkeeping: "Goalkeepers only.", Mentality: "Big-game temperament.", Negative: "Flaws that can cost his team."};
+const tierWord = v => v >= 90 ? "World class" : v >= 80 ? "Very good" : v >= 70 ? "Good" : v >= 60 ? "Decent" : v >= 45 ? "Weak" : "Very weak";
+
+function readForm(form) {
+  const o = {};
+  for (const el of form.elements) {
+    if (!el.name || el.type === "file") continue;
+    if (el.type === "checkbox") { (o[el.name] ||= []); if (el.checked) o[el.name].push(el.value); continue; }
+    if (el.name.includes(".")) { const [g, a] = el.name.split("."); (o[g] ||= {})[a] = +el.value; continue; }
+    o[el.name] = ["ovr", "pot", "age", "value"].includes(el.name) ? (el.value === "" ? "" : +el.value) : el.value;
+  }
+  return o;
+}
 function bindEdit() {
   const form = $("form.edit"); if (!form) return;
-  const orig = Object.fromEntries(new FormData(form).entries());
+  const orig = readForm(form);
+  form.querySelectorAll('input[type=range]').forEach(r => r.oninput = () => { const a = r.closest(".attr"); a.querySelector(":scope > .attr-top output").textContent = r.value; a.querySelector(":scope > .tier").textContent = tierWord(+r.value); });
+  form.querySelectorAll('input[name=alt]').forEach(c => c.onchange = () => { const on = form.querySelectorAll('input[name=alt]:checked'); if (on.length > 4) c.checked = false; });
+  form.querySelectorAll('input[name=traits]').forEach(c => c.onchange = () => { if (form.querySelectorAll('input[name=traits]:checked').length > 14) { c.checked = false; form.querySelector(".status").textContent = "That's the limit of 14 traits."; } });
   form.querySelector('input[type=file]').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try { form._img = await shrink(f); const prev = form.querySelector(".stk-face, .crest"); if (prev) { if (prev.classList.contains("crest")) prev.outerHTML = `<img class="crest logo" src="${form._img}" alt="">`; else { prev.style.backgroundImage = `url('${form._img}')`; prev.classList.add("has-img"); const i = prev.querySelector(".stk-ini"); if (i) i.remove(); } } }
@@ -390,12 +432,11 @@ function bindEdit() {
   form.onsubmit = async e => {
     e.preventDefault();
     const st = form.querySelector(".status"), btn = form.querySelector("button[type=submit]");
-    const now = Object.fromEntries(new FormData(form).entries()), changes = {};
+    const now = readForm(form), changes = {};
     for (const [k, v] of Object.entries(now)) {
-      if (k === "image" || v === orig[k]) continue;
-      if (k.includes(".")) { const [g, a] = k.split("."); (changes[g] ||= {})[a] = +v; }
-      else if (["ovr", "pot", "age", "value"].includes(k)) changes[k] = +v;
-      else if (["traits", "playstyles", "alt"].includes(k)) changes[k] = v.split(",").map(x => x.trim()).filter(Boolean);
+      if (JSON.stringify(v) === JSON.stringify(orig[k])) continue;
+      if (k === "attrs" || k === "sub") { const d = {}; for (const [a, x] of Object.entries(v)) if (x !== orig[k][a]) d[a] = x; changes[k] = d; }
+      else if (k === "traits" || k === "playstyles") { const p = D.players.find(x => x.id === form.dataset.id); const known = k === "traits" ? Object.values(D.meta?.traits || {}).flat() : Object.keys(D.meta?.playstyles || {}); changes[k] = [...v, ...(p ? p[k].filter(t => !known.includes(t)) : [])]; }
       else changes[k] = v;
     }
     if (!Object.keys(changes).length && !form._img) { st.textContent = "Nothing changed yet."; return; }

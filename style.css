@@ -331,3 +331,34 @@ form.edit textarea{resize:vertical}
 .favcard .strip .stk{flex:0 0 132px}
 .selbig{font:inherit;font-size:16px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--page);color:var(--ink);min-width:260px;max-width:100%}
 .set h2.sec{margin:22px 0 0}
+
+/* guided edit form */
+.fld small{font-weight:500;color:var(--mute);font-size:12.5px}
+fieldset.ticks{border:0;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:7px}
+fieldset.ticks legend{font-weight:700;font-size:15px;margin-bottom:8px;padding:0;width:100%}
+fieldset.ticks legend small{font-weight:500;color:var(--mute);margin-left:8px;font-size:13px}
+fieldset.ticks > small{width:100%;color:var(--mute);font-size:12.5px}
+.tick{position:relative;cursor:pointer}
+.tick input{position:absolute;opacity:0;pointer-events:none}
+.tick span{display:inline-block;padding:6px 12px;border-radius:99px;background:var(--page);box-shadow:0 0 0 1px var(--line);font-size:14px;font-weight:600}
+.tick input:checked + span{background:var(--blue);color:#fff;box-shadow:none}
+.tick input:checked + span::before{content:"✓ "}
+.tick.neg input:checked + span{background:var(--red)}
+.tick input:focus-visible + span{outline:3px solid var(--yellow);outline-offset:2px}
+.attr{padding:10px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center}
+.attr .attr-top{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.attr .attr-top b{display:block}
+.attr .attr-top small{color:var(--mute);font-size:13px}
+.attr output{font-family:var(--disp);font-weight:900;font-size:26px;line-height:1;min-width:40px;text-align:right}
+.attr input[type=range]{width:100%;accent-color:var(--blue)}
+.attr .tier{font-size:13px;font-weight:600;color:var(--ink2);min-width:84px;text-align:right}
+.attr details{grid-column:1/-1;margin-top:4px}
+.attr details summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:14px}
+.attr.sub{padding:8px 0 8px 14px;border-bottom:1px dashed var(--line)}
+.attr.sub output{font-size:20px}
+.ps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.ps{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--page);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.ps input{margin-top:3px;accent-color:var(--blue);width:17px;height:17px;flex:none}
+.ps b{display:block;font-size:15px}
+.ps small{color:var(--ink2);font-size:13px}
+.ps:has(input:checked){box-shadow:0 0 0 2px var(--blue);background:var(--sheet)}
