@@ -481,8 +481,8 @@ function transferRows(list) {
   return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-const SET_DEF = {bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
-const LOOK_KEYS = ["bgdim", "bgblur", "theme", "accent", "font", "size", "bg", "stk", "motion", "density", "corners", "contrast", "pitch", "bars", "head", "stksize", "zebra", "mine"];
+const SET_DEF = {design: "classic", bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
+const LOOK_KEYS = ["design", "bgdim", "bgblur", "theme", "accent", "font", "size", "bg", "stk", "motion", "density", "corners", "contrast", "pitch", "bars", "head", "stksize", "zebra", "mine"];
 const SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem("ssa-settings") || "{}")); } catch (e) { return {...SET_DEF}; } })();
 applyBg();
 function saveSet() {
@@ -1223,6 +1223,8 @@ function bulkRun() {
   };
   setTimeout(step, 0);
 }
+const DESIGNS = [["classic", "Classic", "The sticker album: navy, gold and collectible stickers."], ["clean", "Clean", "Quiet and modern. White space, thin lines, nothing extra."],
+  ["broadcast", "Broadcast", "Like a TV match graphic: dark, bold, slanted headings."], ["teletext", "Teletext", "Page 302 on the ceefax: blocky letters on black."]];
 V.settings = () => {
   const opt = (k, v, label, extra = "") => `<button class="opt ${SET[k] === v ? "on" : ""}" data-k="${k}" data-v="${v}" aria-pressed="${SET[k] === v}">${extra}${label}</button>`;
   const sw = c => `<span class="sw" style="background:${c}"></span>`;
@@ -1233,6 +1235,7 @@ V.settings = () => {
    ${D.api ? `<div class="card"><h3>Your account</h3>${me() ? `<div class="acct">${me().avatar ? `<img src="${esc(me().avatar)}" alt="">` : ""}<div><b>${esc(me().name)}</b><p>You can edit ${isStaff(me()) ? "every player and club, as SSA staff" : "your own players, and clubs you manage"}. Look for the Edit button on their pages.</p></div><button class="opt" id="logout">Log out</button></div><div id="mine" class="mine"></div>` : `<p>Log in with Discord to edit your players and clubs. The site only sees your Discord name and ID.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`}</div>` : ""}
 
    <h2 class="sec">Look</h2>
+   <div class="card"><h3>Design</h3><p>The whole look of the site. Every other setting below works on top of it.</p><div class="designs">${DESIGNS.map(([k, n, d]) => `<button class="opt design-opt ${SET.design === k ? "on" : ""}" data-k="design" data-v="${k}" aria-pressed="${SET.design === k}"><span class="dprev dp-${k}"><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join("")}</div></div>
    ${sec("Theme", "Light, dark, or match your device.",
      opt("theme", "system", "Match device", '<span class="prev" style="background:linear-gradient(90deg,#eef2f8 50%,#0d1430 50%)"></span>') + opt("theme", "light", "Light", '<span class="prev" style="background:#eef2f8"></span>') + opt("theme", "dark", "Dark", '<span class="prev" style="background:#0d1430"></span>'))}
    ${sec("Colour", "The top bar, buttons and links.",
@@ -1333,8 +1336,11 @@ function route() {
       $("#mine").innerHTML = rows.length ? `<h4>Your recent edits</h4><ul>${rows.join("")}</ul>` : "";
     }).catch(() => {});
   }
-  document.querySelectorAll("nav a").forEach(a => { const h = a.getAttribute("href").split("/")[1]; a.classList.toggle("on", h === page || (h === "players" && page === "player") || (h === "clubs" && page === "club")); });
-  $("#nav").classList.remove("open");
+  document.querySelectorAll("nav a").forEach(a => { const h = a.getAttribute("href").split("/")[1]; a.classList.toggle("on", h === page || (h === "" && !page) || (h === "players" && page === "player") || (h === "clubs" && page === "club") || (h === "profile" && page === "edit")); });
+  document.querySelectorAll(".ngroup").forEach(g => { g.classList.toggle("on", !!g.querySelector(".ngmenu a.on")); g.classList.remove("open"); g.querySelector(".ngbtn").setAttribute("aria-expanded", "false"); });
+  const u_ = me(), nm = $("#nav-me");
+  if (nm) nm.innerHTML = u_ ? `${u_.avatar ? `<img src="${esc(u_.avatar)}" alt="">` : `<span class="nav-av">${esc((u_.name || "?")[0].toUpperCase())}</span>`}<span>${esc(u_.name)}</span>` : (D.api ? "Log in" : "Profile");
+  $("#nav").classList.remove("open"); $("#burger").setAttribute("aria-expanded", "false");
   if (page === "players") {
     drawPlayers();
     $("#f-q").oninput = e => { PS.q = e.target.value; drawPlayers(); };
@@ -1364,6 +1370,13 @@ function route() {
   }
   window.scrollTo(0, 0);
 }
+document.querySelectorAll(".ngbtn").forEach(b => b.onclick = e => {
+  e.stopPropagation(); const g = b.parentElement, open = !g.classList.contains("open");
+  document.querySelectorAll(".ngroup").forEach(x => { x.classList.remove("open"); x.querySelector(".ngbtn").setAttribute("aria-expanded", "false"); });
+  g.classList.toggle("open", open); b.setAttribute("aria-expanded", String(open));
+});
+document.addEventListener("click", e => { if (!e.target.closest(".ngroup")) document.querySelectorAll(".ngroup.open").forEach(x => { x.classList.remove("open"); x.querySelector(".ngbtn").setAttribute("aria-expanded", "false"); }); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".ngroup.open").forEach(x => { x.classList.remove("open"); x.querySelector(".ngbtn").setAttribute("aria-expanded", "false"); x.querySelector(".ngbtn").focus(); }); });
 $("#burger").onclick = () => { const o = $("#nav").classList.toggle("open"); $("#burger").setAttribute("aria-expanded", o); };
 window.addEventListener("hashchange", route);
 fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
