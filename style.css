@@ -520,3 +520,28 @@ button.ghost:hover{border-color:var(--blue);color:var(--blue)}button.ghost.sm{pa
 .bf-score b{font-family:var(--disp);font-size:22px;margin-left:auto}
 @media (max-width:640px){.bf-row{grid-template-columns:24px 36px minmax(0,1fr)}.bf-score{display:none}.bf-row .crest{width:36px;height:36px}.bf-head .stk{width:84px}}
 .pl-more{display:flex;justify-content:center;padding:18px 0}.pl-more[hidden]{display:none}.pl-count a{font-weight:700;color:var(--blue)}
+/* flags */
+.nat{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;vertical-align:middle}
+.nat1{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.flag{width:20px;height:15px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.12);flex:none;display:inline-block}
+.flag.none{background:repeating-linear-gradient(45deg,#cfd6e4 0 3px,#e8edf5 3px 6px)}
+.stk-nat .nat{gap:3px}.stk-nat .nat1{gap:3px}.stk-nat .flag{width:16px;height:12px}
+.nt-flag{width:auto;height:1em;vertical-align:-.08em;border-radius:4px;margin-right:4px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.ntchips a{display:inline-flex;align-items:center;gap:6px}
+.nt-head{display:flex;align-items:center;gap:18px;margin:18px 0}
+.nt-head h2{font-family:var(--disp);font-weight:900;font-size:clamp(34px,5vw,54px);line-height:1;margin:0}
+.nt-head p{margin:4px 0 0}
+.flag.nt-big{width:96px;height:72px;border-radius:8px}
+.ntlist{display:flex;flex-direction:column;gap:4px;max-height:520px;overflow:auto;margin-top:8px}
+.ntrow{display:grid;grid-template-columns:auto 34px 1fr auto auto;gap:10px;align-items:center;padding:6px 10px;border-radius:10px;background:var(--page);cursor:pointer}
+.ntrow.none{grid-template-columns:auto 1fr;margin-top:6px;background:none}
+.ntrow[hidden]{display:none}
+.ntrow input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue)}
+.ntrow.on{box-shadow:inset 0 0 0 2px var(--blue)}
+#ntel .ntrow.on{box-shadow:inset 0 0 0 2px var(--grass)}
+.ntrow-o{font-family:var(--disp);font-weight:900;font-size:20px;text-align:center}
+.ntrow-n b{display:block;line-height:1.15}.ntrow-n small{color:var(--mute)}
+.ntrow-act{font-size:12px;font-weight:700;color:var(--mute)}
+.ntrow-cap{display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:13px}
+.ntrow-cap input{accent-color:var(--red)}
+#ntq{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font:inherit;width:100%}

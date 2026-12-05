@@ -22,11 +22,40 @@ const pLink = n => { const p = findP(n); return p ? `<a href="#/player/${encodeU
 const cLink = n => { if (!n || n === "Free Agent") return `<span class="mute">${esc(n || "Free Agent")}</span>`; const c = clubByName[norm(n)]; return c ? `<a href="#/club/${encodeURIComponent(c.id)}">${esc(c.name)}</a>` : esc(n); };
 function hue(name) { let h = 0; for (const ch of name || "") h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h) % 360; }
 const clubColor = n => { if (!n || n === "Free Agent") return "#5b6488"; const c = clubByName[norm(n)]; return c && c.color ? c.color : `hsl(${hue(n)} 55% 36%)`; };
+/* ---------------- nationality flags ---------------- */
+const NATS = {afghanistan: ["af", "AFG"], albania: ["al", "ALB"], algeria: ["dz", "ALG"], antarctica: ["aq", "ATA"], argentina: ["ar", "ARG"], australia: ["au", "AUS"], austria: ["at", "AUT"],
+  belgium: ["be", "BEL"], bolivia: ["bo", "BOL"], bosnia: ["ba", "BIH"], brazil: ["br", "BRA"], bulgaria: ["bg", "BUL"], cameroon: ["cm", "CMR"], canada: ["ca", "CAN"], chile: ["cl", "CHI"],
+  china: ["cn", "CHN"], colombia: ["co", "COL"], "costa rica": ["cr", "CRC"], croatia: ["hr", "CRO"], cuba: ["cu", "CUB"], "czech republic": ["cz", "CZE"], denmark: ["dk", "DEN"],
+  "dominican republic": ["do", "DOM"], ecuador: ["ec", "ECU"], egypt: ["eg", "EGY"], england: ["gb-eng", "ENG"], finland: ["fi", "FIN"], france: ["fr", "FRA"], germany: ["de", "GER"],
+  ghana: ["gh", "GHA"], greece: ["gr", "GRE"], haiti: ["ht", "HAI"], "hong kong": ["hk", "HKG"], hungary: ["hu", "HUN"], iceland: ["is", "ISL"], india: ["in", "IND"], indonesia: ["id", "IDN"],
+  iran: ["ir", "IRN"], iraq: ["iq", "IRQ"], ireland: ["ie", "IRL"], israel: ["il", "ISR"], italy: ["it", "ITA"], "ivory coast": ["ci", "CIV"], jamaica: ["jm", "JAM"], japan: ["jp", "JPN"],
+  jordan: ["jo", "JOR"], kenya: ["ke", "KEN"], luxembourg: ["lu", "LUX"], malaysia: ["my", "MAS"], mexico: ["mx", "MEX"], morocco: ["ma", "MAR"], netherlands: ["nl", "NED"],
+  "new zealand": ["nz", "NZL"], nigeria: ["ng", "NGA"], "north korea": ["kp", "PRK"], "northern ireland": ["gb-nir", "NIR"], norway: ["no", "NOR"], paraguay: ["py", "PAR"], peru: ["pe", "PER"],
+  philippines: ["ph", "PHI"], poland: ["pl", "POL"], portugal: ["pt", "POR"], qatar: ["qa", "QAT"], romania: ["ro", "ROU"], russia: ["ru", "RUS"], "saudi arabia": ["sa", "KSA"],
+  scotland: ["gb-sct", "SCO"], senegal: ["sn", "SEN"], serbia: ["rs", "SRB"], singapore: ["sg", "SGP"], slovakia: ["sk", "SVK"], slovenia: ["si", "SVN"], somalia: ["so", "SOM"],
+  "south africa": ["za", "RSA"], "south korea": ["kr", "KOR"], spain: ["es", "ESP"], sweden: ["se", "SWE"], switzerland: ["ch", "SUI"], taiwan: ["tw", "TPE"], thailand: ["th", "THA"],
+  trinidad: ["tt", "TRI"], "trinidad and tobago": ["tt", "TRI"], tunisia: ["tn", "TUN"], "türkiye": ["tr", "TUR"], ukraine: ["ua", "UKR"], uruguay: ["uy", "URU"], usa: ["us", "USA"],
+  venezuela: ["ve", "VEN"], vietnam: ["vn", "VIE"], wales: ["gb-wls", "WAL"], narcia: ["", "NAR"]};
+const NAT_ALIAS = {"united states": "usa", "united states of america": "usa", america: "usa", us: "usa", turkey: "türkiye", turkiye: "türkiye", korea: "south korea", "republic of korea": "south korea",
+  holland: "netherlands", czechia: "czech republic", deutschland: "germany", "côte d'ivoire": "ivory coast", uk: "england", "great britain": "england"};
+const natKey = n => { const k = String(n || "").trim().toLowerCase(); return NAT_ALIAS[k] || k; };
+const natSplit = t => String(t || "").split(/\s*(?:\/|,|&|;|\+)\s*/).map(x => x.trim()).filter(Boolean);
+const natName = n => { const k = natKey(n); return k === "usa" ? "USA" : k.replace(/\b\w/g, c => c.toUpperCase()).replace("Türkiye", "Türkiye"); };
+function flagImg(n) {
+  const v = NATS[natKey(n)];
+  return v && v[0] ? `<img class="flag" src="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/${v[0]}.svg" alt="" loading="lazy" width="20" height="15">` : `<span class="flag none" aria-hidden="true"></span>`;
+}
+// mode: "name" flag + full name · "code" flag + FIFA code · "flag" flag only (name in the tooltip)
+function natHtml(text, mode = SET.nat || "name", max = 3) {
+  const ns = natSplit(text); if (!ns.length) return `<span class="mute">—</span>`;
+  return `<span class="nat" title="${esc(ns.map(natName).join(" / "))}">${ns.slice(0, max).map(n => { const v = NATS[natKey(n)], lab = mode === "code" ? (v ? v[1] : natName(n).slice(0, 3).toUpperCase()) : mode === "flag" ? "" : natName(n);
+    return `<span class="nat1">${flagImg(n)}${lab ? `<span>${esc(lab)}</span>` : ""}</span>`; }).join("")}${ns.length > max ? `<span class="mute">+${ns.length - max}</span>` : ""}</span>`;
+}
 function sticker(p) {
   const ini = (p.name || "?").replace(/["“”].*?["“”]/g, " ").split(/\s+/).filter(w => /^[A-Za-zÀ-ÿ]/.test(w)).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const t = p.ovr >= 90 ? "t-gold" : p.ovr >= 80 ? "t-silver" : "t-bronze";
   return `<a class="stk ${t}" style="--clubc:${clubColor(p.club)}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}"><div class="stk-in">
-    <div class="stk-face${p.img ? " has-img" : ""}" style="--club:${clubColor(p.club)}${p.img ? `;background-image:url('${esc(p.img)}')` : ""}"><span class="stk-ovr">${p.ovr ?? "–"}<small>${esc(p.pos || "")}</small></span>${p.img ? "" : `<span class="stk-ini">${esc(ini)}</span>`}<span class="stk-nat">${esc((p.nation || "").split("/")[0].trim())}</span></div>
+    <div class="stk-face${p.img ? " has-img" : ""}" style="--club:${clubColor(p.club)}${p.img ? `;background-image:url('${esc(p.img)}')` : ""}"><span class="stk-ovr">${p.ovr ?? "–"}<small>${esc(p.pos || "")}</small></span>${p.img ? "" : `<span class="stk-ini">${esc(ini)}</span>`}<span class="stk-nat">${natHtml(p.nation, "code", 2)}</span></div>
     <div class="stk-name">${esc(p.name)}</div><div class="stk-club">${esc(p.club || "Free Agent")}</div></div></a>`;
 }
 function crest(name) {
@@ -48,7 +77,7 @@ function playerTable(list, opts = {}) {
   const cols = opts.cols || ["ovr", "name", "pos", "club", "nation", "age", "value"];
   const H = {ovr: ["OVR", "n"], name: ["Player", ""], pos: ["Pos", ""], club: ["Club", ""], nation: ["Nation", ""], age: ["Age", "n"], value: ["Value", "n"]};
   const cell = (p, c) => c === "ovr" ? `<td>${ovr(p.ovr)}</td>` : c === "name" ? `<td>${pLink(p.name)}${p.retired ? ' <span class="tag">retired</span>' : ""}${p.for_sale ? ' <span class="tag red">for sale</span>' : ""}</td>`
-    : c === "pos" ? `<td class="mono">${esc(p.pos || "")}</td>` : c === "club" ? `<td>${cLink(p.club)}</td>` : c === "nation" ? `<td>${esc(p.nation)}</td>`
+    : c === "pos" ? `<td class="mono">${esc(p.pos || "")}</td>` : c === "club" ? `<td>${cLink(p.club)}</td>` : c === "nation" ? `<td>${natHtml(p.nation)}</td>`
     : c === "age" ? `<td class="n">${p.age ?? "—"}</td>` : `<td class="n">${money(p.value)}</td>`;
   return `<div class="scroll"><table class="tbl"><thead><tr>${cols.map(c => `<th class="${H[c][1]} ${opts.sortable ? "sort" : ""} ${opts.sortKey === c ? "sorted" : ""}" data-k="${c}">${H[c][0]}</th>`).join("")}</tr></thead>
   <tbody>${list.map(p => `<tr>${cols.map(c => cell(p, c)).join("")}</tr>`).join("") || `<tr><td colspan="9" class="empty">Nobody here.</td></tr>`}</tbody></table></div>`;
@@ -449,7 +478,7 @@ function transferRows(list) {
   return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-const SET_DEF = {theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
+const SET_DEF = {nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
 const LOOK_KEYS = ["theme", "accent", "font", "size", "bg", "stk", "motion", "density"];
 const SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem("ssa-settings") || "{}")); } catch (e) { return {...SET_DEF}; } })();
 function saveSet() {
@@ -467,6 +496,12 @@ function me() {
 }
 const isStaff = u => !!u && (D.staff || []).includes(u.id);
 const canPlayer = p => { const u = me(); return !!(D.api && u && (isStaff(u) || p.o === u.id)); };
+const canNation = n => { const u = me(), nt = D.nations[n]; return !!(D.api && u && nt && (isStaff(u) || (nt.m && nt.m === u.id))); };
+function ntSquad(n) { const seen = new Set(); return (D.nations[n]?.squad || []).map(r => findP(r.name)).filter(p => p && !p.retired && !seen.has(p.id) && seen.add(p.id)).sort((a, b) => b.ovr - a.ovr); }
+function ntEligible(n) {
+  const called = new Set(Object.values(D.nations).flatMap(x => x.squad.map(r => { const p = findP(r.name); return p ? p.id : norm(r.name); })));
+  return D.players.filter(p => !p.retired && !called.has(p.id) && natSplit(p.nation).some(x => natKey(x) === natKey(n))).sort((a, b) => b.ovr - a.ovr);
+}
 const canClub = c => { const u = me(); return !!(D.api && u && (isStaff(u) || c.m === u.id)); };
 async function api(path, opts = {}) {
   const u = me();
@@ -493,7 +528,7 @@ function shrink(file, max = 640) {
 
 let PS = {q: "", pos: "", league: SET.league === "FA" ? "" : SET.league, nation: "", sort: "ovr", dir: -1, ret: false, view: SET.view};
 V.players = () => {
-  const nations = [...new Set(D.players.map(p => p.nation).filter(Boolean))].sort();
+  const nations = [...new Set(D.players.flatMap(p => natSplit(p.nation).map(natName)))].sort();
   return `<h1 class="page">Players</h1><p class="sub">Every footballer in SSA. Gold stickers are rated 90 and up, silver 80 to 89.</p>
   <div class="filters">
     <input id="f-q" placeholder="Search a player, club or nation…" value="${esc(PS.q)}">
@@ -522,7 +557,7 @@ function drawPlayers() {
     && (!q || norm(p.name + " " + p.club + " " + p.nation).includes(q))
     && (!PS.pos || p.pos === PS.pos || (p.alt || []).includes(PS.pos))
     && (!PS.league || (PS.league === "FA" ? p.club === "Free Agent" : leagueOf[norm(p.club)] === PS.league))
-    && (!PS.nation || p.nation === PS.nation));
+    && (!PS.nation || natSplit(p.nation).some(n => natKey(n) === natKey(PS.nation))));
   const k = PS.sort;
   list.sort((a, b) => { const x = a[k], y = b[k]; if (typeof x === "number" || typeof y === "number") return ((x ?? -1) - (y ?? -1)) * PS.dir; return String(x || "").localeCompare(String(y || "")) * PS.dir; });
   PL.list = list; PL.shown = Math.min(list.length, PL.step);
@@ -549,7 +584,7 @@ V.player = (id) => {
   const tro = D.cabinet.filter(e => (e.players || []).some(n => norm(n) === norm(p.name)));
   const tr = D.transfers.filter(t => norm(t.player) === norm(p.name)).sort((a, b) => b.t - a.t);
   const sub = Object.entries(p.sub || {});
-  const meta = [cLink(p.club), esc(p.nation || ""), p.age ? p.age + " years old" : "", esc(p.height || ""), p.foot ? esc(p.foot) + " foot" : ""].filter(Boolean).join(", ");
+  const meta = [cLink(p.club), p.nation ? natHtml(p.nation, SET.nat === "flag" ? "name" : SET.nat, 4) : "", p.age ? p.age + " years old" : "", esc(p.height || ""), p.foot ? esc(p.foot) + " foot" : ""].filter(Boolean).join(", ");
   return `<div class="phead">${sticker(p)}
     <div><h1 class="page">${esc(p.name)}</h1><div class="meta">${meta}. Valued at <b>${money(p.value)}</b>${p.pot ? `, potential ${p.pot}` : ""}.</div>
     ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}
@@ -606,12 +641,23 @@ V.trophies = () => {
 
 V.nations = (n) => {
   const names = Object.keys(D.nations || {}).filter(k => D.nations[k].squad.length).sort((a, b) => D.nations[b].squad.length - D.nations[a].squad.length);
-  const cur = n ? decodeURIComponent(n) : names[0];
-  const sq = (D.nations[cur]?.squad || []).map(s => ({...s, p: findP(s.name)})).sort((a, b) => (b.p?.ovr || 0) - (a.p?.ovr || 0));
-  return `<h1 class="page">National teams</h1><p class="sub">${names.length} nations with registered players.</p>
-  <div class="chips">${names.map(k => `<a class="${k === cur ? "on" : ""}" href="#/nations/${encodeURIComponent(k)}">${esc(k)} <span class="mute">${D.nations[k].squad.length}</span></a>`).join("")}</div>
-  <div class="card"><h3><span>${esc(cur || "")}</span><span class="mute">${D.nations[cur]?.manager ? "Manager: " + esc(D.nations[cur].manager) : ""}</span></h3>
-  <div class="scroll"><table class="tbl"><thead><tr><th>OVR</th><th>Player</th><th>Pos</th><th>Club</th></tr></thead><tbody>${sq.map(s => `<tr><td>${ovr(s.p?.ovr)}</td><td>${pLink(s.name)}${s.c ? ' <span class="tag red">C</span>' : ""}</td><td class="mono">${esc(s.pos || s.p?.pos || "")}</td><td>${cLink(s.p?.club || "")}</td></tr>`).join("")}</tbody></table></div></div>`;
+  const cur = n ? decodeURIComponent(n) : names[0], nt = D.nations[cur];
+  if (!nt) return `<h1 class="page">National teams</h1><div class="empty">No national team called ${esc(cur || "")}.</div>`;
+  const sq = (nt.squad || []).map(s_ => ({...s_, p: findP(s_.name)})).sort((a, b) => (b.p?.ovr || 0) - (a.p?.ovr || 0));
+  const named = ntSquad(cur), elig = ntEligible(cur);
+  const [xi, f] = named.length ? currentXi({name: cur, lineup: nt.lineup}, named) : [[], ""];
+  const shape = xi.map(x => x[0]), ps = xi.map(x => x[1] ? x[1][0] : null);
+  const t = nt.tactics || {};
+  return `<h1 class="page">National teams</h1><p class="sub">${names.length} nations with players called up.</p>
+  <div class="chips ntchips">${names.map(k => `<a class="${k === cur ? "on" : ""}" href="#/nations/${encodeURIComponent(k)}">${flagImg(k)} ${esc(k)} <span class="mute">${D.nations[k].squad.length}</span></a>`).join("")}</div>
+  <div class="nt-head">${flagImg(cur).replace('class="flag"', 'class="flag nt-big"')}<div><h2>${esc(cur)}</h2><p class="mute">Manager: <b>${esc(nt.manager || "vacant")}</b> · ${sq.length} called up · ${elig.length} more eligible${named.length ? ` · team rating <b>${luRating(shape, ps).toFixed(1)}</b>` : ""}</p>
+    ${Object.keys(t).length ? `<div class="tacsum" style="margin:6px 0 0">${["mentality", "press", "tempo", "width", "style"].filter(k => t[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === t[k])?.[1] || t[k])}</span>`).join("")}</div>` : ""}</div>
+    ${canNation(cur) ? `<a class="btn" href="#/edit/nation/${encodeURIComponent(cur)}" style="margin-left:auto">Manage team</a>` : ""}</div>
+  <div class="grid g2">
+   ${named.length ? `<div class="card"><h3><span>${nt.lineup ? "Lineup" : "Best XI"}</span><span class="mono">${esc(f || "")}</span></h3>${pitchView(shape, ps, false)}${nt.lineup ? "" : `<p class="hint">No lineup saved yet, so this is the strongest XI from the squad.</p>`}</div>` : ""}
+   <div class="card"><h3>Squad</h3><div class="scroll"><table class="tbl"><thead><tr><th>OVR</th><th>Player</th><th>Pos</th><th>Club</th></tr></thead><tbody>${sq.map(s_ => `<tr><td>${ovr(s_.p?.ovr)}</td><td>${pLink(s_.name)}${s_.c ? ' <span class="tag red">C</span>' : ""}</td><td class="mono">${esc(s_.pos || s_.p?.pos || "")}</td><td>${cLink(s_.p?.club || "")}</td></tr>`).join("")}</tbody></table></div>
+   ${elig.length ? `<h4 style="margin-top:18px">Eligible, not called up</h4><p class="hint">${elig.slice(0, 12).map(p => `${pLink(p.name)} ${p.ovr}`).join(" · ")}${elig.length > 12 ? ` and ${elig.length - 12} more` : ""}</p>` : ""}</div>
+  </div>`;
 };
 
 V.history = (ch) => {
@@ -648,6 +694,26 @@ V.edit = (kind, id) => {
   const u = me();
   if (!D.api) return `<div class="empty">Editing isn't switched on yet.</div>`;
   if (!u) return `<h1 class="page">Log in first</h1><p class="sub">Log in with Discord so the site knows which players and clubs are yours.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`;
+  if (kind === "nation") {
+    const n = decodeURIComponent(id), nt = D.nations[n];
+    if (!nt || !canNation(n)) return `<div class="empty">Only ${esc(n)}'s manager or SSA staff can manage this team.</div>`;
+    const sq = ntSquad(n), el = ntEligible(n), cap = (nt.squad.find(r => r.c) || {}).name || "";
+    const row = (p, kind) => `<label class="ntrow"><input type="checkbox" name="${kind}" value="${esc(p.name)}"><span class="ntrow-o">${p.ovr}</span><span class="ntrow-n"><b>${esc(p.name)}</b><small>${esc(p.pos)}${altsOf(p).length ? " · " + altsOf(p).join(" ") : ""} · ${esc(p.club)}${p.age ? " · " + p.age : ""}</small></span>${kind === "drop" ? `<span class="ntrow-cap" title="Captain"><input type="radio" name="captain" value="${esc(p.name)}" ${norm(cap) === norm(p.name) ? "checked" : ""}>C</span><span class="ntrow-act">Drop</span>` : `<span class="ntrow-act">Call up</span>`}</label>`;
+    return `<a class="back" href="#/nations/${encodeURIComponent(n)}">Back to ${esc(n)}</a><h1 class="page">${flagImg(n).replace('class="flag"', 'class="flag nt-flag"')}Manage ${esc(n)}</h1>
+    <form class="edit" data-kind="club" data-id="nation:${esc(n)}" data-label="${esc(n)}">
+      <div class="grid g2">
+        <div class="card"><h3><span>Squad</span><span class="mono" id="ntcount">${sq.length} called up</span></h3><p class="hint" style="margin:0 0 8px">Tick <b>Drop</b> to send a player home. The <b>C</b> button picks the captain.</p>
+          <div class="ntlist">${sq.map(p => row(p, "drop")).join("") || `<p class="hint">Nobody's been called up yet.</p>`}</div>
+          <label class="ntrow none"><span class="ntrow-cap"><input type="radio" name="captain" value="" ${cap ? "" : "checked"}>C</span><span class="mute">No captain</span></label></div>
+        <div class="card"><h3><span>Call up</span><span class="mono">${el.length} eligible</span></h3><p class="hint" style="margin:0 0 8px">Players whose nationality includes ${esc(n)} and who aren't in another national squad.</p>
+          <input type="search" id="ntq" placeholder="Search eligible players" aria-label="Search eligible players">
+          <div class="ntlist" id="ntel">${el.map(p => row(p, "callup")).join("") || `<p class="hint">No one else is eligible right now.</p>`}</div></div>
+      </div>
+      ${isStaff(me()) ? `<div class="card"><h3>Manager</h3><label class="fld" style="max-width:420px">Manager's name<input name="manager" value="${esc(nt.manager || "")}" list="mgrlist" placeholder="Vacant"><datalist id="mgrlist">${(D.managers || []).map(m => `<option value="${esc(m.name)}">`).join("")}</datalist><small>If this is the same name as a club manager, that person can manage ${esc(n)} on the site too.</small></label></div>` : ""}
+      ${tacticsForm({name: n, lineup: nt.lineup, tactics: nt.tactics}, sq, true)}
+      <div class="actions"><button class="btn" type="submit">Save changes</button><span class="status" role="status"></span></div>
+    </form>`;
+  }
   if (kind === "club") {
     const c = D.clubs.find(x => x.id === decodeURIComponent(id));
     if (!c || !canClub(c)) return `<div class="empty">Only this club's manager or SSA staff can edit it.</div>`;
@@ -718,16 +784,16 @@ const TAC = {
   width: ["Width", "Where attacks go. Shown on the club page and used by the commentary.", [["narrow", "Narrow", "Through the middle"], ["normal", "Normal", "Mixed"], ["wide", "Wide", "Down the flanks"]]],
   style: ["Style", "The team's identity. Shown on the club page and used by the commentary.", [["possession", "Possession", "Keep the ball"], ["direct", "Direct", "Get it forward quickly"], ["counter", "Counter-attack", "Sit and break"], ["mixed", "Mixed", "A bit of everything"]]],
 };
-function tacticsForm(c) {
+function tacticsForm(c, sq, nation) {
   const t = c.tactics || {}, F = D.meta?.formations || {}, lu = c.lineup || {};
-  const squad = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired).sort((a, b) => b.ovr - a.ovr);
+  const squad = sq || D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired).sort((a, b) => b.ovr - a.ovr);
   const form = lu.formation && F[lu.formation] ? lu.formation : Object.keys(F)[0] || "4-3-3";
   const radios = (k) => { const [label, desc, opts] = TAC[k], cur = t[k] || (k === "style" ? "mixed" : opts[1][0]); return `<fieldset class="ticks radio"><legend>${label}<small>${desc}</small></legend>${opts.map(([v, l, h]) => `<label class="tick" title="${h}"><input type="radio" name="tac_${k}" value="${v}" ${cur === v ? "checked" : ""}><span>${l}</span></label>`).join("")}<small>${opts.map(([, l, h]) => `<b>${l}</b>: ${h}`).join(" · ")}</small></fieldset>`; };
   const who = (k, label) => `<label class="fld">${label}<select name="tac_${k}"><option value="">Not set</option>${squad.map(p => `<option ${t[k] === p.name ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>`;
-  return `<div class="card"><h3>Lineup</h3><p class="hint" style="margin:0 0 10px">This is the XI the bot uses for match sims and for <code>/transfer fit</code>. Card colours show how well each player suits his spot. Empty spots are filled by an unnamed NPC (${NPC_OVR}).</p>
-    <div id="luwrap">${(luInit(c), luEditor())}</div></div>
-   <div class="card"><h3>Tactics</h3><p class="hint" style="margin:0 0 6px">Mentality, pressing and tempo change how live match sims play out for this club.</p>${radios("mentality")}${radios("press")}${radios("tempo")}${radios("width")}${radios("style")}</div>
-   <div class="card"><h3>Set pieces and captain</h3><div class="fgrid">${who("captain", "Captain")}${who("penalties", "Penalty taker")}${who("free_kicks", "Free kicks")}${who("corners", "Corners")}</div>
+  return `<div class="card"><h3>Lineup</h3><p class="hint" style="margin:0 0 10px">${nation ? "The XI the bot shows on the national team page and uses for international sims." : "This is the XI the bot uses for match sims and for <code>/transfer fit</code>."} Card colours show how well each player suits his spot. Empty spots are filled by an unnamed NPC (${NPC_OVR}).</p>
+    <div id="luwrap">${(luInit(c, sq), luEditor())}</div></div>
+   <div class="card"><h3>Tactics</h3><p class="hint" style="margin:0 0 6px">Mentality, pressing and tempo change how live match sims play out for this ${nation ? "team" : "club"}.</p>${radios("mentality")}${radios("press")}${radios("tempo")}${radios("width")}${radios("style")}</div>
+   <div class="card"><h3>Set pieces${nation ? "" : " and captain"}</h3><div class="fgrid">${nation ? "" : who("captain", "Captain")}${who("penalties", "Penalty taker")}${who("free_kicks", "Free kicks")}${who("corners", "Corners")}</div>
     <label class="fld" style="margin-top:12px">Notes for the bot and the commentary<textarea name="tac_notes" rows="2" maxlength="500" placeholder="e.g. full-backs overlap, target the far post on corners">${esc(t.notes || "")}</textarea></label></div>`;
 }
 const SLOT_Y = {GK: 89, CB: 73, RB: 70, LB: 70, RWB: 60, LWB: 60, CDM: 57, CM: 44, RM: 41, LM: 41, CAM: 30, RW: 20, LW: 20, CF: 19, ST: 9};
@@ -756,10 +822,10 @@ function pitchView(shape, xi, edit, sel) {
 }
 function luRating(shape, xi) { return shape.reduce((t, pos, i) => { const p = xi[i]; if (!p) return t + NPC_OVR; const r = fitJ(p, pos)[0]; return t + (r != null ? r : p.ovr - 12); }, 0) / (shape.length || 1); }
 const LU = {};
-function luInit(c) {
+function luInit(c, sq) {
   const F = D.meta?.formations || {}, lu = c.lineup || {};
   LU.c = c; LU.sel = null; LU.q = "";
-  LU.squad = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired).sort((a, b) => b.ovr - a.ovr);
+  LU.squad = sq ? [...sq] : D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired).sort((a, b) => b.ovr - a.ovr);
   LU.form = lu.formation && F[lu.formation] ? lu.formation : null;
   if (LU.form && lu.players) { const by = {}; LU.squad.forEach(p => by[norm(p.name)] = p); const used = new Set(); LU.xi = F[LU.form].map((_, i) => { const p = by[norm(lu.players[i] || "")]; if (p && !used.has(p.name)) { used.add(p.name); return p; } return null; }); }
   else { const [xi, f] = currentXi(c, LU.squad); LU.form = f || Object.keys(F)[0]; LU.xi = (F[LU.form] || []).map((_, i) => xi[i] && xi[i][1] ? xi[i][1][0] : null); }
@@ -795,7 +861,7 @@ function luEditor() {
 function bindLu(form) {
   const w = $("#luwrap"); if (!w) return;
   const F = D.meta?.formations || {};
-  const draw = (focusQ) => { w.innerHTML = luEditor(); if (focusQ) { const q = $("#luq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } };
+  const draw = LU.redraw = (focusQ) => { w.innerHTML = luEditor(); if (focusQ) { const q = $("#luq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } };
   const setForm = f => {   // keep the players, moving each to the most similar slot in the new shape
     const old = LU.xi.filter(Boolean), shape = F[f];
     const xi = pickXi(old, shape).map(([, s_]) => s_ ? s_[0] : null);
@@ -843,6 +909,20 @@ function readForm(form) {
 function bindEdit() {
   const form = $("form.edit"); if (!form) return;
   bindLu(form);
+  if (form.dataset.id.startsWith("nation:")) {
+    const n = form.dataset.label, base = ntSquad(n);
+    const sync = () => {
+      const drop = new Set([...form.querySelectorAll("input[name=drop]:checked")].map(x => x.value));
+      const add = [...form.querySelectorAll("input[name=callup]:checked")].map(x => findP(x.value)).filter(Boolean);
+      LU.squad = [...base.filter(p => !drop.has(p.name)), ...add].sort((a, b) => b.ovr - a.ovr);
+      LU.xi = LU.xi.map(p => p && LU.squad.includes(p) ? p : null);
+      $("#ntcount").textContent = `${LU.squad.length} called up`;
+      form.querySelectorAll(".ntrow").forEach(r => { const c = r.querySelector("input[type=checkbox]"); r.classList.toggle("on", !!(c && c.checked)); });
+      LU.redraw && LU.redraw();
+    };
+    form.querySelectorAll("input[name=drop], input[name=callup]").forEach(c => c.onchange = sync);
+    const q = $("#ntq"); if (q) q.oninput = () => form.querySelectorAll("#ntel .ntrow").forEach(r => r.hidden = q.value && !norm(r.textContent).includes(norm(q.value)));
+  }
   const orig = readForm(form);
   const show = r => { const a = r.closest(".attr"); a.querySelector(":scope > .attr-top output").textContent = r.value; a.querySelector(":scope > .tier").textContent = tierWord(+r.value); };
   const subsOf = parent => [...form.querySelectorAll(`input[name^="sub."]`)].filter(x => SUB_INFO[x.name.slice(4)]?.[2] === parent);
@@ -864,7 +944,8 @@ function bindEdit() {
   });
   form.querySelectorAll('input[name=alt]').forEach(c => c.onchange = () => { const on = form.querySelectorAll('input[name=alt]:checked'); if (on.length > 4) c.checked = false; });
   form.querySelectorAll('input[name=traits]').forEach(c => c.onchange = () => { if (form.querySelectorAll('input[name=traits]:checked').length > 14) { c.checked = false; form.querySelector(".status").textContent = "That's the limit of 14 traits."; } });
-  form.querySelector('input[type=file]').onchange = async e => {
+  const fileIn = form.querySelector('input[type=file]');
+  if (fileIn) fileIn.onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try { form._img = await shrink(f); const prev = form.querySelector(".stk-face, .crest"); if (prev) { if (prev.classList.contains("crest")) prev.outerHTML = `<img class="crest logo" src="${form._img}" alt="">`; else { prev.style.backgroundImage = `url('${form._img}')`; prev.classList.add("has-img"); const i = prev.querySelector(".stk-ini"); if (i) i.remove(); } } }
     catch (err) { form.querySelector(".status").textContent = err.message; }
@@ -916,6 +997,7 @@ V.settings = () => {
 
    <h2 class="sec">Lists</h2>
    ${sec("Players page opens as", "Takes effect the next time you open Players. You can also switch there with the Album and Table buttons.", opt("view", "album", "Sticker album") + opt("view", "table", "Table"))}
+   ${sec("Nationality", "How a player's country is shown in lists and on his page. Stickers always use the short code.", opt("nat", "name", "Flag and name") + opt("nat", "code", "Flag and code (JPN)") + opt("nat", "flag", "Flag only"))}
    ${sec("Spacing", "", opt("density", "comfortable", "Comfortable") + opt("density", "compact", "Compact"))}
    ${sec("Favourite league", "The Players page starts filtered to this league.", opt("league", "", "All leagues") + LEAGUES.map(l => opt("league", l, l)).join(""))}
 
