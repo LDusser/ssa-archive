@@ -504,6 +504,17 @@ V.players = () => {
     <span class="seg"><button data-v="album" class="${PS.view === "album" ? "on" : ""}">Album</button><button data-v="table" class="${PS.view === "table" ? "on" : ""}">Table</button></span>
   </div><div id="plist"></div>`;
 };
+const PL = {step: 60, shown: 0, list: []};
+function morePlayers() {   // keeps adding players as you scroll, or with the button
+  const body = $("#pl-body"); if (!body) return;
+  const next = PL.list.slice(PL.shown, PL.shown + PL.step); if (!next.length) return;
+  if (PL.shown === 0 && PS.view !== "album") body.innerHTML = "";
+  if (PS.view === "album") body.insertAdjacentHTML("beforeend", next.map(sticker).join(""));
+  else { const t = document.createElement("tbody"); t.innerHTML = playerTable(next, {}).match(/<tbody>([\s\S]*)<\/tbody>/)[1]; body.append(...t.children); }
+  PL.shown += next.length;
+  $("#pl-n").textContent = `Showing ${PL.shown}`;
+  $("#pl-more").hidden = PL.shown >= PL.list.length;
+}
 function drawPlayers() {
   const leagueOf = {}; D.clubs.forEach(c => leagueOf[norm(c.name)] = c.league);
   const q = norm(PS.q);
@@ -514,9 +525,18 @@ function drawPlayers() {
     && (!PS.nation || p.nation === PS.nation));
   const k = PS.sort;
   list.sort((a, b) => { const x = a[k], y = b[k]; if (typeof x === "number" || typeof y === "number") return ((x ?? -1) - (y ?? -1)) * PS.dir; return String(x || "").localeCompare(String(y || "")) * PS.dir; });
-  const count = `<p class="mute" style="margin:0 0 10px">${list.length} player${list.length === 1 ? "" : "s"}</p>`;
-  $("#plist").innerHTML = PS.view === "album" ? count + `<div class="album">${list.map(sticker).join("") || '<div class="empty">No players match these filters.</div>'}</div>`
-    : `<div class="card">${count}${playerTable(list, {sortable: true, sortKey: k})}</div>`;
+  PL.list = list; PL.shown = Math.min(list.length, PL.step);
+  const lgNote = PS.league ? ` · only ${PS.league === "FA" ? "free agents" : esc(PS.league)} <a href="#" id="pl-all">show every league</a>` : "";
+  const head = `<p class="mute pl-count" style="margin:0 0 10px"><span id="pl-n"></span> of ${list.length} player${list.length === 1 ? "" : "s"}${lgNote}${PS.ret ? "" : " · retired players hidden"}</p>`;
+  $("#plist").innerHTML = (PS.view === "album" ? head + `<div class="album" id="pl-body">${list.length ? "" : '<div class="empty">No players match these filters.</div>'}</div>`
+    : `<div class="card">${head}${playerTable([], {sortable: true, sortKey: k})}</div>`) + `<div class="pl-more" id="pl-more"><button class="btn" type="button">Show more</button></div>`;
+  if (PS.view !== "album") $("#plist tbody").id = "pl-body";
+  PL.shown = 0; morePlayers();
+  $("#pl-more button").onclick = morePlayers;
+  const all = $("#pl-all"); if (all) all.onclick = e => { e.preventDefault(); PS.league = ""; $("#f-league").value = ""; drawPlayers(); };
+  if (PL.obs) PL.obs.disconnect();
+  PL.obs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { morePlayers(); const m = $("#pl-more"); if (m && !m.hidden) { PL.obs.unobserve(m); requestAnimationFrame(() => PL.obs.observe(m)); } } }, {rootMargin: "800px"});
+  PL.obs.observe($("#pl-more"));
   $("#plist").querySelectorAll("th.sort").forEach(th => th.onclick = () => { const kk = th.dataset.k; PS.dir = PS.sort === kk ? -PS.dir : (["name", "club", "nation", "pos"].includes(kk) ? 1 : -1); PS.sort = kk; drawPlayers(); });
 }
 

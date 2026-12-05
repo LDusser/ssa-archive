@@ -519,3 +519,4 @@ button.ghost:hover{border-color:var(--blue);color:var(--blue)}button.ghost.sm{pa
 .bf-score{position:relative}.bf-score::before{content:"";position:absolute;left:0;width:120px;height:10px;border-radius:9px;background:var(--page2);z-index:0}.bf-score i{position:relative;z-index:1;max-width:120px}
 .bf-score b{font-family:var(--disp);font-size:22px;margin-left:auto}
 @media (max-width:640px){.bf-row{grid-template-columns:24px 36px minmax(0,1fr)}.bf-score{display:none}.bf-row .crest{width:36px;height:36px}.bf-head .stk{width:84px}}
+.pl-more{display:flex;justify-content:center;padding:18px 0}.pl-more[hidden]{display:none}.pl-count a{font-weight:700;color:var(--blue)}
