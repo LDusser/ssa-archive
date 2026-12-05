@@ -21,15 +21,17 @@ const findP = n => byName[norm(n)] || null;
 const pLink = n => { const p = findP(n); return p ? `<a href="#/player/${encodeURIComponent(p.id)}">${esc(p.name)}</a>` : esc(n); };
 const cLink = n => { if (!n || n === "Free Agent") return `<span class="mute">${esc(n || "Free Agent")}</span>`; const c = clubByName[norm(n)]; return c ? `<a href="#/club/${encodeURIComponent(c.id)}">${esc(c.name)}</a>` : esc(n); };
 function hue(name) { let h = 0; for (const ch of name || "") h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h) % 360; }
-const clubColor = n => !n || n === "Free Agent" ? "#5b6488" : `hsl(${hue(n)} 55% 36%)`;
+const clubColor = n => { if (!n || n === "Free Agent") return "#5b6488"; const c = clubByName[norm(n)]; return c && c.color ? c.color : `hsl(${hue(n)} 55% 36%)`; };
 function sticker(p) {
   const ini = (p.name || "?").replace(/["“”].*?["“”]/g, " ").split(/\s+/).filter(w => /^[A-Za-zÀ-ÿ]/.test(w)).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const t = p.ovr >= 90 ? "t-gold" : p.ovr >= 80 ? "t-silver" : "t-bronze";
   return `<a class="stk ${t}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}"><div class="stk-in">
-    <div class="stk-face" style="--club:${clubColor(p.club)}"><span class="stk-ovr">${p.ovr ?? "–"}<small>${esc(p.pos || "")}</small></span><span class="stk-ini">${esc(ini)}</span><span class="stk-nat">${esc((p.nation || "").split("/")[0].trim())}</span></div>
+    <div class="stk-face${p.img ? " has-img" : ""}" style="--club:${clubColor(p.club)}${p.img ? `;background-image:url('${esc(p.img)}')` : ""}"><span class="stk-ovr">${p.ovr ?? "–"}<small>${esc(p.pos || "")}</small></span>${p.img ? "" : `<span class="stk-ini">${esc(ini)}</span>`}<span class="stk-nat">${esc((p.nation || "").split("/")[0].trim())}</span></div>
     <div class="stk-name">${esc(p.name)}</div><div class="stk-club">${esc(p.club || "Free Agent")}</div></div></a>`;
 }
 function crest(name) {
+  const cc = clubByName[norm(name)];
+  if (cc && cc.logo) return `<img class="crest logo" src="${esc(cc.logo)}" alt="" loading="lazy">`;
   const ini = (name || "?").split(/\s+/).filter(w => /^[A-Za-zÀ-ÿ]/.test(w)).map(w => w[0]).join("").slice(0, 3).toUpperCase();
   return `<span class="crest" style="background:${clubColor(name)}" aria-hidden="true">${esc(ini)}</span>`;
 }
@@ -125,7 +127,8 @@ V.club = (id) => {
   const tro = D.cabinet.filter(e => norm(e.club) === norm(c.name));
   const tin = D.transfers.filter(t => norm(t.to) === norm(c.name)), tout = D.transfers.filter(t => norm(t.from) === norm(c.name));
   const row = D.tables[c.league]?.findIndex(r => norm(r.team) === norm(c.name));
-  return `<h1 class="page">${crest(c.name)}${esc(c.name)}</h1>
+  return `<h1 class="page">${crest(c.name)}${esc(c.name)}</h1>${canClub(c) ? `<a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Edit club</a>` : ""}
+  ${c.about ? `<p class="about">${md(c.about)}</p>` : ""}
   <p class="sub">${row >= 0 ? `<b>${row + 1}${["st", "nd", "rd"][row] || "th"}</b> in the ${esc(c.league)}. ` : c.league ? esc(c.league) + ". " : ""}${c.manager ? `Managed by <b>${esc(c.manager)}</b>. ` : ""}${squad.length} players with an average rating of ${avg || "—"}${c.budget ? `, and ${money(c.budget)} to spend` : ""}.</p>
   <div class="grid g2">
    <div class="card"><h3>Squad</h3>${playerTable(squad, {cols: ["ovr", "name", "pos", "nation", "age", "value"]})}</div>
@@ -164,6 +167,40 @@ function saveSet() {
   if (SET.theme === "system") delete r.dataset.theme; else r.dataset.theme = SET.theme;
   if (SET.accent === "blue") delete r.dataset.accent; else r.dataset.accent = SET.accent;
 }
+/* ---- Discord login (session token from the edit backend) ---- */
+function me() {
+  try {
+    const t = localStorage.getItem("ssa-session"); if (!t) return null;
+    const p = JSON.parse(decodeURIComponent(escape(atob(t.split(".")[0].replace(/-/g, "+").replace(/_/g, "/")))));
+    return p.exp > Date.now() ? {...p, token: t} : null;
+  } catch (e) { return null; }
+}
+const isStaff = u => !!u && (D.staff || []).includes(u.id);
+const canPlayer = p => { const u = me(); return !!(D.api && u && (isStaff(u) || p.o === u.id)); };
+const canClub = c => { const u = me(); return !!(D.api && u && (isStaff(u) || c.m === u.id)); };
+async function api(path, opts = {}) {
+  const u = me();
+  const r = await fetch(D.api + path, {...opts, headers: {...(opts.headers || {}), ...(u ? {Authorization: "Bearer " + u.token} : {}), ...(opts.body ? {"Content-Type": "application/json"} : {})}});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Something went wrong (" + r.status + ").");
+  return j;
+}
+function shrink(file, max = 640) {
+  return new Promise((res, rej) => {
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return rej(new Error("Pick a png, jpg, webp or gif picture."));
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(file.type === "image/png" ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", .86));
+    };
+    img.onerror = () => rej(new Error("That picture couldn't be read."));
+    img.src = url;
+  });
+}
+
 let PS = {q: "", pos: "", league: SET.league === "FA" ? "" : SET.league, nation: "", sort: "ovr", dir: -1, ret: false, view: SET.view};
 V.players = () => {
   const nations = [...new Set(D.players.map(p => p.nation).filter(Boolean))].sort();
@@ -205,6 +242,7 @@ V.player = (id) => {
   const meta = [cLink(p.club), esc(p.nation || ""), p.age ? p.age + " years old" : "", esc(p.height || ""), p.foot ? esc(p.foot) + " foot" : ""].filter(Boolean).join(", ");
   return `<div class="phead">${sticker(p)}
     <div><h1 class="page">${esc(p.name)}</h1><div class="meta">${meta}. Valued at <b>${money(p.value)}</b>${p.pot ? `, potential ${p.pot}` : ""}.</div>
+    ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}
     <div style="margin-top:10px">${(p.alt || []).length ? `<span class="tag blue">Also plays ${(p.alt || []).map(esc).join(", ")}</span>` : ""}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}${p.regen ? `<span class="tag">Regen of ${esc(p.regen)}</span>` : ""}</div></div></div>
   ${p.farewell ? `<p class="farewell">“${esc(p.farewell)}”</p>` : ""}
   <div class="grid g2" style="margin-top:16px">
@@ -275,11 +313,94 @@ V.history = (ch) => {
   <div class="card"><h3>Timeline</h3>${D.timeline.slice().reverse().slice(0, 40).map(h => `<div class="trophy">${h.season ? `<span class="yr">${esc(h.season)}</span>` : ""}<span><b>${h.who && !norm(h.text).includes(norm(h.who)) ? pLink(h.who) + " · " : ""}${esc(h.text)}</b><small>${[h.club, date(h.t)].filter(Boolean).map(esc).join(" · ")}</small></span></div>`).join("")}</div></div>`;
 };
 
+V.news = (id) => {
+  if (id) {
+    const n = (D.news || []).find(x => x.id === id);
+    if (!n) return `<div class="empty">That article isn't here any more.</div>`;
+    return `<a class="back" href="#/news">All news</a><article class="article"><h1 class="page">${esc(n.title || "From #media")}</h1>
+      <p class="sub">${esc(n.author)}, ${date(n.t)}</p>${(n.imgs || []).map(u => `<img class="art-img" src="${esc(u)}" alt="">`).join("")}<div class="art-body">${md(n.body)}</div></article>`;
+  }
+  const f = NEWSF;
+  const items = [];
+  (D.news || []).forEach(n => items.push({t: n.t, type: "media", html: `<a class="news-item media" href="#/news/${n.id}">${(n.imgs || [])[0] ? `<img src="${esc(n.imgs[0])}" alt="" loading="lazy">` : ""}<div><b>${esc(n.title || n.body.split("\n")[0].slice(0, 90))}</b><p>${esc(n.body.replace(/[*_#>`-]/g, "").slice(0, 180))}…</p><small>${esc(n.author)}, ${date(n.t)}</small></div></a>`}));
+  D.transfers.forEach(t => items.push({t: t.t, type: "transfers", html: `<div class="news-item"><span class="ni-ic">⇄</span><div><b>${pLink(t.player)} joins ${cLink(t.to)}</b><p>From ${esc(t.from)}${t.fee ? ` for ${money(t.fee)}` : " on a free"}${t.loan ? ", on loan" : ""}.</p><small>${date(t.t)}</small></div></div>`}));
+  D.matches.forEach(m => items.push({t: m.t, type: "results", html: `<div class="news-item"><span class="ni-ic">⚽</span><div><b>${cLink(m.home)} ${m.score.home}–${m.score.away} ${cLink(m.away)}</b><p>${esc(m.comp)}.${m.motm ? ` Player of the match: ${esc(typeof m.motm === "string" ? m.motm : m.motm.name || "")}.` : ""}</p><small>${date(m.t)}</small></div></div>`}));
+  D.timeline.forEach(h => items.push({t: h.t, type: "club news", html: `<div class="news-item"><span class="ni-ic">★</span><div><b>${esc(h.text)}</b><p>${[h.club, h.season].filter(Boolean).map(esc).join(", ")}</p><small>${date(h.t)}</small></div></div>`}));
+  const shown = items.filter(i => !f || i.type === f).sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 120);
+  return `<h1 class="page">News</h1><p class="sub">Articles from #media, plus every transfer, result and club headline as it happens.</p>
+  <div class="chips">${[["", "Everything"], ["media", "From #media"], ["transfers", "Transfers"], ["results", "Results"], ["club news", "Club news"]].map(([k, l]) => `<a href="#/news" data-f="${k}" class="${f === k ? "on" : ""}">${l}</a>`).join("")}</div>
+  <div class="news">${shown.map(i => i.html).join("") || '<div class="empty">Nothing here yet.</div>'}</div>`;
+};
+let NEWSF = "";
+
+V.edit = (kind, id) => {
+  const u = me();
+  if (!D.api) return `<div class="empty">Editing isn't switched on yet.</div>`;
+  if (!u) return `<h1 class="page">Log in first</h1><p class="sub">Log in with Discord so the site knows which players and clubs are yours.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`;
+  if (kind === "club") {
+    const c = D.clubs.find(x => x.id === decodeURIComponent(id));
+    if (!c || !canClub(c)) return `<div class="empty">Only this club's manager or SSA staff can edit it.</div>`;
+    return `<a class="back" href="#/club/${encodeURIComponent(c.id)}">Back to ${esc(c.name)}</a><h1 class="page">Edit ${esc(c.name)}</h1>
+    <form class="edit" data-kind="club" data-id="${esc(c.id)}" data-label="${esc(c.name)}">
+      <div class="card"><h3>Logo</h3><div class="imgrow">${crest(c.name)}<label class="file">Upload a logo<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label></div><p class="hint">A square picture with a transparent background works best.</p></div>
+      <div class="card"><h3>Club colour</h3><label class="fld">Colour<input type="color" name="color" value="${esc(c.color || "#2346b0")}"></label><p class="hint">Used for the crest and the stickers of everyone at the club.</p></div>
+      <div class="card"><h3>About the club</h3><textarea name="about" rows="5" maxlength="600" placeholder="Stadium, nickname, history…">${esc(c.about || "")}</textarea></div>
+      <div class="actions"><button class="btn big" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
+  }
+  const p = D.players.find(x => x.id === decodeURIComponent(id));
+  if (!p || !canPlayer(p)) return `<div class="empty">Only this player's owner or SSA staff can edit him.</div>`;
+  const inp = (n, l, v, t = "text", x = "") => `<label class="fld">${l}<input name="${n}" type="${t}" value="${esc(v ?? "")}" ${x}></label>`;
+  const nums = (grp, obj) => Object.entries(obj).map(([k, v]) => `<label class="fld sm">${esc(k.replace(/_/g, " "))}<input name="${grp}.${k}" type="number" min="1" max="99" value="${v}"></label>`).join("");
+  return `<a class="back" href="#/player/${encodeURIComponent(p.id)}">Back to ${esc(p.name)}</a><h1 class="page">Edit ${esc(p.name)}</h1>
+  <p class="sub">Same rules as the /ssa player commands. Changes go live a minute or two after you save, while Kairo is online.</p>
+  <form class="edit" data-kind="player" data-id="${esc(p.id)}" data-label="${esc(p.name)}">
+    <div class="card"><h3>Faceclaim</h3><div class="imgrow"><div class="mini">${sticker(p)}</div><label class="file">Upload a picture<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label></div><p class="hint">A portrait works best. It's shrunk to 640 pixels before it's sent.</p></div>
+    <div class="card"><h3>Details</h3><div class="fgrid">
+      ${inp("pos", "Position", p.pos)}${inp("alt", "Other positions", (p.alt || []).join(", "), "text", 'placeholder="CF, LW"')}
+      ${inp("ovr", "Rating", p.ovr, "number", 'min="40" max="99"')}${inp("pot", "Potential", p.pot, "number", 'min="40" max="99"')}
+      ${inp("age", "Age", p.age, "number", 'min="15" max="45"')}${inp("value", "Value in €", p.value, "number", 'min="0" step="100000"')}
+      ${inp("nation", "Nation", p.nation)}${inp("height", "Height", p.height, "text", 'placeholder="5\'11"')}
+      <label class="fld">Foot<select name="foot">${["", "Right", "Left", "Both"].map(f => `<option ${p.foot === f ? "selected" : ""}>${f}</option>`).join("")}</select></label>
+      ${inp("birthday", "Birthday", p.birthday, "text", 'placeholder="07-21"')}</div></div>
+    <div class="card"><h3>Personality</h3><textarea name="personality" rows="3" maxlength="500">${esc(p.personality)}</textarea></div>
+    <div class="card"><h3>Traits and playstyles</h3><label class="fld">Traits, separated by commas<textarea name="traits" rows="2">${esc(p.traits.join(", "))}</textarea></label><label class="fld">Playstyles, separated by commas<textarea name="playstyles" rows="2">${esc(p.playstyles.join(", "))}</textarea></label></div>
+    <div class="card"><h3>Attributes</h3><div class="fgrid six">${nums("attrs", p.attrs || {})}</div>${Object.keys(p.sub || {}).length ? `<h3 style="margin-top:18px">Detailed attributes</h3><div class="fgrid six">${nums("sub", p.sub)}</div>` : ""}</div>
+    <div class="actions"><button class="btn big" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
+};
+function bindEdit() {
+  const form = $("form.edit"); if (!form) return;
+  const orig = Object.fromEntries(new FormData(form).entries());
+  form.querySelector('input[type=file]').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { form._img = await shrink(f); const prev = form.querySelector(".stk-face, .crest"); if (prev) { if (prev.classList.contains("crest")) prev.outerHTML = `<img class="crest logo" src="${form._img}" alt="">`; else { prev.style.backgroundImage = `url('${form._img}')`; prev.classList.add("has-img"); const i = prev.querySelector(".stk-ini"); if (i) i.remove(); } } }
+    catch (err) { form.querySelector(".status").textContent = err.message; }
+  };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const st = form.querySelector(".status"), btn = form.querySelector("button[type=submit]");
+    const now = Object.fromEntries(new FormData(form).entries()), changes = {};
+    for (const [k, v] of Object.entries(now)) {
+      if (k === "image" || v === orig[k]) continue;
+      if (k.includes(".")) { const [g, a] = k.split("."); (changes[g] ||= {})[a] = +v; }
+      else if (["ovr", "pot", "age", "value"].includes(k)) changes[k] = +v;
+      else if (["traits", "playstyles", "alt"].includes(k)) changes[k] = v.split(",").map(x => x.trim()).filter(Boolean);
+      else changes[k] = v;
+    }
+    if (!Object.keys(changes).length && !form._img) { st.textContent = "Nothing changed yet."; return; }
+    btn.disabled = true; st.textContent = "Saving…";
+    try {
+      await api("/edit", {method: "POST", body: JSON.stringify({kind: form.dataset.kind, id: form.dataset.id, label: form.dataset.label, changes, image: form._img || null})});
+      st.innerHTML = "Sent. Kairo applies it within a minute or two while the bot is online, then the site updates. Check progress in <a href='#/settings'>Settings</a>.";
+    } catch (err) { st.textContent = err.message; btn.disabled = false; }
+  };
+}
+
 V.settings = () => {
   const opt = (k, v, label, extra = "") => `<button class="opt ${SET[k] === v ? "on" : ""}" data-k="${k}" data-v="${v}" aria-pressed="${SET[k] === v}">${extra}${label}</button>`;
   const sw = c => `<span class="sw" style="background:${c}"></span>`;
   return `<h1 class="page">Settings</h1><p class="sub">These are saved in this browser only, so set them again on another device.</p>
   <div class="set">
+   ${D.api ? `<div class="card"><h3>Your account</h3>${me() ? `<div class="acct">${me().avatar ? `<img src="${esc(me().avatar)}" alt="">` : ""}<div><b>${esc(me().name)}</b><p>You can edit ${isStaff(me()) ? "every player and club, as SSA staff" : "your own players, and clubs you manage"}. Look for the Edit button on their pages.</p></div><button class="opt" id="logout">Log out</button></div><div id="mine" class="mine"></div>` : `<p>Log in with Discord to edit your players and clubs. The site only sees your Discord name and ID.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`}</div>` : ""}
    <div class="card"><h3>Theme</h3><p>Light, dark, or match your device.</p><div class="opts">
     ${opt("theme", "system", "Match device", '<span class="prev" style="background:linear-gradient(90deg,#eef2f8 50%,#0d1430 50%)"></span>')}
     ${opt("theme", "light", "Light", '<span class="prev" style="background:#eef2f8"></span>')}
@@ -295,9 +416,21 @@ V.settings = () => {
 
 /* ---------------- router ---------------- */
 function route() {
-  const [, page = "", arg] = (location.hash || "#/").split("/");
+  const tm = location.hash.match(/^#\/login\?token=([^&]+)/);
+  if (tm) { try { localStorage.setItem("ssa-session", decodeURIComponent(tm[1])); } catch (e) {} location.replace("#/settings"); return; }
+  const [, rawPage = "", arg, arg2] = (location.hash || "#/").split("/");
+  const page = rawPage.split("?")[0];
   const fn = V[page || "home"] || V.home;
-  $("#app").innerHTML = fn(arg);
+  $("#app").innerHTML = fn(arg, arg2);
+  if (page === "edit") bindEdit();
+  if (page === "news") document.querySelectorAll(".chips a[data-f]").forEach(a => a.onclick = e => { e.preventDefault(); NEWSF = a.dataset.f; route(); });
+  if (page === "settings" && me() && D.api) {
+    $("#logout").onclick = () => { try { localStorage.removeItem("ssa-session"); } catch (e) {} route(); };
+    api("/mine").then(m => {
+      const rows = [...m.pending.map(x => `<li><span class="tag">Waiting</span>${esc(x.label)}</li>`), ...m.done.slice(0, 10).map(x => `<li><span class="tag ${x.ok ? "in" : "red"}">${x.ok ? "Done" : "Not saved"}</span>${esc(x.msg || x.label)}</li>`)];
+      $("#mine").innerHTML = rows.length ? `<h4>Your recent edits</h4><ul>${rows.join("")}</ul>` : "";
+    }).catch(() => {});
+  }
   document.querySelectorAll("nav a").forEach(a => { const h = a.getAttribute("href").split("/")[1]; a.classList.toggle("on", h === page || (h === "players" && page === "player") || (h === "clubs" && page === "club")); });
   $("#nav").classList.remove("open");
   if (page === "players") {
