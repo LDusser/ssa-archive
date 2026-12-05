@@ -4,7 +4,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const norm = s => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const slug = s => norm(s).replace(/ /g, "-");
-const money = v => !v ? "—" : (typeof SET !== "undefined" && SET.money === "full") ? "€" + Math.round(v).toLocaleString("en-GB") : v >= 1e6 ? "€" + (v / 1e6).toFixed(v >= 1e8 ? 0 : 1).replace(/\.0$/, "") + "M" : "€" + Math.round(v / 1e3) + "K";
+const money = v => !v ? "—" : (typeof SET !== "undefined" && SET.money === "full") ? "€" + Math.round(v).toLocaleString("en-GB") : v >= 1e9 ? "€" + (v / 1e9).toFixed(2).replace(/0$/, "") + "B" : v >= 1e6 ? "€" + (v / 1e6).toFixed(v >= 1e8 ? 0 : 1).replace(/\.0$/, "") + "M" : "€" + Math.round(v / 1e3) + "K";
 const ovrCls = o => o >= 90 ? "o90" : o >= 85 ? "o85" : o >= 80 ? "o80" : o >= 75 ? "o75" : o >= 70 ? "o70" : "";
 const ovr = o => `<span class="ovr ${ovrCls(o)}">${o ?? "–"}</span>`;
 const date = t => t ? new Date(t * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"}) : "";
@@ -43,7 +43,7 @@ const natSplit = t => String(t || "").split(/\s*(?:\/|,|&|;|\+)\s*/).map(x => x.
 const natName = n => { const k = natKey(n); return k === "usa" ? "USA" : k.replace(/\b\w/g, c => c.toUpperCase()).replace("Türkiye", "Türkiye"); };
 function flagImg(n) {
   const v = NATS[natKey(n)];
-  return v && v[0] ? `<img class="flag" src="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/${v[0]}.svg" alt="" loading="lazy" width="20" height="15">` : `<span class="flag none" aria-hidden="true"></span>`;
+  return v && v[0] ? `<img class="flag" src="https://flagcdn.com/${v[0]}.svg" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://cdn.jsdelivr.net/npm/flag-icons/flags/4x3/${v[0]}.svg'}" alt="" loading="lazy" width="20" height="15">` : `<span class="flag none" aria-hidden="true"></span>`;
 }
 // mode: "name" flag + full name · "code" flag + FIFA code · "flag" flag only (name in the tooltip)
 function natHtml(text, mode = SET.nat || "name", max = 3) {
@@ -447,7 +447,7 @@ V.club = (id) => {
   const tro = D.cabinet.filter(e => norm(e.club) === norm(c.name));
   const tin = D.transfers.filter(t => norm(t.to) === norm(c.name)), tout = D.transfers.filter(t => norm(t.from) === norm(c.name));
   const row = D.tables[c.league]?.findIndex(r => norm(r.team) === norm(c.name));
-  return `<h1 class="page">${crest(c.name)}${esc(c.name)}</h1>${canClub(c) ? `<a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Edit club</a>` : ""}
+  return `<h1 class="page">${crest(c.name)}${esc(c.name)}</h1>${canClub(c) ? `<a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Edit club</a>` : ""}${claimBtn("club", c.id, c.name, c.m)}
   ${c.about ? `<p class="about">${md(c.about)}</p>` : ""}
   ${Object.keys(c.tactics || {}).length ? `<div class="tacsum">${["mentality", "press", "tempo", "width", "style"].filter(k => c.tactics[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === c.tactics[k])?.[1] || c.tactics[k])}</span>`).join("")}${["captain", "penalties", "free_kicks", "corners"].filter(k => c.tactics[k]).map(k => `<span class="tag">${{captain: "Captain", penalties: "Penalties", free_kicks: "Free kicks", corners: "Corners"}[k]}: ${esc(c.tactics[k])}</span>`).join("")}</div>` : ""}
   <p class="sub">${row >= 0 ? `<b>${row + 1}${["st", "nd", "rd"][row] || "th"}</b> in the ${esc(c.league)}. ` : c.league ? esc(c.league) + ". " : ""}${c.manager ? `Managed by <b>${esc(c.manager)}</b>. ` : ""}${squad.length} players with an average rating of ${avg || "—"}${c.budget ? `, and ${money(c.budget)} to spend` : ""}.</p>
@@ -481,13 +481,32 @@ function transferRows(list) {
   return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-const SET_DEF = {corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
-const LOOK_KEYS = ["theme", "accent", "font", "size", "bg", "stk", "motion", "density", "corners", "contrast", "pitch", "bars", "head", "stksize", "zebra", "mine"];
+const SET_DEF = {bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
+const LOOK_KEYS = ["bgdim", "bgblur", "theme", "accent", "font", "size", "bg", "stk", "motion", "density", "corners", "contrast", "pitch", "bars", "head", "stksize", "zebra", "mine"];
 const SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem("ssa-settings") || "{}")); } catch (e) { return {...SET_DEF}; } })();
+applyBg();
 function saveSet() {
   try { localStorage.setItem("ssa-settings", JSON.stringify(SET)); } catch (e) {}
   const r = document.documentElement;
   for (const k of LOOK_KEYS) { if (SET[k] === SET_DEF[k]) delete r.dataset[k]; else r.dataset[k] = SET[k]; }
+  applyBg();
+}
+function applyBg() {
+  const r = document.documentElement; let url = null;
+  if (SET.bg === "custom") { try { url = localStorage.getItem("ssa-bg"); } catch (e) {} }
+  if (url) { r.style.setProperty("--bgimg", `url("${url.replace(/"/g, "%22")}")`); r.dataset.bgimg = "1"; }
+  else { r.style.removeProperty("--bgimg"); delete r.dataset.bgimg; }
+}
+function shrinkBg(file) {
+  return new Promise((res, rej) => {
+    if (!/^image\//.test(file.type)) return rej(new Error("Pick a picture file."));
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 1920 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", .82)); };
+    img.onerror = () => rej(new Error("That picture couldn't be read."));
+    img.src = url;
+  });
 }
 /* ---- Discord login (session token from the edit backend) ---- */
 function me() {
@@ -590,7 +609,7 @@ V.player = (id) => {
   const meta = [cLink(p.club), p.nation ? natHtml(p.nation, SET.nat === "flag" ? "name" : SET.nat, 4) : "", p.age ? p.age + " years old" : "", esc(p.height || ""), p.foot ? esc(p.foot) + " foot" : ""].filter(Boolean).join(", ");
   return `<div class="phead">${sticker(p)}
     <div><h1 class="page">${esc(p.name)}</h1><div class="meta">${meta}. Valued at <b>${money(p.value)}</b>${p.pot ? `, potential ${p.pot}` : ""}.</div>
-    ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}
+    ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}${claimBtn("player", p.id, p.name, p.o)}
     <div style="margin-top:10px">${(p.alt || []).length ? `<span class="tag blue">Also plays ${(p.alt || []).map(esc).join(", ")}</span>` : ""}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${(() => { const v = (D.meta?.dev || {})[p.dev || p.dev_auto]; return v && (p.dev || p.dev_auto !== "standard") ? `<span class="tag" title="${esc(v[2])}">${v[1]} ${esc(v[0])}</span>` : ""; })()}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}${p.regen ? `<span class="tag">Regen of ${esc(p.regen)}</span>` : ""}</div></div></div>
   ${p.farewell ? `<p class="farewell">“${esc(p.farewell)}”</p>` : ""}
   ${p.retired ? "" : transferBox(p)}
@@ -657,7 +676,7 @@ V.nations = (n) => {
   <div class="chips ntchips">${names.map(k => `<a class="${k === cur ? "on" : ""}" href="#/nations/${encodeURIComponent(k)}">${flagImg(k)} ${esc(k)} <span class="mute">${D.nations[k].squad.length}</span></a>`).join("")}</div>
   <div class="nt-head">${flagImg(cur).replace('class="flag"', 'class="flag nt-big"')}<div><h2>${esc(cur)}</h2><p class="mute">Manager: <b>${esc(nt.manager || "vacant")}</b> · ${sq.length} called up · ${elig.length} more eligible${named.length ? ` · team rating <b>${luRating(shape, ps).toFixed(1)}</b>` : ""}</p>
     ${Object.keys(t).length ? `<div class="tacsum" style="margin:6px 0 0">${["mentality", "press", "tempo", "width", "style"].filter(k => t[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === t[k])?.[1] || t[k])}</span>`).join("")}</div>` : ""}</div>
-    ${canNation(cur) ? `<a class="btn" href="#/edit/nation/${encodeURIComponent(cur)}" style="margin-left:auto">Manage team</a>` : ""}</div>
+    <span style="margin-left:auto">${canNation(cur) ? `<a class="btn" href="#/edit/nation/${encodeURIComponent(cur)}">Manage team</a>` : ""}${claimBtn("club", "nation:" + cur, cur, nt.m)}</span></div>
   <div class="grid g2">
    ${named.length ? `<div class="card"><h3><span>${nt.lineup ? "Lineup" : "Best XI"}</span><span class="mono">${esc(f || "")}</span></h3>${pitchView(shape, ps, false)}${nt.lineup ? "" : `<p class="hint">No lineup saved yet, so this is the strongest XI from the squad.</p>`}</div>` : ""}
    <div class="card"><h3>Squad</h3><div class="scroll"><table class="tbl"><thead><tr><th>OVR</th><th>Player</th><th>Pos</th><th>Club</th></tr></thead><tbody>${sq.map(s_ => `<tr><td>${ovr(s_.p?.ovr)}</td><td>${pLink(s_.name)}${s_.c ? ' <span class="tag red">C</span>' : ""}</td><td class="mono">${esc(s_.pos || s_.p?.pos || "")}</td><td>${cLink(s_.p?.club || "")}</td></tr>`).join("")}</tbody></table></div>
@@ -1119,6 +1138,46 @@ function bindEdit() {
   };
 }
 
+/* ---------------- claims: "this is mine", approved by staff ---------------- */
+function claimBtn(kind, id, label, owner) {
+  const u = me(); if (!D.api || !u || (owner && owner === u.id)) return "";
+  const pend = (D.claims || []).some(c => c.id === id && c.user.id === u.id);
+  if (pend) return `<span class="tag claim-pend" title="Waiting for staff">🙋 Claim pending</span>`;
+  return `<span class="claimbox" data-ckind="${kind}" data-cid="${esc(id)}" data-clabel="${esc(label)}"><button type="button" class="btn ghostbtn claim-open">🙋 Claim</button>
+    <span class="claim-form" hidden><textarea rows="2" maxlength="300" placeholder="${owner ? "This is registered to someone else. Say why it's yours" : "Anything staff should know? (optional)"}"></textarea><button type="button" class="btn claim-send">Send claim</button><span class="status" role="status"></span></span></span>`;
+}
+function bindClaims() {
+  document.querySelectorAll(".claimbox").forEach(box => {
+    box.querySelector(".claim-open").onclick = () => { const f = box.querySelector(".claim-form"); f.hidden = !f.hidden; if (!f.hidden) f.querySelector("textarea").focus(); };
+    box.querySelector(".claim-send").onclick = async () => {
+      const st = box.querySelector(".status"), b = box.querySelector(".claim-send"); b.disabled = true; st.textContent = "Sending…";
+      try {
+        await api("/edit", {method: "POST", body: JSON.stringify({kind: box.dataset.ckind, id: box.dataset.cid, label: `Claim: ${box.dataset.clabel}`, changes: {_claim: {note: box.querySelector("textarea").value}}})});
+        st.textContent = "Sent. Staff will approve or turn it down. You'll see the answer on your profile.";
+      } catch (err) { st.textContent = err.message; b.disabled = false; }
+    };
+  });
+  document.querySelectorAll("[data-decide]").forEach(b => b.onclick = async () => {
+    const row = b.closest(".claim-row"), st = row.querySelector(".status"); row.querySelectorAll("button").forEach(x => x.disabled = true); st.textContent = "Sending…";
+    try {
+      await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: "claims", label: `${b.dataset.decide === "1" ? "Approve" : "Turn down"} claim: ${row.dataset.label}`, changes: {_claim_decide: {cid: row.dataset.cid, ok: b.dataset.decide === "1"}}})});
+      st.textContent = b.dataset.decide === "1" ? "Approved. It goes through within a minute or two." : "Turned down.";
+      row.classList.add("done");
+    } catch (err) { st.textContent = err.message; row.querySelectorAll("button").forEach(x => x.disabled = false); }
+  });
+}
+function claimsSection(u) {
+  const all = D.claims || [], mineP = all.filter(c => c.user.id === u.id);
+  const link = c => c.kind === "player" ? `#/player/${encodeURIComponent(c.id)}` : c.id.startsWith("nation:") ? `#/nations/${encodeURIComponent(c.id.slice(7))}` : `#/club/${encodeURIComponent(c.id)}`;
+  const owner = c => { if (c.kind === "player") { const p = D.players.find(x => x.id === c.id); return p && p.o ? "registered to someone else" : "unclaimed"; } if (c.id.startsWith("nation:")) return (D.nations[c.id.slice(7)] || {}).m ? "has a manager" : "no manager"; const cl = D.clubs.find(x => x.id === c.id); return cl && cl.m ? "has a manager" : "no manager"; };
+  let out = "";
+  if (isStaff(u) && all.length) out += `<h2 class="sec">Claims waiting for you <span class="mono">${all.length}</span></h2><div class="card">${all.map(c => `<div class="claim-row" data-cid="${esc(c.cid)}" data-label="${esc(c.label)}">
+      <div><b>${esc(c.user.name)}</b> claims the ${esc(c.what || c.kind)} <a href="${link(c)}"><b>${esc(c.label)}</b></a> <span class="mute">(${owner(c)}) · ${date(c.t)}</span>${c.note ? `<p class="quote">“${esc(c.note)}”</p>` : ""}</div>
+      <div class="claim-acts"><button class="btn" type="button" data-decide="1">Approve</button><button class="opt" type="button" data-decide="0">Turn down</button><span class="status" role="status"></span></div></div>`).join("")}</div>`;
+  if (mineP.length) out += `<h2 class="sec">Your claims</h2><div class="card">${mineP.map(c => `<div class="claim-row"><div>🙋 <a href="${link(c)}"><b>${esc(c.label)}</b></a> <span class="mute">waiting for staff · ${date(c.t)}</span></div></div>`).join("")}</div>`;
+  return out;
+}
+
 /* ---------------- profile: what you own, plus best fit for all your OCs at once ---------------- */
 let PROF = {who: "all", sort: "overall"};
 V.profile = (sub) => {
@@ -1132,8 +1191,9 @@ V.profile = (sub) => {
   const fa = act.filter(p => p.club === "Free Agent").length;
   return `<div class="prof-head">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="prof-av">${esc((u.name || "?")[0].toUpperCase())}</span>`}<div><h1 class="page" style="margin:0">${esc(u.name)}</h1><p class="sub" style="margin:4px 0 0">${isStaff(u) ? "SSA staff · " : ""}${act.length} OC${act.length === 1 ? "" : "s"}${clubs.length ? ` · manages ${clubs.map(c => esc(c.name)).join(", ")}` : ""}${nts.length ? ` · ${nts.map(esc).join(", ")} national team` : ""}</p></div></div>
   <div class="fr-nums prof-nums"><div><b>${act.length}</b><small>active OCs</small></div><div><b>${avgO ? avgO.toFixed(1) : "–"}</b><small>average rating</small></div><div><b>${money(tot)}</b><small>combined value</small></div><div><b>${fa}</b><small>free agent${fa === 1 ? "" : "s"}</small></div></div>
+  ${claimsSection(u)}
   <h2 class="sec">Your OCs</h2>
-  ${act.length ? `<div class="album prof-album">${act.map(sticker).join("")}</div>` : `<div class="empty card">No OCs are linked to your Discord account yet. Staff can set the owner with <code>/player edit</code>.</div>`}
+  ${act.length ? `<div class="album prof-album">${act.map(sticker).join("")}</div>` : `<div class="empty card">No OCs are linked to your Discord account yet. Open your OC's page and press <b>🙋 Claim</b>, and staff will register him to you.</div>`}
   ${ret.length ? `<p class="hint" style="margin-top:10px">Retired: ${ret.map(p => pLink(p.name)).join(", ")}</p>` : ""}
   ${clubs.length || nts.length ? `<h2 class="sec">Teams you run</h2><div class="grid g2">${clubs.map(c => { const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired); const [xi] = currentXi(c, sq);
       return `<div class="card prof-club"><h3><span>${crest(c.name)} ${esc(c.name)}</span><span class="mono">${esc(c.league || "")}</span></h3><p class="hint">${sq.length} players · team rating ${xi.length ? xiScore(xi).toFixed(1) : "–"} · ${money(c.budget)} to spend</p><p><a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Lineup and tactics</a> <a class="ghostlink" href="#/club/${encodeURIComponent(c.id)}">Club page</a></p></div>`; }).join("")}
@@ -1180,7 +1240,12 @@ V.settings = () => {
    ${sec("Headline font", "",
      opt("font", "sporty", '<span style="font-family:\'Big Shoulders Display\';font-weight:900;font-size:19px">Stadium</span>') + opt("font", "editorial", '<span style="font-family:Fraunces,serif;font-weight:700;font-size:18px">Matchday programme</span>') + opt("font", "clean", '<span style="font-family:Barlow;font-weight:700;font-size:17px">Clean</span>'))}
    ${sec("Text size", "", opt("size", "normal", "Normal") + opt("size", "large", '<span style="font-size:18px">Larger</span>'))}
-   ${sec("Background", "", opt("bg", "plain", "Plain", '<span class="prev" style="background:var(--page)"></span>') + opt("bg", "dots", "Album dots", '<span class="prev pv-dots"></span>') + opt("bg", "stripes", "Pitch stripes", '<span class="prev pv-stripes"></span>'))}
+   ${sec("Background", "", opt("bg", "plain", "Plain", '<span class="prev" style="background:var(--page)"></span>') + opt("bg", "dots", "Album dots", '<span class="prev pv-dots"></span>') + opt("bg", "stripes", "Pitch stripes", '<span class="prev pv-stripes"></span>') + opt("bg", "aurora", "Aurora", '<span class="prev pv-aurora"></span>') + opt("bg", "floodlights", "Floodlights", '<span class="prev pv-flood"></span>') + opt("bg", "custom", "Your own picture", '<span class="prev pv-custom"></span>') +
+     (SET.bg === "custom" ? `<div class="bgcustom">
+       <div class="bgrow"><label class="file">Upload a picture<input type="file" id="bgfile" accept="image/*"></label><span class="mute">or</span><input id="bgurl" type="url" placeholder="Paste an image link (https://…)"><button class="opt" id="bgurlgo" type="button">Use link</button>${(() => { try { return localStorage.getItem("ssa-bg"); } catch (e) { return null; } })() ? `<button class="opt" id="bgclear" type="button">Remove picture</button>` : ""}</div>
+       <p class="hint" id="bgmsg">Stays in this browser only. Big pictures are shrunk first.</p>
+       <div class="bgrow"><b>Fade</b>${opt("bgdim", "light", "Light") + opt("bgdim", "medium", "Medium") + opt("bgdim", "strong", "Strong")}<b style="margin-left:12px">Blur</b>${opt("bgblur", "off", "Sharp") + opt("bgblur", "on", "Blurred")}</div>
+     </div>` : ""))}
 
    ${sec("Corners", "", opt("corners", "round", "Rounded") + opt("corners", "sharp", "Sharp") + opt("corners", "soft", "Extra round"))}
    ${sec("Contrast", "Darker text and clearer lines, easier to read in sunlight.", opt("contrast", "normal", "Normal") + opt("contrast", "high", "High contrast"))}
@@ -1199,7 +1264,7 @@ V.settings = () => {
 
    <h2 class="sec">Lists</h2>
    ${sec("Players page opens as", "Takes effect the next time you open Players. You can also switch there with the Album and Table buttons.", opt("view", "album", "Sticker album") + opt("view", "table", "Table"))}
-   ${sec("Nationality", "How a player's country is shown in lists and on his page. Stickers always use the short code.", opt("nat", "name", "Flag and name") + opt("nat", "code", "Flag and code (JPN)") + opt("nat", "flag", "Flag only"))}
+   ${sec("Nationality", "How a player's country is shown in lists and on his page. Stickers always use the short code.", opt("nat", "name", "Flag and name") + opt("nat", "code", "Flag and code (JPN)") + opt("nat", "flag", "Flag only") + `<div class="natprev">Preview: ${natHtml("Japan / South Korea", SET.nat)} · ${natHtml("England", SET.nat)} · ${natHtml("USA", SET.nat)}</div>`)}
    ${sec("Table rows", "", opt("zebra", "off", "Plain") + opt("zebra", "on", "Striped"))}
    ${sec("Highlight mine", "Outline the players and clubs you own or manage, once you're logged in.", opt("mine", "on", "On") + opt("mine", "off", "Off"))}
    ${sec("Start page", "Where the site opens when you visit the bare link.", opt("start", "home", "Home") + opt("start", "players", "Players") + opt("start", "club", "My favourite club") + opt("start", "news", "News") + opt("start", "fit", "Fit check"))}
@@ -1223,6 +1288,7 @@ function route() {
   const fn = V[page || "home"] || V.home;
   $("#app").innerHTML = fn(arg, arg2);
   if (page === "edit") bindEdit();
+  bindClaims();
   if (page === "fit") {
     const go = () => { const nm = $("#fitp").value.trim(), q = D.players.find(x => norm(x.name) === norm(nm)), c = $("#fitc").value; if (q) location.hash = `#/fit/${encodeURIComponent(q.id)}${c ? "/" + encodeURIComponent(c) : ""}`; };
     $("#fitp").onchange = go; $("#fitc").onchange = go;
@@ -1280,6 +1346,10 @@ function route() {
   }
   if (page === "settings") {
     $("#favclub").onchange = e => { SET.club = e.target.value; saveSet(); };
+    const keep = u => { try { localStorage.setItem("ssa-bg", u); applyBg(); $("#bgmsg").textContent = "Background set."; route(); } catch (e) { $("#bgmsg").textContent = "That picture is too big to keep in the browser. Try a smaller one."; } };
+    if ($("#bgfile")) $("#bgfile").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { keep(await shrinkBg(f)); } catch (err) { $("#bgmsg").textContent = err.message; } };
+    if ($("#bgurlgo")) $("#bgurlgo").onclick = () => { const u = $("#bgurl").value.trim(); if (!/^https:\/\//.test(u)) { $("#bgmsg").textContent = "Paste a link that starts with https://"; return; } keep(u); };
+    if ($("#bgclear")) $("#bgclear").onclick = () => { try { localStorage.removeItem("ssa-bg"); } catch (e) {} applyBg(); route(); };
     $("#reset").onclick = () => { Object.assign(SET, SET_DEF); PS.view = SET.view; PS.league = ""; saveSet(); route(); };
     document.querySelectorAll(".opt[data-k]").forEach(b => b.onclick = () => {
       SET[b.dataset.k] = b.dataset.v; saveSet();
