@@ -157,7 +157,14 @@ function transferRows(list) {
   return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-let PS = {q: "", pos: "", league: "", nation: "", sort: "ovr", dir: -1, ret: false, view: "album"};
+const SET = (() => { try { return Object.assign({theme: "system", accent: "blue", view: "album", league: ""}, JSON.parse(localStorage.getItem("ssa-settings") || "{}")); } catch (e) { return {theme: "system", accent: "blue", view: "album", league: ""}; } })();
+function saveSet() {
+  try { localStorage.setItem("ssa-settings", JSON.stringify(SET)); } catch (e) {}
+  const r = document.documentElement;
+  if (SET.theme === "system") delete r.dataset.theme; else r.dataset.theme = SET.theme;
+  if (SET.accent === "blue") delete r.dataset.accent; else r.dataset.accent = SET.accent;
+}
+let PS = {q: "", pos: "", league: SET.league === "FA" ? "" : SET.league, nation: "", sort: "ovr", dir: -1, ret: false, view: SET.view};
 V.players = () => {
   const nations = [...new Set(D.players.map(p => p.nation).filter(Boolean))].sort();
   return `<h1 class="page">Players</h1><p class="sub">Every footballer in SSA. Gold stickers are rated 90 and up, silver 80 to 89.</p>
@@ -268,6 +275,24 @@ V.history = (ch) => {
   <div class="card"><h3>Timeline</h3>${D.timeline.slice().reverse().slice(0, 40).map(h => `<div class="trophy">${h.season ? `<span class="yr">${esc(h.season)}</span>` : ""}<span><b>${h.who && !norm(h.text).includes(norm(h.who)) ? pLink(h.who) + " · " : ""}${esc(h.text)}</b><small>${[h.club, date(h.t)].filter(Boolean).map(esc).join(" · ")}</small></span></div>`).join("")}</div></div>`;
 };
 
+V.settings = () => {
+  const opt = (k, v, label, extra = "") => `<button class="opt ${SET[k] === v ? "on" : ""}" data-k="${k}" data-v="${v}" aria-pressed="${SET[k] === v}">${extra}${label}</button>`;
+  const sw = c => `<span class="sw" style="background:${c}"></span>`;
+  return `<h1 class="page">Settings</h1><p class="sub">These are saved in this browser only, so set them again on another device.</p>
+  <div class="set">
+   <div class="card"><h3>Theme</h3><p>Light, dark, or match your device.</p><div class="opts">
+    ${opt("theme", "system", "Match device", '<span class="prev" style="background:linear-gradient(90deg,#eef2f8 50%,#0d1430 50%)"></span>')}
+    ${opt("theme", "light", "Light", '<span class="prev" style="background:#eef2f8"></span>')}
+    ${opt("theme", "dark", "Dark", '<span class="prev" style="background:#0d1430"></span>')}</div></div>
+   <div class="card"><h3>Colour</h3><p>The colour of the top bar, buttons and links.</p><div class="opts">
+    ${opt("accent", "blue", "Album blue", sw("#2346b0"))}${opt("accent", "red", "Red card", sw("#c22b36"))}${opt("accent", "green", "Pitch green", sw("#168a57"))}${opt("accent", "purple", "Purple", sw("#6233c2"))}${opt("accent", "slate", "Slate", sw("#2c3550"))}</div></div>
+   <div class="card"><h3>Players page</h3><p>How the player list opens.</p><div class="opts">
+    ${opt("view", "album", "Sticker album")}${opt("view", "table", "Table")}</div></div>
+   <div class="card"><h3>Favourite league</h3><p>The Players page starts filtered to this league.</p><div class="opts">
+    ${opt("league", "", "All leagues")}${LEAGUES.map(l => opt("league", l, l)).join("")}</div></div>
+  </div>`;
+};
+
 /* ---------------- router ---------------- */
 function route() {
   const [, page = "", arg] = (location.hash || "#/").split("/");
@@ -283,6 +308,14 @@ function route() {
     $("#f-nation").onchange = e => { PS.nation = e.target.value; drawPlayers(); };
     $("#f-ret").onchange = e => { PS.ret = e.target.checked; drawPlayers(); };
     document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { PS.view = b.dataset.v; document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); drawPlayers(); });
+  }
+  if (page === "settings") {
+    document.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+      SET[b.dataset.k] = b.dataset.v; saveSet();
+      if (b.dataset.k === "view") PS.view = SET.view;
+      if (b.dataset.k === "league") PS.league = SET.league;
+      const y = window.scrollY; route(); window.scrollTo(0, y);
+    });
   }
   if (page === "stats") {
     document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { SS.season = b.dataset.s; route(); });
