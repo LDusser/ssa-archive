@@ -545,3 +545,4 @@ button.ghost:hover{border-color:var(--blue);color:var(--blue)}button.ghost.sm{pa
 .ntrow-cap{display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:13px}
 .ntrow-cap input{accent-color:var(--red)}
 #ntq{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);font:inherit;width:100%}
+.ovrprev{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--page);color:var(--ink2)}.ovrprev:empty{display:none}

@@ -757,6 +757,10 @@ V.edit = (kind, id) => {
       ${inp("nation", "Nation", p.nation, "text", "", "Two nations? Write Japan / USA.")}
       ${inp("height", "Height", p.height, "text", 'placeholder="5\'11"')}
       ${inp("birthday", "Birthday", p.birthday, "text", 'placeholder="07-21"', "Month-day, like 07-21.")}</div></div>
+    <div class="card"><h3>Rating and stats</h3><p class="hint" style="margin:0 0 6px">What should happen to his overall rating when you change his stats?</p>
+      <fieldset class="ticks radio ovrmode">${[["", `Server default (${OVR_MODES[D.ovr_default || "follow"][0].toLowerCase()})`], ["follow", OVR_MODES.follow[0]], ["attributes", OVR_MODES.attributes[0]], ["manual", OVR_MODES.manual[0]]].map(([v, l]) => `<label class="tick"><input type="radio" name="ovr_mode" value="${v}" ${(p.om || "") === v ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}
+      <small>${Object.values(OVR_MODES).map(([l, h]) => `<b>${l}</b>: ${h}`).join(" · ")}</small></fieldset>
+      <p class="ovrprev" id="ovrprev" role="status"></p></div>
     <div class="card"><h3>Personality</h3><textarea name="personality" rows="3" maxlength="500" placeholder="How he acts on and off the pitch">${esc(p.personality)}</textarea></div>
     <div class="card"><h3>Attributes</h3><p class="hint" style="margin:0 0 10px">Drag to set each one. 90+ is world class, 80s are very good, 70s are solid, below 60 is a weakness.</p>${attrRows}</div>
     <div class="card"><h3>Playstyles</h3><p class="hint" style="margin:0 0 10px">These change what happens in match sims. Tick the ones that fit him.</p>${psBoxes}${extraPs.length ? `<p class="hint">Also on his card: ${extraPs.map(esc).join(", ")}. These stay as they are.</p>` : ""}</div>
@@ -764,6 +768,15 @@ V.edit = (kind, id) => {
     <div class="actions"><button class="btn big" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
 };
 const POS_NAMES = {GK: "Goalkeeper", RB: "Right back", RWB: "Right wing-back", CB: "Centre back", LB: "Left back", LWB: "Left wing-back", CDM: "Defensive midfielder", CM: "Central midfielder", RM: "Right midfielder", LM: "Left midfielder", CAM: "Attacking midfielder", RW: "Right winger", LW: "Left winger", CF: "Centre forward", ST: "Striker"};
+const OVR_MODES = {follow: ["Moves with his stats", "raise his stats and his OVR goes up by the same amount, lower them and it drops"],
+  attributes: ["Exactly his stats", "OVR is always what his attributes work out to for his position"],
+  manual: ["Set by hand", "stats never change his OVR"]};
+const OVR_W = {ST: {pace: .18, shooting: .42, passing: .07, dribbling: .2, physical: .13}, W: {pace: .28, shooting: .2, passing: .17, dribbling: .33, physical: .02},
+  CAM: {pace: .08, shooting: .22, passing: .35, dribbling: .3, physical: .05}, CM: {pace: .05, shooting: .12, passing: .38, dribbling: .22, defending: .13, physical: .1},
+  CDM: {pace: .04, shooting: .04, passing: .3, dribbling: .1, defending: .37, physical: .15}, FB: {pace: .25, shooting: .02, passing: .17, dribbling: .14, defending: .3, physical: .12},
+  CB: {pace: .1, passing: .1, dribbling: .05, defending: .55, physical: .2}, GK: {diving: .24, handling: .22, kicking: .06, reflexes: .26, speed: .04, positioning: .18}};
+const POS_W = {ST: "ST", CF: "ST", RW: "W", LW: "W", RM: "W", LM: "W", CAM: "CAM", CM: "CM", CDM: "CDM", RB: "FB", LB: "FB", RWB: "FB", LWB: "FB", CB: "CB", GK: "GK"};
+function ovrRaw(attrs, pos) { const w = OVR_W[POS_W[pos]]; if (!w || !Object.keys(w).every(k => attrs[k] != null)) return null; let t = 0, ws = 0; for (const [k, v] of Object.entries(w)) { t += attrs[k] * v; ws += v; } return t / ws; }
 const MENTAL_INFO = ["Mental", "Game intelligence: decisions, reading the game, movement, concentration and leadership."];
 const mentalGuess = p => { const a = p.age; return Math.max(20, Math.min(99, (p.ovr || 70) - 4 + (a == null ? 0 : a <= 19 ? -5 : a <= 21 ? -3 : a <= 26 ? 0 : a <= 31 ? 2 : 4))); };
 const ATTR_INFO = {pace: ["Pace", "How fast he is, from a standing start and at full sprint."], shooting: ["Shooting", "Finishing, shot power and how well he scores from range."], passing: ["Passing", "Short and long passes, crosses and vision."], dribbling: ["Dribbling", "Close control, agility and keeping the ball under pressure."], defending: ["Defending", "Tackling, interceptions and reading the game without the ball."], physical: ["Physical", "Strength, stamina, jumping and aggression."]};
@@ -930,6 +943,21 @@ function bindEdit() {
     };
     form.querySelectorAll("input[name=drop], input[name=callup]").forEach(c => c.onchange = sync);
     const q = $("#ntq"); if (q) q.oninput = () => form.querySelectorAll("#ntel .ntrow").forEach(r => r.hidden = q.value && !norm(r.textContent).includes(norm(q.value)));
+  }
+  if (form.dataset.kind === "player") {
+    const p = D.players.find(x => x.id === form.dataset.id), raw0 = ovrRaw(p.attrs || {}, p.pos);
+    const prev = () => {
+      const f = readForm(form), mode = f.ovr_mode || D.ovr_default || "follow", now = ovrRaw(f.attrs || {}, f.pos || p.pos), el = $("#ovrprev");
+      if (!el) return;
+      let txt;
+      if (mode === "manual") txt = `His OVR stays at <b>${p.ovr}</b> whatever you do to his stats.`;
+      else if (now == null) txt = "Set his attributes to see what they do to his OVR.";
+      else if (mode === "attributes") { const n = Math.round(now); txt = n === p.ovr ? `His stats work out to <b>${n}</b>, same as his OVR now.` : `When you save, his OVR goes <b>${p.ovr} → ${n}</b>, exactly what his stats work out to.`; }
+      else if (raw0 == null) txt = "He had no attributes saved before, so his OVR won't move this time. From the next change on, it follows his stats.";
+      else { const d = Math.trunc(now - raw0); txt = d ? `When you save, his OVR goes <b>${p.ovr} → ${Math.max(40, Math.min(99, p.ovr + d))}</b> (${d > 0 ? "+" : ""}${d}).` : `His OVR stays <b>${p.ovr}</b>${Math.abs(now - raw0) >= 0.05 ? ` (stats moved ${(now - raw0 > 0 ? "+" : "") + (now - raw0).toFixed(1)}, not a full point yet)` : ""}.`; }
+      el.innerHTML = txt;
+    };
+    form.addEventListener("input", prev); form.addEventListener("change", prev); prev();
   }
   const orig = readForm(form);
   const show = r => { const a = r.closest(".attr"); a.querySelector(":scope > .attr-top output").textContent = r.value; a.querySelector(":scope > .tier").textContent = tierWord(+r.value); };
