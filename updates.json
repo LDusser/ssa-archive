@@ -1530,5 +1530,19 @@
     "Rebirth SBCs: Rebirth trial, Reborn exchange, Relic hunter and Ascension"
    ]
   ]
+ },
+ {
+  "v": "14.3.1",
+  "title": "Card creator: no caps",
+  "items": [
+   [
+    "change",
+    "Staff-made cards can go past 100: OVR up to 150, and each stat can be pushed up to +80, so stats show above 99"
+   ],
+   [
+    "change",
+    "No limit on extra positions or PlayStyles+ / badges on made cards"
+   ]
+  ]
  }
 ]
