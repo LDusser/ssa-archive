@@ -964,5 +964,19 @@
     "Card details show the card's PlayStyles+/badges separately, plus stat drops in red"
    ]
   ]
+ },
+ {
+  "v": "11.2.1",
+  "title": "Tournament Evolutions",
+  "items": [
+   [
+    "new",
+    "Tournament games now count for Evolutions, just like squad battles"
+   ],
+   [
+    "fix",
+    "Finished rounds in the tournament bracket are readable in dark mode"
+   ]
+  ]
  }
 ]

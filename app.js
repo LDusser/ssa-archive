@@ -1885,7 +1885,7 @@ function utEvo() {
       ${e.done ? `<p class="ut-evo-done">Complete. He keeps the upgrade for good.</p>` : `<div class="ut-evo-bar"><i style="width:${Math.min(100, e.p / tr.need * 100)}%"></i></div><small>${e.p} of ${tr.need} points to level ${e.lvl + 1}</small>`}</div></div>`; };
   const tr = UT.evoTrack && T[UT.evoTrack];
   const elig = tr ? Object.keys(UT.st.col || {}).map(id => utC(id)).filter(c => ok(tr, c)).sort((a, b) => b[3] - a[3]) : [];
-  return `<p class="hint">Put a card on an Evolution, then play squad battles with him in your saved squad. He earns 1 point per game, +1 for a win and +1 for each goal or assist. Every level adds rating for good. You can run 3 at once.
+  return `<p class="hint">Put a card on an Evolution, then play squad battles or tournament games with him in your saved squad. He earns 1 point per game, +1 for a win and +1 for each goal or assist. Every level adds rating for good. You can run 3 at once.
     <b>Chain them:</b> once a card finishes an Evolution, put him straight on another one and the upgrades stack, up to 5 per card. The Chain tracks are only for cards that already finished some.</p>
     ${active.length ? `<h2 class="sec">Running</h2><div class="ut-evo-list">${active.map(row).join("")}</div>` : ""}
     <h2 class="sec">Start an Evolution</h2>
