@@ -1142,5 +1142,27 @@
     "Staff can edit a player's health from his page: make him fit, injure him (injury, area, severity, where it happened, return date), move his return date, set his match condition, or clear his injury history"
    ]
   ]
+ },
+ {
+  "v": "13.3.0",
+  "title": "Full player profiles",
+  "items": [
+   [
+    "new",
+    "Player pages open with an at-a-glance strip: rating and potential, value, this season, career league totals, simmed matches with average rating, Player of the match count and condition"
+   ],
+   [
+    "new",
+    "Attribute radar, plus the detailed stats he's best and worst at"
+   ],
+   [
+    "new",
+    "By competition: league season stats plus every competition he's played in simmed matches (Champions League, FA Cup and so on) with apps, goals, assists, W-D-L, average rating and Player of the match awards"
+   ],
+   [
+    "new",
+    "Rating trend over his last 20 games, and a match log of every game with a full report: date, competition and round, opponent, result, goals, assists, rating, and a ▶ link to watch it"
+   ]
+  ]
  }
 ]

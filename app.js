@@ -675,6 +675,59 @@ document.addEventListener("click", async e => {
   try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "player", id: p.id, label: `Health: ${p.name}`, changes: {_health: hp}})}); st.textContent = "Saved. Kairo applies it within a minute, then it shows after the site updates."; }
   catch (er) { st.textContent = er.message; b.disabled = false; }
 });
+
+// ---- full player profile: every simmed match he played, split by competition, with a match log and a rating trend
+const pfComp = c => (c || "").replace(/\s*(League Phase MD\d+|Round of \d+|Quarter-?Final|Semi-?Final|Final|Group [A-Z]|Matchday \d+|GW ?\d+|Derby|Opening day|Title decider|Charity|Big game)\s*$/i, "").trim() || "Friendly";
+function pMatches(p) {
+  const out = [];
+  for (const m of D.matches || []) {
+    const r = (m.rt || []).find(x => norm(x[0]) === norm(p.name)); if (!r) continue;
+    const side = r[1], us = side === "home" ? m.home : m.away, them = side === "home" ? m.away : m.home;
+    const gf = (m.score || {})[side] ?? 0, ga = (m.score || {})[side === "home" ? "away" : "home"] ?? 0;
+    out.push({m, comp: pfComp(m.comp), stage: (m.comp || "").slice(pfComp(m.comp).length).trim(), us, them, home: side === "home", gf, ga, res: gf > ga ? "W" : gf < ga ? "L" : "D", r: r[2], g: r[3] || 0, a: r[4] || 0, motm: m.motm && norm(m.motm) === norm(p.name), t: m.t});
+  }
+  return out.sort((a, b) => (b.t || 0) - (a.t || 0));
+}
+function radarSvg(A, keys) {
+  const n = keys.length, R = 84, cx = 120, cy = 124, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v / 99, cy + Math.sin(a) * R * v / 99]; };
+  const ring = f => keys.map((_, i) => pt(i, 99 * f).join(",")).join(" ");
+  const poly = keys.map(([k], i) => pt(i, Math.max(5, A[k] || 0)).join(",")).join(" ");
+  return `<svg viewBox="0 0 240 250" class="radar" role="img" aria-label="Attribute radar">${[.25, .5, .75, 1].map(f => `<polygon points="${ring(f)}" class="rg"/>`).join("")}
+    ${keys.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, 99)[0]}" y2="${pt(i, 99)[1]}" class="rg"/>`).join("")}<polygon points="${poly}" class="rp"/>
+    ${keys.map(([k, l], i) => { const [x, y] = pt(i, 122); return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle"><tspan class="rl">${l}</tspan><tspan x="${x}" dy="13" class="rv">${A[k] ?? "–"}</tspan></text>`; }).join("")}</svg>`;
+}
+function sparkSvg(vals) {
+  if (vals.length < 2) return "";
+  const W = 300, H = 60, lo = 5, hi = 10, x = i => 6 + i * (W - 12) / (vals.length - 1), y = v => H - 6 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (H - 12);
+  return `<svg viewBox="0 0 ${W} ${H}" class="spark" role="img" aria-label="Rating trend"><line x1="0" x2="${W}" y1="${y(7)}" y2="${y(7)}" class="sk7"/><polyline points="${vals.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" class="skl"/>${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" class="${v >= 8 ? "skh" : v < 6.5 ? "skw" : "skn"}"><title>${v}</title></circle>`).join("")}</svg>`;
+}
+function profileExtra(p) {
+  const ms = pMatches(p), season = Object.keys(D.stats || {}).slice(-1)[0], lg = season && (D.stats[season] || []).find(r => norm(r.name) === norm(p.name));
+  const all = Object.entries(D.stats || {}).map(([s, rows]) => rows.find(r => norm(r.name) === norm(p.name))).filter(Boolean);
+  const car = all.reduce((t, r) => ({apps: t.apps + (r.apps || 0), g: t.g + (r.goals || 0), a: t.a + (r.assists || 0)}), {apps: 0, g: 0, a: 0});
+  const cupApps = ms.filter(x => !/League$|Liga|Serie A|Bundesliga|Ligue 1|Süperlig/.test(x.comp) || /Champions|Europa|Conference/.test(x.comp));
+  const motm = ms.filter(x => x.motm).length, avgR = ms.length ? ms.reduce((t, x) => t + x.r, 0) / ms.length : 0;
+  const tile = (l, v, sub) => `<div class="pf-tile"><small>${l}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ""}</div>`;
+  const byComp = {}; ms.forEach(x => { const c = byComp[x.comp] ||= {apps: 0, g: 0, a: 0, rs: 0, motm: 0, W: 0, D: 0, L: 0}; c.apps++; c.g += x.g; c.a += x.a; c.rs += x.r; c.motm += x.motm ? 1 : 0; c[x.res]++; });
+  const gk = p.pos === "GK", keys = gk ? [["diving", "DIV"], ["handling", "HAN"], ["kicking", "KIC"], ["reflexes", "REF"], ["speed", "SPD"], ["positioning", "POS"]] : [["pace", "PAC"], ["shooting", "SHO"], ["passing", "PAS"], ["dribbling", "DRI"], ["defending", "DEF"], ["physical", "PHY"]];
+  const best = Object.entries(p.sub || {}).sort((a, b) => b[1] - a[1]), lbl = k => (SUB_INFO[k] || [k])[0];
+  return `<div class="pf-tiles">${tile("Rating", p.ovr ?? "–", p.pot ? `potential ${p.pot}` : "")}${tile("Value", money(p.value))}${tile("This season", lg ? `${lg.apps} apps` : "–", lg ? `${lg.goals} G · ${lg.assists} A · ${lg.rating ? (+lg.rating).toFixed(2) : "–"} avg` : "league")}
+    ${tile("Career (league)", `${car.apps} apps`, `${car.g} G · ${car.a} A${car.apps ? ` · ${((car.g + car.a) / car.apps).toFixed(2)} per game` : ""}`)}${tile("Simmed matches", ms.length, ms.length ? `${avgR.toFixed(2)} avg rating` : "")}${tile("Player of the match", motm, ms.length ? `${Math.round(motm / ms.length * 100)}% of games` : "")}
+    ${p.hp ? tile("Condition", `${p.hp.c}%`, p.hp.inj && p.hp.inj.until * 1000 > Date.now() ? `out · back ${hpDate(p.hp.inj.until)}` : p.hp.l) : ""}</div>
+  <div class="grid g2" style="margin-top:16px"><div class="card pf-radar"><h3>At a glance</h3>${radarSvg(p.attrs || {}, keys)}
+      ${best.length ? `<div class="pf-best"><div><h4>Best at</h4>${best.slice(0, 5).map(([k, v]) => `<span class="tag hp-fit">${esc(lbl(k))} ${v}</span>`).join("")}</div><div><h4>Weakest at</h4>${best.slice(-4).reverse().map(([k, v]) => `<span class="tag hp-out">${esc(lbl(k))} ${v}</span>`).join("")}</div></div>` : ""}
+      ${p.foot || p.height ? `<p class="hint">${[p.foot ? esc(p.foot) + " foot" : "", esc(p.height || ""), (p.alt || []).length ? `plays ${esc([p.pos, ...p.alt].join(", "))}` : esc(p.pos || "")].filter(Boolean).join(" · ")}</p>` : ""}</div>
+    <div class="card"><h3>By competition</h3>${Object.keys(byComp).length || lg ? `<div class="scroll"><table class="tbl"><thead><tr><th>Competition</th><th class="n">Apps</th><th class="n">G</th><th class="n">A</th><th class="n">W-D-L</th><th class="n">Rtg</th><th class="n">MOTM</th></tr></thead><tbody>
+      ${lg ? `<tr><td>${esc(lg.league || "League")} <small class="mute">(${esc(season)}, all games)</small></td><td class="n">${lg.apps}</td><td class="n">${lg.goals}</td><td class="n">${lg.assists}</td><td class="n">–</td><td class="n">${lg.rating ? (+lg.rating).toFixed(2) : "–"}</td><td class="n">–</td></tr>` : ""}
+      ${Object.entries(byComp).sort((a, b) => b[1].apps - a[1].apps).map(([c, x]) => `<tr><td>${esc(c)} <small class="mute">simmed</small></td><td class="n">${x.apps}</td><td class="n">${x.g}</td><td class="n">${x.a}</td><td class="n">${x.W}-${x.D}-${x.L}</td><td class="n">${(x.rs / x.apps).toFixed(2)}</td><td class="n">${x.motm}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">No matches on record yet.</p>`}
+      ${ms.length > 1 ? `<h4 style="margin:14px 0 4px">Rating trend <small class="mute">last ${Math.min(20, ms.length)} games</small></h4>${sparkSvg(ms.slice(0, 20).reverse().map(x => x.r))}` : ""}</div></div>
+  ${ms.length ? `<div class="card" style="margin-top:16px"><h3>Match log <small class="mute">${ms.length} game${ms.length === 1 ? "" : "s"} with a full report</small></h3><div class="scroll"><table class="tbl pf-log"><thead><tr><th>Date</th><th>Competition</th><th>Opponent</th><th class="n">Result</th><th class="n">G</th><th class="n">A</th><th class="n">Rtg</th><th></th></tr></thead><tbody>
+    ${ms.slice(0, PFLOG).map(x => `<tr><td class="mute">${x.t ? new Date(x.t * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short"}) : ""}</td><td>${esc(x.comp)}${x.stage ? ` <small class="mute">${esc(x.stage)}</small>` : ""}</td><td>${x.home ? "" : "@ "}${cLink(x.them)}</td>
+      <td class="n"><span class="res res-${x.res}">${x.res}</span> ${x.gf}–${x.ga}</td><td class="n">${x.g || ""}</td><td class="n">${x.a || ""}</td><td class="n"><b class="${x.r >= 8 ? "rt-hi" : x.r < 6.5 ? "rt-lo" : ""}">${x.r.toFixed(1)}</b>${x.motm ? " ⭐" : ""}</td><td>${x.m.id && (x.m.plays || []).length ? `<a href="#/sim/${esc(x.m.id)}">▶</a>` : ""}</td></tr>`).join("")}</tbody></table></div>
+    ${ms.length > PFLOG ? `<p><button class="opt" id="pf-more">Show all ${ms.length}</button></p>` : ""}</div>` : ""}`;
+}
+let PFLOG = 12;
+document.addEventListener("click", e => { if (e.target && e.target.id === "pf-more") { PFLOG = 999; route(); } });
 V.player = (id) => {
   const p = D.players.find(x => x.id === decodeURIComponent(id));
   if (!p) return `<div class="empty">Player not found.</div>`;
@@ -690,6 +743,7 @@ V.player = (id) => {
     ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}${claimBtn("player", p.id, p.name, p.o)}
     <div style="margin-top:10px">${hpTag(p)}${(p.alt || []).length ? `<span class="tag blue">Also plays ${(p.alt || []).map(esc).join(", ")}</span>` : ""}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${(() => { const v = (D.meta?.dev || {})[p.dev || p.dev_auto]; return v && (p.dev || p.dev_auto !== "standard") ? `<span class="tag" title="${esc(v[2])}">${v[1]} ${esc(v[0])}</span>` : ""; })()}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}${p.regen ? `<span class="tag">Regen of ${esc(p.regen)}</span>` : ""}</div></div></div>
   ${p.farewell ? `<p class="farewell">“${esc(p.farewell)}”</p>` : ""}
+  ${profileExtra(p)}
   ${p.retired ? "" : transferBox(p)}
   <div class="grid g2" style="margin-top:16px">
     <div class="card"><h3>Attributes</h3><div class="bars">${Object.entries(A).map(([k, v]) => bar(k, v)).join("") || '<div class="empty">No attributes yet.</div>'}</div>
