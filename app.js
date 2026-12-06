@@ -1436,7 +1436,9 @@ function utBattles() {
 function utMatch(r) {
   const m = r.match, M = $("#ut-modal"); M.hidden = false;
   // players on a horizontal pitch: home attacks to the right, away to the left
-  const place = (t, home) => { const xy = slotXY(t.players.map(p => p.pos)); return t.players.map((p, i) => { const depth = (100 - xy[i][1]) / 100, lat = xy[i][0]; return {p, home, bx: home ? 4 + depth * 42 : 96 - depth * 42, by: 8 + lat * .84}; }); };
+  const place = (t, home) => { const xy = slotXY(t.players.map(p => p.pos)); const ds = t.players.map((p, i) => (100 - xy[i][1]) / 100);
+    const of = ds.filter((d, i) => t.players[i].pos !== "GK"), lo = Math.min(...of), hi = Math.max(...of);
+    return t.players.map((p, i) => ({p, home, d: hi > lo ? (ds[i] - lo) / (hi - lo) : .5, lat: 8 + xy[i][0] * .84, bx: home ? 4 + ds[i] * 42 : 96 - ds[i] * 42, by: 8 + xy[i][0] * .84})); };
   const H = place(m.home, true), A = place(m.away, false), all = [...H, ...A];
   const dot = (d, i) => `<span class="um-p ${d.home ? "h" : "a"}" id="ump${i}" style="left:${d.bx}%;top:${d.by}%" title="${esc(d.p.name)}"><i>${esc(d.p.pos)}</i><b>${esc(d.p.name.split(/\s+/).slice(-1)[0])}</b></span>`;
   const pitchSvg = `<svg class="um-lines" viewBox="0 0 100 60" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="58" /><line x1="50" y1="1" x2="50" y2="59"/><circle cx="50" cy="30" r="8"/><rect x="1" y="16" width="15" height="28"/><rect x="84" y="16" width="15" height="28"/><rect x="1" y="24" width="5" height="12"/><rect x="94" y="24" width="5" height="12"/><circle cx="50" cy="30" r=".6" class="f"/></svg>`;
@@ -1448,10 +1450,20 @@ function utMatch(r) {
   M.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { sp = +b.dataset.sp; M.querySelectorAll("[data-sp]").forEach(x => x.classList.toggle("on", x === b)); });
   const ball = $("#um-ball"), feed = $("#um-feed"), side = s => s === 0 ? m.home.name : m.away.name;
   const setBall = (x, y) => { ball.style.left = x + "%"; ball.style.top = y + "%"; };
-  // the shape slides up and down the pitch with possession
-  const shift = s => all.forEach((d, k) => { const el = $("#ump" + k); if (!el) return; const push = (d.home ? 1 : -1) * ((d.home ? s === 0 : s === 1) ? 9 : -5); const j = () => (Math.random() - .5) * 4;
-    el.style.left = Math.max(2, Math.min(98, d.bx + (d.p.pos === "GK" ? 0 : push) + j())) + "%"; el.style.top = Math.max(4, Math.min(96, d.by + j())) + "%"; });
-  const toPlayer = d => { const k = all.indexOf(d), el = $("#ump" + k); if (el) setBall(parseFloat(el.style.left), parseFloat(el.style.top)); carrier = d; };
+  // ball position (x: 0 = home goal, 100 = away goal); both teams' shapes follow it like a real block
+  let bX = 50, bY = 50;
+  const layout = () => all.forEach((d, k) => { const el = $("#ump" + k); if (!el) return;
+    const mine = (d.home ? 0 : 1) === poss, p = d.home ? bX : 100 - bX; // ball progress in this team's attacking direction
+    const back = mine ? Math.max(14, Math.min(62, p - 32)) : Math.max(6, Math.min(50, p - 16)), span = mine ? 40 : 30;
+    let x = d.p.pos === "GK" ? 4 + Math.max(0, back - 14) * .35 : back + d.d * span;
+    let y = d.p.pos === "GK" ? 50 + (bY - 50) * .15 : d.lat * .8 + bY * .2;
+    x += (Math.random() - .5) * 3; y += (Math.random() - .5) * 3;
+    d.x = Math.max(2, Math.min(98, d.home ? x : 100 - x)); d.y = Math.max(4, Math.min(96, y));
+    el.style.left = d.x + "%"; el.style.top = d.y + "%"; });
+  const toPlayer = d => { if (!d) return; layout(); setBall(d.x, d.y); carrier = d; };
+  // the player of the side in possession nearest the ball gets it
+  const nearest = s => { layout(); let best = null, bd = 1e9; team(s).forEach(d => { if (d.p.pos === "GK") return; const q = (d.x - bX) ** 2 + ((d.y - bY) * .6) ** 2 + Math.random() * 40; if (q < bd) { bd = q; best = d; } }); return best; };
+  const advance = () => { const dir = poss === 0 ? 1 : -1, step = (Math.random() * 24 - 8) * dir; bX = Math.max(8, Math.min(92, bX + step)); bY = Math.max(10, Math.min(90, bY + (Math.random() - .5) * 34)); };
   const team = s => s === 0 ? H : A, find = (s, name) => team(s).find(d => d.p.name === name);
   const FLAVOUR = ["keep it patiently at the back", "work it down the left", "switch play to the right", "look for a way through the middle", "win a free kick in midfield", "go long, but it's cleared", "press high and win it back", "string a few passes together"];
   const line = e => e.t === "goal" ? `⚽ <b>GOAL!</b> ${esc(e.who)} scores for ${esc(side(e.s))}${e.ast ? `, set up by ${esc(e.ast)}` : ""}.` : e.t === "save" ? `🧤 ${esc(e.who)} shoots, and ${esc(e.gk)} saves.` : e.t === "miss" ? `🎯 ${esc(e.who)} goes for goal, just wide.` : `🟨 ${esc(e.who)} is booked.`;
@@ -1459,21 +1471,23 @@ function utMatch(r) {
     if (!$("#um-min")) return;
     min += 1; $("#um-min").textContent = Math.min(90, min) + "'"; $("#um-bar").style.width = Math.min(100, min / 90 * 100) + "%";
     if (min === 46) feed.insertAdjacentHTML("afterbegin", `<p class="ev-info"><span>HT</span> Half time: ${sc[0]} – ${sc[1]}.</p>`);
-    if (Math.random() < .35) poss = Math.random() < (m.stats[0].poss / 100) ? 0 : 1;
-    shift(poss);
-    const pool = team(poss).filter(d => d.p.pos !== "GK"); toPlayer(pool[Math.floor(Math.random() * pool.length)]);
-    let had = false;
+    if (Math.random() < .3) { const np = Math.random() < (m.stats[0].poss / 100) ? 0 : 1; if (np !== poss) { poss = np; } }
+    advance(); const c = nearest(poss); if (c) { bX = c.x; bY = c.y; toPlayer(c); }
+    let had = false, pause = 0;
     while (i < m.events.length && m.events[i].min <= min) {
-      const e = m.events[i++]; had = true; poss = e.s; shift(e.s);
+      const e = m.events[i++]; had = true; poss = e.s;
       const shooter = find(e.s, e.who);
-      if (e.t === "goal" || e.t === "save" || e.t === "miss") setBall(e.s === 0 ? 97 : 3, 44 + Math.random() * 12); else if (shooter) toPlayer(shooter);
+      if (e.t === "goal" || e.t === "save" || e.t === "miss") { bX = e.s === 0 ? 80 : 20; bY = 35 + Math.random() * 30; if (shooter) { layout(); shooter.x = bX; shooter.y = bY; const el = $("#ump" + all.indexOf(shooter)); if (el) { el.style.left = bX + "%"; el.style.top = bY + "%"; } }
+        setBall(bX, bY); pause = 1; setTimeout(() => setBall(e.s === 0 ? 98 : 2, 44 + Math.random() * 12), 120);
+        if (e.t === "goal") { bX = 50; bY = 50; poss = 1 - e.s; } else { poss = 1 - e.s; bX = e.s === 0 ? 88 : 12; } }
+      else if (shooter) toPlayer(shooter);
       if (e.t === "goal") { sc[e.s]++; $("#um-sc").textContent = `${sc[0]} – ${sc[1]}`; $("#um-sc").classList.remove("flash"); void $("#um-sc").offsetWidth; $("#um-sc").classList.add("flash");
         const g = $("#um-goal"); g.textContent = `GOAL! ${e.who.split(/\s+/).slice(-1)[0]}`; g.classList.remove("show"); void g.offsetWidth; g.classList.add("show"); }
       feed.insertAdjacentHTML("afterbegin", `<p class="ev-${e.t}"><span>${e.min}'</span> ${line(e)}</p>`);
     }
     if (!had && sp < 99 && Math.random() < .12 && carrier) feed.insertAdjacentHTML("afterbegin", `<p class="ev-info"><span>${min}'</span> ${esc(side(poss))} ${FLAVOUR[Math.floor(Math.random() * FLAVOUR.length)]}.</p>`);
     if (min >= 90) return end();
-    setTimeout(tick, sp >= 99 ? 0 : 260 / sp);
+    setTimeout(tick, sp >= 99 ? 0 : (pause ? 1100 : 300) / sp);
   };
   const end = () => {
     const res = r.result === "W" ? ["You win", "win"] : r.result === "D" ? ["A draw", "draw"] : ["You lose", "loss"];
@@ -1487,7 +1501,7 @@ function utMatch(r) {
     $("#um-done").onclick = () => { M.hidden = true; M.innerHTML = ""; utRender(); };
     $("#um-end").scrollIntoView({behavior: "smooth", block: "start"});
   };
-  shift(0); setBall(50, 50);
+  poss = 0; layout(); setBall(50, 50);
   setTimeout(tick, 500);
 }
 function utTypes() {
