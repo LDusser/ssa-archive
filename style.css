@@ -1320,3 +1320,15 @@ main{padding:32px 24px 56px}
 /* no-picture placeholder: keep the silhouette's shoulders at the bottom */
 [style*="noface.svg"]{background-position:center bottom!important;background-size:cover!important}
 .fut-face[style*="noface.svg"]{-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent);opacity:.9}
+/* staff card creator */
+.ut-make{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.ut-make-form{display:flex;flex-direction:column;gap:10px;padding:18px 20px}
+.ut-make-form label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px}
+.ut-make-form input:not([type=checkbox]):not([type=color]),.ut-make-form select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit}
+.ut-make-form input[type=color]{width:100%;height:38px;border:0;border-radius:10px;padding:0;background:none}
+.ut-make-form label.chk{flex-direction:row;align-items:center;gap:8px;font-weight:600}
+.ut-make-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}
+.ut-make-new{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;background:var(--bg)}
+.ut-make-prev{display:grid;place-items:center;position:sticky;top:90px;padding:20px 0}
+.opt.sm{padding:2px 8px;font-size:12px}
+@media (max-width:760px){.ut-make{grid-template-columns:1fr}.ut-make-prev{position:static;order:-1}}

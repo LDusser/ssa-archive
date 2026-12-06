@@ -492,7 +492,7 @@ function transferRows(list) {
   return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-const SET_DEF = {cBar: "", cAccent: "", cPage: "", cCard: "", design: "classic", bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
+const SET_DEF = {sound: "auto", vol: "medium", cBar: "", cAccent: "", cPage: "", cCard: "", design: "classic", bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
 const LOOK_KEYS = ["design", "bgdim", "bgblur", "theme", "accent", "font", "size", "bg", "stk", "motion", "density", "corners", "contrast", "pitch", "bars", "head", "stksize", "zebra", "mine"];
 const SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem("ssa-settings") || "{}")); } catch (e) { return {...SET_DEF}; } })();
 applyBg(); applyColors();
@@ -1258,6 +1258,72 @@ function bindTots() {
   };
 }
 
+
+/* ---------------- sound effects: all made live with Web Audio, no audio files ---------------- */
+const SFX = (() => {
+  let ctx = null, master = null, noiseBuf = null;
+  const on = () => SET.sound === "on" || (SET.sound !== "off" && !matchMedia("(pointer:coarse)").matches);
+  const vol = () => ({low: .25, medium: .5, high: .9})[SET.vol] ?? .5;
+  function init() {
+    if (!on()) return null;
+    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { return null; } }
+    if (ctx.state === "suspended") ctx.resume();
+    master.gain.value = vol();
+    return ctx;
+  }
+  addEventListener("pointerdown", () => { if (on()) init(); }, {once: false, passive: true});
+  const T = (d = 0) => ctx.currentTime + d;
+  function tone(f, d = 0, len = .2, {type = "sine", g = .3, f2 = null, att = .005, q = null} = {}) {
+    if (!init()) return; const o = ctx.createOscillator(), a = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, T(d));
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, T(d + len));
+    a.gain.setValueAtTime(0, T(d)); a.gain.linearRampToValueAtTime(g, T(d + att)); a.gain.exponentialRampToValueAtTime(.0001, T(d + len));
+    o.connect(a); a.connect(master); o.start(T(d)); o.stop(T(d + len + .05));
+  }
+  function noise(d = 0, len = .3, {g = .3, type = "bandpass", f = 1200, f2 = null, q = 1, att = .005} = {}) {
+    if (!init()) return; const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), a = ctx.createGain(); n.buffer = noiseBuf; n.loop = true;
+    fl.type = type; fl.frequency.setValueAtTime(f, T(d)); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, T(d + len)); fl.Q.value = q;
+    a.gain.setValueAtTime(0, T(d)); a.gain.linearRampToValueAtTime(g, T(d + att)); a.gain.exponentialRampToValueAtTime(.0001, T(d + len));
+    n.connect(fl); fl.connect(a); a.connect(master); n.start(T(d)); n.stop(T(d + len + .05));
+  }
+  const chord = (fs, d, len, o = {}) => fs.forEach(f => tone(f, d, len, o));
+  const S = {
+    click: () => tone(1800, 0, .04, {type: "square", g: .05}),
+    coin: () => { tone(1568, 0, .12, {type: "square", g: .08}); tone(2093, .07, .3, {type: "square", g: .08}); },
+    whoosh: (d = 0) => noise(d, .45, {f: 300, f2: 4000, q: .8, g: .35, att: .2}),
+    thump: (d = 0, g = .7) => tone(120, d, .35, {f2: 40, g}),
+    boom: (d = 0) => { tone(90, d, 1.2, {f2: 30, g: .9}); noise(d, .8, {type: "lowpass", f: 900, f2: 100, g: .5}); },
+    flip: (d = 0, i = 0) => { noise(d, .12, {f: 2500, q: 2, g: .15}); tone(500 + i * 70, d + .05, .12, {type: "triangle", g: .12}); },
+    pack: n => { S.whoosh(0); S.thump(.35); for (let i = 0; i < Math.min(n, 30); i++) S.flip(.45 + i * .14, i); },
+    drumroll: (len = 2) => { for (let t = 0, i = 0; t < len; i++) { noise(t, .08, {f: 1800, q: .7, g: .12 + .25 * t / len}); t += Math.max(.035, .12 - t * .04); } },
+    fanfare: (d = 0) => { chord([523, 659, 784], d, .25, {type: "sawtooth", g: .07}); chord([587, 740, 880], d + .22, .25, {type: "sawtooth", g: .07}); chord([659, 831, 988, 1319], d + .44, 1.1, {type: "sawtooth", g: .07}); },
+    arp: (d = 0) => [523, 659, 784, 1047].forEach((f, i) => tone(f, d + i * .08, .3, {type: "triangle", g: .15})),
+    heartbeat: (d = 0) => { tone(70, d, .18, {g: .9}); tone(60, d + .22, .22, {g: .7}); },
+    thunder: (d = 0) => { noise(d, 2.2, {type: "lowpass", f: 600, f2: 60, g: .8, att: .02}); noise(d, .25, {f: 3000, q: .5, g: .4}); },
+    whistle: (d = 0, len = .5) => { if (!init()) return; const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), a = ctx.createGain();
+      o.frequency.value = 2900; lfo.frequency.value = 28; lg.gain.value = 120; lfo.connect(lg); lg.connect(o.frequency);
+      a.gain.setValueAtTime(0, T(d)); a.gain.linearRampToValueAtTime(.12, T(d + .02)); a.gain.setValueAtTime(.12, T(d + len)); a.gain.linearRampToValueAtTime(0, T(d + len + .05));
+      o.connect(a); a.connect(master); o.start(T(d)); lfo.start(T(d)); o.stop(T(d + len + .1)); lfo.stop(T(d + len + .1)); },
+    cheer: (d = 0, len = 2) => { noise(d, len, {f: 900, q: .4, g: .35, att: .25}); noise(d + .1, len * .8, {f: 2200, q: .6, g: .15, att: .3}); },
+    ooh: (d = 0) => noise(d, .9, {f: 500, f2: 350, q: 1.5, g: .2, att: .2}),
+    slam: (d = 0) => { tone(160, d, .25, {f2: 50, g: .8}); noise(d, .15, {f: 1500, q: .6, g: .3}); },
+    goat: (d = 0) => { S.boom(d); chord([65, 98, 131, 196, 262], d, 3.5, {type: "sawtooth", g: .05, att: .05}); chord([523, 659, 784, 1047], d + .1, 3, {type: "triangle", g: .06, att: .3}); S.cheer(d + .2, 3.5); },
+    // one opening sting per walkout background
+    sting: bg => ({
+      rays: () => S.fanfare(),
+      aurora: () => chord([392, 494, 587, 740], 0, 1.6, {type: "sine", g: .08, att: .3}),
+      holo: () => [0, 1, 2, 3, 4, 5].forEach(i => tone(880 * Math.pow(1.122, i), i * .07, .9, {type: "sine", g: .07})),
+      glitch: () => { for (let i = 0; i < 10; i++) tone(200 + Math.random() * 1800, i * .06, .05, {type: "square", g: .08}); },
+      scan: () => tone(200, 0, .9, {type: "sawtooth", f2: 2400, g: .06}),
+      lightning: () => S.thunder(),
+      sepia: () => { for (let i = 0; i < 20; i++) noise(Math.random() * 1.4, .02, {f: 3000, q: 3, g: .2}); chord([262, 330, 392], .2, 1.2, {type: "triangle", g: .06}); },
+      news: () => { tone(880, 0, .12, {type: "square", g: .08}); tone(880, .18, .12, {type: "square", g: .08}); tone(1320, .36, .3, {type: "square", g: .08}); },
+      shock: () => S.boom(),
+      pulse: () => [0, .35, .7].forEach(d => tone(55, d, .3, {g: .7})),
+    }[bg] || S.fanfare)(),
+  };
+  return S;
+})();
 /* ---------------- Ultimate Team ---------------- */
 const UT = {pool: null, st: null, tab: "store", busy: false, f: {tier: "", ver: "", pos: "", q: ""}, sel: new Set(), squad: null, slot: null};
 // the pack catalogue comes from the Worker (state.catalog), so the store always matches what the server sells
@@ -1273,7 +1339,7 @@ function utC(id) { const c = UT.pool.byId[id]; const e = UT.st && UT.st.evo && U
   const x = c.slice(); x[3] = Math.min(c[8] === "goat" ? 105 : 99, c[3] + e.boost); if (c[9] !== "special") x[9] = x[3] >= 83 ? "gold" : x[3] >= 75 ? "silver" : "bronze"; x.evo = e; return x; }
 const coins = n => (n || 0).toLocaleString("en-GB");
 async function utLoad(force) {
-  if (!UT.pool || force) { const u = await fetch("ut.json", {cache: "no-cache"}).then(r => r.json()); UT.pool = {byId: Object.fromEntries(u.cards.map(c => [c[0], c])), versions: u.versions, cards: u.cards}; }
+  if (!UT.pool || force) { const u = await fetch("ut.json", {cache: "no-cache"}).then(r => r.json()); UT.pool = {byId: Object.fromEntries(u.cards.map(c => [c[0], c])), versions: u.versions, cards: u.cards, custom: u.custom || []}; }
   if (me() && D.api && (!UT.st || force)) { const r = await api("/ut", {method: "POST", body: JSON.stringify({action: "state"})}); UT.st = r.state; }
 }
 async function utAct(body) { const r = await api("/ut", {method: "POST", body: JSON.stringify(body)}); UT.st = r.state; return r; }
@@ -1291,7 +1357,8 @@ function utCard(c, o = {}) {
   const face = p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
   const cls = c[9] === "special" ? `v-${c[8]}` : `t-${c[9]}${c[10] ? " rare" : ""}`, ver = c[9] === "special" ? (UT.pool.versions[c[8]] || [""])[0] : "";
   const k2 = UT_2K.has(c[8]) ? (UT_GEM.has(c[8]) ? " k2 k2g" : " k2") : "";
-  return `<div class="fut ${cls}${k2}${o.sel ? " picked" : ""}" style="--w:${o.w || 150}px" ${o.attr || ""} title="${esc(c[2])}${ver ? " · " + esc(ver) : ""} · ${esc(c[5])}">
+  const cv = c[9] === "special" && UT.pool.versions[c[8]], cst = cv && cv[2] ? `;--c1:${cv[2]};--c2:${cv[3] || cv[2]};--c3:#05050a;--tx:${cv[4] || "#fff"};--line:rgba(255,255,255,.4);--pat:radial-gradient(circle at 50% 28%,rgba(255,255,255,.35),transparent 50%),repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 3px,transparent 3px 12px)` : "";
+  return `<div class="fut ${cls}${k2}${o.sel ? " picked" : ""}" style="--w:${o.w || 150}px${cst}" ${o.attr || ""} title="${esc(c[2])}${ver ? " · " + esc(ver) : ""} · ${esc(c[5])}">
     <div class="fut-bg"></div>
     <div class="fut-side"><b>${c[3]}</b><i>${esc(c[4])}</i>${c[6] ? `<span class="fut-flag">${flagImg(c[6])}</span>` : ""}<span class="fut-crest">${crest(c[5] === "Free Agent" ? "" : c[5])}</span></div>
     <div class="fut-face${face ? " img" : ""}" ${face}>${face ? "" : `<span>${esc(c[2].split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span>`}</div>
@@ -1309,11 +1376,11 @@ V.ut = () => {
   if (!D.api) return head + `<div class="empty card">Ultimate Team needs the login backend.</div>`;
   if (!u) return head + `<div class="empty card"><p>Log in with Discord to get your starting coins and first packs.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a></div>`;
   if (!UT.pool || !UT.st) return head + `<div class="card" id="ut-load"><p class="hint">Opening your club…</p></div>`;
-  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"]].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
+  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ...(isStaff(me()) ? [["make", "Card creator"]] : [])].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
   const owned = Object.values(UT.st.col || {}).reduce((t, n) => t + n, 0);
   return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins"><span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>🎁 ${esc(m.text)}${m.coins ? ` <b>+${coins(m.coins)}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
-    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : utTypes()}</div>
+    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "make" && isStaff(me()) ? utMake() : utTypes()}</div>
     <div id="ut-modal" hidden></div>`;
 };
 const pkArt = (p, big) => `<div class="pk-art${p.light ? " light" : ""} pk-c-${esc(p.cat)}" style="--k1:${p.col[0]};--k2:${p.col[1]}"><em>${esc(p.cat === "2K" ? "MyTEAM" : p.cat)}</em><span>${big}</span><small>${p.pick ? "pick" : p.n === 1 ? "card" : "cards"}</small></div>`;
@@ -1491,6 +1558,7 @@ function utMatch(r) {
   const tick = () => {
     if (!$("#um-min")) return;
     min += 1; $("#um-min").textContent = Math.min(90, min) + "'"; $("#um-bar").style.width = Math.min(100, min / 90 * 100) + "%";
+    if (min === 46 && sp < 99) SFX.whistle(0, .35), SFX.whistle(.45, .5);
     if (min === 46) feed.insertAdjacentHTML("afterbegin", `<p class="ev-info"><span>HT</span> Half time: ${sc[0]} – ${sc[1]}.</p>`);
     if (Math.random() < .3) { const np = Math.random() < (m.stats[0].poss / 100) ? 0 : 1; if (np !== poss) { poss = np; } }
     advance(); const c = nearest(poss); if (c) { bX = c.x; bY = c.y; toPlayer(c); }
@@ -1502,6 +1570,7 @@ function utMatch(r) {
         setBall(bX, bY); pause = 1; setTimeout(() => setBall(e.s === 0 ? 98 : 2, 44 + Math.random() * 12), 120);
         if (e.t === "goal") { bX = 50; bY = 50; poss = 1 - e.s; } else { poss = 1 - e.s; bX = e.s === 0 ? 88 : 12; } }
       else if (shooter) toPlayer(shooter);
+      if (sp < 99) { if (e.t === "goal") SFX.cheer(0, 2.4); else if (e.t === "save" || e.t === "miss") SFX.ooh(); }
       if (e.t === "goal") { sc[e.s]++; $("#um-sc").textContent = `${sc[0]} – ${sc[1]}`; $("#um-sc").classList.remove("flash"); void $("#um-sc").offsetWidth; $("#um-sc").classList.add("flash");
         const g = $("#um-goal"); g.textContent = `GOAL! ${e.who.split(/\s+/).slice(-1)[0]}`; g.classList.remove("show"); void g.offsetWidth; g.classList.add("show"); }
       feed.insertAdjacentHTML("afterbegin", `<p class="ev-${e.t}"><span>${e.min}'</span> ${line(e)}</p>`);
@@ -1511,6 +1580,7 @@ function utMatch(r) {
     setTimeout(tick, sp >= 99 ? 0 : (pause ? 1100 : 300) / sp);
   };
   const end = () => {
+    SFX.whistle(0, .25); SFX.whistle(.35, .25); SFX.whistle(.7, .7); if ((r.evoUps || []).length) SFX.arp(1.5);
     const res = r.result === "W" ? ["You win", "win"] : r.result === "D" ? ["A draw", "draw"] : ["You lose", "loss"];
     const rows = t => t.players.slice().sort((a, b) => b.r - a.r).map(p => `<li class="${p.name === m.motm ? "is-motm" : ""}"><span class="mono">${esc(p.pos)}</span><b>${esc(p.name)}</b><em class="rt r${p.r >= 8 ? "h" : p.r >= 7 ? "m" : p.r >= 6 ? "n" : "l"}">${p.r.toFixed(1)}</em></li>`).join("");
     const st = (l, a, b) => { const t = (+a || 0) + (+b || 0) || 1; return `<div class="um-st"><b>${a}</b><div><small>${l}</small><span class="um-split"><i style="width:${(+a || 0) / t * 100}%"></i></span></div><b>${b}</b></div>`; };
@@ -1523,8 +1593,55 @@ function utMatch(r) {
     $("#um-done").onclick = () => { M.hidden = true; M.innerHTML = ""; utRender(); };
     $("#um-end").scrollIntoView({behavior: "smooth", block: "start"});
   };
-  poss = 0; layout(); setBall(50, 50);
+  poss = 0; layout(); setBall(50, 50); SFX.whistle(.2, .6);
   setTimeout(tick, 500);
+}
+// ---- staff card creator: build a card, see it live, send it to the bot (it shows up after the next site update)
+const UT_POSLIST = ["GK", "RB", "RWB", "CB", "LB", "LWB", "CDM", "CM", "CAM", "RM", "LM", "RW", "LW", "CF", "ST"];
+function utMakeCard() {
+  const f = UT.mk, p = D.players.find(x => x.name.toLowerCase() === (f.player || "").toLowerCase());
+  if (!p) return null;
+  const club = clubByName[norm(p.club)] || {}, ver = f.ver === "new" ? "c_preview" : f.ver;
+  const c = [p.id + "|" + ver, p.id, p.name, Math.max(40, Math.min(105, +f.ovr || p.ovr)), f.pos || p.pos, p.club || "Free Agent", (p.nation || "").split(/\s*[\/,&]\s*/)[0], club.league || "", ver, "special", 1, f.pos ? [] : (p.alt || []), 1];
+  return c;
+}
+function M_ut_make_bind(rd) {
+  const redraw = () => { rd(); const y = scrollY; utRender(); scrollTo(0, y); };
+  ["mk-ver", "mk-pos", "mk-rarity", "mk-packable", "mk-give"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
+  ["mk-ovr", "mk-c1", "mk-c2", "mk-tx"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
+  ["mk-player", "mk-type_name", "mk-desc"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
+  $("#mk-save").onclick = async () => { rd(); const f = UT.mk, st = $("#mk-st"); $("#mk-save").disabled = true; st.textContent = "Sending…";
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "utcard", id: "new", label: `Card: ${f.player}`, changes: {...f, ovr: +f.ovr}})});
+      st.textContent = "Sent. The bot makes it within a minute, then it shows up after the site updates."; }
+    catch (e) { st.textContent = e.message; $("#mk-save").disabled = false; } };
+  document.querySelectorAll("[data-mkdel]").forEach(b => b.onclick = async () => { if (!confirm("Remove this card? People who own it keep their copy.")) return;
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "utcard", id: b.dataset.mkdel, label: "Remove card", changes: {_remove: b.dataset.mkdel}})}); b.textContent = "Removing…"; b.disabled = true; } catch (e) { alertBox(e.message); } });
+}
+function utMake() {
+  UT.mk ||= {player: "", ver: "new", ovr: 90, pos: "", type_name: "", desc: "", c1: "#ff3d7f", c2: "#1b1464", tx: "#ffffff", rarity: "rare", packable: true, give: false};
+  const f = UT.mk, vers = Object.entries(UT.pool.versions).filter(([k]) => k !== "base" && k !== "goat");
+  UT.pool.versions.c_preview = [f.type_name || "New type", f.desc, f.c1, f.c2, f.tx];
+  const c = utMakeCard(), custom = UT.pool.cards.filter(x => (UT.pool.custom || []).includes(x[0]));
+  return `<div class="ut-make"><div class="card ut-make-form">
+    <h3>Make a card</h3>
+    <label>Player<input list="ut-mk-pl" id="mk-player" value="${esc(f.player)}" placeholder="Start typing a name"></label>
+    <datalist id="ut-mk-pl">${D.players.filter(p => !p.retired || true).map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
+    <label>Card type<select id="mk-ver"><option value="new"${f.ver === "new" ? " selected" : ""}>✨ New card type…</option>${vers.map(([k, v]) => `<option value="${k}"${f.ver === k ? " selected" : ""}>${esc(v[0])}</option>`).join("")}</select></label>
+    ${f.ver === "new" ? `<div class="ut-make-new">
+      <label>Type name<input id="mk-type_name" maxlength="30" value="${esc(f.type_name)}" placeholder="e.g. Fan Favourite"></label>
+      <label>Description<input id="mk-desc" maxlength="140" value="${esc(f.desc)}" placeholder="How it's earned"></label>
+      <div class="ut-make-cols"><label>Colour 1<input type="color" id="mk-c1" value="${esc(f.c1)}"></label><label>Colour 2<input type="color" id="mk-c2" value="${esc(f.c2)}"></label><label>Text<input type="color" id="mk-tx" value="${esc(f.tx)}"></label></div>
+      <label>Rarity in packs<select id="mk-rarity">${["common", "uncommon", "rare", "very rare", "epic", "legendary", "mythic"].map(r => `<option${f.rarity === r ? " selected" : ""}>${r}</option>`).join("")}</select></label></div>` : ""}
+    <div class="ut-make-cols"><label>OVR<input type="number" id="mk-ovr" min="40" max="105" value="${esc(f.ovr)}"></label>
+      <label>Position<select id="mk-pos"><option value="">His own</option>${UT_POSLIST.map(x => `<option${f.pos === x ? " selected" : ""}>${x}</option>`).join("")}</select></label></div>
+    <label class="chk"><input type="checkbox" id="mk-packable"${f.packable ? " checked" : ""}> Can be pulled from packs</label>
+    <label class="chk"><input type="checkbox" id="mk-give"${f.give ? " checked" : ""}> Give one copy to the OC's owner</label>
+    <p><button class="btn" id="mk-save"${c ? "" : " disabled"}>Make card</button> <span class="hint" id="mk-st"></span></p>
+    <p class="hint">Same player + same type replaces the old card. New cards show up after the next site update, about a minute or two. You can also use <b>/ssa ut-card</b> in Discord.</p>
+  </div>
+  <div class="ut-make-prev">${c ? utCard(c, {w: 240}) : `<div class="empty">Pick a player to see the card.</div>`}</div></div>
+  <h2 class="sec">Hand-made cards</h2>
+  ${custom.length ? `<div class="ut-grid">${custom.map(x => `<div class="ut-cell">${utCard(x, {w: 130})}<small>${esc((UT.pool.versions[x[8]] || [x[8]])[0])}${x[12] === 0 ? " · not in packs" : ""} <button class="opt sm" data-mkdel="${esc(x[0])}">Remove</button></small></div>`).join("")}</div>` : `<p class="hint">No hand-made cards with their own type yet.</p>`}`;
 }
 function utEvo() {
   const T = UT.st.tracks || {}, E = UT.st.evo || {}, active = Object.entries(E).filter(([, e]) => !e.done), done = Object.entries(E).filter(([, e]) => e.done);
@@ -1579,6 +1696,7 @@ function utOpenAnim(ids, name, pick) {
     ${pick ? `<p class="ut-pickhint">Tap ${pick === 1 ? "the card you want to keep" : `${pick} cards to keep`}. The rest are gone.</p>` : ""}
     <div class="ut-reveal">${cards.map((c, i) => `<div class="ut-flip" style="--d:${i * 140 + (walkout && i === 0 ? 900 : 0)}ms" ${pick ? `data-keep="${esc(c[0])}"` : ""}>${utCard(c, {w: 150})}${pick ? `<span class="ut-new">${utVal(c).toLocaleString("en-GB")} QS</span>` : UT.st.col[c[0]] > 1 ? `<span class="ut-dupe">Duplicate</span>` : `<span class="ut-new">New</span>`}</div>`).join("")}</div>
     <p>${pick ? `<button class="btn" id="ut-keep" disabled>Keep</button> <button class="opt" id="ut-later">Decide later</button>` : `<button class="btn" id="ut-done">Done</button>`}</p></div></div>`;
+  SFX.pack(cards.length);
   const close = () => { m.hidden = true; m.innerHTML = ""; utRender(); };
   if (!pick) { $("#ut-done").onclick = close; return; }
   m.querySelectorAll("[data-keep]").forEach(el => el.onclick = () => { const id = el.dataset.keep;
@@ -1586,7 +1704,7 @@ function utOpenAnim(ids, name, pick) {
     m.querySelectorAll("[data-keep]").forEach(x => x.classList.toggle("kept", chosen.has(x.dataset.keep)));
     $("#ut-keep").disabled = chosen.size !== pick; });
   $("#ut-later").onclick = close;
-  $("#ut-keep").onclick = async () => { $("#ut-keep").disabled = true; try { await utAct({action: "pick", ids: [...chosen]}); alertBox("Added to your club."); close(); } catch (e) { alertBox(e.message); $("#ut-keep").disabled = false; } };
+  $("#ut-keep").onclick = async () => { $("#ut-keep").disabled = true; try { await utAct({action: "pick", ids: [...chosen]}); SFX.coin(); alertBox("Added to your club."); close(); } catch (e) { alertBox(e.message); $("#ut-keep").disabled = false; } };
 }
 // walkout: the big reveal for a special card or an 86+ (flare, then nation, position, club, then the card)
 // every card type has its own walkout: colours, background, particles and an opening line
@@ -1641,14 +1759,14 @@ function utGoatWalk(c, done) {
   m.innerHTML = `<div class="gw"><div class="gw-rays"></div><div class="gw-beat"></div><div class="gw-rain">${rain}</div><div class="gw-burst">${burst}</div><div class="gw-stage" id="gw-st"></div><button class="opt walk-skip" id="wk-skip">Skip</button></div>`;
   const W = m.querySelector(".gw"), st = $("#gw-st");
   const steps = [
-    [1600, () => { W.className = "gw s-dark"; return `<div class="gw-dots"><b>.</b><b>.</b><b>.</b></div>`; }],
-    [2000, () => { W.className = "gw s-bolt"; return `<p class="gw-line">This has never happened before.</p>`; }],
-    [2600, () => { W.className = "gw s-letters"; return `<div class="gw-crown">♛</div><div class="gw-goat">${"G.O.A.T".split("").map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join("")}</div>`; }],
-    [1500, () => { W.className = "gw s-letters s-stamp"; return `<div class="gw-goat dim">G.O.A.T</div><div class="gw-stamp">1 OF 1</div>`; }],
-    [1400, () => { W.className = "gw s-gold"; return `<div class="wk-big">${c[6] ? flagImg(c[6]).replace('class="flag"', 'class="flag wk-flag"') : "🌍"}</div><small>${esc(natName(c[6] || ""))}</small>`; }],
-    [1400, () => `<div class="wk-big wk-pos">${esc(c[4])}</div><small>${esc(POS_NAMES[c[4]] || "")}</small>`],
-    [1400, () => `<div class="wk-big">${crest(c[5]).replace('class="crest', 'class="crest wk-crest')}</div><small>${esc(c[5])}</small>`],
-    [4200, () => { W.className = "gw s-gold s-reveal"; return `<div class="wk-card gw-card">${utCard(c, {w: 280})}</div><b class="wk-name gw-name">${esc(c[2])}</b><small>G.O.A.T · ${c[3]} · 1 of 1</small>`; }],
+    [1600, () => { SFX.heartbeat(0); SFX.heartbeat(.8); W.className = "gw s-dark"; return `<div class="gw-dots"><b>.</b><b>.</b><b>.</b></div>`; }],
+    [2000, () => { SFX.thunder(.55); W.className = "gw s-bolt"; return `<p class="gw-line">This has never happened before.</p>`; }],
+    [2600, () => { for (let k = 0; k < 7; k++) SFX.slam(k * .26 + .2); SFX.boom(2); W.className = "gw s-letters"; return `<div class="gw-crown">♛</div><div class="gw-goat">${"G.O.A.T".split("").map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join("")}</div>`; }],
+    [1500, () => { SFX.slam(0); SFX.boom(.05); W.className = "gw s-letters s-stamp"; return `<div class="gw-goat dim">G.O.A.T</div><div class="gw-stamp">1 OF 1</div>`; }],
+    [1400, () => { SFX.slam(); W.className = "gw s-gold"; return `<div class="wk-big">${c[6] ? flagImg(c[6]).replace('class="flag"', 'class="flag wk-flag"') : "🌍"}</div><small>${esc(natName(c[6] || ""))}</small>`; }],
+    [1400, () => SFX.slam() || `<div class="wk-big wk-pos">${esc(c[4])}</div><small>${esc(POS_NAMES[c[4]] || "")}</small>`],
+    [1400, () => SFX.slam() || `<div class="wk-big">${crest(c[5]).replace('class="crest', 'class="crest wk-crest')}</div><small>${esc(c[5])}</small>`],
+    [4200, () => { SFX.goat(); W.className = "gw s-gold s-reveal"; return `<div class="wk-card gw-card">${utCard(c, {w: 280})}</div><b class="wk-name gw-name">${esc(c[2])}</b><small>G.O.A.T · ${c[3]} · 1 of 1</small>`; }],
   ];
   let i = 0, t;
   const next = () => { if (!$("#gw-st")) return; if (i >= steps.length) return done();
@@ -1658,7 +1776,7 @@ function utGoatWalk(c, done) {
 }
 function utWalkout(c, done) {
   if (c[8] === "goat") return utGoatWalk(c, done);
-  const m = $("#ut-modal"), sp = c[9] === "special", W = WALK[sp ? c[8] : "base"] || {...WALK.base, t: (UT.pool.versions[c[8]] || ["Walkout"])[0]};
+  const m = $("#ut-modal"), sp = c[9] === "special", vv = UT.pool.versions[c[8]] || ["Walkout"], W = WALK[sp ? c[8] : "base"] || {...WALK.base, t: vv[0], sub: vv[1] || "", c: vv[2] || WALK.base.c, c2: vv[3] || "#000", p: "stars", bg: "aurora"};
   const col = !sp && c[3] < 90 ? "#f6d27a" : W.c;
   const parts = Array.from({length: W.p === "confetti" ? 70 : 46}, (_, i) => `<i style="--x:${Math.random() * 100}%;--y:${Math.random() * 100}%;--d:${(Math.random() * 4).toFixed(2)}s;--t:${(2 + Math.random() * 3).toFixed(2)}s;--s:${(.5 + Math.random()).toFixed(2)};--h:${Math.floor(Math.random() * 360)}">${W.p === "digits" ? Math.floor(Math.random() * 100) : W.p === "gems" ? "◆" : ""}</i>`).join("");
   m.innerHTML = `<div class="walk wb-${W.bg} wp-${W.p}${W.shake ? " wshake" : ""}" style="--wc:${col};--wc2:${W.c2}"><div class="walk-bg"></div><div class="walk-flare"></div><div class="wk-fx">${parts}</div>
@@ -1675,9 +1793,11 @@ function utWalkout(c, done) {
   let i = 0, t;
   const next = () => { if (!$("#wk-st")) return; if (i >= steps.length) { t = setTimeout(done, 1800); return; }
     stage.innerHTML = steps[i++](); stage.classList.remove("in"); void stage.offsetWidth; stage.classList.add("in");
-    if (i === steps.length) m.querySelector(".walk").classList.add("reveal");
+    if (i === steps.length) { m.querySelector(".walk").classList.add("reveal"); SFX.boom(); SFX.fanfare(.15); }
+    else if (i === 1 && sp) SFX.sting(W.bg); else SFX.slam();
     t = setTimeout(next, i === steps.length ? 600 : gap); };
   $("#wk-skip").onclick = () => { clearTimeout(t); done(); };
+  SFX.drumroll(.7);
   t = setTimeout(next, 700);
 }
 function utRender() { const y = scrollY; $("#app").innerHTML = V.ut(); bindUt(); scrollTo(0, y); }
@@ -1686,13 +1806,18 @@ async function bindUt() {
   document.querySelectorAll("[data-ut]").forEach(a => a.onclick = e => { e.preventDefault(); UT.tab = a.dataset.ut; UT.slot = null; utRender(); });
   const ack = $("#ut-ack"); if (ack) ack.onclick = async () => { await utAct({action: "ack"}); utRender(); };
   document.querySelectorAll("[data-openown]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.openown, owned: true}); utOpenAnim(r.cards, utPackName(b.dataset.openown), r.pick); } catch (e) { alertBox(e.message); b.disabled = false; } });
+  if ($("#mk-save")) {
+    const rd = () => { const f = UT.mk; ["player", "ver", "ovr", "pos", "type_name", "desc", "c1", "c2", "tx", "rarity"].forEach(k => { const el = $("#mk-" + k); if (el) f[k] = el.value; });
+      f.packable = $("#mk-packable").checked; f.give = $("#mk-give").checked; };
+    M_ut_make_bind(rd);
+  }
   document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { UT.typeSel = b.dataset.type; utRender(); scrollTo(0, 0); });
   if ($("#ut-typeback")) $("#ut-typeback").onclick = () => { UT.typeSel = null; utRender(); };
   document.querySelectorAll("[data-evotrack]").forEach(b => b.onclick = () => { UT.evoTrack = UT.evoTrack === b.dataset.evotrack ? null : b.dataset.evotrack; utRender(); });
   document.querySelectorAll("[data-evostart]").forEach(b => b.onclick = async () => { const c = UT.pool.byId[b.dataset.evostart], tr = UT.st.tracks[UT.evoTrack];
     if (!confirm(`Put ${c[2]} on ${tr.name}?${tr.cost ? ` It costs ${coins(tr.cost)} coins.` : ""}`)) return;
-    try { await utAct({action: "evo_start", id: c[0], track: UT.evoTrack}); UT.evoTrack = null; alertBox(`${c[2]} started ${tr.name}.`); utRender(); } catch (e) { alertBox(e.message); } });
-  document.querySelectorAll("[data-pcat]").forEach(b => b.onclick = () => { UT.pcat = b.dataset.pcat; utRender(); });
+    try { await utAct({action: "evo_start", id: c[0], track: UT.evoTrack}); SFX.arp(); UT.evoTrack = null; alertBox(`${c[2]} started ${tr.name}.`); utRender(); } catch (e) { alertBox(e.message); } });
+  document.querySelectorAll("[data-pcat]").forEach(b => b.onclick = () => { SFX.click(); UT.pcat = b.dataset.pcat; utRender(); });
   if ($("#ut-finpick")) $("#ut-finpick").onclick = () => utOpenAnim(UT.st.pick.ids, UT.st.pick.name, UT.st.pick.keep);
   if ($("#ut-opps")) { try { const r = await utAct({action: "opps"}); UT.opps = r; UT.st.battles = r.today; utRender(); } catch (e) { $("#ut-opps").innerHTML = `<p class="hint">${esc(e.message)}</p>`; } }
   document.querySelectorAll("[data-battle]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "battle", opp: b.dataset.battle}); utMatch(r); } catch (e) { alertBox(e.message); b.disabled = false; } });
@@ -1702,8 +1827,8 @@ async function bindUt() {
   const fl = (id, k) => { const el = $(id); if (el) el[el.tagName === "INPUT" ? "oninput" : "onchange"] = () => { UT.f[k] = el.value; const pos = el.selectionStart; utRender(); if (el.tagName === "INPUT") { const n = $(id); n.focus(); n.setSelectionRange(pos, pos); } }; };
   fl("#utq", "q"); fl("#utt", "tier"); fl("#utv", "ver"); fl("#utp", "pos");
   document.querySelectorAll("[data-pick]").forEach(c => c.onclick = () => { const id = c.dataset.pick; UT.sel.has(id) ? UT.sel.delete(id) : UT.sel.add(id); utRender(); });
-  const sd = $("#ut-selldupes"); if (sd) sd.onclick = async () => { const ids = Object.entries(UT.st.col).flatMap(([id, n]) => Array(Math.max(0, n - 1)).fill(id)); try { const r = await utAct({action: "sell", cards: ids}); UT.sel.clear(); utRender(); alertBox(`Sold ${r.sold} duplicates for ${coins(r.got)} coins.`); } catch (e) { alertBox(e.message); } };
-  const ss = $("#ut-sellsel"); if (ss) ss.onclick = async () => { const want = UT.sel.size; ss.disabled = true; try { const r = await utAct({action: "sell", cards: [...UT.sel]}); UT.sel.clear(); utRender(); alertBox(`Sold ${r.sold} card${r.sold === 1 ? "" : "s"} for ${coins(r.got)} coins.` + (r.sold < want ? ` ${want - r.sold} kept (in your squad).` : "")); } catch (e) { alertBox(e.message); ss.disabled = false; } };
+  const sd = $("#ut-selldupes"); if (sd) sd.onclick = async () => { const ids = Object.entries(UT.st.col).flatMap(([id, n]) => Array(Math.max(0, n - 1)).fill(id)); try { const r = await utAct({action: "sell", cards: ids}); if (r.sold) SFX.coin(); UT.sel.clear(); utRender(); alertBox(`Sold ${r.sold} duplicates for ${coins(r.got)} coins.`); } catch (e) { alertBox(e.message); } };
+  const ss = $("#ut-sellsel"); if (ss) ss.onclick = async () => { const want = UT.sel.size; ss.disabled = true; try { const r = await utAct({action: "sell", cards: [...UT.sel]}); if (r.sold) SFX.coin(); UT.sel.clear(); utRender(); alertBox(`Sold ${r.sold} card${r.sold === 1 ? "" : "s"} for ${coins(r.got)} coins.` + (r.sold < want ? ` ${want - r.sold} kept (in your squad).` : "")); } catch (e) { alertBox(e.message); ss.disabled = false; } };
   document.querySelectorAll("[data-slot]").forEach(b => b.onclick = () => { UT.slot = UT.slot === +b.dataset.slot ? null : +b.dataset.slot; utRender();
     const pk = $(".ut-picker"); if (pk && innerWidth < 860) pk.scrollIntoView({behavior: "smooth", block: "start"}); });
   document.querySelectorAll("[data-put]").forEach(c => c.onclick = () => { UT.squad.slots[UT.slot] = c.dataset.put; UT.slot = null; utRender(); });
@@ -1845,6 +1970,10 @@ V.settings = () => {
    ${sec("Sticker style", "How player stickers are framed everywhere on the site.",
      opt("stk", "tiers", "Gold, silver, bronze", sw("linear-gradient(145deg,#f6d27a,#b8862b)")) + opt("stk", "club", "Club colours", sw("linear-gradient(145deg,#fff,#2346b0)")) + opt("stk", "holo", "Holographic", sw("linear-gradient(135deg,#ffd6e8,#c9f0ff,#d9ffd6,#fff2c2)")))}
    ${sec("Shine", "The moving foil on gold and holographic stickers.", opt("motion", "on", "On") + opt("motion", "off", "Off"))}
+
+   <h2 class="sec">Sound</h2>
+   ${sec("Sound effects", "Pack openings, walkouts, squad battles and selling in Ultimate Team. Automatic means on for computers and off for phones.", opt("sound", "auto", "Automatic") + opt("sound", "on", "On") + opt("sound", "off", "Off"))}
+   ${sec("Volume", "", opt("vol", "low", "Quiet") + opt("vol", "medium", "Medium") + opt("vol", "high", "Loud"))}
 
    <h2 class="sec">Lists</h2>
    ${sec("Players page opens as", "Takes effect the next time you open Players. You can also switch there with the Album and Table buttons.", opt("view", "album", "Sticker album") + opt("view", "table", "Table"))}
