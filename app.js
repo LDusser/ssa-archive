@@ -1438,17 +1438,17 @@ V.ut = () => {
   if (!D.api) return head + `<div class="empty card">Ultimate Team needs the login backend.</div>`;
   if (!u) return head + `<div class="empty card"><p>Log in with Discord to get your starting coins and first packs.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a></div>`;
   if (!UT.pool || !UT.st) return head + `<div class="card" id="ut-load"><p class="hint">Opening your club…</p></div>`;
-  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["cups", "Tournaments"], ["mg", "Mini-games"], ["duels", "Duels"], ["social", "Managers"], ["evo", "Evolutions"], ["sbc", "SBCs"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"], ...(UT.st && UT.st.admin ? [["adm", "Admin"]] : [])].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
+  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["cups", "Tournaments"], ["mg", "Mini-games"], ["duels", "Duels"], ["social", "Managers"], ["evo", "Evolutions"], ["sbc", "SBCs"], ["tu", "Trade up"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"], ...(UT.st && UT.st.admin ? [["adm", "Admin"]] : [])].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
   const owned = Object.values(UT.st.col || {}).reduce((t, n) => t + n, 0);
   return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins"><span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>🎁 ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
-    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "sbc" ? utSbc() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : utTypes()}</div>
+    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "sbc" ? utSbc() : UT.tab === "tu" ? utTu() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : utTypes()}</div>
     <div id="ut-modal" hidden></div>`;
 };
 const pkArt = (p, big, nm) => `<div class="pk-art${p.light ? " light" : ""}${nm ? " big" : ""} pk-c-${esc(p.cat)}" style="--k1:${p.col[0]};--k2:${p.col[1]}"><em>${esc(p.cat === "2K" ? "MyTEAM" : p.cat === "Specials" ? "SSA" : p.cat)}</em>${nm ? `<b class="pk-nm">${esc(nm)}</b>` : ""}<span>${big}</span><small>${p.mystery ? "mystery" : p.pick ? "pick" : p.n === 1 ? "card" : "cards"}</small></div>`;
 // ---- pack value: a quick simulation of each pack with the same weights the server uses, so every pack shows what it's worth
-const PK_ICON = {Specials: "✨", Classic: "🟡", Mega: "📦", Rated: "📈", Promos: "🎉", "2K": "💎", Leagues: "🏟️", Nations: "🌍", Positions: "🧭", Picks: "🎯"};
-const PK_CAT_ORDER = ["Specials", "Promos", "Classic", "Mega", "Rated", "Picks", "2K", "Leagues", "Nations", "Positions"];
+const PK_ICON = {Elite: "👑", Specials: "✨", Classic: "🟡", Mega: "📦", Rated: "📈", Promos: "🎉", "2K": "💎", Leagues: "🏟️", Nations: "🌍", Positions: "🧭", Picks: "🎯"};
+const PK_CAT_ORDER = ["Elite", "Specials", "Promos", "Classic", "Mega", "Rated", "Picks", "2K", "Leagues", "Nations", "Positions"];
 function utPkStats(p) {
   UT._pks ||= {}; const key = p.k + "|" + UT.pool.cards.length; if (UT._pks[key]) return UT._pks[key];
   if (p.weak || p.starter) return UT._pks[key] = null;
@@ -1490,6 +1490,7 @@ function utPkBadge(p, st) {
   if (!st || !p.cost) return "";
   const r = st.ev / p.cost;
   if (p.deal) return `<span class="pk-badge deal">Deal: 40% off</span>`;
+  if (p.cat === "Elite") return `<span class="pk-badge elite">👑 Elite</span>`;
   if (p.mystery) return `<span class="pk-badge gamble">Gamble</span>`;
   if (r >= .3) return `<span class="pk-badge great">Great value</span>`;
   if (r >= .18) return `<span class="pk-badge fair">Fair value</span>`;
@@ -1505,8 +1506,8 @@ function utStore() {
   const daily = all.find(p => p.k === "daily"), deal = all.find(p => p.deal);
   const price = p => `<span class="coin"></span> ${coins(p.cost)}${p.was ? ` <s>${coins(p.was)}</s>` : ""}`;
   const tile = (p, cls = "") => { const dis = p.k === "daily" ? left > 0 : p.cost > UT.st.coins, st = utPkStats(p);
-    const gtd = [p.pick ? `Keep ${p.pick} of ${p.n}` : "", p.specialMin ? `${p.specialMin} special${p.specialMin > 1 ? "s" : ""} guaranteed` : "", p.rareMin ? `${p.rareMin} rare${p.rareMin > 1 ? "s" : ""}` : ""].filter(Boolean);
-    return `<div class="ut-pack pk-tile ${cls}${dis ? " cant" : ""}">${utPkBadge(p, st)}${pkArt(p, p.mystery ? "?" : p.pick ? `${p.pick}/${p.n}` : p.n, p.name)}
+    const gtd = [p.pick ? `Keep ${p.pick} of ${p.n}` : "", p.specialMin ? (p.specialMin >= p.n ? "Every card a special" : `${p.specialMin} special${p.specialMin > 1 ? "s" : ""} guaranteed`) : "", p.jackMin ? `${p.jackMin} jackpot${p.jackMin > 1 ? "s" : ""} guaranteed` : "", p.rareMin ? `${p.rareMin} rare${p.rareMin > 1 ? "s" : ""}` : ""].filter(Boolean);
+    return `<div class="ut-pack pk-tile ${cls}${p.cat === "Elite" ? " elite" : ""}${dis ? " cant" : ""}">${utPkBadge(p, st)}${pkArt(p, p.mystery ? "?" : p.pick ? `${p.pick}/${p.n}` : p.n, p.name)}
       <div class="pk-info"><b>${esc(p.name)}</b><p>${esc(p.desc)}</p>
       ${gtd.length ? `<div class="pk-gtd">${gtd.map(g => `<span>${esc(g)}</span>`).join("")}</div>` : ""}
       ${st ? `<div class="pk-stats"><div><small>Avg value</small><b>${coins(Math.round(st.ev / 10) * 10)}</b></div><div><small>An 85+</small><b>${pct(st.p85)}</b></div><div><small>${p.mystery ? "A 60k+ pack" : "A special"}</small><b>${pct(p.mystery ? st.big : st.ps)}</b></div></div>` : p.weak ? `<div class="pk-stats one"><div><small>Built from your saved XI</small><b>${UT.st.squad ? "3 upgrades to pick from" : "Save a squad first"}</b></div></div>` : ""}
@@ -1535,8 +1536,10 @@ function utStore() {
     return `<div class="card ut-luck"><div><b>🍀 Luck meter</b><small>${!ok ? "Turns on once the newest Worker is live." : pv ? `Every card in your next pack has a ${+(pv * .2).toFixed(1)}% extra chance to be a jackpot.` : "Every pack without a jackpot fills the meter."}
       A jackpot is any card rated 95+ or a very rare special. Bigger packs fill it faster. Packs with nothing that helps your saved XI fill it 1.6× faster; packs with an upgrade at 0.6×. Full meter = a guaranteed jackpot.</small></div>
       <div class="ut-luckbar"><i style="width:${Math.min(100, pv / pm * 100)}%"></i><span>${pv}/${pm}</span></div></div>`; })()}</div></div>
+  ${(() => { const el = all.filter(p => p.cat === "Elite"); return el.length ? `<div class="pk-elite"><div class="pk-elite-h"><h2>👑 Elite</h2><p>The best packs in the game. Mega-sized, and every single card is a promo or special.</p></div>
+    <div class="ut-packs">${el.map(p => tile(p)).join("")}</div></div>` : ""; })()}
   ${feat.length ? `<h2 class="sec">Featured</h2><div class="ut-packs pk-feat">${feat.map(p => tile(p, "feat")).join("")}</div>` : ""}
-  <div class="pk-bar"><div class="chips ut-pcats">${["All", ...cats].map(c => `<button class="opt${c === UT.pcat ? " on" : ""}" data-pcat="${esc(c)}">${c === "All" ? "All packs" : `${PK_ICON[c] || "📦"} ${esc(c === "2K" ? "MyTEAM" : c === "Picks" ? "Player picks" : c === "Specials" ? "One of a kind" : c)}`} <small>${c === "All" ? all.filter(p => p.cat !== "Free").length : all.filter(p => p.cat === c).length}</small></button>`).join("")}</div>
+  <div class="pk-bar"><div class="chips ut-pcats">${["All", ...cats].map(c => `<button class="opt${c === UT.pcat ? " on" : ""}" data-pcat="${esc(c)}">${c === "All" ? "All packs" : `${PK_ICON[c] || "📦"} ${esc(c === "Elite" ? "Elite" : c === "2K" ? "MyTEAM" : c === "Picks" ? "Player picks" : c === "Specials" ? "One of a kind" : c)}`} <small>${c === "All" ? all.filter(p => p.cat !== "Free").length : all.filter(p => p.cat === c).length}</small></button>`).join("")}</div>
     <div class="pk-tools"><label><input type="checkbox" id="pk-afford" ${UT.pafford ? "checked" : ""}> Only what I can afford</label>
     <select id="pk-sort"><option value="">Recommended</option><option value="value" ${UT.psort === "value" ? "selected" : ""}>Best value first</option><option value="big" ${UT.psort === "big" ? "selected" : ""}>Best 85+ chance</option><option value="cheap" ${UT.psort === "cheap" ? "selected" : ""}>Cheapest first</option><option value="dear" ${UT.psort === "dear" ? "selected" : ""}>Most expensive first</option></select></div></div>
   <div class="ut-packs">${list.map(p => tile(p)).join("") || `<div class="empty">Nothing here you can afford yet. Play Squad Battles, objectives or mini-games for coins.</div>`}</div>
@@ -2109,7 +2112,7 @@ async function bindUt() {
       if ($("#mk-packable")) { f.packable = $("#mk-packable").checked; f.give = $("#mk-give").checked; } };
     M_ut_make_bind(rd);
   }
-  bindUtSocial(); bindDuels(); bindUtAdmin(); bindCups(); bindSbc();
+  bindUtSocial(); bindDuels(); bindUtAdmin(); bindCups(); bindSbc(); bindTu();
   document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { UT.typeSel = b.dataset.type; utRender(); scrollTo(0, 0); });
   if ($("#ut-typeback")) $("#ut-typeback").onclick = () => { UT.typeSel = null; utRender(); };
   document.querySelectorAll("[data-evotrack]").forEach(b => b.onclick = () => { UT.evoTrack = UT.evoTrack === b.dataset.evotrack ? null : b.dataset.evotrack; utRender(); });
@@ -2566,6 +2569,70 @@ function bindSbc() {
     try { const r = await utAct({action: "sbc_submit", k: sb.k, ids: cs.map(c => c[0])}); UT.sbcs = r.sbcs; UT.sbcPick = []; UT.sbcAvail = utSbcAvail(); SFX.coin && SFX.coin();
       if (r.card) { UT.sbcSel = null; utOpenAnim([r.card], `SBC: ${sb.name}`, 0); } else { alertBox(`✅ ${sb.name} done: ${r.got}${sb.reward.pack ? ". It's waiting in Your packs in the Store." : ""}`); UT.sbcSel = null; utRender(); } }
     catch (e) { alertBox(e.message); $("#sbc-submit").disabled = false; } };
+}
+
+/* ---------------- Trade up (CS2 style): ten cards of one tier for one card of the next ---------------- */
+const TU_N = 10, TU_TIERS = ["Bronze", "Silver", "Gold", "Rare gold", "Uncommon special", "Rare special", "Very rare special", "Epic special", "Legendary special", "Mythic special"];
+const TU_COL = ["#b0763f", "#aab4c3", "#e8c25a", "#f2b52e", "#5ab0f0", "#4b69ff", "#8847ff", "#d32ce6", "#eb4b4b", "#ffd700"];
+function tuTier(c) {
+  if (!c || c[8] === "goat") return -1;
+  if (c[9] !== "special") return c[9] === "bronze" ? 0 : c[9] === "silver" ? 1 : c[10] ? 3 : 2;
+  const r = (UT.st.rarity || {})[c[8]] ?? .5;
+  return r >= .8 ? 4 : r >= .4 ? 5 : r >= .2 ? 6 : r >= .05 ? 7 : r >= .01 ? 8 : 9;
+}
+function tuOdds(ins) {    // what the contract can give: league chances (one ticket per input card) and the likely rating
+  const t = tuTier(ins[0]) + 1, next = UT.pool.cards.filter(c => c[12] !== 0 && tuTier(c) === t);
+  const tick = {}; ins.forEach(c => { if (c[7] && next.some(n => n[7] === c[7])) tick[c[7]] = (tick[c[7]] || 0) + 1; });
+  const n = Object.values(tick).reduce((a, b) => a + b, 0);
+  const tierIn = UT.pool.cards.filter(c => tuTier(c) === t - 1).map(c => c[3]), lo = Math.min(...tierIn), hi = Math.max(...tierIn);
+  const fl = hi > lo ? (ins.reduce((a, c) => a + c[3], 0) / ins.length - lo) / (hi - lo) : .5;
+  const out = (n ? Object.entries(tick) : [["Any league", 1]]).map(([lg, k]) => { const cands = n ? next.filter(c => c[7] === lg) : next;
+    const olo = Math.min(...cands.map(c => c[3])), ohi = Math.max(...cands.map(c => c[3])), tg = olo + fl * (ohi - olo);
+    const w = cands.map(c => [c, Math.exp(-Math.pow((c[3] - tg) / 3.2, 2)) + .02]), tw = w.reduce((a, x) => a + x[1], 0);
+    return {lg, p: n ? k / n : 1, tg: Math.round(tg), top: w.sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c, x]) => [c, x / tw * (n ? k / n : 1)])}; });
+  return {t, next, fl, out};
+}
+function utTu() {
+  const avail = utSbcAvail(), byT = {}; avail.forEach((c, i) => { const t = tuTier(c); if (t >= 0) (byT[t] ||= []).push(i); });
+  if (UT.tuT == null || !byT[UT.tuT]) UT.tuT = +Object.keys(byT).sort((a, b) => byT[b].length - byT[a].length)[0] || 0;
+  UT.tuAvail = avail; UT.tuPick ||= []; UT.tuPick = UT.tuPick.filter(i => avail[i] && tuTier(avail[i]) === UT.tuT);
+  const ins = UT.tuPick.map(i => avail[i]), od = ins.length ? tuOdds(ins) : null, full = ins.length === TU_N && UT.tuT < 9;
+  const picked = new Set(UT.tuPick), list = (byT[UT.tuT] || []).filter(i => !picked.has(i)).map(i => [avail[i], i]).sort((a, b) => a[0][3] - b[0][3]);
+  return `<p class="hint">Trade-up contract, like CS2: put in <b>ten cards of the same tier</b> and get <b>one card from the next tier up</b>. Every card you put in is a ticket for its league, and the higher their ratings sit in their tier, the higher the card you get sits in the next. The ten cards are used up. Cards in your saved squad are safe.</p>
+    <div class="tu-tiers">${TU_TIERS.map((n, t) => `<button class="tu-tier${t === UT.tuT ? " on" : ""}" style="--tc:${TU_COL[t]}" data-tut="${t}" ${byT[t] ? "" : "disabled"}><b>${n}</b><small>${(byT[t] || []).length} spare${t < 9 ? ` → ${TU_TIERS[t + 1]}` : " · top tier"}</small></button>`).join("")}</div>
+    <div class="tu-work"><div class="card tu-contract" style="--tc:${TU_COL[UT.tuT]};--tc2:${TU_COL[Math.min(9, UT.tuT + 1)]}">
+      <h3>Contract <small>${ins.length}/${TU_N} · ${TU_TIERS[UT.tuT]} → ${UT.tuT < 9 ? TU_TIERS[UT.tuT + 1] : "—"}</small></h3>
+      <div class="tu-slots">${Array.from({length: TU_N}, (_, i) => { const c = ins[i]; return c ? `<div class="tu-slot full" data-tuout="${i}">${utCard(c, {w: 84})}</div>` : `<div class="tu-slot"></div>`; }).join("")}</div>
+      ${od ? `<div class="tu-odds"><h4>Possible outcomes <small>quality ${Math.round(od.fl * 100)}% of the way up the tier</small></h4>
+        ${od.out.sort((a, b) => b.p - a.p).map(o => `<div class="tu-lg"><div><b>${esc(o.lg)}</b><span>${Math.round(o.p * 100)}%</span><small>around ${o.tg}</small></div><div class="tu-top">${o.top.map(([c, p]) => `<span title="${esc(c[2])} ${c[3]} · ${(p * 100).toFixed(1)}%">${utCard(c, {w: 62})}<i>${(p * 100).toFixed(p < .1 ? 1 : 0)}%</i></span>`).join("")}</div></div>`).join("")}</div>` : `<p class="hint">Pick cards from the right to start a contract.</p>`}
+      <p class="sim-btns"><button class="btn tu-sign" id="tu-sign" ${full ? "" : "disabled"}>✍ Sign contract</button> <button class="opt" id="tu-fill">Fill with cheapest</button> <button class="opt" id="tu-clear">Clear</button></p></div>
+    <div class="card"><h3>Your spare ${TU_TIERS[UT.tuT]} cards <small>${list.length}</small></h3><div class="ut-grid tu-avail">${list.map(([c, i]) => `<div class="ut-cell" data-tuin="${i}" role="button">${utCard(c, {w: 92})}</div>`).join("") || `<p class="hint">No spare cards in this tier.</p>`}</div></div></div>`;
+}
+function tuReel(ids, win, done) {
+  const m = $("#ut-modal"), W = 130, cards = ids.map(id => UT.pool.byId[id]).filter(Boolean);
+  m.hidden = false;
+  m.innerHTML = `<div class="tu-reel-wrap"><div class="tu-reel-mark"></div><div class="tu-reel"><div class="tu-strip">${cards.map(c => `<div class="tu-ri" style="--tc:${TU_COL[Math.max(0, tuTier(c))]}">${utCard(c, {w: W - 14})}</div>`).join("")}</div></div><p class="tu-reel-t">Signing the contract…</p></div>`;
+  const strip = m.querySelector(".tu-strip"), box = m.querySelector(".tu-reel"), wi = ids.indexOf(win);
+  const x = wi * W - box.clientWidth / 2 + W / 2 + (Math.random() * 60 - 30);
+  SFX.pack && SFX.pack(8);
+  let k = 0; const tick = setInterval(() => { SFX.click && SFX.click(); if (++k > 22) clearInterval(tick); }, 140);
+  requestAnimationFrame(() => { strip.style.transition = "transform 5.2s cubic-bezier(.08,.6,.12,1)"; strip.style.transform = `translateX(${-x}px)`; });
+  setTimeout(() => { clearInterval(tick); done(); }, 5600);
+}
+function bindTu() {
+  document.querySelectorAll("[data-tut]").forEach(b => b.onclick = () => { UT.tuT = +b.dataset.tut; UT.tuPick = []; utRender(); });
+  document.querySelectorAll("[data-tuin]").forEach(b => b.onclick = () => { if (UT.tuPick.length >= TU_N) return alertBox("A contract takes ten cards."); UT.tuPick.push(+b.dataset.tuin); utRender(); });
+  document.querySelectorAll("[data-tuout]").forEach(b => b.onclick = () => { UT.tuPick.splice(+b.dataset.tuout, 1); utRender(); });
+  if ($("#tu-clear")) $("#tu-clear").onclick = () => { UT.tuPick = []; utRender(); };
+  if ($("#tu-fill")) $("#tu-fill").onclick = () => { const have = new Set(UT.tuPick); const rest = UT.tuAvail.map((c, i) => [c, i]).filter(([c, i]) => !have.has(i) && tuTier(c) === UT.tuT).sort((a, b) => utVal(a[0]) - utVal(b[0]) || a[0][3] - b[0][3]);
+    UT.tuPick = UT.tuPick.concat(rest.slice(0, TU_N - UT.tuPick.length).map(x => x[1])); utRender(); };
+  if ($("#tu-sign")) $("#tu-sign").onclick = async () => {
+    const ins = UT.tuPick.map(i => UT.tuAvail[i]);
+    if (!confirm(`Sign the contract? These ${ins.length} cards are used up.`)) return;
+    $("#tu-sign").disabled = true;
+    try { const r = await utAct({action: "tradeup", ids: ins.map(c => c[0])}); UT.tuPick = [];
+      tuReel(r.reel, r.card, () => { const c = UT.pool.byId[r.card]; $("#ut-modal").hidden = true; utOpenAnim([r.card], `Trade-up: ${TU_TIERS[Math.max(0, tuTier(c))]}${r.from ? " · " + r.from : ""}`, 0); }); }
+    catch (e) { alertBox(e.message); $("#tu-sign").disabled = false; } };
 }
 /* ---------------- Ultimate Team admin (sooin): edit, remove, gift cards and change drop rates ---------------- */
 let UTA = {q: "", ver: "", sel: null, adm: null};

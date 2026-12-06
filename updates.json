@@ -978,5 +978,31 @@
     "Finished rounds in the tournament bracket are readable in dark mode"
    ]
   ]
+ },
+ {
+  "v": "12.0.0",
+  "title": "Trade-ups & Elite packs",
+  "items": [
+   [
+    "new",
+    "Trade up (new tab), like CS2 trade-up contracts: put in ten cards of the same tier and get one card from the next tier up. Ten tiers, from Bronze to Mythic special"
+   ],
+   [
+    "new",
+    "Each card in the contract is a ticket for its league, and the higher their ratings sit in their tier, the higher the card you get sits in the next. The contract shows the chances for every league and the most likely cards before you sign"
+   ],
+   [
+    "new",
+    "Signing spins a CS-style reel that lands on your new card. Fill with cheapest picks your cheapest spare cards of that tier. Cards in your saved squad are never used"
+   ],
+   [
+    "new",
+    "👑 Elite packs, the best in the game: mega-sized and every card a promo or special. Elite Mega (500k), Elite Live Mega, Elite 85+ Promo Mega, Elite In-form Mega, Elite Gem Vault, Elite Icon & Hero Vault, Elite Legends Mega (a jackpot guaranteed) and The Vault (2,000,000: forty 88+ specials, three jackpots guaranteed)"
+   ],
+   [
+    "new",
+    "Milestone: do 3 trade-ups for 20,000 coins"
+   ]
+  ]
  }
 ]
