@@ -20,6 +20,8 @@ const CLUB_ALIAS = {"bayern munich": "bayern munchen", "bayern": "bayern munchen
 function idx() {
   byName = {}; clubByName = {};
   for (const p of D.players) { byName[norm(p.name)] = p; }
+  // the same name written surname-first ("Tenjin Izumi") points to the same player, like the bot does
+  for (const p of D.players) { const w = String(p.name || "").split(/\s+/); if (w.length === 2) { const k = norm(w[1] + " " + w[0]); if (!byName[k]) byName[k] = p; } }
   for (const c of D.clubs) clubByName[norm(c.name)] = c;
   for (const [a, b] of Object.entries(CLUB_ALIAS)) if (!clubByName[a] && clubByName[b]) clubByName[a] = clubByName[b];
   const canon = n => { const c = clubByName[norm(n)]; return c ? c.name : n; };

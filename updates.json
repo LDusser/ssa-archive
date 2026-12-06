@@ -1350,5 +1350,19 @@
     "Trophy entries show ×count and the manager who won it"
    ]
   ]
+ },
+ {
+  "v": "13.10.2",
+  "title": "Call-up fix and league gameweeks",
+  "items": [
+   [
+    "fix",
+    "National team call-ups: players already in another squad under a surname-first name no longer show as eligible, and one blocked call-up no longer cancels the rest"
+   ],
+   [
+    "fix",
+    "Ligue 1 and the Bundesliga now sim to the same gameweek as the other leagues instead of a scaled-down one"
+   ]
+  ]
  }
 ]
