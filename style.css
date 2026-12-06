@@ -1344,3 +1344,28 @@ select option,select optgroup{background:#fff;color:#141821}
 #upd-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;border:0;border-radius:99px;padding:12px 20px;font:700 15px var(--body);
   background:var(--blue);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;max-width:calc(100vw - 32px)}
 .ut-make-price{background:var(--bg);border-radius:12px;padding:10px 12px;margin:0}
+/* ---- Fusion: two players, one card. Split down a diagonal seam, both faces, both positions */
+.fut.v-fusion{--c1:#6d4bff;--c2:#3a1d9e;--c3:#120a3a;--tx:#fff;--line:rgba(255,255,255,.45);--pat:none}
+.fut.v-fusion .fut-bg{background:linear-gradient(118deg,#5b3cff 0 49.6%,transparent 50.4%),linear-gradient(118deg,transparent 49.6%,#d946c4 50.4%),#1a0f4a;
+  box-shadow:inset 0 0 0 1.4cqw rgba(255,255,255,.55),inset 0 0 0 2.4cqw rgba(0,0,0,.25)}
+.fut.v-fusion .fut-bg::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),transparent 35%),radial-gradient(circle at 75% 70%,rgba(255,255,255,.25),transparent 35%),repeating-linear-gradient(28deg,rgba(255,255,255,.06) 0 2px,transparent 2px 9px)}
+.fus-seam{position:absolute;inset:0;z-index:2;pointer-events:none;clip-path:polygon(0 7%,9% 0,91% 0,100% 7%,100% 89%,50% 100%,0 89%);
+  background:linear-gradient(118deg,transparent 48.6%,rgba(255,255,255,.95) 49.8%,rgba(255,240,255,.95) 50.2%,transparent 51.4%) 0 0/100% 100%;animation:fusglow 2.2s ease-in-out infinite;mix-blend-mode:screen}
+@keyframes fusglow{50%{opacity:.35}}
+.fus-face{display:flex!important;gap:0;left:14%!important;right:6%!important;width:auto!important;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)!important;mask-image:linear-gradient(#000 70%,transparent)!important}
+.fus-face{align-items:stretch!important;place-items:stretch!important}
+.fus-face i{flex:1;height:100%;display:block;background:center 20%/cover no-repeat}
+.fus-face i:first-child{clip-path:polygon(0 0,100% 0,82% 100%,0 100%)}.fus-face i:last-child{clip-path:polygon(18% 0,100% 0,100% 100%,0 100%);margin-left:-8%}
+.fus-face i[style*="noface.svg"]{background-position:center bottom!important}
+.fus-tag{position:absolute;left:50%;top:1.2%;transform:translateX(-50%);z-index:4;font-family:var(--disp);font-weight:900;font-size:4cqw;letter-spacing:1cqw;
+  padding:.6cqw 2.4cqw;border-radius:99px;background:linear-gradient(90deg,#5b3cff,#d946c4);color:#fff;box-shadow:0 0 3cqw rgba(217,70,196,.8)}
+.fus-pos2{position:absolute;left:9%;top:29%;width:20%;text-align:center;z-index:3;font-weight:800;font-size:6cqw;opacity:.9}
+.fus-pos2::before{content:"+ ";opacity:.7}
+.fut.v-fusion .fut-side .fut-flag,.fut.v-fusion .fut-side .fut-crest{margin-top:5cqw}
+.fut.v-fusion{animation:fuspulse 3s ease-in-out infinite}
+@keyframes fuspulse{50%{filter:drop-shadow(0 0 10px rgba(180,90,255,.75)) drop-shadow(0 6px 10px rgba(0,0,0,.4))}}
+.fut[style*="--w:84px"] .fus-pos2,.fut[style*="--w:96px"] .fus-pos2,.ut-slot .fus-tag{display:none}
+@media (prefers-reduced-motion:reduce){.fus-seam,.fut.v-fusion{animation:none}}
+.fut-side i.fus-p2{font-size:5.6cqw;opacity:.85;margin-top:-1cqw}
+.fut.v-fusion .fut-side .fut-flag,.fut.v-fusion .fut-side .fut-crest{margin-top:0}
+.fut.v-fusion .fut-name{font-size:9cqw}

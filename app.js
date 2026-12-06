@@ -1211,7 +1211,7 @@ function totBuild() {
 }
 function promoCard(x, kind, pos, i, xy, star) {
   const p = x.p, boost = totBoost(kind, x.r, i), o = Math.min(99, p.ovr + boost);
-  const face = p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
+  const face = p2 ? "" : p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
   const line = kind === "tots" ? `${x.g}G ${x.a}A · ${x.apps} apps` : x.g || x.a ? `${x.g ? x.g + "G " : ""}${x.a ? x.a + "A" : ""}` : `${x.apps} app${x.apps > 1 ? "s" : ""}`;
   return `<a class="promo p-${kind}${star ? " star" : ""}" href="#/player/${encodeURIComponent(p.id)}" ${xy ? `style="left:${xy[0]}%;top:${xy[1]}%"` : ""} title="${esc(p.name)}: ${x.r.toFixed(2)} average rating">
     <span class="pr-top"><b>${o}</b><i>${esc(pos || p.pos)}</i></span><span class="pr-face${face ? " img" : ""}" ${face}>${face ? "" : esc(p.name.split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span>
@@ -1372,7 +1372,7 @@ function utC(id) { const c = UT.pool.byId[id]; const e = UT.st && UT.st.evo && U
   const x = c.slice(); x[3] = Math.min(c[8] === "goat" ? 105 : 99, c[3] + e.boost); if (c[9] !== "special") x[9] = x[3] >= 83 ? "gold" : x[3] >= 75 ? "silver" : "bronze"; x.evo = e; return x; }
 const coins = n => (n || 0).toLocaleString("en-GB");
 async function utLoad(force) {
-  if (!UT.pool || force) { const u = await fetch("ut.json", {cache: "no-cache"}).then(r => r.json()); UT.pool = {byId: Object.fromEntries(u.cards.map(c => [c[0], c])), versions: u.versions, cards: u.cards, custom: u.custom || []}; }
+  if (!UT.pool || force) { const u = await fetch("ut.json", {cache: "no-cache"}).then(r => r.json()); UT.pool = {byId: Object.fromEntries(u.cards.map(c => [c[0], c])), versions: u.versions, cards: u.cards, custom: u.custom || [], fusions: u.fusions || {}}; }
   if (me() && D.api && (!UT.st || force)) { const r = await api("/ut", {method: "POST", body: JSON.stringify({action: "state"})}); UT.st = r.state; }
 }
 async function utAct(body) { const r = await api("/ut", {method: "POST", body: JSON.stringify(body)}); UT.st = r.state; return r; }
@@ -1384,7 +1384,9 @@ const UT_GEM = new Set(["emerald", "sapphire", "ruby", "amethyst", "diamond", "p
 const NOFACE = "noface.svg";
 function utCard(c, o = {}) {
   if (!c) return "";
-  const p = D.players.find(x => x.id === c[1]) || {}, boost = c[3] - (p.ovr || c[3]);
+  const fu = c.fusion || utFus(c) || null, p2 = fu ? D.players.find(x => x.id === fu.b) || {} : null;
+  const p0 = D.players.find(x => x.id === c[1]) || {}, p = p2 ? {...p0, ovr: Math.max(p0.ovr || 0, p2.ovr || 0), attrs: Object.fromEntries([...new Set([...Object.keys(p0.attrs || {}), ...Object.keys(p2.attrs || {})])].map(k => [k, Math.max((p0.attrs || {})[k] ?? 0, (p2.attrs || {})[k] ?? 0)]))} : p0;
+  const boost = c[3] - (p.ovr || c[3]);
   const A = p.attrs || {}, keys = c[4] === "GK" ? UT_GK_KEYS : UT_STAT_KEYS;
   const stat = ([k, l]) => `<span><b>${A[k] != null ? Math.max(1, Math.min(99, A[k] + boost)) : Math.max(1, Math.min(99, c[3] - 8))}</b>${l}</span>`;
   const face = p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
@@ -1393,12 +1395,13 @@ function utCard(c, o = {}) {
   const cv = c[9] === "special" && UT.pool.versions[c[8]], cst = cv && cv[2] ? `;--c1:${cv[2]};--c2:${cv[3] || cv[2]};--c3:#05050a;--tx:${cv[4] || "#fff"};--line:rgba(255,255,255,.4);--pat:radial-gradient(circle at 50% 28%,rgba(255,255,255,.35),transparent 50%),repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 3px,transparent 3px 12px)` : "";
   return `<div class="fut ${cls}${k2}${o.sel ? " picked" : ""}" style="--w:${o.w || 150}px${cst}" ${o.attr || ""} title="${esc(c[2])}${ver ? " · " + esc(ver) : ""} · ${esc(c[5])}">
     <div class="fut-bg"></div>
-    <div class="fut-side"><b>${c[3]}</b><i>${esc(c[4])}</i>${c[6] ? `<span class="fut-flag">${flagImg(c[6])}</span>` : ""}<span class="fut-crest">${crest(c[5] === "Free Agent" ? "" : c[5])}</span></div>
-    <div class="fut-face${face ? " img" : ""}" ${face}>${face ? "" : `<span>${esc(c[2].split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span>`}</div>
-    ${ver ? `<div class="fut-ver">${esc(ver)}</div>` : ""}
-    <div class="fut-name">${esc(c[2].split(/\s+/).slice(-1)[0])}</div>
+    <div class="fut-side"><b>${c[3]}</b><i>${esc(c[4])}</i>${fu && fu.pos2 && fu.pos2 !== c[4] ? `<i class="fus-p2">+${esc(fu.pos2)}</i>` : ""}${c[6] ? `<span class="fut-flag">${flagImg(c[6])}</span>` : ""}<span class="fut-crest">${crest(c[5] === "Free Agent" ? "" : c[5])}</span></div>
+    ${p2 ? `<div class="fut-face fus-face"><i style="background-image:url('${esc(p0.img || NOFACE)}')"></i><i style="background-image:url('${esc(p2.img || NOFACE)}')"></i></div>` : `<div class="fut-face${face ? " img" : ""}" ${face}>${face ? "" : `<span>${esc(c[2].split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span>`}</div>`}
+    ${ver ? `<div class="fut-ver">${esc(fu ? fu.name : ver)}</div>` : ""}
+    <div class="fut-name">${esc(fu ? c[2] : c[2].split(/\s+/).slice(-1)[0])}</div>
     <div class="fut-stats"><div>${keys.slice(0, 3).map(stat).join("")}</div><div>${keys.slice(3).map(stat).join("")}</div></div>
     <div class="fut-club">${esc(c[5])}</div>
+    ${fu ? `<div class="fus-seam"></div><div class="fus-tag">FUSION</div>` : ""}
     ${c[8] === "goat" ? `<div class="fut-crown">♛</div><div class="fut-serial">1 / 1</div><div class="fut-foil"></div>` : ""}
     ${c.evo ? `<span class="fut-evo" title="Evolved">EVO ${c.evo.lvl}${c.evo.done ? " ✓" : ""}</span>` : ""}
     ${o.count > 1 ? `<span class="fut-n">×${o.count}</span>` : ""}</div>`;
@@ -1471,14 +1474,20 @@ function chGraph(shape) {
   return [...E].map(e => e.split("-").map(Number));
 }
 // card: [id, pid, name, ovr, pos, club, nation, league, version, tier, rare, alts]
+const utFus = c => c && UT.pool && UT.pool.fusions && UT.pool.fusions[c[0]];
+const chSides = c => { const f = utFus(c); if (!f) return [c]; const d = c.slice(); d[5] = f.club2; d[6] = f.nat2; d[7] = f.lg2; return [c, d]; };
 function chLink(a, b) {
   if (!a || !b) return 0;
+  if (utFus(a) || utFus(b)) { let best = 0; for (const x of chSides(a)) for (const y of chSides(b)) best = Math.max(best, chLink1(x, y)); return best; }
+  return chLink1(a, b);
+}
+function chLink1(a, b) {
   if (a[8] === "goat" || b[8] === "goat") return 2;
   if (a[8] === "icon" || b[8] === "icon") return a[6] && a[6] === b[6] ? 2 : 1;
   const club = a[5] && a[5] === b[5] && a[5] !== "Free Agent", lg = a[7] && a[7] === b[7], nat = a[6] && a[6] === b[6];
   return club || (lg && nat) ? 2 : lg || nat ? 1 : 0;          // 2 green, 1 yellow, 0 red
 }
-function chPos(c, pos) { return !c ? 0 : c[4] === pos ? 2 : (c[11] || []).includes(pos) ? 1 : 0; }  // 2 natural, 1 alt, 0 out
+function chPos(c, pos) { const f = utFus(c); return !c ? 0 : c[4] === pos || (f && f.pos2 === pos) ? 2 : (c[11] || []).includes(pos) ? 1 : 0; }  // 2 natural, 1 alt, 0 out
 function chCalc(shape, cards) {
   const G = chGraph(shape), nb = shape.map(() => []);
   const links = G.map(([i, j]) => { const q = chLink(cards[i], cards[j]); nb[i].push(q); nb[j].push(q); return [i, j, cards[i] && cards[j] ? q : -1]; });
@@ -1635,14 +1644,17 @@ function utMakeCard() {
   const f = UT.mk, p = D.players.find(x => x.name.toLowerCase() === (f.player || "").toLowerCase());
   if (!p) return null;
   const club = clubByName[norm(p.club)] || {}, ver = f.ver === "new" ? "c_preview" : f.ver;
-  const c = [p.id + "|" + ver, p.id, p.name, Math.max(40, Math.min(105, +f.ovr || p.ovr)), f.pos || p.pos, p.club || "Free Agent", (p.nation || "").split(/\s*[\/,&]\s*/)[0], club.league || "", ver, "special", 1, f.pos ? [] : (p.alt || []), 1];
+  const q = f.ver === "fusion" && D.players.find(x => x.name.toLowerCase() === (f.partner || "").toLowerCase() && x.id !== p.id);
+  if (f.ver === "fusion" && !q) return null;
+  const c = [p.id + "|" + ver, p.id, q ? `${p.name.split(" ").pop()} + ${q.name.split(" ").pop()}` : p.name, Math.max(40, Math.min(105, +f.ovr || p.ovr)), f.pos || p.pos, p.club || "Free Agent", (p.nation || "").split(/\s*[\/,&]\s*/)[0], club.league || "", ver, "special", 1, f.pos ? [] : (p.alt || []), 1];
+  if (q) c.fusion = {b: q.id, name: f.fname || "Fusion", pos2: q.pos, club2: q.club, nat2: (q.nation || "").split(/\s*[\/,&]\s*/)[0], lg2: (clubByName[norm(q.club)] || {}).league || ""};
   return c;
 }
 function M_ut_make_bind(rd) {
   const redraw = () => { rd(); const y = scrollY; utRender(); scrollTo(0, y); };
   ["mk-ver", "mk-pos", "mk-rarity", "mk-packable", "mk-give"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
   ["mk-ovr", "mk-c1", "mk-c2", "mk-tx"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
-  ["mk-player", "mk-type_name", "mk-desc"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
+  ["mk-player", "mk-type_name", "mk-desc", "mk-partner", "mk-fname"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
   $("#mk-save").onclick = async () => { rd(); const f = UT.mk, st = $("#mk-st");
     if (!UT.st.freeCards && !confirm(`Buy a ${f.ovr} ${f.type_name || "custom"} card of ${f.player} for ${coins(UT.st.cardPrice || 500000)} coins?`)) return; $("#mk-save").disabled = true; st.textContent = "Sending…";
     try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "utcard", id: "new", label: `Card: ${f.player}`, changes: {...f, ovr: +f.ovr}})});
@@ -1671,6 +1683,8 @@ function utMake() {
       <label>Description<input id="mk-desc" maxlength="140" value="${esc(f.desc)}" placeholder="How it's earned"></label>
       <div class="ut-make-cols"><label>Colour 1<input type="color" id="mk-c1" value="${esc(f.c1)}"></label><label>Colour 2<input type="color" id="mk-c2" value="${esc(f.c2)}"></label><label>Text<input type="color" id="mk-tx" value="${esc(f.tx)}"></label></div>
       <label>Rarity in packs<select id="mk-rarity">${["common", "uncommon", "rare", "very rare", "epic", "legendary", "mythic"].map(r => `<option${f.rarity === r ? " selected" : ""}>${r}</option>`).join("")}</select></label></div>` : ""}
+    ${f.ver === "fusion" ? `<div class="ut-make-new"><label>Second player<input list="ut-mk-pl" id="mk-partner" value="${esc(f.partner || "")}" placeholder="Who he fuses with"></label>
+      <label>Fusion name<input id="mk-fname" maxlength="30" value="${esc(f.fname || "")}" placeholder="e.g. Wall and Wrecker"></label></div>` : ""}
     <div class="ut-make-cols"><label>OVR${free ? "" : ` (max ${cap})`}<input type="number" id="mk-ovr" min="40" max="${cap}" value="${esc(f.ovr)}"></label>
       <label>Position<select id="mk-pos"><option value="">His own</option>${UT_POSLIST.map(x => `<option${f.pos === x ? " selected" : ""}>${x}</option>`).join("")}</select></label></div>
     ${free ? `<label class="chk"><input type="checkbox" id="mk-packable"${f.packable ? " checked" : ""}> Can be pulled from packs</label>
@@ -1678,7 +1692,7 @@ function utMake() {
     <p><button class="btn" id="mk-save"${c && (free || UT.st.coins >= price) ? "" : " disabled"}>${free ? "Make card" : `Buy card · ${coins(price)}`}</button> <span class="hint" id="mk-st">${!free && UT.st.coins < price ? `You have ${coins(UT.st.coins)} coins.` : ""}</span></p>
     <p class="hint">Same player + same type replaces the old card. New cards show up after the next site update, about a minute or two. ${free ? "You can also use <b>/ssa ut-card</b> in Discord." : ""}</p>
   </div>
-  <div class="ut-make-prev">${c ? utCard(c, {w: 240}) : `<div class="empty">Pick a player to see the card.</div>`}</div></div>
+  <div class="ut-make-prev">${c ? utCard(c, {w: 240}) : `<div class="empty">${UT.mk.ver === "fusion" ? "Pick both players to see the Fusion card." : "Pick a player to see the card."}</div>`}</div></div>
   <h2 class="sec">Hand-made cards</h2>
   ${custom.length ? `<div class="ut-grid">${custom.map(x => `<div class="ut-cell">${utCard(x, {w: 130})}<small>${esc((UT.pool.versions[x[8]] || [x[8]])[0])}${x[12] === 0 ? " · not in packs" : ""} ${free ? `<button class="opt sm" data-mkdel="${esc(x[0])}">Remove</button>` : ""}</small></div>`).join("")}</div>` : `<p class="hint">No hand-made cards with their own type yet.</p>`}`;
 }
@@ -1714,7 +1728,7 @@ function utTypeDetail(k) {
   const own = id => (UT.st && UT.st.col && UT.st.col[id]) || 0, owned = cards.filter(c => own(c[0])).length;
   const odds = k === "goat" ? "Less than 0.0000001% on every card from every pack. Each G.O.A.T card exists exactly once: whoever packs one owns the only copy, and it can never drop again." :
     k === "base" ? "The normal cards in every pack." : `${utRarityLabel(k)}. ${UT.st && UT.st.rarity && UT.st.rarity[k] != null ? `When a pack draws a special card, this one turns up ${UT.st.rarity[k] >= 1 ? "as often as a common promo" : `${+(UT.st.rarity[k] * 100).toPrecision(2)}% as often as a common promo`}.` : ""}`;
-  const extra = {shapeshifters: "He plays one position only: one he has never played before. No secondary positions at all.", icon: "Icons link to anyone: green with the same nation, yellow with everyone else.", goat: "Links green with every player in your squad and gets +1 chemistry. It can't be quick sold.", evo: "Evolution cards can go on the Evolution card track: five levels of +1."}[k];
+  const extra = {shapeshifters: "He plays one position only: one he has never played before. No secondary positions at all.", icon: "Icons link to anyone: green with the same nation, yellow with everyone else.", fusion: "Plays both players' positions as natural positions, and links chemistry through both players' clubs, leagues and nations.", goat: "Links green with every player in your squad and gets +1 chemistry. It can't be quick sold.", evo: "Evolution cards can go on the Evolution card track: five levels of +1."}[k];
   return `<p><button class="opt" id="ut-typeback">← All card types</button></p>
     <div class="card ut-tdetail"><div class="ut-tdetail-card">${utCard(cards[0] || UT.pool.cards[0], {w: 170})}</div><div>
       <h2>${esc(label)}</h2><p>${esc(desc)}</p>${extra ? `<p><b>${esc(extra)}</b></p>` : ""}
@@ -1788,6 +1802,7 @@ const WALK = {
   galaxy: {c: "#f0abfc", c2: "#0f0a2e", p: "stars", bg: "holo", t: "Galaxy Opal", sub: "Out of this world", k2: 1, slow: 1},
   darkmatter: {c: "#c084fc", c2: "#000", p: "stars", bg: "holo", t: "Dark Matter", sub: "The rarest tier", k2: 1, slow: 1},
   glitched: {c: "#00ff9c", c2: "#ff00c8", p: "digits", bg: "glitch", t: "Glitched", sub: "ERR: card not found", k2: 1},
+  fusion: {c: "#e879f9", c2: "#1e1b4b", p: "stars", bg: "holo", t: "Fusion", sub: "Two players. One card.", slow: 1, shake: 1},
   invincible: {c: "#ffffff", c2: "#c77dff", p: "stars", bg: "holo", t: "Invincible", sub: "99. Nothing above it.", k2: 1, slow: 1, shake: 1},
 };
 // the G.O.A.T walkout: longer, darker, louder. One of one
@@ -1846,7 +1861,7 @@ async function bindUt() {
   const ack = $("#ut-ack"); if (ack) ack.onclick = async () => { await utAct({action: "ack"}); utRender(); };
   document.querySelectorAll("[data-openown]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.openown, owned: true}); utOpenAnim(r.cards, utPackName(b.dataset.openown), r.pick); } catch (e) { alertBox(e.message); b.disabled = false; } });
   if ($("#mk-save")) {
-    const rd = () => { const f = UT.mk; ["player", "ver", "ovr", "pos", "type_name", "desc", "c1", "c2", "tx", "rarity"].forEach(k => { const el = $("#mk-" + k); if (el) f[k] = el.value; });
+    const rd = () => { const f = UT.mk; ["player", "ver", "ovr", "pos", "type_name", "desc", "c1", "c2", "tx", "rarity", "partner", "fname"].forEach(k => { const el = $("#mk-" + k); if (el) f[k] = el.value; });
       if ($("#mk-packable")) { f.packable = $("#mk-packable").checked; f.give = $("#mk-give").checked; } };
     M_ut_make_bind(rd);
   }
