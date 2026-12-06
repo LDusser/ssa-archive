@@ -1293,15 +1293,18 @@ V.ut = () => {
   if (!D.api) return head + `<div class="empty card">Ultimate Team needs the login backend.</div>`;
   if (!u) return head + `<div class="empty card"><p>Log in with Discord to get your starting coins and first packs.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a></div>`;
   if (!UT.pool || !UT.st) return head + `<div class="card" id="ut-load"><p class="hint">Opening your club…</p></div>`;
-  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["types", "Card types"]].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
+  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["obj", "Objectives"], ["types", "Card types"]].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
   const owned = Object.values(UT.st.col || {}).reduce((t, n) => t + n, 0);
   return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins"><span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
-    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : utTypes()}</div>
+    ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>🎁 ${esc(m.text)}${m.coins ? ` <b>+${coins(m.coins)}</b>` : ""}${m.pack ? ` <b>+1 ${esc((UT_PACKS_UI.find(x => x[0] === m.pack) || [, m.pack])[1])}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
+    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : utTypes()}</div>
     <div id="ut-modal" hidden></div>`;
 };
 function utStore() {
   const left = UT.st.daily ? 20 * 3600e3 - (Date.now() - UT.st.daily) : 0;
   return `${UT.st.fresh ? `<div class="card ut-welcome">👋 Welcome to SSA Ultimate Team. You start with <b>${coins(15000)}</b> coins. Grab your free daily pack first.</div>` : ""}
+  ${Object.keys(UT.st.packs || {}).length ? `<h2 class="sec">Your packs</h2><div class="ut-owned">${Object.entries(UT.st.packs).map(([k, n]) => { const d = UT_PACKS_UI.find(x => x[0] === k) || [k, k]; return `<div class="ut-pack mini pk-${k}"><div class="pk-art"><span>${n}×</span></div><div class="pk-info"><b>${esc(d[1])}</b></div><button class="btn" data-openown="${k}">Open</button></div>`; }).join("")}</div><h2 class="sec">Store</h2>` : ""}
+  ${UT.st.streak > 1 ? `<p class="hint">🔥 ${UT.st.streak}-day streak: your daily pack gives +${coins(250 * Math.min(UT.st.streak - 1, 6))} extra coins. Miss two days and it resets.</p>` : ""}
   <div class="ut-packs">${UT_PACKS_UI.map(([k, n, cost, cnt, d, odds]) => { const dis = k === "daily" ? left > 0 : cost > UT.st.coins;
     return `<div class="ut-pack pk-${k}"><div class="pk-art"><span>${cnt}</span><small>cards</small></div><div class="pk-info"><b>${n}</b><p>${d}</p><small>${odds}</small></div>
       <button class="btn" data-open="${k}" ${dis ? "disabled" : ""}>${k === "daily" ? (left > 0 ? `Ready in ${Math.floor(left / 3600e3)}h ${Math.floor(left % 3600e3 / 60e3)}m` : "Open for free") : `<span class="coin"></span> ${coins(cost)}`}</button></div>`; }).join("")}</div>`;
@@ -1353,6 +1356,62 @@ function utSquad() {
     <div class="fpitch ut-pitch"><i class="box top"></i><i class="box bot"></i><i class="six top"></i><i class="six bot"></i>${pitch}</div>
     <p class="hint">Chemistry comes from teammates who share a club, nation or league, and only counts in a player's own position. Icons always have full chemistry.</p></div>${picker}</div>`;
 }
+function utObj() {
+  const w = UT.st.week || {list: [], prog: {}, done: []}, rec = UT.st.rec || {W: 0, D: 0, L: 0};
+  const rw = r => r.coins ? `<span class="coin"></span> ${coins(r.coins)}` : `📦 ${esc((UT_PACKS_UI.find(x => x[0] === r.pack) || [, r.pack])[1])}`;
+  return `<div class="grid g2"><div class="card"><h3><span>This week's objectives</span><span class="mono">${esc(w.k || "")}</span></h3>
+    ${w.list.map(o => { const v = Math.min(o.need, w.prog[o.id] || 0), done = w.done.includes(o.id); return `<div class="ut-ob${done ? " done" : ""}"><div><b>${done ? "✅ " : ""}${esc(o.text)}</b><small>${rw(o.rw)}</small></div><div class="bar"><i style="width:${v / o.need * 100}%"></i></div><span class="mono">${v}/${o.need}</span></div>`; }).join("")}
+    <p class="hint">Rewards land automatically when you finish one. New objectives every Monday.</p></div>
+    <div class="card"><h3>Other ways to earn</h3><ul class="ut-earn">
+      <li><b>Daily pack</b>: free every 20 hours with 1,500 coins, plus up to 1,500 more for a login streak.</li>
+      <li><b>Squad battles</b>: up to 10 paid games a day. Wins pay more against stronger teams.</li>
+      <li><b>Your OCs in the RP</b>: coins when your OC plays, scores, assists or keeps a clean sheet, in sims and in /match games.</li>
+      <li><b>Team of the Week</b>: +2,000 coins when your OC makes it, +5,000 for Team of the Season.</li>
+      <li><b>Quick selling</b> cards you don't need.</li>
+      <li><b>Gifts from staff</b> for events.</li></ul>
+      <p class="hint">Battle record: ${rec.W}W ${rec.D}D ${rec.L}L · ${UT.st.opened || 0} packs opened</p></div></div>`;
+}
+function utBattles() {
+  if (!UT.opps) return `<div class="card" id="ut-opps"><p class="hint">Finding opponents…</p></div>`;
+  const sq = UT.st.squad && UT.st.squad.slots.filter(Boolean).length === 11;
+  const row = o => `<div class="ut-opp"><div><b>${esc(o.name)}</b><small>${o.kind === "club" ? "SSA club, their real XI" : "Another manager's squad"}</small></div><span class="ut-meter"><small>Rating</small><b>${o.rating}</b></span><button class="btn" data-battle="${esc(o.id)}" ${sq ? "" : "disabled"}>Play</button></div>`;
+  return `${sq ? "" : `<div class="card ut-welcome">Save a full squad of 11 in the Squad tab to play battles.</div>`}
+    <p class="hint">${UT.st.battles || 0} of 10 paid games played today. After that, games still count for your record but pay nothing.</p>
+    <div class="grid g2"><div class="card"><h3>SSA clubs</h3><div class="ut-opps">${UT.opps.clubs.map(row).join("")}</div></div>
+    <div class="card"><h3>Other managers</h3><div class="ut-opps">${UT.opps.users.map(row).join("") || `<p class="hint">Nobody else has saved a full squad yet.</p>`}</div></div></div>`;
+}
+function utMatch(r) {
+  const m = r.match, M = $("#ut-modal"); M.hidden = false;
+  M.innerHTML = `<div class="ut-match"><div class="um-board"><span class="um-team">${esc(m.home.name)}</span><span class="um-score" id="um-sc">0 – 0</span><span class="um-team">${esc(m.away.name)}</span></div>
+    <div class="um-clock"><span id="um-min">0'</span><div class="bar"><i id="um-bar" style="width:0"></i></div><span class="um-speed"><button data-sp="1" class="on">1×</button><button data-sp="3">3×</button><button data-sp="99">Skip</button></span></div>
+    <div class="fpitch um-pitch"><i class="box top"></i><i class="box bot"></i><span class="um-ball" id="um-ball"></span></div>
+    <div class="um-feed" id="um-feed"></div><div id="um-end"></div></div>`;
+  let min = 0, sp = 1, sc = [0, 0], i = 0;
+  M.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { sp = +b.dataset.sp; M.querySelectorAll("[data-sp]").forEach(x => x.classList.toggle("on", x === b)); });
+  const ball = $("#um-ball"), feed = $("#um-feed"), side = s => s === 0 ? m.home.name : m.away.name;
+  const line = e => e.t === "goal" ? `⚽ <b>GOAL!</b> ${esc(e.who)}${e.ast ? ` <span class="mute">(${esc(e.ast)})</span>` : ""} · ${esc(side(e.s))}` : e.t === "save" ? `🧤 ${esc(e.gk)} saves from ${esc(e.who)}` : e.t === "miss" ? `🎯 ${esc(e.who)} shoots wide` : `🟨 ${esc(e.who)} is booked`;
+  const tick = () => {
+    if (!$("#um-min")) return;
+    min += 1; $("#um-min").textContent = Math.min(90, min) + "'"; $("#um-bar").style.width = Math.min(100, min / 90 * 100) + "%";
+    ball.style.left = (50 + (Math.random() - .5) * 60) + "%"; ball.style.top = (50 + (Math.random() - .5) * 50) + "%";
+    while (i < m.events.length && m.events[i].min <= min) {
+      const e = m.events[i++];
+      if (e.t === "goal") { sc[e.s]++; $("#um-sc").textContent = `${sc[0]} – ${sc[1]}`; $("#um-sc").classList.remove("flash"); void $("#um-sc").offsetWidth; $("#um-sc").classList.add("flash"); }
+      ball.style.top = e.s === 0 ? "12%" : "88%"; ball.style.left = "50%";
+      feed.insertAdjacentHTML("afterbegin", `<p class="ev-${e.t}"><span>${e.min}'</span> ${line(e)}</p>`);
+    }
+    if (min >= 90) return end();
+    setTimeout(tick, sp >= 99 ? 0 : 180 / sp);
+  };
+  const end = () => {
+    const pt = t => `<table class="tbl um-rt"><tbody>${t.players.slice().sort((a, b) => b.r - a.r).map(p => `<tr><td class="mono">${esc(p.pos)}</td><td>${esc(p.name)}${p.name === m.motm ? " ⭐" : ""}</td><td class="n"><b>${p.r.toFixed(1)}</b></td></tr>`).join("")}</tbody></table>`;
+    $("#um-end").innerHTML = `<div class="um-ft"><b>Full time · ${r.result === "W" ? "You win!" : r.result === "D" ? "A draw" : "You lose"}</b><span>${r.paid ? `+${coins(r.coins)} coins` : "No coins: you've played 10 paid games today"}</span></div>
+      <div class="um-stats">${[["Possession", m.stats[0].poss + "%", m.stats[1].poss + "%"], ["Shots", m.stats[0].sh, m.stats[1].sh], ["On target", m.stats[0].sot, m.stats[1].sot]].map(([l, a, b]) => `<div><b>${a}</b><span>${l}</span><b>${b}</b></div>`).join("")}</div>
+      <p class="hint">⭐ Man of the match: ${esc(m.motm)}</p><div class="grid g2">${pt(m.home)}${pt(m.away)}</div><p><button class="btn" id="um-done">Done</button></p>`;
+    $("#um-done").onclick = () => { M.hidden = true; M.innerHTML = ""; utRender(); };
+  };
+  setTimeout(tick, 300);
+}
 function utTypes() {
   const n = {}; UT.pool.cards.forEach(c => n[c[8]] = (n[c[8]] || 0) + 1);
   const ex = v => UT.pool.cards.filter(c => c[8] === v).sort((a, b) => b[3] - a[3])[0];
@@ -1363,17 +1422,36 @@ function utOpenAnim(ids, name) {
   const m = $("#ut-modal"), cards = ids.map(id => UT.pool.byId[id]).filter(Boolean);
   const best = cards[0], walkout = best && (best[9] === "special" || best[3] >= 86);
   m.hidden = false;
+  if (walkout && !UT._skipWalk) return utWalkout(best, () => { UT._skipWalk = true; utOpenAnim(ids, name); UT._skipWalk = false; });
   m.innerHTML = `<div class="ut-open${walkout ? " walkout" : ""}"><div class="ut-open-in"><b class="ut-open-t">${esc(name)}</b>
     <div class="ut-reveal">${cards.map((c, i) => `<div class="ut-flip" style="--d:${i * 140 + (walkout && i === 0 ? 900 : 0)}ms">${utCard(c, {count: 0})}${UT.st.col[c[0]] > 1 ? `<span class="ut-dupe">Duplicate</span>` : `<span class="ut-new">New</span>`}</div>`).join("")}</div>
     <p><button class="btn" id="ut-done">Done</button></p></div></div>`;
   $("#ut-done").onclick = () => { m.hidden = true; m.innerHTML = ""; utRender(); };
 }
+// walkout: the big reveal for a special card or an 86+ (flare, then nation, position, club, then the card)
+function utWalkout(c, done) {
+  const m = $("#ut-modal"), p = D.players.find(x => x.id === c[1]) || {}, col = c[9] === "special" ? ({totw: "#f3d27a", tots: "#53b4ff", icon: "#fff4d6", future: "#ff7ad9", mcs: "#ff8a1f", captain: "#3fd18b"}[c[8]] || "#ffd34d") : c[3] >= 90 ? "#ffd34d" : "#f6d27a";
+  m.innerHTML = `<div class="walk" style="--wc:${col}"><div class="walk-flare"></div><div class="walk-stage" id="wk-st"></div><button class="opt walk-skip" id="wk-skip">Skip</button></div>`;
+  const stage = $("#wk-st"), steps = [
+    () => `<div class="wk-big">${c[6] ? flagImg(c[6]).replace('class="flag"', 'class="flag wk-flag"') : "🌍"}</div><small>${esc(natName(c[6] || ""))}</small>`,
+    () => `<div class="wk-big wk-pos">${esc(c[4])}</div><small>${esc(POS_NAMES[c[4]] || "")}</small>`,
+    () => `<div class="wk-big">${crest(c[5]).replace('class="crest', 'class="crest wk-crest')}</div><small>${esc(c[5])}</small>`,
+    () => `<div class="wk-card">${utCard(c)}</div><b class="wk-name">${esc(c[2])}</b>${c[9] === "special" ? `<small>${esc((UT.pool.versions[c[8]] || [""])[0])}</small>` : ""}`];
+  let i = 0, t;
+  const next = () => { if (!$("#wk-st")) return; if (i >= steps.length) { t = setTimeout(done, 1800); return; } stage.innerHTML = steps[i++](); stage.classList.remove("in"); void stage.offsetWidth; stage.classList.add("in"); t = setTimeout(next, i === steps.length ? 600 : 1300); };
+  $("#wk-skip").onclick = () => { clearTimeout(t); done(); };
+  t = setTimeout(next, 900);
+}
 function utRender() { const y = scrollY; $("#app").innerHTML = V.ut(); bindUt(); scrollTo(0, y); }
 async function bindUt() {
   if ($("#ut-load")) { try { await utLoad(); utRender(); } catch (e) { $("#ut-load").innerHTML = `<p class="hint">Ultimate Team isn't switched on yet: ${esc(e.message)}. The Worker needs the latest update.</p>`; } return; }
   document.querySelectorAll("[data-ut]").forEach(a => a.onclick = e => { e.preventDefault(); UT.tab = a.dataset.ut; UT.slot = null; utRender(); });
+  const ack = $("#ut-ack"); if (ack) ack.onclick = async () => { await utAct({action: "ack"}); utRender(); };
+  document.querySelectorAll("[data-openown]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.openown, owned: true}); utOpenAnim(r.cards, (UT_PACKS_UI.find(x => x[0] === b.dataset.openown) || [, "Pack"])[1]); } catch (e) { alertBox(e.message); b.disabled = false; } });
+  if ($("#ut-opps")) { try { const r = await utAct({action: "opps"}); UT.opps = r; UT.st.battles = r.today; utRender(); } catch (e) { $("#ut-opps").innerHTML = `<p class="hint">${esc(e.message)}</p>`; } }
+  document.querySelectorAll("[data-battle]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "battle", opp: b.dataset.battle}); utMatch(r); } catch (e) { alertBox(e.message); b.disabled = false; } });
   document.querySelectorAll("[data-open]").forEach(b => b.onclick = async () => {
-    b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.open}); utOpenAnim(r.cards, UT_PACKS_UI.find(x => x[0] === b.dataset.open)[1]); } catch (e) { alertBox(e.message); b.disabled = false; }
+    b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.open}); if (r.streakBonus) alertBox(`🔥 Streak bonus: +${coins(r.streakBonus)} coins`); utOpenAnim(r.cards, UT_PACKS_UI.find(x => x[0] === b.dataset.open)[1]); } catch (e) { alertBox(e.message); b.disabled = false; }
   });
   const fl = (id, k) => { const el = $(id); if (el) el[el.tagName === "INPUT" ? "oninput" : "onchange"] = () => { UT.f[k] = el.value; const pos = el.selectionStart; utRender(); if (el.tagName === "INPUT") { const n = $(id); n.focus(); n.setSelectionRange(pos, pos); } }; };
   fl("#utq", "q"); fl("#utt", "tier"); fl("#utv", "ver"); fl("#utp", "pos");
@@ -1390,7 +1468,7 @@ async function bindUt() {
     const ps = Object.values(byP).map(c => ({...(D.players.find(x => x.id === c[1]) || {name: c[2], pos: c[4]}), ovr: c[3], _c: c}));
     UT.squad.slots = pickXi(ps, shape).map(([, s_]) => s_ ? s_[0]._c[0] : null); utRender();
   };
-  const sv = $("#ut-save"); if (sv) sv.onclick = async () => { try { await utAct({action: "squad", form: UT.squad.form, slots: UT.squad.slots}); $("#ut-sst").textContent = "Saved."; } catch (e) { $("#ut-sst").textContent = e.message; } };
+  const sv = $("#ut-save"); if (sv) sv.onclick = async () => { try { await utAct({action: "squad", form: UT.squad.form, slots: UT.squad.slots}); UT.opps = null; $("#ut-sst").textContent = "Saved."; } catch (e) { $("#ut-sst").textContent = e.message; } };
 }
 function alertBox(t) { let b = $("#toast"); if (!b) { b = document.createElement("div"); b.id = "toast"; document.body.append(b); } b.textContent = t; b.className = "show"; clearTimeout(b._t); b._t = setTimeout(() => b.className = "", 3200); }
 
