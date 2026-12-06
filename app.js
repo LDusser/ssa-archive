@@ -1434,8 +1434,10 @@ function utStore() {
     return `<div class="ut-pack mini">${pkArt(p, n + "×")}<div class="pk-info"><b>${esc(p.name)}</b></div><button class="btn" data-openown="${k}">Open</button></div>`; }).join("")}</div>` : ""}
   ${UT.st.streak > 1 ? `<p class="hint">🔥 ${UT.st.streak}-day streak: your daily pack gives +${coins(750 * Math.min(UT.st.streak - 1, 6))} extra coins. Miss two days and it resets.</p>` : ""}
   ${daily ? `<div class="ut-packs ut-daily">${tile(daily)}</div>` : ""}
-  ${UT.st.pityMax ? `<div class="card ut-luck"><div><b>🍀 Luck meter</b><small>${UT.st.pity ? `${UT.st.pity} dry pack${UT.st.pity > 1 ? "s" : ""} in a row: special cards are ${Math.round(UT.st.pity * 20)}% more likely in your next pack.` : "Every pack without a special card or an 86+ makes the next one luckier."} At ${UT.st.pityMax}, a special rated 85+ is guaranteed. Counts packs from 2,500 coins and the daily pack.</small></div>
-    <div class="ut-luckbar"><i style="width:${Math.min(100, (UT.st.pity || 0) / UT.st.pityMax * 100)}%"></i><span>${UT.st.pity || 0}/${UT.st.pityMax}</span></div></div>` : ""}
+  ${(() => { const pm = UT.st.pityMax || 12, pv = UT.st.pity || 0, ok = UT.st.pityMax != null;
+    return `<div class="card ut-luck"><div><b>🍀 Luck meter</b><small>${!ok ? "Turns on once the newest Worker is live." : pv ? `${pv} dry: special cards are ${Math.round(pv * 20)}% more likely in your next pack.` : "Every pack without a special card or an 86+ fills the meter and makes the next pack luckier."}
+      Bigger packs fill it faster (Bronze +0.3, daily and 2,500 packs +1, 10,000+ packs +4). At ${pm}, a special rated 85+ is guaranteed.</small></div>
+      <div class="ut-luckbar"><i style="width:${Math.min(100, pv / pm * 100)}%"></i><span>${pv}/${pm}</span></div></div>`; })()}
   <h2 class="sec">Store</h2>
   <div class="chips ut-pcats">${cats.map(c => `<button class="opt${c === UT.pcat ? " on" : ""}" data-pcat="${esc(c)}">${esc(c === "2K" ? "2K MyTEAM" : c === "Picks" ? "Player picks" : c)} <small>${all.filter(p => p.cat === c).length}</small></button>`).join("")}</div>
   <div class="ut-packs">${all.filter(p => p.cat === UT.pcat).map(tile).join("")}</div>
