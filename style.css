@@ -1576,3 +1576,18 @@ body.uv-open{overflow:hidden}
 .pk-odds{color:var(--mute);font-size:12px}
 .ut-pack .btn s{opacity:.6;font-weight:400;margin-left:4px}
 .fut-stats span.ex b{color:#facc15;text-shadow:0 0 6px rgba(250,204,21,.6)}
+/* SBCs */
+.sbc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.sbc-tile{display:flex;gap:14px;align-items:center;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:14px;border:0}
+.sbc-tile:hover{box-shadow:0 0 0 2px var(--blue)}.sbc-tile.done{opacity:.55}.sbc-tile p{margin:4px 0 6px;font-size:14px}.sbc-tile small{color:var(--mute)}
+.sbc-rw{flex:0 0 104px;display:flex;justify-content:center}.sbc-rw .pk-art{width:96px;height:120px}.sbc-rw .pk-art span{font-size:30px}
+.sbc-head{display:flex;gap:18px;align-items:center;justify-content:space-between;padding:16px 20px}.sbc-head h2{margin:0;font-family:var(--disp)}
+.sbc-work{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:14px}@media(max-width:900px){.sbc-work{grid-template-columns:1fr}}
+.sbc-work h3 small{color:var(--mute);font-weight:500;font-size:14px}
+.sbc-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}
+.sbc-slot{min-height:128px;border-radius:12px;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:26px}
+.sbc-slot.full{border:0;cursor:pointer}.sbc-slot.full:hover{opacity:.7}
+.sbc-rules{list-style:none;padding:0;margin:10px 0;display:grid;gap:4px}.sbc-rules li{color:var(--mute)}.sbc-rules li.ok{color:#16a34a;font-weight:700}
+#sbc-q{width:100%;font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);margin:6px 0 10px}
+.sbc-avail{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));max-height:640px;overflow:auto}.sbc-avail .ut-cell{cursor:pointer}
+.ut-evo-track.chain{box-shadow:0 0 0 1px #a855f7}.ut-evo-chain{color:#9333ea;font-weight:700;margin:2px 0}

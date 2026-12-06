@@ -880,5 +880,47 @@
     "Card details show the week, his match rating and which stats got the extra boost"
    ]
   ]
+ },
+ {
+  "v": "11.1.0",
+  "title": "SBCs, chained Evolutions & more packs",
+  "items": [
+   [
+    "new",
+    "Squad Building Challenges (new SBCs tab): build a squad that meets the rules, hand the cards in, get the reward"
+   ],
+   [
+    "new",
+    "Player SBCs: four special cards each week you can earn without packing them"
+   ],
+   [
+    "new",
+    "Upgrade SBCs you can repeat: Bronze to silver, Silver to gold, Gold upgrade, 83/85/87-rated squads, Rare collector, TOTW swap, Promo exchange"
+   ],
+   [
+    "new",
+    "One-time challenges: Around Europe, United Nations, One-club men, League loyalty, Eastern stars, Hybrid leagues, Elite eleven"
+   ],
+   [
+    "new",
+    "SBC builder: live checklist of every rule, squad rating as you build, and Auto-fill that picks your cheapest cards that work. Cards in your saved squad are never used"
+   ],
+   [
+    "new",
+    "Chained Evolutions: when a card finishes an Evolution he can go straight onto another, and the upgrades stack (up to 5 per card)"
+   ],
+   [
+    "new",
+    "New Evolutions: Engine Room, Flying Full-back, Golden Gloves, Silver Lining, Promo Polish, plus chain-only Second Wind, Peak Performance and Path to Legend"
+   ],
+   [
+    "new",
+    "More packs: Bronze bonanza, Silver stack, SBC fodder, 84+ ×10, Double promo, Last line, Wide men, Double gold pick, Heroes pick, Gem pick, TOTW pick"
+   ],
+   [
+    "new",
+    "Milestone: complete 5 SBCs for 25,000 coins"
+   ]
+  ]
  }
 ]

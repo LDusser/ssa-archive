@@ -1435,11 +1435,11 @@ V.ut = () => {
   if (!D.api) return head + `<div class="empty card">Ultimate Team needs the login backend.</div>`;
   if (!u) return head + `<div class="empty card"><p>Log in with Discord to get your starting coins and first packs.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a></div>`;
   if (!UT.pool || !UT.st) return head + `<div class="card" id="ut-load"><p class="hint">Opening your club…</p></div>`;
-  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["cups", "Tournaments"], ["mg", "Mini-games"], ["duels", "Duels"], ["social", "Managers"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"], ...(UT.st && UT.st.admin ? [["adm", "Admin"]] : [])].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
+  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["cups", "Tournaments"], ["mg", "Mini-games"], ["duels", "Duels"], ["social", "Managers"], ["evo", "Evolutions"], ["sbc", "SBCs"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"], ...(UT.st && UT.st.admin ? [["adm", "Admin"]] : [])].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
   const owned = Object.values(UT.st.col || {}).reduce((t, n) => t + n, 0);
   return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins"><span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>🎁 ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
-    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : utTypes()}</div>
+    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "sbc" ? utSbc() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : utTypes()}</div>
     <div id="ut-modal" hidden></div>`;
 };
 const pkArt = (p, big, nm) => `<div class="pk-art${p.light ? " light" : ""}${nm ? " big" : ""} pk-c-${esc(p.cat)}" style="--k1:${p.col[0]};--k2:${p.col[1]}"><em>${esc(p.cat === "2K" ? "MyTEAM" : p.cat === "Specials" ? "SSA" : p.cat)}</em>${nm ? `<b class="pk-nm">${esc(nm)}</b>` : ""}<span>${big}</span><small>${p.mystery ? "mystery" : p.pick ? "pick" : p.n === 1 ? "card" : "cards"}</small></div>`;
@@ -1842,17 +1842,21 @@ function utMake() {
 }
 function utEvo() {
   const T = UT.st.tracks || {}, E = UT.st.evo || {}, active = Object.entries(E).filter(([, e]) => !e.done), done = Object.entries(E).filter(([, e]) => e.done);
-  const ok = (tr, c) => { const r = tr.req || {}; return c && c[8] !== "goat" && !E[c[0]] && (!r.base || c[8] === "base") && (!r.ver || r.ver.includes(c[8])) && (!r.min || c[3] >= r.min) && (!r.max || c[3] <= r.max) && (!r.pos || r.pos.includes(c[4])); };
+  const chainN = id => { const e = E[id]; return !e ? 0 : (e.hist || [{t: e.t}]).length; }, hasDone = (id, k) => { const e = E[id]; return e && (e.hist || [{t: e.t}]).some(h => h.t === k); };
+  const ok = (tr, c) => { const r = tr.req || {}, e = c && E[c[0]], n = c ? chainN(c[0]) : 0; return c && c[8] !== "goat" && (!e || (e.done && n < 5 && !hasDone(c[0], UT.evoTrack))) && (!r.chain || n >= r.chain) && (!r.special || c[9] === "special") && (!r.base || c[8] === "base") && (!r.ver || r.ver.includes(c[8])) && (!r.min || c[3] >= r.min) && (!r.max || c[3] <= r.max) && (!r.pos || r.pos.includes(c[4])); };
   const row = ([id, e]) => { const c = utC(id), tr = T[e.t] || {}; if (!c) return "";
-    return `<div class="card ut-evo-row">${utCard(c, {w: 96})}<div><b>${esc(c[2])}</b><p>${esc(tr.name || e.t)} · level ${e.lvl} of ${tr.levels} · +${e.boost} so far</p>
+    const chain = (e.hist || []).filter(h => !(h.t === e.t && e.done)).map(h => (T[h.t] || {}).name || h.t);
+    return `<div class="card ut-evo-row">${utCard(c, {w: 96})}<div><b>${esc(c[2])}</b><p>${esc(tr.name || e.t)} · level ${e.lvl} of ${tr.levels} · +${e.boost} in total</p>
+      ${chain.length ? `<p class="ut-evo-chain">⛓ After ${chain.map(esc).join(" → ")}</p>` : ""}
       ${e.done ? `<p class="ut-evo-done">Complete. He keeps the upgrade for good.</p>` : `<div class="ut-evo-bar"><i style="width:${Math.min(100, e.p / tr.need * 100)}%"></i></div><small>${e.p} of ${tr.need} points to level ${e.lvl + 1}</small>`}</div></div>`; };
   const tr = UT.evoTrack && T[UT.evoTrack];
-  const elig = tr ? Object.keys(UT.st.col || {}).map(id => UT.pool.byId[id]).filter(c => ok(tr, c)).sort((a, b) => b[3] - a[3]) : [];
-  return `<p class="hint">Put a card on an Evolution, then play squad battles with him in your saved squad. He earns 1 point per game, +1 for a win and +1 for each goal or assist. Every level adds rating for good. You can run 3 at once.</p>
+  const elig = tr ? Object.keys(UT.st.col || {}).map(id => utC(id)).filter(c => ok(tr, c)).sort((a, b) => b[3] - a[3]) : [];
+  return `<p class="hint">Put a card on an Evolution, then play squad battles with him in your saved squad. He earns 1 point per game, +1 for a win and +1 for each goal or assist. Every level adds rating for good. You can run 3 at once.
+    <b>Chain them:</b> once a card finishes an Evolution, put him straight on another one and the upgrades stack, up to 5 per card. The Chain tracks are only for cards that already finished some.</p>
     ${active.length ? `<h2 class="sec">Running</h2><div class="ut-evo-list">${active.map(row).join("")}</div>` : ""}
     <h2 class="sec">Start an Evolution</h2>
-    <div class="ut-evo-tracks">${Object.entries(T).map(([k, t]) => `<button class="card ut-evo-track${UT.evoTrack === k ? " on" : ""}" data-evotrack="${k}"><b>${esc(t.name)}</b><p>${esc(t.desc)}</p><small>${t.need} points a level · ${t.cost ? `<span class="coin"></span> ${coins(t.cost)}` : "Free"}</small></button>`).join("")}</div>
-    ${tr ? `<h3 class="ut-evo-h">Your cards that fit ${esc(tr.name)}</h3>${elig.length ? `<div class="ut-grid">${elig.map(c => `<div class="ut-cell">${utCard(c, {w: 120, attr: `data-evostart="${esc(c[0])}"`})}<small>Start${tr.cost ? ` · ${coins(tr.cost)}` : ""}</small></div>`).join("")}</div>` : `<p class="hint">None of your cards fit this one yet.</p>`}` : ""}
+    <div class="ut-evo-tracks">${Object.entries(T).map(([k, t]) => `<button class="card ut-evo-track${UT.evoTrack === k ? " on" : ""}${(t.req || {}).chain ? " chain" : ""}" data-evotrack="${k}"><b>${(t.req || {}).chain ? "⛓ " : ""}${esc(t.name)}</b><p>${esc(t.desc)}</p><small>${t.need} points a level · ${t.cost ? `<span class="coin"></span> ${coins(t.cost)}` : "Free"}</small></button>`).join("")}</div>
+    ${tr ? `<h3 class="ut-evo-h">Your cards that fit ${esc(tr.name)}</h3>${elig.length ? `<div class="ut-grid">${elig.map(c => `<div class="ut-cell">${utCard(c, {w: 120, attr: `data-evostart="${esc(c[0])}"`})}<small>${E[c[0]] ? `⛓ Chain #${chainN(c[0]) + 1}` : "Start"}${tr.cost ? ` · ${coins(tr.cost)}` : ""}</small></div>`).join("")}</div>` : `<p class="hint">None of your cards fit this one yet.</p>`}` : ""}
     ${done.length ? `<h2 class="sec">Finished</h2><div class="ut-evo-list">${done.map(row).join("")}</div>` : ""}`;
 }
 const utRarityLabel = k => { if (k === "goat") return "1 of 1"; if (k === "base") return "Common"; const r = (UT.st && UT.st.rarity || {})[k] ?? .5;
@@ -2058,7 +2062,7 @@ async function bindUt() {
       if ($("#mk-packable")) { f.packable = $("#mk-packable").checked; f.give = $("#mk-give").checked; } };
     M_ut_make_bind(rd);
   }
-  bindUtSocial(); bindDuels(); bindUtAdmin(); bindCups();
+  bindUtSocial(); bindDuels(); bindUtAdmin(); bindCups(); bindSbc();
   document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { UT.typeSel = b.dataset.type; utRender(); scrollTo(0, 0); });
   if ($("#ut-typeback")) $("#ut-typeback").onclick = () => { UT.typeSel = null; utRender(); };
   document.querySelectorAll("[data-evotrack]").forEach(b => b.onclick = () => { UT.evoTrack = UT.evoTrack === b.dataset.evotrack ? null : b.dataset.evotrack; utRender(); });
@@ -2428,6 +2432,94 @@ function bindDuels() {
   document.querySelectorAll("[data-duelwith]").forEach(b => b.onclick = () => { UT.duelTo = b.dataset.duelwith; UT.tab = "duels"; UT.duels = null; utRender(); });
 }
 
+
+/* ---------------- Squad Building Challenges: hand in cards that meet the rules for packs, coins or a player ---------------- */
+function utSqRating(cs) { if (!cs.length) return 0; const avg = cs.reduce((t, c) => t + c[3], 0) / cs.length, ex = cs.reduce((t, c) => t + Math.max(0, c[3] - avg), 0); return Math.min(99, Math.floor(avg + ex / cs.length)); }
+function utSbcRules(sb, cs) {
+  // [text, met?] for every rule, same maths as the Worker
+  const r = sb.r, out = [], cnt = f => cs.filter(f).length, by = i => { const m = {}; cs.forEach(c => { if (c[i]) m[c[i]] = (m[c[i]] || 0) + 1; }); return m; }, rt = utSqRating(cs);
+  out.push([`${r.n} cards`, cs.length === r.n]);
+  if (r.rating) out.push([`Squad rating ${r.rating} or more (now ${rt})`, rt >= r.rating]);
+  if (r.special) out.push([`${r.special} special card${r.special > 1 ? "s" : ""}`, cnt(c => c[9] === "special") >= r.special]);
+  if (r.rare) out.push([`${r.rare} rare cards`, cnt(c => c[10] || c[9] === "special") >= r.rare]);
+  if (r.maxOvr) out.push([`Every card rated ${r.maxOvr} or lower`, cs.length > 0 && cs.every(c => c[3] <= r.maxOvr)]);
+  for (const [t, n] of Object.entries(r.tier || {})) out.push([`${n} ${t} cards`, cnt(c => c[9] === t) >= n]);
+  for (const [v, n] of Object.entries(r.ver || {})) out.push([`${n} ${(UT.pool.versions[v] || [v])[0]} cards`, cnt(c => c[8] === v) >= n]);
+  if (r.leagues) out.push([`${r.leagues.n} leagues with at least ${r.leagues.each} each`, Object.values(by(7)).filter(n => n >= r.leagues.each).length >= r.leagues.n]);
+  if (r.nations) out.push([`${r.nations} different nations (now ${Object.keys(by(6)).length})`, Object.keys(by(6)).length >= r.nations]);
+  if (r.sameClub) out.push([`${r.sameClub} from the same club`, Math.max(0, ...Object.entries(by(5)).filter(([k]) => k !== "Free Agent").map(([, n]) => n)) >= r.sameClub]);
+  if (r.sameLeague) out.push([`${r.sameLeague} from the same league`, Math.max(0, ...Object.values(by(7))) >= r.sameLeague]);
+  if (r.nat) out.push([`${r.nat.n} from ${r.nat.list.join(" or ")}`, cnt(c => r.nat.list.includes(c[6])) >= r.nat.n]);
+  out.push(["No player twice", new Set(cs.map(c => c[1])).size === cs.length]);
+  if (r.notPid) out.push(["Not the reward player himself", !cs.some(c => c[1] === r.notPid)]);
+  return out;
+}
+function utSbcAvail() {   // cards you can hand in: owned, minus the one copy in your saved squad, never the G.O.A.T
+  const inSq = new Set((UT.st.squad && UT.st.squad.slots || []).filter(Boolean)), out = [];
+  for (const [id, n] of Object.entries(UT.st.col || {})) { const c = utC(id); if (!c || c[8] === "goat") continue; const k = n - (inSq.has(id) ? 1 : 0); for (let i = 0; i < k; i++) out.push(c); }
+  return out;
+}
+function utSbcAuto(sb) {
+  const r = sb.r, all = utSbcAvail().filter(c => c[1] !== r.notPid).sort((a, b) => utVal(a) - utVal(b) || a[3] - b[3]);
+  const take = (list, n, used) => { const out = []; for (const c of list) { if (out.length >= n) break; if (used.has(c[1])) continue; used.add(c[1]); out.push(c); } return out; };
+  const ok = cs => utSbcRules(sb, cs).every(x => x[1]);
+  if (r.tier || r.ver || r.maxOvr) { const used = new Set(); const f = c => (!r.tier || r.tier[c[9]]) && (!r.ver || r.ver[c[8]]) && (!r.maxOvr || c[3] <= r.maxOvr) && (!r.special || c[9] === "special");
+    const cs = take(all.filter(f), r.n, used); return ok(cs) ? cs : null; }
+  for (let t = Math.max(40, (r.rating || 60) - 8); t <= 99; t++) {
+    const used = new Set(), cs = [];
+    if (r.special) cs.push(...take(all.filter(c => c[9] === "special").sort((a, b) => a[3] - b[3]), r.special, used));
+    if (r.rare) cs.push(...take(all.filter(c => (c[10] || c[9] === "special") && c[3] >= t - 4).sort((a, b) => a[3] - b[3]), Math.max(0, r.rare - cs.filter(c => c[10] || c[9] === "special").length), used));
+    if (r.nat) cs.push(...take(all.filter(c => r.nat.list.includes(c[6]) && c[3] >= t - 4).sort((a, b) => a[3] - b[3]), r.nat.n, used));
+    cs.push(...take(all.filter(c => c[3] >= t).sort((a, b) => a[3] - b[3] || utVal(a) - utVal(b)), r.n - cs.length, used));
+    if (cs.length === r.n && ok(cs)) return cs;
+    if (cs.length < r.n) break;
+  }
+  return null;
+}
+function utSbc() {
+  if (!UT.sbcs) { setTimeout(async () => { try { const r = await utAct({action: "sbc_list"}); UT.sbcs = r.sbcs; utRender(); } catch (e) { UT.sbcs = []; alertBox(e.message); utRender(); } }, 0); return `<p class="hint">Loading challenges…</p>`; }
+  const sb = UT.sbcSel && UT.sbcs.find(x => x.k === UT.sbcSel);
+  if (sb) return utSbcBuild(sb);
+  const cats = ["Players", "Upgrades", "Challenges"].filter(c => UT.sbcs.some(x => x.cat === c)); if (!cats.includes(UT.sbcCat)) UT.sbcCat = cats[0];
+  const reward = x => x.reward.card ? `${utCard(UT.pool.byId[x.reward.card], {w: 104})}` : x.reward.pack ? (() => { const p = utPacks().find(q => q.k === x.reward.pack); return p ? pkArt(p, (x.reward.n > 1 ? x.reward.n + "×" : "") + (p.pick ? `${p.pick}/${p.n}` : p.n)) : ""; })() : "";
+  return `<p class="hint">Squad Building Challenges: build a squad that meets the rules and hand it in. <b>The cards are used up</b>, and you get the reward. Upgrades can be done again and again; Challenges once; Player SBCs change every week.</p>
+    <div class="chips ut-pcats">${cats.map(c => `<button class="opt${c === UT.sbcCat ? " on" : ""}" data-sbccat="${c}">${{Players: "⭐ Player SBCs", Upgrades: "🔁 Upgrades", Challenges: "🧩 Challenges"}[c]} <small>${UT.sbcs.filter(x => x.cat === c && x.left).length}</small></button>`).join("")}</div>
+    <div class="sbc-grid">${UT.sbcs.filter(x => x.cat === UT.sbcCat).map(x => `<button class="card sbc-tile${x.left ? "" : " done"}" data-sbc="${esc(x.k)}"><div class="sbc-rw">${reward(x)}</div><div><b>${esc(x.name)}</b><p>${esc(x.desc)}</p>
+      <small>${x.left ? (x.max > 1 ? `Done ${x.done} of ${x.max}` : "Not done yet") : "✓ Completed"} · Reward: ${esc(x.reward.card ? "this player" : (x.reward.n > 1 ? x.reward.n + "× " : "") + utPackName(x.reward.pack))}</small></div></button>`).join("")}</div>`;
+}
+function utSbcBuild(sb) {
+  const cs = (UT.sbcPick || []).map(i => UT.sbcAvail[i]).filter(Boolean), rules = utSbcRules(sb, cs), done = rules.every(x => x[1]);
+  const pickSet = new Set(UT.sbcPick || []), q = norm(UT.sbcQ || "");
+  const avail = (UT.sbcAvail || []).map((c, i) => [c, i]).filter(([c, i]) => !pickSet.has(i) && (!q || norm(c[2]).includes(q) || norm(c[5]).includes(q) || norm(c[6]).includes(q) || norm(c[7]).includes(q))).sort((a, b) => b[0][3] - a[0][3]).slice(0, 120);
+  return `<p><button class="opt" id="sbc-back">← All challenges</button></p>
+    <div class="card sbc-head"><div><h2>${esc(sb.name)}</h2><p>${esc(sb.desc)}</p><p class="hint">Reward: <b>${esc(sb.reward.card ? UT.pool.byId[sb.reward.card][2] : (sb.reward.n > 1 ? sb.reward.n + "× " : "") + utPackName(sb.reward.pack))}</b>${sb.max > 1 ? ` · done ${sb.done} of ${sb.max}` : ""}</p></div>${sb.reward.card ? utCard(UT.pool.byId[sb.reward.card], {w: 130}) : ""}</div>
+    <div class="sbc-work"><div class="card"><h3>Your squad <small>${cs.length}/${sb.r.n} · rating ${utSqRating(cs)}</small></h3>
+      <div class="sbc-slots">${Array.from({length: sb.r.n}, (_, i) => { const idx = (UT.sbcPick || [])[i], c = idx != null ? UT.sbcAvail[idx] : null; return c ? `<div class="sbc-slot full" data-sbcout="${i}">${utCard(c, {w: 92})}</div>` : `<div class="sbc-slot">+</div>`; }).join("")}</div>
+      <ul class="sbc-rules">${rules.map(([t, ok]) => `<li class="${ok ? "ok" : ""}">${ok ? "✓" : "○"} ${esc(t)}</li>`).join("")}</ul>
+      <p class="sim-btns"><button class="btn" id="sbc-submit" ${done && sb.left ? "" : "disabled"}>Hand in ${cs.length} cards</button> <button class="opt" id="sbc-auto">Auto-fill cheapest</button> <button class="opt" id="sbc-clear">Clear</button></p>
+      <p class="hint">Cards in your saved squad stay safe: only spare copies can be handed in.</p></div>
+    <div class="card"><h3>Your cards</h3><input id="sbc-q" placeholder="Search name, club, nation or league" value="${esc(UT.sbcQ || "")}">
+      <div class="ut-grid sbc-avail">${avail.map(([c, i]) => `<div class="ut-cell" data-sbcin="${i}" role="button">${utCard(c, {w: 100})}</div>`).join("") || `<p class="hint">No spare cards. Open some packs first.</p>`}</div></div></div>`;
+}
+function bindSbc() {
+  document.querySelectorAll("[data-sbccat]").forEach(b => b.onclick = () => { UT.sbcCat = b.dataset.sbccat; utRender(); });
+  document.querySelectorAll("[data-sbc]").forEach(b => b.onclick = () => { UT.sbcSel = b.dataset.sbc; UT.sbcPick = []; UT.sbcAvail = utSbcAvail(); UT.sbcQ = ""; utRender(); scrollTo(0, 0); });
+  const sb = UT.sbcSel && (UT.sbcs || []).find(x => x.k === UT.sbcSel); if (!sb) return;
+  if ($("#sbc-back")) $("#sbc-back").onclick = () => { UT.sbcSel = null; utRender(); };
+  document.querySelectorAll("[data-sbcin]").forEach(b => b.onclick = () => { if ((UT.sbcPick || []).length >= sb.r.n) return alertBox(`This challenge takes ${sb.r.n} cards.`); UT.sbcPick.push(+b.dataset.sbcin); SFX.click && SFX.click(); utRender(); });
+  document.querySelectorAll("[data-sbcout]").forEach(b => b.onclick = () => { UT.sbcPick.splice(+b.dataset.sbcout, 1); utRender(); });
+  if ($("#sbc-q")) $("#sbc-q").oninput = e => { UT.sbcQ = e.target.value; const y = scrollY; utRender(); const n = $("#sbc-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); scrollTo(0, y); };
+  if ($("#sbc-clear")) $("#sbc-clear").onclick = () => { UT.sbcPick = []; utRender(); };
+  if ($("#sbc-auto")) $("#sbc-auto").onclick = () => { UT.sbcAvail = utSbcAvail(); const cs = utSbcAuto(sb); if (!cs) return alertBox("Couldn't fill this one from your spare cards. Pick by hand, or open more packs.");
+    const used = new Set(); UT.sbcPick = cs.map(c => { const i = UT.sbcAvail.findIndex((x, j) => x === c && !used.has(j)); used.add(i); return i; }); utRender(); };
+  if ($("#sbc-submit")) $("#sbc-submit").onclick = async () => {
+    const cs = UT.sbcPick.map(i => UT.sbcAvail[i]);
+    if (!confirm(`Hand in these ${cs.length} cards? They're gone for good.`)) return;
+    $("#sbc-submit").disabled = true;
+    try { const r = await utAct({action: "sbc_submit", k: sb.k, ids: cs.map(c => c[0])}); UT.sbcs = r.sbcs; UT.sbcPick = []; UT.sbcAvail = utSbcAvail(); SFX.coin && SFX.coin();
+      if (r.card) { UT.sbcSel = null; utOpenAnim([r.card], `SBC: ${sb.name}`, 0); } else { alertBox(`✅ ${sb.name} done: ${r.got}${sb.reward.pack ? ". It's waiting in Your packs in the Store." : ""}`); UT.sbcSel = null; utRender(); } }
+    catch (e) { alertBox(e.message); $("#sbc-submit").disabled = false; } };
+}
 /* ---------------- Ultimate Team admin (sooin): edit, remove, gift cards and change drop rates ---------------- */
 let UTA = {q: "", ver: "", sel: null, adm: null};
 function utAdmin() {
