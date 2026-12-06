@@ -1578,11 +1578,11 @@ function utMatch(r) {
   const H = place(m.home, true), A = place(m.away, false), all = [...H, ...A];
   const dot = (d, i) => `<span class="um-p ${d.home ? "h" : "a"}" id="ump${i}" style="left:${d.bx}%;top:${d.by}%" title="${esc(d.p.name)}"><i>${esc(d.p.pos)}</i><b>${esc(d.p.name.split(/\s+/).slice(-1)[0])}</b></span>`;
   const pitchSvg = `<svg class="um-lines" viewBox="0 0 100 60" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="58" /><line x1="50" y1="1" x2="50" y2="59"/><circle cx="50" cy="30" r="8"/><rect x="1" y="16" width="15" height="28"/><rect x="84" y="16" width="15" height="28"/><rect x="1" y="24" width="5" height="12"/><rect x="94" y="24" width="5" height="12"/><circle cx="50" cy="30" r=".6" class="f"/></svg>`;
-  M.innerHTML = `<div class="ut-match"><div class="um-board"><span class="um-team h">${esc(m.home.name)}<small>${m.home.rating} rated</small></span><span class="um-score" id="um-sc">0 – 0</span><span class="um-team a">${esc(m.away.name)}<small>${m.away.rating} rated</small></span></div>
+  M.innerHTML = `<div class="ut-match"><div class="um-board"><span class="um-team h">${esc(m.home.name)}<small>${m.home.rating ? m.home.rating + " rated" : esc(m.home.sub || "")}</small></span><span class="um-score" id="um-sc">0 – 0</span><span class="um-team a">${esc(m.away.name)}<small>${m.away.rating ? m.away.rating + " rated" : esc(m.away.sub || "")}</small></span></div>
     <div class="um-clock"><span id="um-min">0'</span><div class="bar"><i id="um-bar" style="width:0"></i></div><span class="um-speed"><button data-sp="1" class="on">1×</button><button data-sp="3">3×</button><button data-sp="99">Skip</button></span></div>
     <div class="um-pitch2" id="um-pitch">${pitchSvg}${all.map(dot).join("")}<span class="um-ball" id="um-ball"></span><div class="um-goal" id="um-goal">GOAL!</div></div>
     <div class="um-feed" id="um-feed"><p class="ev-info"><span>0'</span> Kick-off. ${esc(m.home.name)} get us under way.</p></div><div id="um-end"></div></div>`;
-  let min = 0, sp = 1, sc = [0, 0], i = 0, poss = Math.random() < .5 ? 0 : 1, carrier = null;
+  let pi = 0, min = 0, sp = 1, sc = [0, 0], i = 0, poss = Math.random() < .5 ? 0 : 1, carrier = null;
   M.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { sp = +b.dataset.sp; M.querySelectorAll("[data-sp]").forEach(x => x.classList.toggle("on", x === b)); });
   const ball = $("#um-ball"), feed = $("#um-feed"), side = s => s === 0 ? m.home.name : m.away.name;
   const setBall = (x, y) => { ball.style.left = x + "%"; ball.style.top = y + "%"; };
@@ -1621,24 +1621,25 @@ function utMatch(r) {
       if (sp < 99) { if (e.t === "goal") SFX.cheer(0, 2.4); else if (e.t === "save" || e.t === "miss") SFX.ooh(); }
       if (e.t === "goal") { sc[e.s]++; $("#um-sc").textContent = `${sc[0]} – ${sc[1]}`; $("#um-sc").classList.remove("flash"); void $("#um-sc").offsetWidth; $("#um-sc").classList.add("flash");
         const g = $("#um-goal"); g.textContent = `GOAL! ${e.who.split(/\s+/).slice(-1)[0]}`; g.classList.remove("show"); void g.offsetWidth; g.classList.add("show"); }
-      feed.insertAdjacentHTML("afterbegin", `<p class="ev-${e.t}"><span>${e.min}'</span> ${line(e)}</p>`);
+      if (!r.plays) feed.insertAdjacentHTML("afterbegin", `<p class="ev-${e.t}"><span>${e.min}'</span> ${line(e)}</p>`);
     }
-    if (!had && sp < 99 && Math.random() < .12 && carrier) feed.insertAdjacentHTML("afterbegin", `<p class="ev-info"><span>${min}'</span> ${esc(side(poss))} ${FLAVOUR[Math.floor(Math.random() * FLAVOUR.length)]}.</p>`);
+    if (r.plays) { while (pi < r.plays.length && r.plays[pi][0] <= min) { const [pm, pk, pt] = r.plays[pi++]; if (sp < 99 || pk !== "info") feed.insertAdjacentHTML("afterbegin", `<p class="ev-${pk === "goal" ? "goal" : pk === "card" ? "yellow" : "info"}"><span>${pm}'</span> ${esc(pt.replace(/^(\D{0,3})\d{1,3}' /, "$1"))}</p>`); } }
+    else if (!had && sp < 99 && Math.random() < .12 && carrier) feed.insertAdjacentHTML("afterbegin", `<p class="ev-info"><span>${min}'</span> ${esc(side(poss))} ${FLAVOUR[Math.floor(Math.random() * FLAVOUR.length)]}.</p>`);
     if (min >= 90) return end();
     setTimeout(tick, sp >= 99 ? 0 : (pause ? 1100 : 300) / sp);
   };
   const end = () => {
     SFX.whistle(0, .25); SFX.whistle(.35, .25); SFX.whistle(.7, .7); if ((r.evoUps || []).length) SFX.arp(1.5);
-    const res = r.result === "W" ? ["You win", "win"] : r.result === "D" ? ["A draw", "draw"] : ["You lose", "loss"];
+    const res = r.site ? [esc(r.comp || "Full time"), "draw"] : r.result === "W" ? ["You win", "win"] : r.result === "D" ? ["A draw", "draw"] : ["You lose", "loss"];
     const rows = t => t.players.slice().sort((a, b) => b.r - a.r).map(p => `<li class="${p.name === m.motm ? "is-motm" : ""}"><span class="mono">${esc(p.pos)}</span><b>${esc(p.name)}</b><em class="rt r${p.r >= 8 ? "h" : p.r >= 7 ? "m" : p.r >= 6 ? "n" : "l"}">${p.r.toFixed(1)}</em></li>`).join("");
     const st = (l, a, b) => { const t = (+a || 0) + (+b || 0) || 1; return `<div class="um-st"><b>${a}</b><div><small>${l}</small><span class="um-split"><i style="width:${(+a || 0) / t * 100}%"></i></span></div><b>${b}</b></div>`; };
-    $("#um-end").innerHTML = `<div class="um-ft ${res[1]}"><div><small>Full time · ${res[0]}</small><b class="um-ftsc"><em>${esc(m.home.name)}</em> ${(m.score || sc)[0]} – ${(m.score || sc)[1]} <em>${esc(m.away.name)}</em></b></div><span>${r.paid ? `<span class="coin"></span> +${coins(r.coins)}` : "No coins this time"}</span></div>
+    $("#um-end").innerHTML = `<div class="um-ft ${res[1]}"><div><small>Full time · ${res[0]}</small><b class="um-ftsc"><em>${esc(m.home.name)}</em> ${(m.score || sc)[0]} – ${(m.score || sc)[1]} <em>${esc(m.away.name)}</em></b></div><span>${r.site ? "" : r.paid ? `<span class="coin"></span> +${coins(r.coins)}` : "No coins this time"}</span></div>
       <div class="um-stats2">${st("Possession", m.stats[0].poss, m.stats[1].poss)}${st("Shots", m.stats[0].sh, m.stats[1].sh)}${st("On target", m.stats[0].sot, m.stats[1].sot)}</div>
       <div class="um-rts"><div><h4>${esc(m.home.name)}</h4><ul>${rows(m.home)}</ul></div><div><h4>${esc(m.away.name)}</h4><ul>${rows(m.away)}</ul></div></div>
       <p class="um-motm">⭐ Man of the match: <b>${esc(m.motm)}</b></p>
       ${(r.evoUps || []).map(u => `<p class="um-evo">🧬 <b>${esc(u.name)}</b> reached Evolution level ${u.lvl}: now <b>${u.ovr}</b>${u.done ? ". Evolution complete!" : ""}</p>`).join("")}
       <div class="um-btns"><button class="btn" id="um-done">Done</button></div>`;
-    $("#um-done").onclick = () => { M.hidden = true; M.innerHTML = ""; utRender(); };
+    $("#um-done").onclick = () => { M.hidden = true; M.innerHTML = ""; if (r.site) { if (r.onDone) r.onDone(); } else utRender(); };
     $("#um-end").scrollIntoView({behavior: "smooth", block: "start"});
   };
   poss = 0; layout(); setBall(50, 50); SFX.whistle(.2, .6);
@@ -1944,6 +1945,84 @@ function claimsSection(u) {
 
 
 
+
+/* ---------------- Simulation: play matches with the bot's real engine from the website, replay every match ---------------- */
+let SIMF = null, SIMWAIT = 0;
+const simTeams = () => [...D.clubs.map(c => c.name), ...Object.keys(D.nations || {})].sort((a, b) => a.localeCompare(b));
+const simLeagues = () => [...new Set(D.clubs.map(c => c.league).filter(Boolean))].sort();
+function simMatchR(m) {
+  // turn an archived match into what the live viewer plays
+  const side = sd => {
+    const sh = (m.shapes || {})[sd] || [], xi = (m.xi || {})[sd] || [], rt = Object.fromEntries((m.rt || []).filter(x => x[1] === sd).map(x => [x[0], x[2]]));
+    const pos = (n, i) => (sh[1] || [])[i] || (D.players.find(p => p.name === n) || {}).pos || "CM";
+    const names = xi.length ? xi : (m.rt || []).filter(x => x[1] === sd).map(x => x[0]).slice(0, 11);
+    return {name: sd === "home" ? m.home : m.away, sub: (sh[0] || ""), players: names.map((n, i) => ({name: n, pos: pos(n, i), r: +(rt[n] || 6.5)})), rating: 0};
+  };
+  const ev = (m.events || []).filter(e => ["goal", "pen_goal", "own_goal", "yellow", "red"].includes(e.t)).map(e => ({min: e.min || 0, t: /goal/.test(e.t) ? "goal" : "card", s: e.side === "away" ? 1 : 0, who: e.who || "", ast: e.assist || ""})).sort((a, b) => a.min - b.min);
+  const ts = m.ts || {home: {}, away: {}}, ph = m.poss || 50;
+  return {site: true, comp: m.comp, plays: m.plays || [], match: {home: side("home"), away: side("away"), events: ev, motm: m.motm || "",
+    score: [m.score ? m.score.home : 0, m.score ? m.score.away : 0], stats: [{poss: ph, sh: ts.home.shots || 0, sot: ts.home.sot || 0}, {poss: 100 - ph, sh: ts.away.shots || 0, sot: ts.away.sot || 0}]}};
+}
+V.sim = (id) => {
+  const staff = isStaff(me()), all = (D.matches || []).slice().reverse();
+  if (id) {
+    const m = all.find(x => x.id === decodeURIComponent(id));
+    if (!m) return `<div class="empty">That match isn't in the archive. <a href="#/sim">Back</a></div><div id="ut-modal" hidden></div>`;
+    setTimeout(() => { if (!UT.pool) utLoad().catch(() => {}); utMatch({...simMatchR(m), onDone: () => { location.hash = "#/sim"; }}); }, 30);
+    return `<p><a href="#/sim">← Simulation</a></p><div id="ut-modal" hidden></div><p class="hint">Replaying ${esc(m.home)} v ${esc(m.away)}…</p>`;
+  }
+  SIMF ||= [{home: "", away: "", comp: "", stage: ""}];
+  const opt = (v, cur) => `<option${v === cur ? " selected" : ""}>${esc(v)}</option>`, teams = simTeams();
+  const fx = SIMF.map((f, i) => `<div class="sim-fx"><select data-fx="${i}" data-k="home"><option value="">Home team</option>${teams.map(t => opt(t, f.home)).join("")}</select><b>v</b>
+    <select data-fx="${i}" data-k="away"><option value="">Away team</option>${teams.map(t => opt(t, f.away)).join("")}</select>
+    <input data-fx="${i}" data-k="comp" placeholder="Competition (optional)" value="${esc(f.comp)}"><input data-fx="${i}" data-k="stage" placeholder="Stage, like Matchday 12" value="${esc(f.stage)}">
+    ${SIMF.length > 1 ? `<button class="opt sm" data-fxdel="${i}">✕</button>` : ""}</div>`).join("");
+  const gw = Object.fromEntries(simLeagues().map(lg => [lg, Math.max(0, ...((D.tables || {})[lg] || []).map(r => r.P || 0))]));
+  const card = m => `<a class="card sim-m" href="#/sim/${encodeURIComponent(m.id)}"><small>${esc(m.comp || "Friendly")}${m.t ? " · " + new Date(m.t * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short"}) : ""}</small>
+    <span class="sim-row">${crest(m.home)}<b>${esc(m.home)}</b><em>${m.score ? m.score.home : "–"}</em></span><span class="sim-row">${crest(m.away)}<b>${esc(m.away)}</b><em>${m.score ? m.score.away : "–"}</em></span>
+    <span class="sim-play">${(m.plays || []).length ? "▶ Watch the replay" : "▶ Watch"}</span></a>`;
+  return `<h1 class="page">Simulation</h1><p class="lead">Every match is played by Kairo's real match engine, the same one as /match in Discord. Watch any of them back, minute by minute.</p>
+    ${staff ? `<div class="card sim-staff"><h3>Play matches</h3><p class="hint">Uses each team's saved lineup and tactics. Results, ratings and form are saved like a normal /match. Up to 12 at once.</p>
+      ${fx}<p class="sim-btns"><button class="opt" id="sim-add">+ Add a match</button>${simLeagues().map(lg => `<button class="opt" data-simround="${esc(lg)}">Random round: ${esc(lg)}</button>`).join("")}</p>
+      <p><button class="btn" id="sim-go">▶ Play ${SIMF.length > 1 ? SIMF.length + " matches" : "match"}</button> <span class="hint" id="sim-st">${SIMWAIT ? "Kairo is playing it. It shows up here in a minute or two…" : ""}</span></p>
+      <h3>Sim the season</h3><p class="hint">Moves the league tables, the date and birthdays forward, the same as /season sim. Current gameweeks: ${Object.entries(gw).map(([l, g]) => `${esc(l)} ${g}`).join(" · ") || "none"}.</p>
+      <p class="sim-season"><label>To gameweek <input type="number" id="sim-gw" min="1" max="38" value="${Math.min(38, Math.max(...Object.values(gw), 0) + 1)}"></label>
+        <select id="sim-lg"><option value="">All leagues</option>${simLeagues().map(l => `<option>${esc(l)}</option>`).join("")}</select>
+        <button class="btn" id="sim-season">Sim the season</button></p></div>` : ""}
+    <h2 class="sec">Latest matches</h2>
+    <div class="sim-grid">${all.slice(0, 30).map(card).join("") || `<div class="empty">No matches yet.</div>`}</div>
+    <p><a href="#/results">All results</a> · <a href="#/leagues">League tables</a> · <a href="#/stats">Stats</a></p>`;
+};
+async function simWatch(st) {   // keep checking for the new matches, then refresh the page
+  SIMWAIT = Date.now(); const h0 = D.hash;
+  for (let i = 0; i < 24; i++) {
+    await new Promise(r => setTimeout(r, 10000));
+    try { const d = await fetch("data.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.json()); if (d.hash !== h0) { D = d; idx(); SIMWAIT = 0; if (location.hash.startsWith("#/sim")) route(); alertBox("New results are in."); return; } } catch (e) {}
+  }
+  SIMWAIT = 0; if (st && document.body.contains(st)) st.textContent = "Still waiting. Is Kairo online? Check your edits in Settings.";
+}
+function bindSim() {
+  document.querySelectorAll("[data-fx]").forEach(el => el.onchange = () => { SIMF[+el.dataset.fx][el.dataset.k] = el.value; });
+  document.querySelectorAll("[data-fxdel]").forEach(b => b.onclick = () => { SIMF.splice(+b.dataset.fxdel, 1); route(); });
+  const add = $("#sim-add"); if (add) add.onclick = () => { if (SIMF.length < 12) SIMF.push({home: "", away: "", comp: "", stage: ""}); route(); };
+  document.querySelectorAll("[data-simround]").forEach(b => b.onclick = () => {
+    const cl = D.clubs.filter(c => c.league === b.dataset.simround).map(c => c.name).sort(() => Math.random() - .5), out = [];
+    for (let i = 0; i + 1 < cl.length && out.length < 12; i += 2) out.push({home: cl[i], away: cl[i + 1], comp: b.dataset.simround, stage: ""});
+    SIMF = out.length ? out : SIMF; route(); });
+  const go = $("#sim-go"); if (go) go.onclick = async () => {
+    const fixtures = SIMF.filter(f => f.home && f.away && f.home !== f.away), st = $("#sim-st");
+    if (!fixtures.length) { st.textContent = "Pick two different teams first."; return; }
+    go.disabled = true; st.textContent = "Sending…";
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "match", label: fixtures.map(f => `${f.home} v ${f.away}`).join(", ").slice(0, 110), changes: {_sim: {type: "match", fixtures}}})});
+      st.textContent = "Kairo is playing it. It shows up here in a minute or two…"; SIMF = null; simWatch(st); } catch (e) { st.textContent = e.message; go.disabled = false; } };
+  const ss = $("#sim-season"); if (ss) ss.onclick = async () => {
+    const gw = +$("#sim-gw").value, lg = $("#sim-lg").value, st = $("#sim-st");
+    if (!(gw >= 1 && gw <= 38)) { alertBox("Pick a gameweek from 1 to 38."); return; }
+    if (!confirm(`Sim ${lg || "every league"} to gameweek ${gw}? This moves the tables, the date and birthdays, like /season sim.`)) return;
+    ss.disabled = true;
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "season", label: `Season to GW${gw}${lg ? " (" + lg + ")" : ""}`, changes: {_sim: {type: "season", gw, league: lg}}})});
+      alertBox("Sent. The tables update in a minute or two."); simWatch(st); } catch (e) { alertBox(e.message); ss.disabled = false; } };
+}
 /* ---------------- Update Log: every update, newest first (updates.json) ---------------- */
 let UPD = null;
 V.updates = () => {
@@ -2209,6 +2288,7 @@ function route() {
   if (page === "edit") bindEdit();
   if (page === "tots") bindTots();
   if (page === "ut") bindUt();
+  if (page === "sim") bindSim();
   if (page === "users") { const q = $("#userq"); if (q) { q.oninput = () => { USERQ = q.value; const y = scrollY; route(); const n = $("#userq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); scrollTo(0, y); }; } }
   if (page === "admin") { document.querySelectorAll("[data-admcat]").forEach(b => b.onclick = () => { ADM.cat = b.dataset.admcat; route(); });
     const q = $("#admq"); if (q) q.onchange = () => { ADM.q = q.value; route(); }; const rr = $("#admre"); if (rr) rr.onclick = () => { ADM.items = null; route(); }; }

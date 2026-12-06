@@ -1454,3 +1454,13 @@ select option,select optgroup{background:#fff;color:#141821}
 .mg-mystery{width:170px;margin:12px auto;aspect-ratio:.72;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;background:linear-gradient(160deg,#4c1d95,#1e1b4b);position:relative}
 .mg-mystery b{font-family:var(--disp);font-size:44px;line-height:1}.mg-mystery i{font-style:normal;font-weight:800}.mg-mystery small{opacity:.8}.mg-mystery span{font-size:40px;font-weight:900;opacity:.4}
 .mg-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:460px;margin:0 auto}
+/* simulation */
+.sim-staff{padding:16px 20px;margin-bottom:16px}.sim-staff h3{margin:4px 0}
+.sim-fx{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0}
+.sim-fx select,.sim-fx input,.sim-season input,.sim-season select{font:inherit;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;min-width:0}
+.sim-btns{display:flex;flex-wrap:wrap;gap:6px}.sim-season{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sim-season input{width:70px}
+.sim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.sim-m{display:flex;flex-direction:column;gap:6px;padding:12px 14px;color:inherit;text-decoration:none;transition:transform .12s}.sim-m:hover{transform:translateY(-2px)}
+.sim-m small{color:var(--mute)}.sim-row{display:flex;align-items:center;gap:8px}.sim-row b{flex:1}.sim-row em{font-style:normal;font-family:var(--disp);font-weight:900;font-size:22px}
+.sim-row .crest{width:24px!important;height:26px!important;margin:0!important}.sim-play{color:var(--blue);font-weight:700;font-size:13px}
+@media (max-width:760px){.sim-fx{grid-template-columns:1fr auto 1fr}.sim-fx input{grid-column:span 3}}
