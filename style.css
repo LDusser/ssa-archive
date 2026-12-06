@@ -1334,3 +1334,6 @@ main{padding:32px 24px 56px}
 @media (max-width:760px){.ut-make{grid-template-columns:1fr}.ut-make-prev{position:static;order:-1}}
 .nav-refresh{background:none;border:0;font:inherit;color:inherit;cursor:pointer}
 @media (min-width:901px){.nav-refresh span{display:none}.nav-refresh{font-size:18px;padding:6px 8px}}
+.um-ftsc{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--disp);font-size:34px}
+.um-ftsc em{font-style:normal;font-size:16px;font-weight:700;opacity:.75}
+@media (max-width:560px){.um-ftsc{font-size:26px}.um-ftsc em{font-size:13px}}

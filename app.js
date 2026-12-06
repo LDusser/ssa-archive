@@ -1599,7 +1599,7 @@ function utMatch(r) {
     const res = r.result === "W" ? ["You win", "win"] : r.result === "D" ? ["A draw", "draw"] : ["You lose", "loss"];
     const rows = t => t.players.slice().sort((a, b) => b.r - a.r).map(p => `<li class="${p.name === m.motm ? "is-motm" : ""}"><span class="mono">${esc(p.pos)}</span><b>${esc(p.name)}</b><em class="rt r${p.r >= 8 ? "h" : p.r >= 7 ? "m" : p.r >= 6 ? "n" : "l"}">${p.r.toFixed(1)}</em></li>`).join("");
     const st = (l, a, b) => { const t = (+a || 0) + (+b || 0) || 1; return `<div class="um-st"><b>${a}</b><div><small>${l}</small><span class="um-split"><i style="width:${(+a || 0) / t * 100}%"></i></span></div><b>${b}</b></div>`; };
-    $("#um-end").innerHTML = `<div class="um-ft ${res[1]}"><div><small>Full time</small><b>${res[0]}</b></div><span>${r.paid ? `<span class="coin"></span> +${coins(r.coins)}` : "No coins: 10 paid games played today"}</span></div>
+    $("#um-end").innerHTML = `<div class="um-ft ${res[1]}"><div><small>Full time · ${res[0]}</small><b class="um-ftsc"><em>${esc(m.home.name)}</em> ${(m.score || sc)[0]} – ${(m.score || sc)[1]} <em>${esc(m.away.name)}</em></b></div><span>${r.paid ? `<span class="coin"></span> +${coins(r.coins)}` : "No coins: 10 paid games played today"}</span></div>
       <div class="um-stats2">${st("Possession", m.stats[0].poss, m.stats[1].poss)}${st("Shots", m.stats[0].sh, m.stats[1].sh)}${st("On target", m.stats[0].sot, m.stats[1].sot)}</div>
       <div class="um-rts"><div><h4>${esc(m.home.name)}</h4><ul>${rows(m.home)}</ul></div><div><h4>${esc(m.away.name)}</h4><ul>${rows(m.away)}</ul></div></div>
       <p class="um-motm">⭐ Man of the match: <b>${esc(m.motm)}</b></p>
