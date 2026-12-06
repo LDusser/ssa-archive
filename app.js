@@ -1941,7 +1941,7 @@ let UPD = null;
 V.updates = () => {
   if (!UPD) { fetch("updates.json", {cache: "no-cache"}).then(r => r.json()).then(u => { UPD = u; route(); }).catch(() => { UPD = []; route(); }); return `<p class="hint">Loading…</p>`; }
   const tag = {new: "New", improved: "Better", fixed: "Fixed"};
-  return `<h1 class="page">Update Log</h1><p class="lead">Everything that's changed on the site, newest first.</p>
+  return `<h1 class="page">Update Log</h1><p class="lead">Everything that's changed on the site, newest first. Every update counts up by one, like a counter: 0.0.1 to 0.0.9, then 0.1.0, 0.1.1 and so on.</p>
     <div class="upd">${UPD.slice().reverse().map((u, i) => `<article class="card upd-v${i === 0 ? " latest" : ""}"><header><span class="upd-num">V.${esc(u.v)}</span><h2>${esc(u.title)}</h2>${i === 0 ? `<span class="upd-now">Latest</span>` : ""}</header>
       <ul>${u.items.map(([t, x]) => `<li><span class="upd-tag t-${esc(t)}">${tag[t] || esc(t)}</span>${esc(x)}</li>`).join("")}</ul></article>`).join("")}</div>`;
 };
