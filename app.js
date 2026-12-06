@@ -1790,6 +1790,7 @@ V.ut = () => {
       <p>You beat The Final Stage${UT.st.completed > 1 ? ` (${UT.st.completed} times now)` : ""}. Keep playing with everything you have, or be <b>reborn</b>: start again from nothing as Rebirth ${p1}.</p>
       <p class="hint">Rebirth resets your coins, cards, squad, club level, cups, objectives and Evolutions. Your G.O.A.T cards go back into the game for others to find. You keep your Rebirth level and its perks: ${coins(50000 * p1)} extra starting coins, ${Math.min(5, p1)} Elite Mega${p1 > 1 ? "s" : ""}, ${p1} Reborn pack${p1 > 1 ? "s" : ""}, +${50 * p1}% XP, and the Rebirth-only packs, Reborn and Ascended cards and The Afterlife cup.</p></div>
       <p class="sim-btns"><a class="btn" href="#" data-ut="rebirth">✦ Rebirth options</a> <button class="opt" id="ut-keepplay">Keep playing</button></p></div>` : ""}
+    ${UT.st.event ? `<div class="utx-event">📣 ${esc(UT.st.event)}${UT.st.sale ? ` <b>${UT.st.sale}% off packs</b>` : ""}</div>` : UT.st.sale ? `<div class="utx-event">🏷️ <b>${UT.st.sale}% off</b> every pack in the store</div>` : ""}
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>${/^Club level/.test(m.text) ? "⬆️" : "🎁"} ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
     <div id="ut-body" class="utx-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utProgress() : UT.tab === "evo" ? utEvo() : UT.tab === "sbc" ? utSbc() : UT.tab === "tu" ? utTu() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : UT.tab === "identity" ? utIdentity() : UT.tab === "rebirth" ? utRebirth() : utTypes()}</div>
     <div id="ut-modal" hidden></div></div>`;
@@ -3311,14 +3312,101 @@ function bindTu() {
 }
 /* ---------------- Ultimate Team admin (sooin): edit, remove, gift cards and change drop rates ---------------- */
 let UTA = {q: "", ver: "", sel: null, adm: null};
+const ADM_TABS = [["overview", "Overview", "📊"], ["mgr", "Managers", "🧑‍💼"], ["help", "Win help", "🍀"], ["rates", "Drop rates", "🎲"], ["eco", "Economy", "💰"], ["cards", "Cards", "🃏"], ["log", "Log", "📜"]];
+const admPct = x => x >= .1 ? (x * 100).toFixed(1) + "%" : x >= .001 ? (x * 100).toFixed(2) + "%" : x > 0 ? (x * 100).toPrecision(2) + "%" : "0%";
+const admOneIn = x => x > 0 ? "1 in " + coins(Math.max(1, Math.round(1 / x))) : "never";
 function utAdmin() {
+  UTA.sub ||= "overview";
+  if (!UTA.adm) { setTimeout(async () => { try { const r = await utAct({action: "adm_state"}); UTA.adm = r.adm; if (!UT.social) { const s2 = await api("/ut", {method: "POST", body: JSON.stringify({action: "social"})}); UT.social = s2.managers; } utRender(); } catch (e) { alertBox(e.message); } }, 0); return `<div class="utx-loading"><div class="utx-spin"></div><p>Opening the admin panel…</p></div>`; }
+  const nav = `<nav class="adm-nav">${ADM_TABS.map(([k, l, i]) => `<a href="#" data-admsub="${k}" class="${UTA.sub === k ? "on" : ""}"><span>${i}</span>${l}</a>`).join("")}</nav>`;
+  const body = {overview: admOverview, mgr: admManagers, help: admHelp, rates: admRates, eco: admEco, cards: utAdmCards, log: admLog}[UTA.sub] || admOverview;
+  return `<div class="adm-shell"><div class="adm-head"><div><small>Staff only</small><h2>Admin</h2></div><p class="hint">Only you see this. Changes apply straight away for everyone and are written to the Log.</p></div>${nav}<div class="adm-body">${body()}</div></div>`;
+}
+function admOverview() {
+  const M = UT.social || [], A = UTA.adm, tot = M.reduce((t, m) => t + (m.coins || 0), 0), C = A.cfg || {}, B = Object.entries(A.boost || {}).filter(([, b]) => b.pct);
+  const knobs = [["Special chance", C.specialX ?? 1, "×"], ["Jackpot chance", C.jackX ?? 1, "×"], ["G.O.A.T odds", C.goatX ?? 1, "×"], ["Coin rewards", C.coinX ?? 1, "×"], ["XP", C.xpX ?? 1, "×"], ["Store sale", C.sale || 0, "%"]];
+  return `<div class="adm-kpis"><div><small>Managers</small><b>${M.length}</b></div><div><small>Coins in circulation</small><b>${coins(tot)}</b></div><div><small>Reborn</small><b>${M.filter(m => m.prestige).length}</b></div>
+      <div><small>Edited cards</small><b>${Object.keys(A.cards || {}).length}</b></div><div><small>Changed drop rates</small><b>${Object.keys(A.types || {}).length}</b></div><div><small>Managers with win help</small><b>${B.length}</b></div></div>
+    <div class="grid g2"><div class="card"><h3>Live settings</h3><div class="adm-knobs">${knobs.map(([l, v, u]) => `<div class="${(u === "%" ? v !== 0 : v !== 1) ? "chg" : ""}"><small>${l}</small><b>${u === "×" ? "×" + v : v + "%"}</b></div>`).join("")}</div>
+      ${C.event ? `<p class="adm-ev">📣 ${esc(C.event)}</p>` : ""}<p><a href="#" class="opt sm" data-admsub="eco">Change settings</a> <a href="#" class="opt sm" data-admsub="rates">Drop rates</a></p></div>
+      <div class="card"><h3>Win help running</h3>${B.length ? B.map(([id, b]) => `<div class="rb-row"><div><b>${esc(b.name || (M.find(m => m.id === id) || {}).name || id)}</b><small>${b.pct > 0 ? "+" : ""}${b.pct}% · ${b.scope === "all" ? "battles and cups" : b.scope}${b.left ? ` · ${b.left} games left` : ""}${b.until ? ` · until ${date(b.until / 1000)}` : ""}</small></div><a href="#" class="opt sm" data-admsub="help">Edit</a></div>`).join("") : `<p class="hint">Nobody has win help right now.</p>`}</div></div>
+    <div class="card"><h3>Managers</h3><div class="scroll"><table class="tbl"><thead><tr><th>Manager</th><th>Level</th><th>Rebirth</th><th>Coins</th><th>Cards</th><th>Record</th><th></th></tr></thead><tbody>
+      ${M.slice().sort((a, b) => (b.lvl || 0) - (a.lvl || 0) || b.coins - a.coins).map(m => `<tr><td>${m.club ? utBadge(m.club, 22) + " " : ""}<b>${esc(m.name)}</b></td><td>${m.lvl || "?"}</td><td>${m.prestige ? "✦ " + m.prestige : ""}</td><td>${coins(m.coins || 0)}</td><td>${coins(m.cards || m.owned || 0)}</td><td>${m.rec ? `${m.rec.W}-${m.rec.D}-${m.rec.L}` : ""}</td><td><a href="#" class="opt sm" data-admopen="${esc(m.id)}">Open</a></td></tr>`).join("")}</tbody></table></div></div>`;
+}
+function admManagers() {
+  const M = UT.social || [], g = UTA.mgr, pk = utPacks();
+  const pick = `<div class="adm-row2"><select id="adm-who"><option value="">Pick a manager…</option>${M.map(m => `<option value="${esc(m.id)}"${UTA.who === m.id ? " selected" : ""}>${esc(m.name)}</option>`).join("")}</select></div>`;
+  if (!UTA.who) return `<div class="card">${pick}<p class="hint">Pick someone to see their club and change anything about it.</p></div>`;
+  if (!g || g.id !== UTA.who) { setTimeout(async () => { try { const r = await utAct({action: "adm_mgr_get", to: UTA.who}); UTA.mgr = r.mgr; utRender(); } catch (e) { alertBox(e.message); UTA.who = ""; utRender(); } }, 0); return `<div class="card">${pick}<p class="hint">Loading…</p></div>`; }
+  const b = (UTA.adm.boost || {})[g.id] || {}, cups = UT.st.cups || [];
+  return `<div class="card adm-mgr">${pick}<div class="adm-mgr-h">${g.club ? utBadge(g.club, 64) : ""}<div><h2>${esc((g.club && g.club.name) || g.name)}</h2><p>${esc(g.name)} · level ${g.lvl}${g.prestige ? ` · ✦ Rebirth ${g.prestige}` : ""}${g.canPrestige ? " · can be reborn" : ""}${g.cup ? ` · playing ${esc((cups.find(c => c.k === g.cup) || {}).name || g.cup)}` : ""}</p></div></div>
+      <div class="adm-kpis"><div><small>Coins</small><b>${coins(g.coins)}</b></div><div><small>Cards</small><b>${coins(g.cards)}</b><small>${g.unique} different</small></div><div><small>Squad</small><b>${g.rating || "–"}</b><small>chem ${g.chem || "–"}</small></div>
+        <div><small>Record</small><b>${g.rec.W || 0}-${g.rec.D || 0}-${g.rec.L || 0}</b></div><div><small>Packs opened</small><b>${coins(g.opened)}</b></div><div><small>Battle Rank pts</small><b>${coins(g.br)}</b></div></div>
+      <div class="adm-top">${g.top.map(id => UT.pool.byId[id]).filter(Boolean).map(c => utCard(c, {w: 74})).join("")}</div>
+      <p class="hint">Trophies: ${Object.entries(g.cupWon).filter(([, n]) => n > 0).map(([k, n]) => `${esc((cups.find(c => c.k === k) || {}).name || k)} ×${n}`).join(", ") || "none"}. Unopened packs: ${Object.entries(g.packs).map(([k, n]) => `${n}× ${esc(utPackName(k))}`).join(", ") || "none"}.</p></div>
+    <div class="grid g2 adm-forms">
+      <div class="card"><h3>Coins</h3><div class="adm-row2"><input type="number" id="am-add" step="1000" placeholder="Add (or −remove)"><button class="btn" data-amset="add">Give</button></div>
+        <div class="adm-row2"><input type="number" id="am-coins" min="0" step="1000" value="${g.coins}"><button class="opt" data-amset="coins">Set exactly</button></div>
+        <input id="am-note" maxlength="100" placeholder="Message they see (optional)"></div>
+      <div class="card"><h3>Level and Rebirth</h3><div class="adm-row2"><label>Level<input type="number" id="am-lvl" min="1" max="50" value="${g.lvl}"></label><button class="opt" data-amset="level">Set level</button></div>
+        <div class="adm-row2"><label>Rebirth<input type="number" id="am-reb" min="0" max="10" value="${g.prestige}"></label><button class="opt" data-amset="prestige">Set rebirth</button></div>
+        <label class="chk"><input type="checkbox" id="am-canreb"${g.canPrestige ? " checked" : ""}> Can be reborn now</label> <button class="opt sm" data-amset="canPrestige">Save</button></div>
+      <div class="card"><h3>Give a pack</h3><div class="adm-row2"><select id="am-pack">${pk.map(p => `<option value="${esc(p.k)}">${esc(p.name)}${p.cat ? ` · ${esc(p.cat)}` : ""}</option>`).join("")}</select><input type="number" id="am-packn" min="1" max="50" value="1"><button class="btn" data-amset="pack">Give</button></div></div>
+      <div class="card"><h3>Give a card</h3><div class="adm-row2"><input id="am-card" list="am-cards" placeholder="Name and type, e.g. Kai · Team of the Week"><input type="number" id="am-cardn" min="1" max="20" value="1"><button class="btn" data-amset="card">Give</button></div>
+        <datalist id="am-cards">${UT.pool.cards.slice().sort((a, b) => b[3] - a[3]).slice(0, 1500).map(c => `<option value="${esc(c[2] + " · " + ((UT.pool.versions[c[8]] || [c[8]])[0]) + " · " + c[3])}">`).join("")}</datalist></div>
+      <div class="card"><h3>Tournaments and timers</h3><div class="adm-row2"><select id="am-cup">${cups.map(c => `<option value="${esc(c.k)}">${esc(c.name)}</option>`).join("")}</select><button class="opt" data-amset="cupWin">Count as won</button></div>
+        <p><button class="opt sm" data-amset="cupClear">Clear all cup wins</button> <button class="opt sm" data-amset="endCup">End current cup</button> <button class="opt sm" data-amset="resetDaily">Reset daily timers</button></p></div>
+      <div class="card"><h3>Win help</h3><p class="hint">${b.pct ? `Now: ${b.pct > 0 ? "+" : ""}${b.pct}%${b.left ? `, ${b.left} games left` : ""}.` : "None right now."}</p><p><a href="#" class="opt sm" data-admsub="help">Set win help</a></p></div></div>`;
+}
+function admHelp() {
+  const M = UT.social || [], B = UTA.adm.boost || {};
+  return `<div class="card"><h3>Win help</h3><p class="hint">Helps a manager win (or makes it harder). <b>+30%</b> means 30% of the games they would have drawn or lost get replayed until they win; <b>−30%</b> means 30% of their wins get replayed until they don't. Results still look like normal games. Pick where it applies and, if you want, how many games or days it lasts.</p>
+    <div class="adm-help">${M.map(m => { const b = B[m.id] || {}, v = b.pct || 0;
+      return `<div class="adm-hrow${v ? " on" : ""}" data-hid="${esc(m.id)}" data-hname="${esc(m.name)}"><div class="adm-hn">${m.club ? utBadge(m.club, 26) : ""}<b>${esc(m.name)}</b><small>level ${m.lvl || "?"}${m.rec ? ` · ${m.rec.W}-${m.rec.D}-${m.rec.L}` : ""}</small></div>
+        <label class="adm-hs"><input type="range" min="-100" max="100" step="5" value="${v}" data-hpct><output>${v > 0 ? "+" : ""}${v}%</output></label>
+        <select data-hscope><option value="all"${b.scope === "all" || !b.scope ? " selected" : ""}>Battles and cups</option><option value="battles"${b.scope === "battles" ? " selected" : ""}>Squad battles</option><option value="cups"${b.scope === "cups" ? " selected" : ""}>Tournaments</option></select>
+        <input type="number" min="0" max="1000" placeholder="Games (all)" value="${b.left || ""}" data-hleft title="How many games it lasts. Empty = until you turn it off">
+        <input type="number" min="0" max="365" placeholder="Days (no end)" value="" data-hdays title="${b.until ? "Ends " + date(b.until / 1000) : "How many days it lasts"}">
+        <button class="btn sm" data-hsave>Save</button></div>`; }).join("")}</div></div>`;
+}
+function admRates() {
+  const R = UTA.rates, C = UTA.adm.cfg || {};
+  if (!R) { setTimeout(async () => { try { const r = await utAct({action: "adm_rates"}); UTA.rates = r.rates; UTA.adm = r.adm; utRender(); } catch (e) { alertBox(e.message); } }, 0); return `<p class="hint">Working out the drop rates…</p>`; }
+  const V = UT.pool.versions, rows = Object.entries(R).sort((a, b) => b[1].share - a[1].share);
+  return `<div class="card"><h3>How often packs draw specials</h3><div class="adm-knobs edit">
+      <label><small>Special chance</small><input type="number" step="0.05" min="0" max="20" id="ar-specialX" value="${C.specialX ?? 1}"><em>× how often a card in a pack is a special</em></label>
+      <label><small>Jackpot chance</small><input type="number" step="0.1" min="0" max="50" id="ar-jackX" value="${C.jackX ?? 1}"><em>× the luck meter's jackpot chance</em></label>
+      <label><small>G.O.A.T odds</small><input type="number" step="1" min="0" max="1000000" id="ar-goatX" value="${C.goatX ?? 1}"><em>× normal (1 in ${coins(Math.round(1 / (UTA.goatOdds || 5e-10)))} per card)</em></label></div>
+      <p><button class="btn" id="ar-save">Save</button></p></div>
+    <div class="card"><h3>Card types</h3><p class="hint">The share is how often a type comes up when a pack draws a special card. Set it as a percentage, as "1 in N", or as a multiplier. Everything else rebalances around it.</p>
+    <div class="scroll"><table class="tbl adm-rates"><thead><tr><th>Type</th><th>Cards</th><th>Share now</th><th>About</th><th>Multiplier</th><th>Set to</th><th></th></tr></thead><tbody>
+      ${rows.map(([v, r]) => `<tr data-rv="${esc(v)}" class="${r.mult !== 1 ? "chg" : ""}"><td><b>${esc((V[v] || [v])[0])}</b></td><td>${r.cards}</td><td>${admPct(r.share)}</td><td>${admOneIn(r.share)}</td><td>×${+(+r.mult).toPrecision(3)}</td>
+        <td><div class="adm-rset"><select data-rmode><option value="pct">%</option><option value="one">1 in</option><option value="mult">×</option></select><input type="number" step="any" min="0" data-rval placeholder="${(r.share * 100).toPrecision(3)}"></div></td>
+        <td><button class="btn sm" data-rset>Set</button>${r.mult !== 1 ? ` <button class="opt sm" data-rreset>Normal</button>` : ""} <button class="opt sm" data-roff>Off</button></td></tr>`).join("")}</tbody></table></div></div>`;
+}
+function admEco() {
+  const C = UTA.adm.cfg || {};
+  return `<div class="card"><h3>Economy</h3><div class="adm-knobs edit">
+      <label><small>Coin rewards</small><input type="number" step="0.1" min="0" max="20" id="ae-coinX" value="${C.coinX ?? 1}"><em>× coins from squad battles and tournaments</em></label>
+      <label><small>XP</small><input type="number" step="0.1" min="0" max="20" id="ae-xpX" value="${C.xpX ?? 1}"><em>× all XP (on top of Rebirth bonuses)</em></label>
+      <label><small>Store sale</small><input type="number" step="5" min="0" max="90" id="ae-sale" value="${C.sale || 0}"><em>% off every pack in the store</em></label></div>
+    <label class="fld">Event banner<input id="ae-event" maxlength="140" value="${esc(C.event || "")}" placeholder="e.g. Double XP weekend! Shows at the top of Ultimate Team for everyone"></label>
+    <p><button class="btn" id="ae-save">Save</button> <button class="opt" id="ae-reset">Back to normal</button></p>
+    <p class="hint">Quick events: <button class="opt sm" data-aeq="xp2">Double XP</button> <button class="opt sm" data-aeq="coin2">Double coins</button> <button class="opt sm" data-aeq="sale25">25% off packs</button> <button class="opt sm" data-aeq="promo">Promo frenzy (×2 specials)</button></p></div>`;
+}
+function admLog() {
+  if (!UTA.log) { setTimeout(async () => { try { UTA.log = (await api("/admin/log")).items.filter(x => x.cat === "Ultimate Team"); } catch (e) { UTA.log = []; } utRender(); }, 0); return `<p class="hint">Loading the log…</p>`; }
+  const q = (UTA.lq || "").toLowerCase(), rows = UTA.log.filter(x => !q || (x.who + " " + x.text).toLowerCase().includes(q));
+  return `<div class="card"><div class="adm-row2"><input id="al-q" type="search" placeholder="Search the Ultimate Team log" value="${esc(UTA.lq || "")}"><button class="opt" id="al-re">⟳ Reload</button></div>
+    <div class="adm-list">${rows.slice(0, 300).map(x => `<div class="adm-row"><time>${new Date(x.t).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}</time><b>${esc(x.who)}</b><span>${esc(x.text)}</span></div>`).join("") || `<p class="hint">Nothing yet.</p>`}</div></div>`;
+}
+function utAdmCards() {
   if (!UTA.adm) { setTimeout(async () => { try { const r = await utAct({action: "adm_state"}); UTA.adm = r.adm; if (!UT.social) { const s2 = await api("/ut", {method: "POST", body: JSON.stringify({action: "social"})}); UT.social = s2.managers; } utRender(); } catch (e) { alertBox(e.message); } }, 0); return `<p class="hint">Loading admin…</p>`; }
   const q = UTA.q.toLowerCase(), A = UTA.adm;
   const hits = !q && !UTA.ver ? [] : UT.pool.cards.filter(c => (!q || c[2].toLowerCase().includes(q)) && (!UTA.ver || c[8] === UTA.ver)).sort((a, b) => b[3] - a[3]).slice(0, 60);
   const c = UTA.sel && UT.pool.byId[UTA.sel], o = c ? A.cards[c[0]] || {} : {}, mgrs = UT.social || [];
   const edited = Object.keys(A.cards).map(id => UT.pool.byId[id]).filter(Boolean);
-  return `<p class="hint">Only you see this. Changes apply straight away for everyone: packs, battles and every club.</p>
-    <div class="grid g2"><div class="card adm-find"><h3>Find a card</h3>
+  return `<div class="grid g2"><div class="card adm-find"><h3>Find a card</h3>
       <div class="adm-row2"><input id="uta-q" type="search" placeholder="Player name" value="${esc(UTA.q)}"><select id="uta-ver"><option value="">Every type</option>${Object.entries(UT.pool.versions).map(([k, v]) => `<option value="${k}"${UTA.ver === k ? " selected" : ""}>${esc(v[0])}</option>`).join("")}</select></div>
       <div class="adm-hits">${hits.map(h => `<button class="adm-hit${UTA.sel === h[0] ? " on" : ""}" data-utasel="${esc(h[0])}">${utCard(h, {w: 84})}</button>`).join("") || `<p class="hint">Search a name or pick a type.</p>`}</div></div>
     <div class="card adm-edit">${c ? `<h3>${esc(c[2])} · ${esc((UT.pool.versions[c[8]] || [c[8]])[0])}</h3>
@@ -3337,6 +3425,31 @@ function utAdmin() {
       <h3>Edited cards</h3>${edited.map(e => `<button class="opt sm" data-utasel="${esc(e[0])}">${esc(e[2])} · ${esc((UT.pool.versions[e[8]] || [e[8]])[0])}${A.cards[e[0]].d ? " (removed)" : ""}</button>`).join(" ") || `<p class="hint">None yet.</p>`}</div></div>`;
 }
 function bindUtAdmin() {
+  document.querySelectorAll("[data-admsub]").forEach(b => b.onclick = e => { e.preventDefault(); UTA.sub = b.dataset.admsub; if (UTA.sub === "rates") UTA.rates = null; if (UTA.sub === "log") UTA.log = null; utRender(); });
+  document.querySelectorAll("[data-admopen]").forEach(b => b.onclick = e => { e.preventDefault(); UTA.sub = "mgr"; UTA.who = b.dataset.admopen; UTA.mgr = null; utRender(); });
+  const aact = async (body, msg) => { try { const r = await utAct(body); if (r.adm) UTA.adm = r.adm; if (r.mgr) UTA.mgr = r.mgr; if (r.rates) UTA.rates = r.rates; if (msg) alertBox(msg); utRender(); } catch (e) { alertBox(e.message); } };
+  const who = $("#adm-who"); if (who) who.onchange = () => { UTA.who = who.value; UTA.mgr = null; utRender(); };
+  document.querySelectorAll("[data-amset]").forEach(b => b.onclick = () => { const k = b.dataset.amset, S = {note: ($("#am-note") || {}).value || ""};
+    if (k === "add") S.addCoins = +$("#am-add").value || 0; if (k === "coins") S.coins = +$("#am-coins").value; if (k === "level") S.level = +$("#am-lvl").value; if (k === "prestige") S.prestige = +$("#am-reb").value;
+    if (k === "canPrestige") S.canPrestige = $("#am-canreb").checked; if (k === "pack") { S.pack = $("#am-pack").value; S.packN = +$("#am-packn").value || 1; }
+    if (k === "card") { const t = $("#am-card").value.split(" · "), c = UT.pool.cards.find(c => c[2] === t[0] && (UT.pool.versions[c[8]] || [c[8]])[0] === t[1] && (!t[2] || c[3] === +t[2])) || UT.pool.cards.find(c => c[2].toLowerCase() === (t[0] || "").toLowerCase());
+      if (!c) { alertBox("Pick a card from the list."); return; } S.card = c[0]; S.cardN = +$("#am-cardn").value || 1; }
+    if (k === "cupWin") S.cupWin = $("#am-cup").value; if (k === "cupClear") { if (!confirm("Clear every cup win for this manager?")) return; S.cupClear = 1; } if (k === "endCup") S.endCup = 1; if (k === "resetDaily") S.resetDaily = 1;
+    aact({action: "adm_mgr_set", to: UTA.who, set: S}, "Done."); });
+  document.querySelectorAll(".adm-hrow").forEach(row => { const r = row.querySelector("[data-hpct]"), o = row.querySelector("output");
+    r.oninput = () => { o.textContent = (+r.value > 0 ? "+" : "") + r.value + "%"; };
+    row.querySelector("[data-hsave]").onclick = () => aact({action: "adm_boost", to: row.dataset.hid, name: row.dataset.hname, pct: +r.value, scope: row.querySelector("[data-hscope]").value, left: +row.querySelector("[data-hleft]").value || 0, days: +row.querySelector("[data-hdays]").value || 0}, +r.value ? `Win help for ${row.dataset.hname}: ${+r.value > 0 ? "+" : ""}${r.value}%.` : `Win help for ${row.dataset.hname} turned off.`); });
+  const ars = $("#ar-save"); if (ars) ars.onclick = () => aact({action: "adm_cfg", cfg: {specialX: +$("#ar-specialX").value, jackX: +$("#ar-jackX").value, goatX: +$("#ar-goatX").value}}, "Saved.").then(() => { UTA.rates = null; utRender(); });
+  document.querySelectorAll("[data-rv]").forEach(tr => { const v = tr.dataset.rv, R = (UTA.rates || {})[v] || {};
+    tr.querySelector("[data-rset]").onclick = () => { const mode = tr.querySelector("[data-rmode]").value, x = +tr.querySelector("[data-rval]").value; if (!(x >= 0)) { alertBox("Enter a number."); return; }
+      if (mode === "mult") aact({action: "adm_type", ver: v, mult: x}, "Saved.").then(() => { UTA.rates = null; utRender(); });
+      else { const share = mode === "pct" ? x / 100 : x > 0 ? 1 / x : 0; if (share >= .95) { alertBox("That's too high: keep it under 95%."); return; } aact({action: "adm_rate_set", ver: v, share}, `${(UT.pool.versions[v] || [v])[0]} is now ${admPct(share)} of special pulls (${admOneIn(share)}).`); } };
+    const rr = tr.querySelector("[data-rreset]"); if (rr) rr.onclick = () => aact({action: "adm_type", ver: v, mult: 1}, "Back to normal.").then(() => { UTA.rates = null; utRender(); });
+    tr.querySelector("[data-roff]").onclick = () => aact({action: "adm_type", ver: v, mult: 0}, "Switched off in packs.").then(() => { UTA.rates = null; utRender(); }); });
+  const aes = $("#ae-save"); if (aes) aes.onclick = () => aact({action: "adm_cfg", cfg: {coinX: +$("#ae-coinX").value, xpX: +$("#ae-xpX").value, sale: +$("#ae-sale").value, event: $("#ae-event").value}}, "Saved.");
+  const aer = $("#ae-reset"); if (aer) aer.onclick = () => aact({action: "adm_cfg", cfg: {coinX: 1, xpX: 1, sale: 0, event: "", specialX: 1, jackX: 1, goatX: 1}}, "Everything is back to normal.");
+  document.querySelectorAll("[data-aeq]").forEach(b => b.onclick = () => { const q = {xp2: {xpX: 2, event: "Double XP is on!"}, coin2: {coinX: 2, event: "Double coins from battles and tournaments!"}, sale25: {sale: 25, event: "25% off every pack in the store!"}, promo: {specialX: 2, event: "Promo frenzy: twice as many specials in packs!"}}[b.dataset.aeq]; aact({action: "adm_cfg", cfg: q}, "Event started."); });
+  const alq = $("#al-q"); if (alq) { alq.onchange = () => { UTA.lq = alq.value; utRender(); }; $("#al-re").onclick = () => { UTA.log = null; utRender(); }; }
   const q = $("#uta-q"); if (!q) return;
   q.onchange = () => { UTA.q = q.value; utRender(); }; $("#uta-ver").onchange = e => { UTA.ver = e.target.value; utRender(); };
   document.querySelectorAll("[data-utasel]").forEach(b => b.onclick = () => { UTA.sel = b.dataset.utasel; utRender(); });
