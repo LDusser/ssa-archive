@@ -1412,11 +1412,11 @@ V.ut = () => {
   if (!D.api) return head + `<div class="empty card">Ultimate Team needs the login backend.</div>`;
   if (!u) return head + `<div class="empty card"><p>Log in with Discord to get your starting coins and first packs.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a></div>`;
   if (!UT.pool || !UT.st) return head + `<div class="card" id="ut-load"><p class="hint">Opening your club…</p></div>`;
-  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"]].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
+  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["social", "Managers"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"]].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
   const owned = Object.values(UT.st.col || {}).reduce((t, n) => t + n, 0);
   return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins"><span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>🎁 ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
-    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "make" ? utMake() : utTypes()}</div>
+    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "social" ? utSocial() : UT.tab === "make" ? utMake() : utTypes()}</div>
     <div id="ut-modal" hidden></div>`;
 };
 const pkArt = (p, big) => `<div class="pk-art${p.light ? " light" : ""} pk-c-${esc(p.cat)}" style="--k1:${p.col[0]};--k2:${p.col[1]}"><em>${esc(p.cat === "2K" ? "MyTEAM" : p.cat)}</em><span>${big}</span><small>${p.pick ? "pick" : p.n === 1 ? "card" : "cards"}</small></div>`;
@@ -1865,6 +1865,7 @@ async function bindUt() {
       if ($("#mk-packable")) { f.packable = $("#mk-packable").checked; f.give = $("#mk-give").checked; } };
     M_ut_make_bind(rd);
   }
+  bindUtSocial();
   document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { UT.typeSel = b.dataset.type; utRender(); scrollTo(0, 0); });
   if ($("#ut-typeback")) $("#ut-typeback").onclick = () => { UT.typeSel = null; utRender(); };
   document.querySelectorAll("[data-evotrack]").forEach(b => b.onclick = () => { UT.evoTrack = UT.evoTrack === b.dataset.evotrack ? null : b.dataset.evotrack; utRender(); });
@@ -1932,6 +1933,91 @@ function claimsSection(u) {
   if (mineP.length) out += `<h2 class="sec">Your claims</h2><div class="card">${mineP.map(c => `<div class="claim-row"><div>🙋 <a href="${link(c)}"><b>${esc(c.label)}</b></a> <span class="mute">waiting for staff · ${date(c.t)}</span></div></div>`).join("")}</div>`;
   return out;
 }
+
+
+
+/* ---------------- Update Log: every update, newest first (updates.json) ---------------- */
+let UPD = null;
+V.updates = () => {
+  if (!UPD) { fetch("updates.json", {cache: "no-cache"}).then(r => r.json()).then(u => { UPD = u; route(); }).catch(() => { UPD = []; route(); }); return `<p class="hint">Loading…</p>`; }
+  const tag = {new: "New", improved: "Better", fixed: "Fixed"};
+  return `<h1 class="page">Update Log</h1><p class="lead">Everything that's changed on the site, newest first.</p>
+    <div class="upd">${UPD.slice().reverse().map((u, i) => `<article class="card upd-v${i === 0 ? " latest" : ""}"><header><span class="upd-num">V.${esc(u.v)}</span><h2>${esc(u.title)}</h2>${i === 0 ? `<span class="upd-now">Latest</span>` : ""}</header>
+      <ul>${u.items.map(([t, x]) => `<li><span class="upd-tag t-${esc(t)}">${tag[t] || esc(t)}</span>${esc(x)}</li>`).join("")}</ul></article>`).join("")}</div>`;
+};
+/* ---------------- Users: everyone in the RP with their OCs, clubs and national teams ---------------- */
+const ADMIN_ID = "333560511885213697";
+const isAdmin = () => { const u = me(); return !!u && u.id === ADMIN_ID; };
+function usersIndex() {
+  const ix = {};
+  const get = id => ix[id] ||= {id, name: (D.users || {})[id] ? D.users[id].name : "", avatar: (D.users || {})[id] ? D.users[id].avatar : "", ocs: [], clubs: [], nations: []};
+  D.players.forEach(p => { if (p.o) get(p.o).ocs.push(p); });
+  D.clubs.forEach(c => { if (c.m) get(c.m).clubs.push(c); });
+  Object.entries(D.nations || {}).forEach(([n, v]) => { if (v.m) get(v.m).nations.push(n); });
+  return Object.values(ix).filter(u => u.name || u.ocs.length || u.clubs.length).sort((a, b) => b.ocs.length - a.ocs.length || (a.name || "~").localeCompare(b.name || "~"));
+}
+const uAvatar = (u, sz = 56) => u.avatar ? `<img class="u-av" src="${esc(u.avatar)}" alt="" width="${sz}" height="${sz}" loading="lazy">` : `<span class="u-av u-av-i" style="width:${sz}px;height:${sz}px">${esc((u.name || "?")[0].toUpperCase())}</span>`;
+V.users = () => {
+  const list = usersIndex(), q = (USERQ || "").toLowerCase();
+  const shown = list.filter(u => !q || (u.name || "").toLowerCase().includes(q) || u.ocs.some(p => p.name.toLowerCase().includes(q)) || u.clubs.some(c => c.name.toLowerCase().includes(q)));
+  return `<h1 class="page">Users</h1><p class="lead">Everyone in the RP: their OCs, the clubs they run and their national teams.</p>
+    <input class="selbig" id="userq" type="search" placeholder="Search a name, OC or club" value="${esc(USERQ || "")}">
+    <div class="u-grid">${shown.map(u => `<a class="card u-card" href="#/user/${encodeURIComponent(u.id)}">${uAvatar(u)}<div><b>${esc(u.name || "Unknown member")}</b>
+      <small>${u.ocs.length} OC${u.ocs.length === 1 ? "" : "s"}${u.clubs.length ? ` · runs ${u.clubs.map(c => esc(c.name)).join(", ")}` : ""}${u.nations.length ? ` · ${u.nations.map(esc).join(", ")}` : ""}</small>
+      <span class="u-mini">${u.ocs.slice().sort((a, b) => b.ovr - a.ovr).slice(0, 4).map(p => `<i>${esc(p.name.split(" ").pop())} <em>${p.ovr}</em></i>`).join("")}</span></div></a>`).join("") || `<div class="empty">Nobody matches that.</div>`}</div>`;
+};
+let USERQ = "";
+V.user = (id) => {
+  id = decodeURIComponent(id || ""); const u = usersIndex().find(x => x.id === id);
+  if (!u) return `<div class="empty">That user isn't in the archive. <a href="#/users">All users</a></div>`;
+  const val = u.ocs.reduce((t, p) => t + (p.value || 0), 0);
+  setTimeout(() => userUt(u.id), 0);
+  return `<p><a href="#/users">← All users</a></p>
+    <section class="card u-head">${uAvatar(u, 84)}<div><h1>${esc(u.name || "Unknown member")}</h1>
+      <p>${u.ocs.length} OC${u.ocs.length === 1 ? "" : "s"}${u.ocs.length ? ` · best ${Math.max(...u.ocs.map(p => p.ovr))} · worth ${money(val)}` : ""}</p></div></section>
+    ${u.clubs.length || u.nations.length ? `<h2 class="sec">Runs</h2><div class="u-runs">${u.clubs.map(c => `<a class="card u-run" href="#/club/${encodeURIComponent(c.id)}">${crest(c.name)}<b>${esc(c.name)}</b><small>${esc(c.league || "")}</small></a>`).join("")}${u.nations.map(n => `<a class="card u-run" href="#/nations/${encodeURIComponent(n)}">${flagImg(n)}<b>${esc(n)}</b><small>National team</small></a>`).join("")}</div>` : ""}
+    <h2 class="sec">OCs</h2>${u.ocs.length ? `<div class="album">${u.ocs.slice().sort((a, b) => b.ovr - a.ovr).map(sticker).join("")}</div>` : `<p class="hint">No OCs registered to them.</p>`}
+    <h2 class="sec">Ultimate Team</h2><div id="u-ut"><p class="hint">${me() ? "Loading…" : "Log in to see Ultimate Team clubs."}</p></div>`;
+};
+async function userUt(id) {
+  const box = $("#u-ut"); if (!box || !me() || !D.api) return;
+  try { await utLoad(); const r = await api("/ut", {method: "POST", body: JSON.stringify({action: "social"})}); const m = r.managers.find(x => x.id === id);
+    box.innerHTML = m ? utManagerCard(m, true) : `<p class="hint">They haven't started Ultimate Team yet.</p>`; bindUtSocial(); }
+  catch (e) { box.innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
+}
+/* ---------------- Ultimate Team: Managers (see everyone's club) ---------------- */
+function utMiniPitch(sq) {
+  const shape = (D.meta.formations || {})[sq.form]; if (!shape) return "";
+  const xy = slotXY(shape);
+  return `<div class="ut-minipitch">${sq.slots.map((id, i) => { const c = UT.pool.byId[id]; return c ? `<span style="left:${xy[i][0]}%;top:${xy[i][1]}%">${utCard(c, {w: 58})}</span>` : ""; }).join("")}</div>`;
+}
+function utManagerCard(m, open) {
+  const rec = m.rec || {}, best = (m.best || []).map(id => UT.pool.byId[id]).filter(Boolean);
+  return `<div class="card ut-mgr${m.me ? " me" : ""}"><div class="ut-mgr-top"><b>${esc(m.name)}${m.me ? " (you)" : ""}</b>
+      <span class="ut-mgr-stats"><span><span class="coin"></span> ${coins(m.coins)}</span><span>${m.cards} cards</span><span>${m.specials} special</span>${m.rating ? `<span>Rated ${m.rating} · chem ${m.chem}</span>` : ""}<span>${rec.W || 0}W ${rec.D || 0}D ${rec.L || 0}L</span>${(m.goats || []).length ? `<span class="ut-goatbadge">♛ ${m.goats.length} G.O.A.T</span>` : ""}</span></div>
+    ${open && m.squad ? utMiniPitch(m.squad) : `<div class="ut-mgr-best">${best.map(c => utCard(c, {w: 74})).join("") || `<p class="hint">No cards yet.</p>`}</div>`}
+    <div class="ut-mgr-btns">${!open ? `<button class="opt" data-mgr="${esc(m.id)}">${m.squad ? "See squad" : "See cards"}</button>` : ""}${!m.me && m.squad && D.api && location.hash.startsWith("#/ut") ? `<button class="btn" data-battle="user:${esc(m.id)}">Play their squad</button>` : ""}<a class="opt" href="#/user/${encodeURIComponent(m.id)}">Profile</a></div></div>`;
+}
+function utSocial() {
+  if (!UT.social) { setTimeout(async () => { try { const r = await api("/ut", {method: "POST", body: JSON.stringify({action: "social"})}); UT.social = r.managers; utRender(); } catch (e) { UT.social = []; } }, 0); return `<p class="hint">Loading managers…</p>`; }
+  return `<p class="hint">Every Ultimate Team club on the site, best squads first.</p><div class="ut-mgrs">${UT.social.map(m => utManagerCard(m, UT.mgrOpen === m.id)).join("") || `<div class="empty">Nobody has started yet.</div>`}</div>`;
+}
+function bindUtSocial() {
+  document.querySelectorAll("[data-mgr]").forEach(b => b.onclick = () => { UT.mgrOpen = UT.mgrOpen === b.dataset.mgr ? null : b.dataset.mgr; utRender(); });
+}
+/* ---------------- admin changelog: sooin only (the Worker refuses everyone else) ---------------- */
+let ADM = {cat: "", q: "", items: null};
+V.admin = () => {
+  if (!isAdmin()) return `<div class="empty">This page is only for the site owner.</div>`;
+  if (!ADM.items) { setTimeout(async () => { try { ADM.items = (await api("/admin/log")).items; } catch (e) { ADM.items = []; ADM.err = e.message; } route(); }, 0); return `<p class="hint">Loading the changelog…</p>`; }
+  const cats = ["", ...new Set(ADM.items.map(x => x.cat))], q = ADM.q.toLowerCase();
+  const rows = ADM.items.filter(x => (!ADM.cat || x.cat === ADM.cat) && (!q || (x.text + " " + x.who).toLowerCase().includes(q)));
+  return `<h1 class="page">Changelog</h1><p class="lead">Everything that happened on the site and the bot, newest first. Only you can see this.</p>
+    ${ADM.err ? `<p class="hint">${esc(ADM.err)}</p>` : ""}
+    <div class="chips">${cats.map(c => `<button class="opt${ADM.cat === c ? " on" : ""}" data-admcat="${esc(c)}">${esc(c || "Everything")} <small>${c ? ADM.items.filter(x => x.cat === c).length : ADM.items.length}</small></button>`).join("")}
+      <input id="admq" type="search" placeholder="Search" value="${esc(ADM.q)}"> <button class="opt" id="admre">⟳ Reload</button></div>
+    <div class="card adm-list">${rows.slice(0, 400).map(x => `<div class="adm-row"><time>${new Date(x.t).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}</time><span class="adm-cat c-${esc(x.cat.replace(/\s+/g, "").toLowerCase())}">${esc(x.cat)}</span><b>${esc(x.who)}</b><span>${esc(x.text)}</span></div>`).join("") || `<p class="hint">Nothing logged yet.</p>`}</div>`;
+};
 
 /* ---------------- profile: what you own, plus best fit for all your OCs at once ---------------- */
 let PROF = {who: "all", sort: "overall"};
@@ -2058,6 +2144,10 @@ function route() {
   if (page === "edit") bindEdit();
   if (page === "tots") bindTots();
   if (page === "ut") bindUt();
+  if (page === "users") { const q = $("#userq"); if (q) { q.oninput = () => { USERQ = q.value; const y = scrollY; route(); const n = $("#userq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); scrollTo(0, y); }; } }
+  if (page === "admin") { document.querySelectorAll("[data-admcat]").forEach(b => b.onclick = () => { ADM.cat = b.dataset.admcat; route(); });
+    const q = $("#admq"); if (q) q.onchange = () => { ADM.q = q.value; route(); }; const rr = $("#admre"); if (rr) rr.onclick = () => { ADM.items = null; route(); }; }
+  const an = document.getElementById("nav-admin"); if (an) an.hidden = !isAdmin();
   bindClaims();
   if (page === "fit") {
     const go = () => { const nm = $("#fitp").value.trim(), q = D.players.find(x => norm(x.name) === norm(nm)), c = $("#fitc").value; if (q) location.hash = `#/fit/${encodeURIComponent(q.id)}${c ? "/" + encodeURIComponent(c) : ""}`; };
