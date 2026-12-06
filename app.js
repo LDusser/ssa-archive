@@ -1933,8 +1933,18 @@ function chSlots(shape) {
 }
 function chGraph(shape) {
   const xy = chSlots(shape), E = new Set();
-  xy.forEach((a, i) => xy.map((b, j) => [Math.hypot(a[0] - b[0], (a[1] - b[1]) * 1.1), j]).filter(([, j]) => j !== i).sort((p, q) => p[0] - q[0]).slice(0, 3)
-    .forEach(([d, j]) => { if (d < 42) E.add(i < j ? i + "-" + j : j + "-" + i); }));
+  const dist = (i, j) => Math.hypot(xy[i][0] - xy[j][0], (xy[i][1] - xy[j][1]) * 1.1), key = (i, j) => i < j ? i + "-" + j : j + "-" + i;
+  xy.forEach((a, i) => xy.map((b, j) => [dist(i, j), j]).filter(([, j]) => j !== i).sort((p, q) => p[0] - q[0]).slice(0, 3)
+    .forEach(([d, j]) => { if (d < 42) E.add(key(i, j)); }));
+  // every outfield player links forward to the nearest player in a line ahead of him, so no line is cut off (e.g. strikers in a 4-4-2)
+  xy.forEach((a, i) => { if (shape[i] === "GK") return; const ahead = xy.map((b, j) => j).filter(j => xy[j][1] < a[1] - 6);
+    if (!ahead.length || ahead.some(j => E.has(key(i, j)))) return; E.add(key(i, ahead.sort((p, q) => dist(i, p) - dist(i, q))[0])); });
+  // and the whole team is one connected web
+  const par = xy.map((_, i) => i), f = x => par[x] === x ? x : (par[x] = f(par[x]));
+  for (const e of E) { const [p, q] = e.split("-").map(Number); par[f(p)] = f(q); }
+  for (let guard = 0; guard < 11; guard++) { const roots = new Set(xy.map((_, i) => f(i))); if (roots.size < 2) break; let best = null;
+    for (let i = 0; i < xy.length; i++) for (let j = 0; j < xy.length; j++) if (f(i) !== f(j) && (!best || dist(i, j) < best[0])) best = [dist(i, j), i, j];
+    E.add(key(best[1], best[2])); par[f(best[1])] = f(best[2]); }
   return [...E].map(e => e.split("-").map(Number));
 }
 // card: [id, pid, name, ovr, pos, club, nation, league, version, tier, rare, alts]

@@ -1596,5 +1596,15 @@
     "Formations spread their lines evenly over the pitch, so there's no empty gap in midfield (e.g. 4-4-2 holding). Applies to Ultimate Team squads and club and national team lineups"
    ]
   ]
+ },
+ {
+  "v": "14.4.3",
+  "title": "Chemistry links",
+  "items": [
+   [
+    "fix",
+    "Chemistry links no longer leave a line cut off: every player links to the nearest player in the line ahead of him, and the whole XI is always one connected web (e.g. the strikers in a 4-4-2 now link to the wide midfielders). Some squads' chemistry changes slightly"
+   ]
+  ]
  }
 ]
