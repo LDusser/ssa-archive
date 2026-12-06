@@ -1332,3 +1332,5 @@ main{padding:32px 24px 56px}
 .ut-make-prev{display:grid;place-items:center;position:sticky;top:90px;padding:20px 0}
 .opt.sm{padding:2px 8px;font-size:12px}
 @media (max-width:760px){.ut-make{grid-template-columns:1fr}.ut-make-prev{position:static;order:-1}}
+.nav-refresh{background:none;border:0;font:inherit;color:inherit;cursor:pointer}
+@media (min-width:901px){.nav-refresh span{display:none}.nav-refresh{font-size:18px;padding:6px 8px}}

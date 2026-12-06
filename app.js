@@ -1259,6 +1259,21 @@ function bindTots() {
 }
 
 
+/* ---------------- hard refresh: the same as Ctrl+F5, for phones ---------------- */
+async function hardRefresh() {
+  const b = document.getElementById("hard-refresh"); if (b) b.textContent = "Refreshing…";
+  try {
+    if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k);
+    if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    const ix = await fetch("index.html", {cache: "reload"}).then(r => r.text()).catch(() => "");
+    const files = ["./", "index.html", "data.json", "ut.json", "noface.svg", ...[...ix.matchAll(/(?:src|href)="([^"#:]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map(m => m[1])];
+    await Promise.all(files.map(f => fetch(f, {cache: "reload"}).catch(() => null)));
+  } catch (e) {}
+  const u = new URL(location.href); u.searchParams.set("fresh", Date.now()); location.replace(u.toString());
+}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#hard-refresh, [data-hardrefresh]")) { e.preventDefault(); hardRefresh(); } });
+try { const u = new URL(location.href); if (u.searchParams.has("fresh")) { u.searchParams.delete("fresh"); history.replaceState(null, "", u.pathname + u.search + u.hash); } } catch (e) {}
+
 /* ---------------- sound effects: all made live with Web Audio, no audio files ---------------- */
 const SFX = (() => {
   let ctx = null, master = null, noiseBuf = null;
@@ -1988,6 +2003,7 @@ V.settings = () => {
    <div class="card"><h3>Favourite club</h3><p>Shown at the top of the home page and highlighted in the league tables.</p>
      <select id="favclub" class="selbig"><option value="">No favourite</option>${clubs.map(c => `<option ${norm(SET.club) === norm(c.name) ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
 
+   <div class="card"><h3>Hard refresh</h3><p>Reloads the whole site fresh, the same as Ctrl+F5 on a computer. Use it if something looks old or broken after an update.</p><button class="btn" data-hardrefresh>⟳ Hard refresh</button></div>
    <div><button class="opt" id="reset">Reset all settings</button></div>
   </div>`;
 };
