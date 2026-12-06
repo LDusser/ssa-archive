@@ -1562,5 +1562,19 @@
     "Picking heirlooms no longer clashes with player-pick packs"
    ]
   ]
+ },
+ {
+  "v": "14.4.0",
+  "title": "Limit Breaker",
+  "items": [
+   [
+    "new",
+    "Limit Breaker: a new card type that only the Card Creator can make. It's the one type whose stats break the 99 limit (OVR up to 150, each stat up to +80). Limit Breaker cards never drop from packs"
+   ],
+   [
+    "change",
+    "Every other card type is capped at 99 per stat again (G.O.A.T cards still go past it)"
+   ]
+  ]
  }
 ]

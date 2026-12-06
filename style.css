@@ -1885,3 +1885,10 @@ body.uv-open{overflow:hidden}
 .rb-coll{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px}.rb-coll>div{flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px}.rb-coll b{font-family:var(--disp);font-size:30px;color:#e0f2fe}.rb-coll .utx-bar{width:100%}.rb-coll .utx-bar i{background:linear-gradient(90deg,#0ea5e9,#7dd3fc)}
 .rb-dim .fut{filter:grayscale(1) brightness(.45)!important;animation:none!important}
 @media (max-width:700px){.rb-hero{flex-direction:column;text-align:center}}
+/* Limit Breaker: Card Creator only, the card that breaks 99 */
+.fut.v-limitbreaker{--c1:#ff3b3b;--c2:#16020a;--c3:#000;--tx:#fff;--line:rgba(255,90,90,.7);
+  --pat:linear-gradient(118deg,transparent 46%,rgba(255,255,255,.55) 47%,transparent 48%),linear-gradient(64deg,transparent 58%,rgba(255,120,120,.5) 59%,transparent 60%),linear-gradient(150deg,transparent 30%,rgba(255,255,255,.35) 31%,transparent 32%),radial-gradient(circle at 50% 28%,rgba(255,60,60,.55),transparent 55%)}
+.fut.v-limitbreaker .fut-bg{box-shadow:inset 0 0 0 1.4cqw rgba(255,70,70,.8),inset 0 0 9cqw rgba(255,0,0,.45)}
+.fut.v-limitbreaker{animation:utxlb 2.4s ease-in-out infinite}
+@keyframes utxlb{0%,100%{filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)) drop-shadow(0 0 5px rgba(255,40,40,.6))}50%{filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)) drop-shadow(0 0 16px rgba(255,40,40,.95))}}
+@media (prefers-reduced-motion:reduce){.fut.v-limitbreaker{animation:none}}

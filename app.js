@@ -1660,8 +1660,9 @@ const UT_PAT = {stripes: "repeating-linear-gradient(135deg,rgba(255,255,255,.07)
 const UT_EMB = {totw: "★", tots: "✪", icon: "♕", hero: "⚡", future: "✧", mcs: "🎬", captain: "Ⓒ", otw: "👁", boot: "👟", potm: "◆", moments: "⏱", rulebreakers: "⚠", shapeshifters: "⇄",
   birthday: "🎂", silverstars: "✦", scream: "☠", flashback: "↺", trophy: "🏆", winter: "❄", headliners: "📰", futties: "🎉", radioactive: "☢", centurions: "Ⅽ", numbers: "#", fantasy: "✺",
   golazo: "⚽", unbreakables: "⛨", trailblazers: "➶", evo: "⬆", glitched: "▦", fusion: "⚭", goat: "♛", invincible: "∞", showtime: "✶", nextgen: "⟡", cornerstones: "◈", ucl: "✯", ballon: "⚜",
-  reborn: "✦", ascended: "☼", emerald: "◇", sapphire: "◇", ruby: "◇", amethyst: "◆", diamond: "◆", pinkdiamond: "◆", galaxy: "✷", darkmatter: "✹"};
+  reborn: "✦", ascended: "☼", limitbreaker: "⛓", emerald: "◇", sapphire: "◇", ruby: "◇", amethyst: "◆", diamond: "◆", pinkdiamond: "◆", galaxy: "✷", darkmatter: "✹"};
 const UT_REBV = new Set(["reborn", "ascended"]);
+const UT_LB = new Set(["limitbreaker", "goat"]);
 function utRTier(c) { if (!c || c[9] !== "special") return ""; if (c[8] === "goat") return "goat"; const r = (UT.st && UT.st.rarity || {})[c[8]] ?? .5;
   return r <= .02 ? "mythic" : r <= .1 ? "legend" : r <= .25 ? "epic" : ""; }
 function utCard(c, o = {}) {
@@ -1671,7 +1672,7 @@ function utCard(c, o = {}) {
   const boost = c[3] - (p.ovr || c[3]);
   const A = p.attrs || {}, keys = c[4] === "GK" ? UT_GK_KEYS : UT_STAT_KEYS;
   const ex = (UT.pool.extra || {})[c[0]], X = (ex && ex.x) || {};
-  const top = k => X[k] > 0 || c[3] > 99 ? 199 : 99;     // hand-tuned stats (and 100+ cards) can go past 99
+  const top = k => UT_LB.has(c[8]) ? 199 : 99;     // only Limit Breaker (and G.O.A.T) cards break the 99 limit
   const stat = ([k, l]) => `<span${X[k] ? ` class="${X[k] > 0 ? "ex" : "neg"}"` : ""}><b>${A[k] != null ? Math.max(1, Math.min(top(k), A[k] + boost + (X[k] || 0))) : Math.max(1, Math.min(top(k), c[3] - 8 + (X[k] || 0)))}</b>${l}</span>`;
   const face = p2 ? "" : p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
   const cls = c[9] === "special" ? `v-${c[8]}` : `t-${c[9]}${c[10] ? " rare" : ""}`, ver = c[9] === "special" ? (UT.pool.versions[c[8]] || [""])[0] : "";
@@ -2221,7 +2222,7 @@ function utMakeCard() {
   const club = clubByName[norm(p.club)] || {}, ver = f.ver === "new" ? "c_preview" : f.ver;
   const q = f.ver === "fusion" && D.players.find(x => x.name.toLowerCase() === (f.partner || "").toLowerCase() && x.id !== p.id);
   if (f.ver === "fusion" && !q) return null;
-  const c = [p.id + "|" + ver, p.id, q ? `${p.name.split(" ").pop()} + ${q.name.split(" ").pop()}` : p.name, Math.max(40, Math.min(150, +f.ovr || p.ovr)), f.pos || p.pos, p.club || "Free Agent", (p.nation || "").split(/\s*[\/,&]\s*/)[0], club.league || "", ver, "special", 1, f.pos ? [] : (p.alt || []), 1];
+  const c = [p.id + "|" + ver, p.id, q ? `${p.name.split(" ").pop()} + ${q.name.split(" ").pop()}` : p.name, Math.max(40, Math.min(UT_LB.has(f.ver) ? 150 : 105, +f.ovr || p.ovr)), f.pos || p.pos, p.club || "Free Agent", (p.nation || "").split(/\s*[\/,&]\s*/)[0], club.league || "", ver, "special", 1, f.pos ? [] : (p.alt || []), 1];
   if (q) c.fusion = {b: q.id, name: f.fname || "Fusion", pos2: q.pos, club2: q.club, nat2: (q.nation || "").split(/\s*[\/,&]\s*/)[0], lg2: (clubByName[norm(q.club)] || {}).league || ""};
   return c;
 }
@@ -2252,11 +2253,11 @@ function utMake() {
   const free = !!UT.st.freeCards, price = UT.st.cardPrice || 500000;
   if (!free) { UT.mk.ver = "new"; UT.mk.packable = false; UT.mk.give = false; }
   const f = UT.mk, vers = free ? Object.entries(UT.pool.versions).filter(([k]) => k !== "base" && k !== "goat" && k !== "c_preview") : [];
-  const pl = D.players.find(x => x.name.toLowerCase() === (f.player || "").toLowerCase()), cap = free ? 150 : pl ? Math.min(99, pl.ovr + 6) : 99;
+  const pl = D.players.find(x => x.name.toLowerCase() === (f.player || "").toLowerCase()), cap = free ? (UT_LB.has(f.ver) ? 150 : 105) : pl ? Math.min(99, pl.ovr + 6) : 99;
   if (pl && +f.ovr > cap) f.ovr = cap;
   UT.pool.versions.c_preview = [f.type_name || "New type", f.desc, f.c1, f.c2, f.tx, .45, f.pat, f.wp, f.wbg];
   const c = utMakeCard(), custom = UT.pool.cards.filter(x => (UT.pool.custom || []).includes(x[0]));
-  const xsum = Object.values(f.x).reduce((t, v) => t + Math.max(0, +v || 0), 0), xmax = free ? 80 : 8;
+  const xsum = Object.values(f.x).reduce((t, v) => t + Math.max(0, +v || 0), 0), lbv = UT_LB.has(f.ver), xmax = free ? (lbv ? 80 : 20) : 8;
   if (c) { c[0] += "__mk"; if (f.alts.length) c[11] = f.alts.filter(a => a !== c[4]); UT.pool.extra[c[0]] = {x: Object.fromEntries(Object.entries(f.x).filter(([, v]) => +v).map(([k, v]) => [k, +v])), ps: f.ps.filter(Boolean), l: f.lbl}; }
   const PS_ALL = ["Finesse Shot+", "Power Shot+", "Chip Shot+", "Trivela+", "Acrobatic+", "Rapid+", "Quick Step+", "Technical+", "Trickster+", "Flair+", "First Touch+", "Press Proven+",
     "Incisive Pass+", "Pinged Pass+", "Long Ball Pass+", "Tiki Taka+", "Whipped Pass+", "Dead Ball+", "Intercept+", "Anticipate+", "Block+", "Bruiser+", "Jockey+", "Aerial+", "Relentless+", "Leadership+",
@@ -2277,8 +2278,8 @@ function utMake() {
     <div class="ut-make-cols"><label>OVR${free ? "" : ` (max ${cap})`}<input type="number" id="mk-ovr" min="40" max="${cap}" value="${esc(f.ovr)}"></label>
       <label>Position<select id="mk-pos"><option value="">His own</option>${UT_POSLIST.map(x => `<option${f.pos === x ? " selected" : ""}>${x}</option>`).join("")}</select></label></div>
     <details class="mk-deep" ${UT.mkOpen ? "open" : ""}><summary>Stats, positions, PlayStyles+ and special rules</summary>
-      <h4>Stat changes <small>on top of the rating boost · ${free ? "up to +80 each, so stats can go past 100" : `up to +8 each, ${xsum}/15 points used`}</small></h4>
-      <div class="mk-stats">${UT_STAT_KEYS.map(([k, l]) => `<label class="mk-stat"><span>${l}</span><input type="range" min="${free ? -60 : -15}" max="${xmax}" step="1" id="mkx-${k}" value="${+f.x[k] || 0}"><output>${(+f.x[k] || 0) > 0 ? "+" : ""}${+f.x[k] || 0}</output></label>`).join("")}</div>
+      <h4>Stat changes <small>on top of the rating boost · ${free ? (lbv ? "up to +80 each: Limit Breaker stats go past 99" : "up to +20 each, 99 at most. Pick the Limit Breaker type to break 99") : `up to +8 each, ${xsum}/15 points used`}</small></h4>
+      <div class="mk-stats">${UT_STAT_KEYS.map(([k, l]) => `<label class="mk-stat"><span>${l}</span><input type="range" min="${free && lbv ? -60 : -15}" max="${xmax}" step="1" id="mkx-${k}" value="${+f.x[k] || 0}"><output>${(+f.x[k] || 0) > 0 ? "+" : ""}${+f.x[k] || 0}</output></label>`).join("")}</div>
       <h4>Extra positions <small>as many as you like, on top of his main one</small></h4>
       <div class="mk-pos">${UT_POSLIST.map(x => `<label class="chk sm"><input type="checkbox" data-mkalt="${x}"${f.alts.includes(x) ? " checked" : ""}> ${x}</label>`).join("")}</div>
       <h4>PlayStyles+ / badges <small>as many as you like</small></h4>
