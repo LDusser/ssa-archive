@@ -1742,7 +1742,7 @@ function utRebirth() {
       <div class="rb-road">${road.map(([k, c]) => `<span class="${won[k] > 0 ? "done" : ""}">${won[k] > 0 ? "✓" : "○"} ${esc(c ? c.name : k)}</span>`).join("")}</div></div></div>
     ${can ? `<div class="card rb-go"><h3><span>Rebirth ${nx}</span><span class="mono">keep ${keepN} heirloom${keepN > 1 ? "s" : ""}</span></h3>
       <p class="hint">Pick up to ${keepN} card${keepN > 1 ? "s" : ""} to keep through the reset (finished Evolutions come with them). Everything else resets: coins, cards, squad, level, cups and objectives. Your club identity and formations stay.</p>
-      <div class="ut-grid sm rb-keep">${mine.map(c => `<div class="ut-cell" data-keep="${esc(c[0])}">${utCard(c, {w: 96, sel: UT.keep.has(c[0])})}</div>`).join("")}</div>
+      <div class="ut-grid sm rb-keep">${mine.map(c => `<div class="ut-cell" data-heir="${esc(c[0])}">${utCard(c, {w: 96, sel: UT.keep.has(c[0])})}</div>`).join("")}</div>
       <p><button class="btn" id="ut-prestige">✦ Be reborn${UT.keep.size ? ` with ${UT.keep.size} heirloom${UT.keep.size > 1 ? "s" : ""}` : ""}</button></p></div>` : ""}
     <div class="card"><h3>Rebirth perks</h3><div class="scroll"><table class="tbl rb-perks"><thead><tr><th>Rebirth</th><th>Starting coins</th><th>Elite Megas</th><th>Reborn packs</th><th>XP</th><th>Start at level</th><th>Heirlooms</th></tr></thead>
       <tbody>${R.perks.map(p => `<tr class="${p.lvl === nx ? "next" : p.lvl <= lvl ? "got" : ""}"><td><b>✦ ${p.lvl}</b>${p.lvl === nx ? " <small>next</small>" : ""}</td><td>+${coins(p.coins)}</td><td>${p.megas}</td><td>${p.reborn}</td><td>+${p.xp}%</td><td>${p.startLvl}</td><td>${p.heirlooms}</td></tr>`).join("")}</tbody></table></div></div>
@@ -2531,7 +2531,7 @@ async function bindUt() {
   document.querySelectorAll("[data-ut]").forEach(a => a.onclick = e => { e.preventDefault(); UT.tab = a.dataset.ut; UT.slot = null; utRender(); });
   const ack = $("#ut-ack"); if (ack) ack.onclick = async () => { await utAct({action: "ack"}); utRender(); };
   if ($("#ut-keepplay")) $("#ut-keepplay").onclick = () => { UT.prestigeHide = true; utRender(); };
-  document.querySelectorAll("[data-keep]").forEach(el => el.onclick = () => { const id = el.dataset.keep, n = Math.min(5, (UT.st.prestige || 0) + 1); UT.keep ||= new Set();
+  document.querySelectorAll("[data-heir]").forEach(el => el.onclick = () => { const id = el.dataset.heir, n = Math.min(5, (UT.st.prestige || 0) + 1); UT.keep ||= new Set();
     if (UT.keep.has(id)) UT.keep.delete(id); else if (UT.keep.size < n) UT.keep.add(id); else { alertBox(`You can keep ${n} card${n > 1 ? "s" : ""} this rebirth.`); return; } utRender(); });
   if ($("#ut-prestige")) $("#ut-prestige").onclick = async () => {
     if (!confirm(`Be reborn? Your coins, cards, squad, club level and progress all reset${UT.keep && UT.keep.size ? ` (you keep ${UT.keep.size} heirloom card${UT.keep.size > 1 ? "s" : ""})` : ""}. This can't be undone.`)) return;

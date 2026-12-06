@@ -1544,5 +1544,23 @@
     "No limit on extra positions or PlayStyles+ / badges on made cards"
    ]
   ]
+ },
+ {
+  "v": "14.3.2",
+  "title": "Rebirth fixes",
+  "items": [
+   [
+    "fix",
+    "Rebirth keeps your club identity (name, badge, colours, kit) and saved formations"
+   ],
+   [
+    "fix",
+    "The rebirth message now lists the heirloom cards you kept, and they're recorded in your rebirth history"
+   ],
+   [
+    "fix",
+    "Picking heirlooms no longer clashes with player-pick packs"
+   ]
+  ]
  }
 ]
