@@ -820,5 +820,39 @@
     "Saving edits on the site (cups, players, clubs) no longer fails with \"KV put() limit exceeded\": logins, the edit queue and the admin log now use the same database as Ultimate Team"
    ]
   ]
+ },
+ {
+  "v": "11.0.0",
+  "title": "The new Pack Store",
+  "items": [
+   [
+    "new",
+    "Redesigned Pack Store: Deal of the day banner, daily pack and luck meter up top, Featured packs, category tabs, sorting (best value, best 85+ chance, price) and an \"only what I can afford\" filter"
+   ],
+   [
+    "new",
+    "Every pack shows its average value, its chance of an 85+ and its chance of a special, worked out from the real drop rates, plus a badge: Great value, Fair value, Special hunt, Big-pull chase or Gamble"
+   ],
+   [
+    "new",
+    "Deal of the day: one pack 40% off, a different one every day"
+   ],
+   [
+    "new",
+    "One-of-a-kind packs: Mystery pack, Fix my XI pick (three upgrades for your weakest player), Hidden gem, Golden ticket, TOTW mega, Big Six, Champions League nights, and derby packs (Manchester, Milan, Madrid, North London, El Clásico, Derby d'Italia)"
+   ],
+   [
+    "improved",
+    "Cheaper rated packs, player picks and promo packs, so they're worth opening: 90+ player 45,000, 87+ ×2 32,000, 85+ ×3 22,000, promo packs from 20,000"
+   ],
+   [
+    "new",
+    "Team of the Week now has about 100 cards: nine weeks, each a real XI (keeper, four at the back, three in midfield, three up front) plus a 12th man"
+   ],
+   [
+    "improved",
+    "With so many TOTW cards, each one is rarer, so TOTW doesn't take over promo packs"
+   ]
+  ]
  }
 ]

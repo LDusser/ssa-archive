@@ -1441,29 +1441,102 @@ V.ut = () => {
     <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : utTypes()}</div>
     <div id="ut-modal" hidden></div>`;
 };
-const pkArt = (p, big) => `<div class="pk-art${p.light ? " light" : ""} pk-c-${esc(p.cat)}" style="--k1:${p.col[0]};--k2:${p.col[1]}"><em>${esc(p.cat === "2K" ? "MyTEAM" : p.cat)}</em><span>${big}</span><small>${p.pick ? "pick" : p.n === 1 ? "card" : "cards"}</small></div>`;
+const pkArt = (p, big, nm) => `<div class="pk-art${p.light ? " light" : ""}${nm ? " big" : ""} pk-c-${esc(p.cat)}" style="--k1:${p.col[0]};--k2:${p.col[1]}"><em>${esc(p.cat === "2K" ? "MyTEAM" : p.cat === "Specials" ? "SSA" : p.cat)}</em>${nm ? `<b class="pk-nm">${esc(nm)}</b>` : ""}<span>${big}</span><small>${p.mystery ? "mystery" : p.pick ? "pick" : p.n === 1 ? "card" : "cards"}</small></div>`;
+// ---- pack value: a quick simulation of each pack with the same weights the server uses, so every pack shows what it's worth
+const PK_ICON = {Specials: "✨", Classic: "🟡", Mega: "📦", Rated: "📈", Promos: "🎉", "2K": "💎", Leagues: "🏟️", Nations: "🌍", Positions: "🧭", Picks: "🎯"};
+const PK_CAT_ORDER = ["Specials", "Promos", "Classic", "Mega", "Rated", "Picks", "2K", "Leagues", "Nations", "Positions"];
+function utPkStats(p) {
+  UT._pks ||= {}; const key = p.k + "|" + UT.pool.cards.length; if (UT._pks[key]) return UT._pks[key];
+  if (p.weak || p.starter) return UT._pks[key] = null;
+  if (p.mystery) { const opts = utPacks().filter(x => x.cost >= 7500 && x.cost <= 200000 && !x.mystery && !x.weak && !x.pick && x.k !== "daily" && !x.deal);
+    const w = opts.map(x => Math.pow(x.was || x.cost, -.55)), tw = w.reduce((a, b) => a + b, 0); let ev = 0, p85 = 0, ps = 0, big = 0;
+    opts.forEach((x, i) => { const st = utPkStats(x); if (!st) return; ev += st.ev * w[i] / tw; p85 += st.p85 * w[i] / tw; ps += st.ps * w[i] / tw; if ((x.was || x.cost) >= 60000) big += w[i] / tw; });
+    return UT._pks[key] = {ev, p85, ps, big}; }
+  const rr = UT.st.rarity || {}, nTotw = UT.pool.cards.filter(c => c[8] === "totw" && c[12] !== 0).length, tf = Math.min(1, 20 / Math.max(1, nTotw));
+  const rare = c => c[9] === "special" ? (rr[c[8]] ?? .5) * (c[8] === "totw" ? tf : 1) : 1;
+  const wgt = c => 1 / (1 + Math.pow(Math.max(0, c[3] - 72), 1.7) / 25) * (c[10] ? .7 : 1) * rare(c);
+  const ok = c => c[12] !== 0 && c[8] !== "goat" && (!p.cl || p.cl.includes(c[5]));
+  const pool = UT.pool.cards.filter(ok);
+  const mk = (list, flat) => { const cum = []; let t = 0; for (const c of list) { t += flat ? rare(c) : wgt(c); cum.push(t); } return {list, cum, t}; };
+  const draw = L => { if (!L.list.length) return null; const x = Math.random() * L.t; let lo = 0, hi = L.cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (L.cum[m] < x) lo = m + 1; else hi = m; } return L.list[lo]; };
+  const fl = p.fl || {};
+  const base = pool.filter(c => (!fl.lg || c[7] === fl.lg) && (!fl.min || c[3] >= fl.min) && (!fl.max || c[3] <= fl.max) && (!fl.nat || fl.nat.includes(c[6])) && (!fl.pos || fl.pos.includes(c[4])) && (!fl.fa || c[5] === "Free Agent"));
+  const spec = mk(base.filter(c => c[9] === "special" && (!p.ver || p.ver.includes(c[8]))), !!(p.pick || p.ver));
+  const tiers = {}; ["bronze", "silver", "gold"].forEach(t => tiers[t] = mk(base.filter(c => c[9] === t && !p.ver)));
+  const anyL = mk(base.filter(c => c[9] !== "special"));
+  const rareL = {}; ["bronze", "silver", "gold"].forEach(t => rareL[t] = mk(base.filter(c => c[9] === t && c[10] && !p.ver)));
+  const N = 160, n = Math.max(1, p.n || 1); let ev = 0, h85 = 0, hs = 0;
+  for (let k = 0; k < N; k++) {
+    const got = [];
+    for (let i = 0; i < n; i++) {
+      let c = null;
+      if (spec.list.length && (Math.random() < (p.special || 0) || (p.specialMin && i < p.specialMin))) c = draw(spec);
+      if (!c) { let x = Math.random(), t = "gold"; for (const [tt, w] of Object.entries(p.odds || {gold: 1})) { x -= w; if (x <= 0) { t = tt; break; } }
+        c = draw(p.rareMin && i < p.rareMin && rareL[t].list.length ? rareL[t] : tiers[t].list.length ? tiers[t] : anyL.list.length && !p.ver ? anyL : spec); }
+      if (c) got.push(c);
+    }
+    const vals = got.map(utVal);
+    ev += p.pick ? Math.max(0, ...vals) : vals.reduce((a, b) => a + b, 0);
+    if (got.some(c => c[3] >= 85)) h85++; if (got.some(c => c[9] === "special")) hs++;
+  }
+  return UT._pks[key] = {ev: ev / N, p85: h85 / N, ps: hs / N};
+}
+function utPkBadge(p, st) {
+  if (p.weak) return `<span class="pk-badge up">Upgrade for your XI</span>`;
+  if (!st || !p.cost) return "";
+  const r = st.ev / p.cost;
+  if (p.deal) return `<span class="pk-badge deal">Deal: 40% off</span>`;
+  if (p.mystery) return `<span class="pk-badge gamble">Gamble</span>`;
+  if (r >= .3) return `<span class="pk-badge great">Great value</span>`;
+  if (r >= .18) return `<span class="pk-badge fair">Fair value</span>`;
+  if (p.specialMin || p.ver) return `<span class="pk-badge chase">Special hunt</span>`;
+  return `<span class="pk-badge gamble">Big-pull chase</span>`;
+}
+const pct = x => x >= .995 ? "100%" : x < .01 ? (x > 0 ? "<1%" : "0%") : Math.round(x * 100) + "%";
 function utStore() {
   const left = UT.st.daily ? 20 * 3600e3 - (Date.now() - UT.st.daily) : 0, all = utPacks();
   if (!all.length) return `<div class="card ut-welcome">The store is being updated. Check back in a few minutes.</div>`;
-  const cats = [...new Set(all.filter(p => p.cat !== "Free").map(p => p.cat))]; if (!cats.includes(UT.pcat)) UT.pcat = cats[0];
-  const daily = all.find(p => p.k === "daily");
-  const tile = p => { const dis = p.k === "daily" ? left > 0 : p.cost > UT.st.coins;
-    return `<div class="ut-pack">${pkArt(p, p.pick ? `${p.pick}/${p.n}` : p.n)}<div class="pk-info"><b>${esc(p.name)}</b><p>${esc(p.desc)}</p><small>${esc(utOdds(p))}</small></div>
-      <button class="btn" data-open="${p.k}" ${dis ? "disabled" : ""}>${p.k === "daily" ? (left > 0 ? `Ready in ${Math.floor(left / 3600e3)}h ${Math.floor(left % 3600e3 / 60e3)}m` : "Open for free") : `<span class="coin"></span> ${coins(p.cost)}`}</button></div>`; };
+  const cats = PK_CAT_ORDER.filter(c => all.some(p => p.cat === c)).concat([...new Set(all.map(p => p.cat))].filter(c => c !== "Free" && !PK_CAT_ORDER.includes(c)));
+  if (UT.pcat !== "All" && !cats.includes(UT.pcat)) UT.pcat = cats[0];
+  const daily = all.find(p => p.k === "daily"), deal = all.find(p => p.deal);
+  const price = p => `<span class="coin"></span> ${coins(p.cost)}${p.was ? ` <s>${coins(p.was)}</s>` : ""}`;
+  const tile = (p, cls = "") => { const dis = p.k === "daily" ? left > 0 : p.cost > UT.st.coins, st = utPkStats(p);
+    const gtd = [p.pick ? `Keep ${p.pick} of ${p.n}` : "", p.specialMin ? `${p.specialMin} special${p.specialMin > 1 ? "s" : ""} guaranteed` : "", p.rareMin ? `${p.rareMin} rare${p.rareMin > 1 ? "s" : ""}` : ""].filter(Boolean);
+    return `<div class="ut-pack pk-tile ${cls}${dis ? " cant" : ""}">${utPkBadge(p, st)}${pkArt(p, p.mystery ? "?" : p.pick ? `${p.pick}/${p.n}` : p.n, p.name)}
+      <div class="pk-info"><b>${esc(p.name)}</b><p>${esc(p.desc)}</p>
+      ${gtd.length ? `<div class="pk-gtd">${gtd.map(g => `<span>${esc(g)}</span>`).join("")}</div>` : ""}
+      ${st ? `<div class="pk-stats"><div><small>Avg value</small><b>${coins(Math.round(st.ev / 10) * 10)}</b></div><div><small>An 85+</small><b>${pct(st.p85)}</b></div><div><small>${p.mystery ? "A 60k+ pack" : "A special"}</small><b>${pct(p.mystery ? st.big : st.ps)}</b></div></div>` : p.weak ? `<div class="pk-stats one"><div><small>Built from your saved XI</small><b>${UT.st.squad ? "3 upgrades to pick from" : "Save a squad first"}</b></div></div>` : ""}
+      <small class="pk-odds">${esc(p.mystery ? "Any pack from 7,500 to 200,000 coins" : utOdds(p))}</small></div>
+      <button class="btn" data-open="${p.k}" ${dis ? "disabled" : ""}>${p.k === "daily" ? (left > 0 ? `Ready in ${Math.floor(left / 3600e3)}h ${Math.floor(left % 3600e3 / 60e3)}m` : "Open for free") : price(p)}</button></div>`; };
+  let list = UT.pcat === "All" ? all.filter(p => p.cat !== "Free") : all.filter(p => p.cat === UT.pcat);
+  if (UT.pafford) list = list.filter(p => p.cost <= UT.st.coins);
+  const val = p => { const st = utPkStats(p); return st && p.cost ? st.ev / p.cost : 0; };
+  if (UT.psort === "value") list = list.slice().sort((a, b) => val(b) - val(a));
+  else if (UT.psort === "cheap") list = list.slice().sort((a, b) => a.cost - b.cost);
+  else if (UT.psort === "dear") list = list.slice().sort((a, b) => b.cost - a.cost);
+  else if (UT.psort === "big") list = list.slice().sort((a, b) => ((utPkStats(b) || {}).p85 || 0) - ((utPkStats(a) || {}).p85 || 0));
+  const msLeft = (() => { const d = new Date(); d.setUTCHours(24, 0, 0, 0); return d - Date.now(); })();
+  const feat = ["totwmega", "mystery", "fixxi"].map(k => all.find(p => p.k === k)).filter(Boolean);
   return `${UT.st.fresh ? `<div class="card ut-welcome">👋 Welcome to SSA Ultimate Team. You start with <b>${coins(UT.st.coins)}</b> coins and a free <b>Starter pack</b>: a full starting XI that goes straight into your squad. Open it below, then grab your daily pack.</div>` : ""}
   ${UT.st.pick ? `<div class="card ut-welcome">🎯 You still have a <b>${esc(UT.st.pick.name)}</b> to finish. <button class="btn" id="ut-finpick">Choose your player</button></div>` : ""}
   ${Object.keys(UT.st.packs || {}).length ? `<h2 class="sec">Your packs</h2><div class="ut-owned">${Object.entries(UT.st.packs).map(([k, n]) => { const p = all.find(x => x.k === k) || {k, name: k, cat: "", col: ["#555", "#222"], n: 0};
     return `<div class="ut-pack mini">${pkArt(p, n + "×")}<div class="pk-info"><b>${esc(p.name)}</b></div><button class="btn" data-openown="${k}">Open</button></div>`; }).join("")}</div>` : ""}
-  ${UT.st.streak > 1 ? `<p class="hint">🔥 ${UT.st.streak}-day streak: your daily pack gives +${coins(750 * Math.min(UT.st.streak - 1, 6))} extra coins. Miss two days and it resets.</p>` : ""}
-  ${daily ? `<div class="ut-packs ut-daily">${tile(daily)}</div>` : ""}
-  ${(() => { const pm = UT.st.pityMax || 30, pv = UT.st.pity || 0, ok = UT.st.pityMax != null;
+  <div class="pk-hero">
+    ${deal ? `<div class="pk-deal" style="--k1:${deal.col[0]};--k2:${deal.col[1]}"><div class="pk-deal-txt"><small>Deal of the day · ends in ${Math.floor(msLeft / 3600e3)}h ${Math.floor(msLeft % 3600e3 / 60e3)}m</small>
+      <h3>${esc(deal.name)}</h3><p>${esc(deal.desc)}</p><p class="pk-deal-price"><b><span class="coin"></span> ${coins(deal.cost)}</b> <s>${coins(deal.was)}</s> <em>−40%</em></p>
+      <button class="btn" data-open="${deal.k}" ${deal.cost > UT.st.coins ? "disabled" : ""}>Open now</button></div>${pkArt(deal, deal.pick ? `${deal.pick}/${deal.n}` : deal.n, deal.name)}</div>` : ""}
+    <div class="pk-side">${daily ? `<div class="pk-daily"><div><b>🎁 Daily pack</b><small>${UT.st.streak > 1 ? `🔥 ${UT.st.streak}-day streak · +${coins(3000 + 750 * Math.min(UT.st.streak - 1, 6))} coins` : "4 cards + 3,000 coins, every 20 hours"}</small></div>
+      <button class="btn" data-open="daily" ${left > 0 ? "disabled" : ""}>${left > 0 ? `${Math.floor(left / 3600e3)}h ${Math.floor(left % 3600e3 / 60e3)}m` : "Open free"}</button></div>` : ""}
+    ${(() => { const pm = UT.st.pityMax || 30, pv = UT.st.pity || 0, ok = UT.st.pityMax != null;
     return `<div class="card ut-luck"><div><b>🍀 Luck meter</b><small>${!ok ? "Turns on once the newest Worker is live." : pv ? `Every card in your next pack has a ${+(pv * .2).toFixed(1)}% extra chance to be a jackpot.` : "Every pack without a jackpot fills the meter."}
-      A jackpot is any card rated 95+ or a very rare special (Very rare, Epic, Legendary or Mythic in Card types). Bigger packs fill it faster (Bronze +0.3, daily and 2,500 packs +1, up to +4). Packs with nothing that helps your saved XI fill it 1.6× faster; packs with an upgrade fill it at 0.6×. When it's full, a jackpot is guaranteed. Pulling one resets it.</small></div>
-      <div class="ut-luckbar"><i style="width:${Math.min(100, pv / pm * 100)}%"></i><span>${pv}/${pm}</span></div></div>`; })()}
-  <h2 class="sec">Store</h2>
-  <div class="chips ut-pcats">${cats.map(c => `<button class="opt${c === UT.pcat ? " on" : ""}" data-pcat="${esc(c)}">${esc(c === "2K" ? "2K MyTEAM" : c === "Picks" ? "Player picks" : c)} <small>${all.filter(p => p.cat === c).length}</small></button>`).join("")}</div>
-  <div class="ut-packs">${all.filter(p => p.cat === UT.pcat).map(tile).join("")}</div>
-  <p class="hint">Quick-selling gives back a fraction of what packs cost, like in FUT: a pack sells back for around a third of its price on average.</p>`;
+      A jackpot is any card rated 95+ or a very rare special. Bigger packs fill it faster. Packs with nothing that helps your saved XI fill it 1.6× faster; packs with an upgrade at 0.6×. Full meter = a guaranteed jackpot.</small></div>
+      <div class="ut-luckbar"><i style="width:${Math.min(100, pv / pm * 100)}%"></i><span>${pv}/${pm}</span></div></div>`; })()}</div></div>
+  ${feat.length ? `<h2 class="sec">Featured</h2><div class="ut-packs pk-feat">${feat.map(p => tile(p, "feat")).join("")}</div>` : ""}
+  <div class="pk-bar"><div class="chips ut-pcats">${["All", ...cats].map(c => `<button class="opt${c === UT.pcat ? " on" : ""}" data-pcat="${esc(c)}">${c === "All" ? "All packs" : `${PK_ICON[c] || "📦"} ${esc(c === "2K" ? "MyTEAM" : c === "Picks" ? "Player picks" : c === "Specials" ? "One of a kind" : c)}`} <small>${c === "All" ? all.filter(p => p.cat !== "Free").length : all.filter(p => p.cat === c).length}</small></button>`).join("")}</div>
+    <div class="pk-tools"><label><input type="checkbox" id="pk-afford" ${UT.pafford ? "checked" : ""}> Only what I can afford</label>
+    <select id="pk-sort"><option value="">Recommended</option><option value="value" ${UT.psort === "value" ? "selected" : ""}>Best value first</option><option value="big" ${UT.psort === "big" ? "selected" : ""}>Best 85+ chance</option><option value="cheap" ${UT.psort === "cheap" ? "selected" : ""}>Cheapest first</option><option value="dear" ${UT.psort === "dear" ? "selected" : ""}>Most expensive first</option></select></div></div>
+  <div class="ut-packs">${list.map(p => tile(p)).join("") || `<div class="empty">Nothing here you can afford yet. Play Squad Battles, objectives or mini-games for coins.</div>`}</div>
+  <p class="hint">Avg value is what a pack's cards are worth on average if you quick-sold them all (for player picks, the best card). An 85+ and A special are the chances of pulling at least one. They come from simulating each pack with the real drop rates.</p>`;
 }
 function utOwned() {
   const f = UT.f;
@@ -1977,7 +2050,7 @@ async function bindUt() {
   if ($("#ut-load")) { try { await utLoad(); utRender(); } catch (e) { $("#ut-load").innerHTML = `<p class="hint">Ultimate Team isn't switched on yet: ${esc(e.message)}. The Worker needs the latest update.</p>`; } return; }
   document.querySelectorAll("[data-ut]").forEach(a => a.onclick = e => { e.preventDefault(); UT.tab = a.dataset.ut; UT.slot = null; utRender(); });
   const ack = $("#ut-ack"); if (ack) ack.onclick = async () => { await utAct({action: "ack"}); utRender(); };
-  document.querySelectorAll("[data-openown]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.openown, owned: true}); utOpenAnim(r.cards, utPackName(b.dataset.openown), r.pick, r.luck); } catch (e) { alertBox(e.message); b.disabled = false; } });
+  document.querySelectorAll("[data-openown]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.openown, owned: true}); utOpenAnim(r.cards, r.mystery ? `Mystery pack → ${r.mystery}` : utPackName(b.dataset.openown), r.pick, r.luck); } catch (e) { alertBox(e.message); b.disabled = false; } });
   if ($("#mk-save")) {
     const rd = () => { const f = UT.mk; ["player", "ver", "ovr", "pos", "type_name", "desc", "c1", "c2", "tx", "rarity", "partner", "fname"].forEach(k => { const el = $("#mk-" + k); if (el) f[k] = el.value; });
       if ($("#mk-packable")) { f.packable = $("#mk-packable").checked; f.give = $("#mk-give").checked; } };
@@ -1991,13 +2064,15 @@ async function bindUt() {
     if (!confirm(`Put ${c[2]} on ${tr.name}?${tr.cost ? ` It costs ${coins(tr.cost)} coins.` : ""}`)) return;
     try { await utAct({action: "evo_start", id: c[0], track: UT.evoTrack}); SFX.arp(); UT.evoTrack = null; alertBox(`${c[2]} started ${tr.name}.`); utRender(); } catch (e) { alertBox(e.message); } });
   document.querySelectorAll("[data-pcat]").forEach(b => b.onclick = () => { SFX.click(); UT.pcat = b.dataset.pcat; utRender(); });
+  if ($("#pk-afford")) $("#pk-afford").onchange = e => { UT.pafford = e.target.checked; utRender(); };
+  if ($("#pk-sort")) $("#pk-sort").onchange = e => { UT.psort = e.target.value; utRender(); };
   if ($("#ut-finpick")) $("#ut-finpick").onclick = () => utOpenAnim(UT.st.pick.ids, UT.st.pick.name, UT.st.pick.keep);
   document.querySelectorAll("[data-mg]").forEach(b => b.onclick = () => mgStart(b.dataset.mg));
   document.querySelectorAll("[data-opptab]").forEach(b => b.onclick = () => { UT.oppTab = b.dataset.opptab; utRender(); });
   if ($("#ut-opps")) { try { const r = await utAct({action: "opps"}); UT.opps = r; UT.st.battles = r.today; utRender(); } catch (e) { $("#ut-opps").innerHTML = `<p class="hint">${esc(e.message)}</p>`; } }
   document.querySelectorAll("[data-battle]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "battle", opp: b.dataset.battle}); utMatch(r); } catch (e) { alertBox(e.message); b.disabled = false; } });
   document.querySelectorAll("[data-open]").forEach(b => b.onclick = async () => {
-    b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.open}); if (r.streakBonus) alertBox(`🔥 Streak bonus: +${coins(r.streakBonus)} coins`); utOpenAnim(r.cards, utPackName(b.dataset.open), r.pick, r.luck); } catch (e) { alertBox(e.message); b.disabled = false; }
+    b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.open}); if (r.streakBonus) alertBox(`🔥 Streak bonus: +${coins(r.streakBonus)} coins`); utOpenAnim(r.cards, r.mystery ? `Mystery pack → ${r.mystery}` : utPackName(b.dataset.open), r.pick, r.luck); } catch (e) { alertBox(e.message); b.disabled = false; }
   });
   const fl = (id, k) => { const el = $(id); if (el) el[el.tagName === "INPUT" ? "oninput" : "onchange"] = () => { UT.f[k] = el.value; const pos = el.selectionStart; utRender(); if (el.tagName === "INPUT") { const n = $(id); n.focus(); n.setSelectionRange(pos, pos); } }; };
   fl("#utq", "q"); fl("#utt", "tier"); fl("#utv", "ver"); fl("#utp", "pos");
