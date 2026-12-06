@@ -2307,8 +2307,30 @@ V.cups = (k) => {
     <div class="chips ut-pcats">${keys.map(x => `<a class="opt${x === CUPK ? " on" : ""}" href="#/cups/${encodeURIComponent(x)}">${CUP_ICON[x] || "🏆"} ${esc(cs[x].name)}${cs[x].champion ? " ✓" : ""}</a>`).join("")}</div>
     ${ctrl}
     <div class="card cup-head"><h2>${CUP_ICON[CUPK] || "🏆"} ${esc(c.name)}</h2><p>${c.champion ? `Champions: <b>${cLink(c.champion)}</b>` : `${c.teams.length} teams · next: ${esc((c.fixtures.find(f => !f.score) || {}).stage || "the next round")}`}</p></div>
-    ${staff && CUPEDIT ? cupEditor(c) : bracket + groups + mds}`;
+    ${staff && CUPEDIT ? cupEditor(c) : cupStats(c) + bracket + groups + mds}`;
 };
+// player stats for one competition, from its played matches (each fixture links to its match replay)
+function cupStats(c) {
+  const byId = Object.fromEntries((D.matches || []).map(m => [m.id, m])), P = {};
+  let games = 0, goals = 0;
+  for (const f of c.fixtures) {
+    const m = f.mid && byId[f.mid]; if (!m) continue; games++; goals += (f.score || [0, 0])[0] + (f.score || [0, 0])[1];
+    for (const [name, side, r, g, a] of m.rt || []) {
+      const x = P[name] ||= {name, club: side === "home" ? m.home : m.away, apps: 0, g: 0, a: 0, rs: 0, motm: 0};
+      x.apps++; x.g += g || 0; x.a += a || 0; x.rs += r || 0; if (m.motm === name) x.motm++;
+    }
+  }
+  const L = Object.values(P); if (!L.length) return "";
+  const pl = n => { const p = D.players.find(x => x.name === n); return p ? `<a href="#/player/${encodeURIComponent(p.id)}">${esc(n)}</a>` : esc(n); };
+  const board = (title, list, val) => `<div class="card cup-stat"><h4>${title}</h4><ol>${list.map(x => `<li><span>${pl(x.name)}<small>${esc(x.club)}</small></span><b>${val(x)}</b></li>`).join("") || "<li class=hint>None yet</li>"}</ol></div>`;
+  const top = (f, n = 8) => L.filter(f[0]).sort(f[1]).slice(0, n);
+  return `<h2 class="sec">Stats</h2><p class="hint">${games} game${games === 1 ? "" : "s"} played · ${goals} goals · ${games ? (goals / games).toFixed(2) : 0} a game</p><div class="cup-stats">
+    ${board("Top scorers", top([x => x.g > 0, (a, b) => b.g - a.g || a.apps - b.apps]), x => x.g)}
+    ${board("Most assists", top([x => x.a > 0, (a, b) => b.a - a.a || a.apps - b.apps]), x => x.a)}
+    ${board("Goal involvements", top([x => x.g + x.a > 0, (a, b) => (b.g + b.a) - (a.g + a.a)]), x => x.g + x.a)}
+    ${board("Best average rating", top([x => x.apps >= Math.max(1, Math.ceil(games / Math.max(1, c.teams.length / 2) / 2)), (a, b) => b.rs / b.apps - a.rs / a.apps]), x => (x.rs / x.apps).toFixed(2))}
+    ${board("Player of the match awards", top([x => x.motm > 0, (a, b) => b.motm - a.motm]), x => x.motm)}</div>`;
+}
 function cupEditor(c) {
   const names = D.clubs.map(x => x.name).sort((a, b) => a.localeCompare(b));
   const sel = (v, attr) => `<select ${attr}>${names.map(n => `<option${n === v ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>`;

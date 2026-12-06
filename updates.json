@@ -1100,5 +1100,19 @@
     "Prestige: after completing the game you can start again from nothing. You keep your prestige level (⭐ P1, P2…) and its perks: 50,000 extra starting coins and an Elite Mega per level (up to 5). Your G.O.A.T cards go back into the game for others to find. Or just keep playing"
    ]
   ]
+ },
+ {
+  "v": "13.0.1",
+  "title": "Cup stats",
+  "items": [
+   [
+    "new",
+    "Cups & Europe: every competition has a Stats section with top scorers, most assists, goal involvements, best average rating and Player of the match awards, from its played games"
+   ],
+   [
+    "fix",
+    "The site no longer crashes when a played group game involves a club that was later moved out of the group"
+   ]
+  ]
  }
 ]

@@ -1644,3 +1644,6 @@ body.uv-open{overflow:hidden}
 .ut-complete{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:20px 22px;background:radial-gradient(circle at 80% 0%,rgba(168,85,247,.35),transparent 55%),linear-gradient(160deg,#0b0420,#000);color:#f5f3ff;box-shadow:0 0 0 2px #a855f7}
 .ut-complete h2{margin:0 0 6px;font-family:var(--disp)}.ut-complete .hint{color:#c4b5fd}
 .ut-cup.cup-final{box-shadow:0 0 0 2px #f0abfc;background:radial-gradient(circle at 50% 0%,rgba(240,171,252,.35),transparent 55%),linear-gradient(160deg,#12001f,#000)}
+.cup-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:10px}
+.cup-stat h4{margin:0 0 8px}.cup-stat ol{margin:0;padding-left:20px}.cup-stat li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
+.cup-stat li span small{display:block;color:var(--mute);font-size:12px}.cup-stat li b{font-family:var(--disp)}
