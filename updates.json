@@ -1204,5 +1204,23 @@
     "Group tables mark the third-placed team that drops down"
    ]
   ]
+ },
+ {
+  "v": "13.6.0",
+  "title": "Two-legged knockouts",
+  "items": [
+   [
+    "new",
+    "European knockouts are two legs, like real UEFA: knockout play-offs, quarter-finals and semi-finals are home and away ties decided on aggregate. The final is still one match"
+   ],
+   [
+    "new",
+    "Each play of a round plays one leg. If the aggregate is level after the 2nd leg it goes to extra time, then penalties"
+   ],
+   [
+    "improved",
+    "The bracket shows 1st and 2nd legs with the aggregate score. Domestic cups stay one match"
+   ]
+  ]
  }
 ]

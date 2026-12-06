@@ -731,7 +731,7 @@ document.addEventListener("click", async e => {
 });
 
 // ---- full player profile: every simmed match he played, split by competition, with a match log and a rating trend
-const pfComp = c => (c || "").replace(/\s*(League Phase MD\d+|Round of \d+|Quarter-?Final|Semi-?Final|Final|Group [A-Z]|Matchday \d+|GW ?\d+|Derby|Opening day|Title decider|Charity|Big game)\s*$/i, "").trim() || "Friendly";
+const pfComp = c => (c || "").replace(/\s*(1st|2nd) leg\s*$/i, "").replace(/\s*(League Phase MD\d+|Round of \d+|Quarter-?Final|Semi-?Final|Final|Group [A-Z]|Matchday \d+|GW ?\d+|Derby|Opening day|Title decider|Charity|Big game)\s*$/i, "").trim() || "Friendly";
 function pMatches(p) {
   const out = [];
   for (const m of D.matches || []) {
@@ -2454,7 +2454,9 @@ V.cups = (k) => {
       ${c ? `<button class="opt${CUPEDIT ? " on" : ""}" id="cup-edit">✏️ ${CUPEDIT ? "Close editing" : `Edit ${esc(c.name)}`}</button>` : ""}</p>
     <p class="hint" id="cup-st">${SIMWAIT ? "Kairo is playing the games. Results show up here in a minute or two…" : ""}</p></div>` : "";
   if (!c) return `<h1 class="page">Cups & Europe</h1><p class="lead">The Champions League, Europa League, Conference League, Super Cup and every domestic cup.</p>${ctrl}<div class="empty">No competitions drawn yet${staff ? "" : ". Staff start them from this page"}.</div>`;
-  const fxRow = f => `<a class="cup-fx${f.mid ? "" : " nolink"}" ${f.mid ? `href="#/sim/${esc(f.mid)}"` : ""}><span class="h">${esc(f.home)}</span><b>${f.score ? `${f.score[0]}–${f.score[1]}` : "v"}</b><span class="a">${esc(f.away)}</span>${f.pens ? `<small>${f.pens[0]}–${f.pens[1]} pens</small>` : f.aet ? `<small>aet</small>` : ""}${f.mid ? `<i>▶</i>` : ""}</a>`;
+  const aggOf = f => { if (f.leg !== 2 || !f.score) return null; const l1 = c.fixtures.find(x => x.stage === f.stage && x.tie === f.tie && x.leg === 1); return l1 && l1.score ? [f.score[0] + l1.score[1], f.score[1] + l1.score[0]] : null; };
+  const fxRow = f => { const ag = aggOf(f), note = [f.leg ? `${f.leg === 1 ? "1st" : "2nd"} leg` : "", ag ? `agg ${ag[0]}–${ag[1]}` : "", f.pens ? `${f.pens[0]}–${f.pens[1]} pens` : f.aet ? "aet" : ""].filter(Boolean).join(" · ");
+    return `<a class="cup-fx${f.mid ? "" : " nolink"}${f.leg === 1 ? " leg1" : ""}" ${f.mid ? `href="#/sim/${esc(f.mid)}"` : ""}><span class="h">${esc(f.home)}</span><b>${f.score ? `${f.score[0]}–${f.score[1]}` : "v"}</b><span class="a">${esc(f.away)}</span>${note ? `<small>${note}</small>` : ""}${f.mid ? `<i>▶</i>` : ""}</a>`; };
   const stages = [...new Set(c.fixtures.map(f => f.stage))];
   const groups = c.groups ? `<h2 class="sec">League phase</h2><div class="cup-groups">${Object.keys(c.groups).map(L => `<div class="card"><h3>Group ${L}</h3><table class="tbl cup-tbl"><tr><th></th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>
     ${cupTable(c, L).map((r, i) => `<tr class="${i < 2 ? "q" : i === 2 && ["ucl", "uel"].includes(CUPK) ? "drop" : ""}"><td>${i + 1}</td><td>${cLink(r.t)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.GF - r.GA}</td><td><b>${3 * r.W + r.D}</b></td></tr>`).join("")}</table></div>`).join("")}</div><p class="hint">The top two of each group go through.${CUPK === "ucl" ? " Third place drops into the Europa League knockout play-off." : CUPK === "uel" ? " Third place drops into the Conference League knockout play-off. Runners-up play the teams dropping down from the Champions League in a knockout play-off; group winners go straight to the quarter-finals." : CUPK === "uecl" ? " Runners-up play the teams dropping down from the Europa League in a knockout play-off; group winners go straight to the quarter-finals." : ""}</p>` : "";
