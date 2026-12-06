@@ -1482,5 +1482,15 @@
     "Squad: the pitch and cards scale to the screen, and roles and instructions sit beside the pitch"
    ]
   ]
+ },
+ {
+  "v": "14.2.1",
+  "title": "Form for manager-run clubs in Ultimate Team",
+  "items": [
+   [
+    "new",
+    "Manager-run SSA clubs in Squad Battles and Tournaments now carry their real form: their recent results and league record lift their XI up to +5 above its rating. Their form and boost show next to them (🔥)"
+   ]
+  ]
  }
 ]
