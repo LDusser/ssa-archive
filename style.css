@@ -1041,7 +1041,7 @@ main{padding:32px 24px 56px}
 .ut-meter.chem{min-width:130px}.ut-meter.chem .bar{height:5px;margin-top:4px}.ut-meter.chem .bar i{background:#1fae55}
 .ut-picker details summary{cursor:pointer;font-weight:700;margin:12px 0 8px}
 .ut-type .fut{flex:none}
-@media (max-width:560px){.ut-slot .fut{--w:58px!important}.ut-slot .fut .fut-face{display:none}.ut-slot .fut .fut-name{top:55%;font-size:15cqw}}
+@media (max-width:560px){.ut-slot .fut .fut-name{font-size:14cqw}}
 .ut-cell{display:flex;flex-direction:column;align-items:center;gap:6px}.ut-cell small{font-weight:700;color:var(--ink2)}
 .ut-cell.locked .fut{opacity:.6}.ut-cell.locked small{color:var(--blue)}
 /* squad battle viewer v2 */
@@ -1079,8 +1079,68 @@ main{padding:32px 24px 56px}
 @media (max-width:560px){.um-p b{display:none}.um-p i{width:16px;height:16px;font-size:6px}}
 @media (max-width:560px){
   .ut-pitch{aspect-ratio:68/104}
-  .ut-slot .fut{--w:52px!important}
+  .ut-slot .fut{--w:60px!important}
   .ut-chem{min-width:18px;height:18px;font-size:10px;bottom:-4px}
   .ut-oop{font-size:8px;top:-6px}
   .ut-sqbar select{flex-basis:100%}
 }
+/* ---- pack store: categories and pack art */
+.ut-pcats{margin:0 0 14px;flex-wrap:wrap}.ut-pcats small{opacity:.6;margin-left:3px}
+.ut-daily{margin-bottom:6px}
+.pk-art{background:radial-gradient(circle at 75% 15%,rgba(255,255,255,.35),transparent 45%),linear-gradient(150deg,var(--k1),var(--k2))!important}
+.pk-art em{position:absolute;top:10px;left:12px;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;opacity:.85}
+.pk-art.light{color:#1c1f2a}
+.pk-c-Leagues::before,.pk-c-Nations::before,.pk-c-Positions::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 10px,transparent 10px 20px)}
+.pk-c-Mega::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 80%,rgba(255,255,255,.25) 0 2px,transparent 3px) 0 0/22px 22px}
+.pk-c-Rated::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent,rgba(255,255,255,.18),transparent 30%);animation:pkspin 6s linear infinite}
+.pk-c-Promos::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 45%,rgba(255,255,255,.22) 46% 52%,transparent 53%)}
+.pk-c-2K{clip-path:polygon(8% 0,92% 0,100% 12%,100% 88%,92% 100%,8% 100%,0 88%,0 12%)}
+.pk-c-2K::before{content:"◆";position:absolute;right:12px;bottom:4px;font-size:46px;opacity:.25}
+.pk-c-Picks::before{content:"";position:absolute;inset:18% 30%;border:2px dashed rgba(255,255,255,.5);border-radius:10px}
+.pk-c-Picks.light::before{border-color:rgba(0,0,0,.3)}
+@keyframes pkspin{to{transform:rotate(1turn)}}
+.ut-pickhint{margin:4px 0 0;color:#fff;opacity:.85}
+.ut-open.picking .ut-flip{cursor:pointer;transition:transform .15s,opacity .15s}
+.ut-open.picking .ut-reveal:has(.kept) .ut-flip:not(.kept){opacity:.45}
+.ut-flip.kept{transform:translateY(-8px)}.ut-flip.kept .fut{filter:drop-shadow(0 0 10px #ffd34d)}
+/* ---- new FIFA style versions */
+.fut.v-flashback{--c1:#f5e6c8;--c2:#b8935a;--c3:#5a3a1a;--tx:#2a1808;--line:rgba(42,24,8,.35);--pat:repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 2px,transparent 2px 5px)}
+.fut.v-trophy{--c1:#fff6c9;--c2:#e8b923;--c3:#3a2a00;--tx:#1c1400;--line:rgba(28,20,0,.35);--pat:radial-gradient(circle at 50% 25%,rgba(255,255,255,.7),transparent 40%)}
+.fut.v-winter{--c1:#e0f2fe;--c2:#60a5fa;--c3:#1e3a8a;--tx:#0b1f4d;--line:rgba(11,31,77,.3);--pat:radial-gradient(circle at 20% 15%,#fff 0 1%,transparent 1.5%),radial-gradient(circle at 75% 35%,#fff 0 1.2%,transparent 1.7%),radial-gradient(circle at 40% 70%,#fff 0 .9%,transparent 1.4%)}
+.fut.v-headliners{--c1:#ff3b3b;--c2:#8b0000;--c3:#1a0000;--tx:#fff;--line:rgba(255,255,255,.4);--pat:repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 3px,transparent 3px 9px)}
+.fut.v-futties{--c1:#fbcfe8;--c2:#a78bfa;--c3:#14b8a6;--tx:#2e1065;--line:rgba(46,16,101,.3);--pat:radial-gradient(circle at 80% 15%,#fff 0 1.5%,transparent 2%),radial-gradient(circle at 15% 50%,#fde047 0 1.2%,transparent 1.7%)}
+.fut.v-radioactive{--c1:#d9ff3d;--c2:#22c55e;--c3:#052e16;--tx:#04140a;--line:rgba(4,20,10,.4);--pat:radial-gradient(circle at 50% 30%,rgba(217,255,61,.6),transparent 50%);animation:radglow 2.4s ease-in-out infinite}
+@keyframes radglow{50%{filter:drop-shadow(0 0 10px #a3ff3d)}}
+.fut.v-centurions{--c1:#4a2a12;--c2:#24140a;--c3:#0a0603;--tx:#f5c77a;--line:rgba(245,199,122,.45);--pat:repeating-radial-gradient(circle at 50% 120%,rgba(245,199,122,.12) 0 3px,transparent 3px 12px)}
+.fut.v-numbers{--c1:#111;--c2:#1f2937;--c3:#000;--tx:#22d3ee;--line:rgba(34,211,238,.5);--pat:repeating-linear-gradient(0deg,rgba(34,211,238,.1) 0 1px,transparent 1px 7px),repeating-linear-gradient(90deg,rgba(34,211,238,.1) 0 1px,transparent 1px 7px)}
+.fut.v-fantasy{--c1:#fde68a;--c2:#f97316;--c3:#7c2d12;--tx:#fff;--line:rgba(255,255,255,.45)}
+.fut.v-golazo{--c1:#ffedd5;--c2:#fb923c;--c3:#7c2d12;--tx:#431407;--line:rgba(67,20,7,.3);--pat:conic-gradient(from 200deg at 50% 30%,transparent,rgba(255,255,255,.4) 20deg,transparent 40deg)}
+.fut.v-unbreakables{--c1:#cbd5e1;--c2:#475569;--c3:#0f172a;--tx:#fff;--line:rgba(255,255,255,.4);--pat:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 6px,transparent 6px 12px)}
+.fut.v-trailblazers{--c1:#ff7a00;--c2:#ff2d55;--c3:#1a0b2e;--tx:#fff;--line:rgba(255,255,255,.45);--pat:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.3) 31% 33%,transparent 34% 60%,rgba(255,255,255,.2) 61% 62%,transparent 63%)}
+/* ---- 2K MyTEAM style: square cut card, gem tiers by rating */
+.fut.k2 .fut-bg,.fut.k2 .fut-bg::after{clip-path:polygon(6% 0,94% 0,100% 4%,100% 96%,94% 100%,6% 100%,0 96%,0 4%)}
+.fut.k2 .fut-bg{box-shadow:inset 0 0 0 2.2cqw rgba(255,255,255,.25)}
+.fut.k2 .fut-ver{letter-spacing:.8cqw}
+.fut.k2 .fut-bg::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.45) 45%,transparent 55%) 0 0/250% 100%;animation:k2shine 3.5s linear infinite;mix-blend-mode:overlay}
+@keyframes k2shine{from{background-position:120% 0}to{background-position:-120% 0}}
+.fut.v-emerald{--c1:#6ee7b7;--c2:#059669;--c3:#022c22;--tx:#fff;--line:rgba(255,255,255,.4);--pat:repeating-linear-gradient(60deg,rgba(255,255,255,.1) 0 8%,transparent 8% 16%)}
+.fut.v-sapphire{--c1:#93c5fd;--c2:#1d4ed8;--c3:#0b1440;--tx:#fff;--line:rgba(255,255,255,.4);--pat:repeating-linear-gradient(60deg,rgba(255,255,255,.1) 0 8%,transparent 8% 16%)}
+.fut.v-ruby{--c1:#fda4af;--c2:#be123c;--c3:#3f0012;--tx:#fff;--line:rgba(255,255,255,.4);--pat:repeating-linear-gradient(120deg,rgba(255,255,255,.12) 0 8%,transparent 8% 16%)}
+.fut.v-amethyst{--c1:#e9d5ff;--c2:#9333ea;--c3:#2e1065;--tx:#fff;--line:rgba(255,255,255,.4);--pat:repeating-linear-gradient(120deg,rgba(255,255,255,.12) 0 8%,transparent 8% 16%)}
+.fut.v-diamond{--c1:#f0fdff;--c2:#67e8f9;--c3:#0e7490;--tx:#063341;--line:rgba(6,51,65,.3);--pat:conic-gradient(from 0deg at 50% 35%,rgba(255,255,255,.5),transparent 15%,rgba(255,255,255,.4) 30%,transparent 45%,rgba(255,255,255,.5) 60%,transparent 75%,rgba(255,255,255,.4) 90%)}
+.fut.v-pinkdiamond{--c1:#fff1f7;--c2:#f472b6;--c3:#831843;--tx:#4a0726;--line:rgba(74,7,38,.3);--pat:conic-gradient(from 20deg at 50% 35%,rgba(255,255,255,.55),transparent 15%,rgba(255,255,255,.4) 30%,transparent 45%,rgba(255,255,255,.55) 60%,transparent 75%)}
+.fut.v-galaxy{--c1:#f0abfc;--c2:#6366f1;--c3:#0f0a2e;--tx:#fff;--line:rgba(255,255,255,.45);--pat:radial-gradient(circle at 20% 20%,#fff 0 .8%,transparent 1.2%),radial-gradient(circle at 70% 60%,#fff 0 .6%,transparent 1%),radial-gradient(circle at 40% 85%,#fff 0 .7%,transparent 1.1%),linear-gradient(135deg,rgba(34,211,238,.35),rgba(244,114,182,.35),rgba(250,204,21,.3));animation:huerot 8s linear infinite}
+.fut.v-darkmatter{--c1:#2a0845;--c2:#0b0014;--c3:#000;--tx:#fff;--line:rgba(190,120,255,.5);--pat:conic-gradient(from 0deg at 50% 40%,#ff00c8,#00e5ff,#7cff00,#ffea00,#ff00c8);animation:huerot 6s linear infinite}
+.fut.v-darkmatter .fut-bg{background:radial-gradient(circle at 50% 40%,transparent 30%,rgba(0,0,0,.85) 70%),var(--pat)}
+@keyframes huerot{to{filter:hue-rotate(1turn) drop-shadow(0 6px 10px rgba(0,0,0,.3))}}
+.fut.v-evo{--c1:#a5f3fc;--c2:#0891b2;--c3:#082f49;--tx:#fff;--line:rgba(255,255,255,.45);--pat:repeating-linear-gradient(0deg,rgba(255,255,255,.12) 0 2px,transparent 2px 10%)}
+.fut.v-evo .fut-ver::after{content:" ▲";color:#4ade80}
+.fut.v-glitched{--c1:#1a1a1a;--c2:#0a0a0a;--c3:#000;--tx:#e5ffe9;--line:rgba(0,255,156,.6);--pat:repeating-linear-gradient(0deg,rgba(0,255,156,.12) 0 2px,transparent 2px 6px),linear-gradient(90deg,rgba(255,0,200,.25),transparent 30%,rgba(0,255,156,.25))}
+.fut.v-glitched .fut-side b,.fut.v-glitched .fut-name{text-shadow:-.8cqw 0 #ff00c8,.8cqw 0 #00ff9c;animation:glitch 2.2s steps(2) infinite}
+@keyframes glitch{0%,90%{transform:none}92%{transform:translateX(1.5cqw)}95%{transform:translateX(-1.5cqw)}}
+.fut.v-invincible{--c1:#ffffff;--c2:#d4d4d8;--c3:#18181b;--tx:#18181b;--line:rgba(24,24,27,.35);--pat:conic-gradient(from 0deg at 50% 35%,#ff6b6b,#ffd93d,#6bcB77,#4d96ff,#c77dff,#ff6b6b)}
+.fut.v-invincible .fut-bg{background:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.35) 50%,rgba(0,0,0,.4)),var(--pat)}
+.fut.v-invincible{animation:invglow 3s ease-in-out infinite}
+@keyframes invglow{50%{filter:drop-shadow(0 0 14px rgba(255,255,255,.9)) drop-shadow(0 0 22px rgba(199,125,255,.7))}}
+@media (prefers-reduced-motion:reduce){.fut,.fut *,.fut-bg::before,.pk-art::before{animation:none!important}}
+.ut-open.picking .ut-open-in > p:last-child{display:flex;gap:8px;justify-content:center;align-items:center}.ut-open.picking .ut-open-in > p:last-child .opt{margin:0}
