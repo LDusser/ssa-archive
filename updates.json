@@ -1186,5 +1186,23 @@
     "Coming up: the club's next cup and European fixtures, plus everyone injured or doubtful"
    ]
   ]
+ },
+ {
+  "v": "13.5.0",
+  "title": "Dropping down in Europe",
+  "items": [
+   [
+    "new",
+    "Like real UEFA competitions: third place in a Champions League group drops into the Europa League, and third in a Europa League group into the Conference League"
+   ],
+   [
+    "new",
+    "Europa League and Conference League: group runners-up play the teams dropping down in a Knockout Play-off, then the winners meet the group winners in the quarter-finals"
+   ],
+   [
+    "improved",
+    "Group tables mark the third-placed team that drops down"
+   ]
+  ]
  }
 ]

@@ -1667,3 +1667,4 @@ body.uv-open{overflow:hidden}
 .form-row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}.form-chip{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:8px;color:#fff!important;font-weight:900;text-decoration:none}
 .form-chip.res-W{background:#16a34a}.form-chip.res-D{background:#94a3b8}.form-chip.res-L{background:#dc2626}
 .cl-leaders{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.cup-tbl tr.drop td{background:rgba(249,115,22,.1)}
