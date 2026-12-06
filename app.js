@@ -1404,6 +1404,9 @@ const UT_GK_KEYS = [["diving", "DIV"], ["handling", "HAN"], ["kicking", "KIC"], 
 const UT_2K = new Set(["emerald", "sapphire", "ruby", "amethyst", "diamond", "pinkdiamond", "galaxy", "darkmatter", "evo", "glitched", "invincible"]);
 const UT_GEM = new Set(["emerald", "sapphire", "ruby", "amethyst", "diamond", "pinkdiamond", "galaxy", "darkmatter", "invincible"]);
 const NOFACE = "noface.svg";
+const UT_PAT = {stripes: "repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 3px,transparent 3px 12px)", dots: "radial-gradient(rgba(255,255,255,.16) 1.5px,transparent 2px) 0 0/9px 9px",
+  waves: "repeating-radial-gradient(circle at 50% 120%,rgba(255,255,255,.09) 0 4px,transparent 4px 14px)", holo: "linear-gradient(115deg,rgba(255,0,200,.18),rgba(0,255,255,.18),rgba(255,255,0,.16),rgba(255,0,200,.18))",
+  carbon: "repeating-linear-gradient(45deg,rgba(0,0,0,.25) 0 4px,rgba(255,255,255,.04) 4px 8px)", plain: "linear-gradient(transparent,transparent)"};
 function utCard(c, o = {}) {
   if (!c) return "";
   const fu = c.fusion || utFus(c) || null, p2 = fu ? D.players.find(x => x.id === fu.b) || {} : null;
@@ -1411,16 +1414,16 @@ function utCard(c, o = {}) {
   const boost = c[3] - (p.ovr || c[3]);
   const A = p.attrs || {}, keys = c[4] === "GK" ? UT_GK_KEYS : UT_STAT_KEYS;
   const ex = (UT.pool.extra || {})[c[0]], X = (ex && ex.x) || {};
-  const stat = ([k, l]) => `<span${X[k] ? ` class="ex"` : ""}><b>${A[k] != null ? Math.max(1, Math.min(99, A[k] + boost + (X[k] || 0))) : Math.max(1, Math.min(99, c[3] - 8 + (X[k] || 0)))}</b>${l}</span>`;
+  const stat = ([k, l]) => `<span${X[k] ? ` class="${X[k] > 0 ? "ex" : "neg"}"` : ""}><b>${A[k] != null ? Math.max(1, Math.min(99, A[k] + boost + (X[k] || 0))) : Math.max(1, Math.min(99, c[3] - 8 + (X[k] || 0)))}</b>${l}</span>`;
   const face = p2 ? "" : p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
   const cls = c[9] === "special" ? `v-${c[8]}` : `t-${c[9]}${c[10] ? " rare" : ""}`, ver = c[9] === "special" ? (UT.pool.versions[c[8]] || [""])[0] : "";
   const k2 = UT_2K.has(c[8]) ? (UT_GEM.has(c[8]) ? " k2 k2g" : " k2") : "";
-  const cv = c[9] === "special" && UT.pool.versions[c[8]], cst = cv && cv[2] ? `;--c1:${cv[2]};--c2:${cv[3] || cv[2]};--c3:#05050a;--tx:${cv[4] || "#fff"};--line:rgba(255,255,255,.4);--pat:radial-gradient(circle at 50% 28%,rgba(255,255,255,.35),transparent 50%),repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 3px,transparent 3px 12px)` : "";
+  const cv = c[9] === "special" && UT.pool.versions[c[8]], cst = cv && cv[2] ? `;--c1:${cv[2]};--c2:${cv[3] || cv[2]};--c3:#05050a;--tx:${cv[4] || "#fff"};--line:rgba(255,255,255,.4);--pat:radial-gradient(circle at 50% 28%,rgba(255,255,255,.35),transparent 50%),${UT_PAT[cv[6]] || UT_PAT.stripes}` : "";
   return `<div class="fut ${cls}${k2}${o.sel ? " picked" : ""}" style="--w:${o.w || 150}px${cst}" ${o.attr || ""} title="${esc(c[2])}${ver ? " · " + esc(fu ? fu.name : ver) : ""}${fu && fu.why ? " · " + esc(fu.why) : ""} · ${esc(c[5])}">
     <div class="fut-bg"></div>
     <div class="fut-side"><b>${c[3]}</b><i>${esc(c[4])}</i>${fu && fu.pos2 && fu.pos2 !== c[4] ? `<i class="fus-p2">+${esc(fu.pos2)}</i>` : ""}${c[6] ? `<span class="fut-flag">${flagImg(c[6])}</span>` : ""}<span class="fut-crest">${crest(c[5] === "Free Agent" ? "" : c[5])}</span></div>
     ${p2 ? `<div class="fut-face fus-face"><i style="background-image:url('${esc(p0.img || NOFACE)}')"></i><i style="background-image:url('${esc(p2.img || NOFACE)}')"></i></div>` : `<div class="fut-face${face ? " img" : ""}" ${face}>${face ? "" : `<span>${esc(c[2].split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span>`}</div>`}
-    ${ver ? `<div class="fut-ver">${esc(fu ? fu.name : ex && ex.l ? (c[8] === "totw" ? "TOTW" : ver) + " · " + ex.l : ver)}</div>` : ""}
+    ${ver ? `<div class="fut-ver">${esc(fu ? fu.name : ex && ex.l && c[8] === "totw" ? "TOTW · " + ex.l : ver)}</div>` : ""}${ex && ex.live && ex.live.up ? `<div class="fut-live" title="Live upgrade: ${esc(ex.live.why)}">▲${ex.live.up}</div>` : ""}
     <div class="fut-name">${esc(fu ? c[2] : c[2].split(/\s+/).slice(-1)[0])}</div>
     <div class="fut-stats"><div>${keys.slice(0, 3).map(stat).join("")}</div><div>${keys.slice(3).map(stat).join("")}</div></div>
     <div class="fut-club">${esc(c[5])}</div>
@@ -1584,6 +1587,7 @@ function chLink(a, b) {
 function chLink1(a, b) {
   if (a[8] === "goat" || b[8] === "goat") return 2;
   if (a[8] === "icon" || b[8] === "icon") return a[6] && a[6] === b[6] ? 2 : 1;
+  if ((a[8] === "hero" || b[8] === "hero") && a[7] && a[7] === b[7]) return 2;   // Heroes: green with anyone in their league
   const club = a[5] && a[5] === b[5] && a[5] !== "Free Agent", lg = a[7] && a[7] === b[7], nat = a[6] && a[6] === b[6];
   return club || (lg && nat) ? 2 : lg || nat ? 1 : 0;          // 2 green, 1 yellow, 0 red
 }
@@ -1795,13 +1799,21 @@ function utMakeCard() {
   return c;
 }
 function M_ut_make_bind(rd) {
-  const redraw = () => { rd(); const y = scrollY; utRender(); scrollTo(0, y); };
+  const redraw = () => { rd(); UT.mkOpen = !!($(".mk-deep") && $(".mk-deep").open); const y = scrollY; utRender(); scrollTo(0, y); };
+  const f = UT.mk, free = !!UT.st.freeCards;
+  UT_STAT_KEYS.forEach(([k]) => { const el = $("#mkx-" + k); if (!el) return; el.oninput = () => { el.nextElementSibling.textContent = (+el.value > 0 ? "+" : "") + el.value; }; el.onchange = () => {
+    const nx = {...f.x, [k]: +el.value}; if (!free && Object.values(nx).reduce((t, v) => t + Math.max(0, v), 0) > 15) { alertBox("Bought cards can add 15 stat points at most in total."); el.value = f.x[k] || 0; return; } f.x = nx; redraw(); }; });
+  document.querySelectorAll("[data-mkalt]").forEach(b => b.onchange = () => { const a = b.dataset.mkalt; f.alts = b.checked ? [...new Set([...f.alts, a])].slice(0, 3) : f.alts.filter(x => x !== a); redraw(); });
+  document.querySelectorAll("[data-mkps]").forEach(b => b.onclick = () => { const a = b.dataset.mkps, mx = free ? 4 : 2; f.ps = f.ps.includes(a) ? f.ps.filter(x => x !== a) : f.ps.length < mx ? [...f.ps, a] : f.ps; if (f.ps.length >= mx && !f.ps.includes(a)) alertBox(`Up to ${mx} PlayStyles+.`); redraw(); });
+  ["mk-live", "mk-pat", "mk-wp", "mk-wbg"].forEach(id => { const el = $("#" + id); if (el) el.onchange = () => { f[id.slice(3)] = el.value; redraw(); }; });
+  if ($("#mk-lbl")) $("#mk-lbl").onchange = e => { f.lbl = e.target.value; redraw(); };
+  if ($("#mk-walk")) $("#mk-walk").onclick = () => { const c = utMakeCard(); if (!c) return; $("#ut-modal").hidden = false; utWalkout(c, () => { $("#ut-modal").hidden = true; $("#ut-modal").innerHTML = ""; }); };
   ["mk-ver", "mk-pos", "mk-rarity", "mk-packable", "mk-give"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
   ["mk-ovr", "mk-c1", "mk-c2", "mk-tx"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
   ["mk-player", "mk-type_name", "mk-desc", "mk-partner", "mk-fname"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
   $("#mk-save").onclick = async () => { rd(); const f = UT.mk, st = $("#mk-st");
     if (!UT.st.freeCards && !confirm(`Buy a ${f.ovr} ${f.type_name || "custom"} card of ${f.player} for ${coins(UT.st.cardPrice || 500000)} coins?`)) return; $("#mk-save").disabled = true; st.textContent = "Sending…";
-    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "utcard", id: "new", label: `Card: ${f.player}`, changes: {...f, ovr: +f.ovr}})});
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "utcard", id: "new", label: `Card: ${f.player}`, changes: {...f, ovr: +f.ovr, x: Object.fromEntries(Object.entries(f.x).filter(([, v]) => +v))}})});
       st.textContent = UT.st.freeCards ? "Sent. The bot makes it within a minute, then it shows up after the site updates." : "Paid. The bot makes it within a minute and puts it in your club; it shows up after the site updates."; utLoad(true).then(() => { const c = $(".ut-coins b, #ut-coins"); }); }
     catch (e) { st.textContent = e.message; $("#mk-save").disabled = false; } };
   document.querySelectorAll("[data-mkdel]").forEach(b => b.onclick = async () => { if (!confirm("Remove this card? People who own it keep their copy.")) return;
@@ -1809,13 +1821,19 @@ function M_ut_make_bind(rd) {
 }
 function utMake() {
   UT.mk ||= {player: "", ver: "new", ovr: 90, pos: "", type_name: "", desc: "", c1: "#ff3d7f", c2: "#1b1464", tx: "#ffffff", rarity: "rare", packable: true, give: false};
+  UT.mk.alts ||= []; UT.mk.x ||= {}; UT.mk.ps ||= []; UT.mk.lbl ??= ""; UT.mk.live ??= ""; UT.mk.pat ||= "stripes"; UT.mk.wp ||= "stars"; UT.mk.wbg ||= "aurora";
   const free = !!UT.st.freeCards, price = UT.st.cardPrice || 500000;
   if (!free) { UT.mk.ver = "new"; UT.mk.packable = false; UT.mk.give = false; }
   const f = UT.mk, vers = free ? Object.entries(UT.pool.versions).filter(([k]) => k !== "base" && k !== "goat" && k !== "c_preview") : [];
   const pl = D.players.find(x => x.name.toLowerCase() === (f.player || "").toLowerCase()), cap = free ? 105 : pl ? Math.min(99, pl.ovr + 6) : 99;
   if (pl && +f.ovr > cap) f.ovr = cap;
-  UT.pool.versions.c_preview = [f.type_name || "New type", f.desc, f.c1, f.c2, f.tx];
+  UT.pool.versions.c_preview = [f.type_name || "New type", f.desc, f.c1, f.c2, f.tx, .45, f.pat, f.wp, f.wbg];
   const c = utMakeCard(), custom = UT.pool.cards.filter(x => (UT.pool.custom || []).includes(x[0]));
+  const xsum = Object.values(f.x).reduce((t, v) => t + Math.max(0, +v || 0), 0), xmax = free ? 20 : 8;
+  if (c) { c[0] += "__mk"; if (f.alts.length) c[11] = f.alts.filter(a => a !== c[4]).slice(0, 3); UT.pool.extra[c[0]] = {x: Object.fromEntries(Object.entries(f.x).filter(([, v]) => +v).map(([k, v]) => [k, +v])), ps: f.ps.filter(Boolean), l: f.lbl}; }
+  const PS_ALL = ["Finesse Shot+", "Power Shot+", "Chip Shot+", "Trivela+", "Acrobatic+", "Rapid+", "Quick Step+", "Technical+", "Trickster+", "Flair+", "First Touch+", "Press Proven+",
+    "Incisive Pass+", "Pinged Pass+", "Long Ball Pass+", "Tiki Taka+", "Whipped Pass+", "Dead Ball+", "Intercept+", "Anticipate+", "Block+", "Bruiser+", "Jockey+", "Aerial+", "Relentless+", "Leadership+",
+    "Footwork+", "Far Reach+", "Rush Out+", "Cross Claimer+", "Deflector+", "Gold: Floor General", "Gold: Clinical Finisher", "Hall of Fame: Anchor", "Hall of Fame: Limitless Range"];
   return `<div class="ut-make"><div class="card ut-make-form">
     <h3>Make a card</h3>
     ${free ? `<p class="hint">Free for you.</p>` : `<p class="ut-make-price"><span class="coin"></span> <b>${coins(price)}</b> coins per card. The card is yours: it goes straight into your club and never into packs. It gets its own new card type, and can be rated up to 6 above the player (99 at most).</p>`}
@@ -1831,12 +1849,28 @@ function utMake() {
       <label>Fusion name<input id="mk-fname" maxlength="30" value="${esc(f.fname || "")}" placeholder="e.g. Wall and Wrecker"></label></div>` : ""}
     <div class="ut-make-cols"><label>OVR${free ? "" : ` (max ${cap})`}<input type="number" id="mk-ovr" min="40" max="${cap}" value="${esc(f.ovr)}"></label>
       <label>Position<select id="mk-pos"><option value="">His own</option>${UT_POSLIST.map(x => `<option${f.pos === x ? " selected" : ""}>${x}</option>`).join("")}</select></label></div>
+    <details class="mk-deep" ${UT.mkOpen ? "open" : ""}><summary>Stats, positions, PlayStyles+ and special rules</summary>
+      <h4>Stat changes <small>on top of the rating boost · ${free ? "up to +20 each" : `up to +8 each, ${xsum}/15 points used`}</small></h4>
+      <div class="mk-stats">${UT_STAT_KEYS.map(([k, l]) => `<label class="mk-stat"><span>${l}</span><input type="range" min="-15" max="${xmax}" step="1" id="mkx-${k}" value="${+f.x[k] || 0}"><output>${(+f.x[k] || 0) > 0 ? "+" : ""}${+f.x[k] || 0}</output></label>`).join("")}</div>
+      <h4>Extra positions <small>up to 3, on top of his main one</small></h4>
+      <div class="mk-pos">${UT_POSLIST.map(x => `<label class="chk sm"><input type="checkbox" data-mkalt="${x}"${f.alts.includes(x) ? " checked" : ""}> ${x}</label>`).join("")}</div>
+      <h4>PlayStyles+ / badges <small>up to ${free ? 4 : 2}</small></h4>
+      <div class="mk-ps">${PS_ALL.map(x => `<button type="button" class="opt sm${f.ps.includes(x) ? " on" : ""}" data-mkps="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+      <h4>Special rule</h4>
+      <select id="mk-live"><option value="">None: a fixed card</option><option value="club"${f.live === "club" ? " selected" : ""}>Live: upgrades with his club's league position (like Ones to Watch)</option>
+        <option value="form"${f.live === "form" ? " selected" : ""}>Live: upgrades with his form (like Headliners)</option><option value="season"${f.live === "season" ? " selected" : ""}>Live: upgrades with his goals, assists and rating (like Fantasy FC)</option></select>
+      <label>Card label <small>(shown in the card details)</small><input id="mk-lbl" maxlength="40" value="${esc(f.lbl)}" placeholder="e.g. Scored the derby winner"></label>
+      ${f.ver === "new" ? `<h4>Design</h4><div class="ut-make-cols"><label>Pattern<select id="mk-pat">${["stripes", "dots", "waves", "holo", "carbon", "plain"].map(x => `<option${f.pat === x ? " selected" : ""}>${x}</option>`).join("")}</select></label>
+        <label>Walkout particles<select id="mk-wp">${["sparks", "stars", "fire", "confetti", "digits", "gems", "snow", "bubbles"].map(x => `<option${f.wp === x ? " selected" : ""}>${x}</option>`).join("")}</select></label>
+        <label>Walkout background<select id="mk-wbg">${["rays", "aurora", "glitch", "scan", "holo", "lightning", "sepia", "news", "shock", "pulse"].map(x => `<option${f.wbg === x ? " selected" : ""}>${x}</option>`).join("")}</select></label></div>
+        <p><button type="button" class="opt sm" id="mk-walk"${c ? "" : " disabled"}>▶ Preview the walkout</button></p>` : ""}
+    </details>
     ${free ? `<label class="chk"><input type="checkbox" id="mk-packable"${f.packable ? " checked" : ""}> Can be pulled from packs</label>
     <label class="chk"><input type="checkbox" id="mk-give"${f.give ? " checked" : ""}> Give one copy to the OC's owner</label>` : ""}
     <p><button class="btn" id="mk-save"${c && (free || UT.st.coins >= price) ? "" : " disabled"}>${free ? "Make card" : `Buy card · ${coins(price)}`}</button> <span class="hint" id="mk-st">${!free && UT.st.coins < price ? `You have ${coins(UT.st.coins)} coins.` : ""}</span></p>
     <p class="hint">Same player + same type replaces the old card. New cards show up after the next site update, about a minute or two. ${free ? "You can also use <b>/ssa ut-card</b> in Discord." : ""}</p>
   </div>
-  <div class="ut-make-prev">${c ? utCard(c, {w: 240}) : `<div class="empty">${UT.mk.ver === "fusion" ? "Pick both players to see the Fusion card." : "Pick a player to see the card."}</div>`}</div></div>
+  <div class="ut-make-prev">${c ? utCard(c, {w: 240}) + `<p><button type="button" class="opt sm" data-view="${esc(c[0])}">ⓘ See every stat</button></p>` : `<div class="empty">${UT.mk.ver === "fusion" ? "Pick both players to see the Fusion card." : "Pick a player to see the card."}</div>`}</div></div>
   <h2 class="sec">Hand-made cards</h2>
   ${custom.length ? `<div class="ut-grid">${custom.map(x => `<div class="ut-cell">${utCard(x, {w: 130})}<small>${esc((UT.pool.versions[x[8]] || [x[8]])[0])}${x[12] === 0 ? " · not in packs" : ""} ${free ? `<button class="opt sm" data-mkdel="${esc(x[0])}">Remove</button>` : ""}</small></div>`).join("")}</div>` : `<p class="hint">No hand-made cards with their own type yet.</p>`}`;
 }
@@ -1870,7 +1904,7 @@ function utCardStats(c) {
   const attrs = {}, sub = {}, ex = (UT.pool.extra || {})[c[0]] || {}, X = ex.x || {};
   Object.keys(ATTR_INFO).forEach(k => { const v = pick(k); attrs[k] = v == null ? null : Math.min(cap, v + (X[k] || 0)); });
   Object.keys(SUB_INFO).forEach(k => { const v = pick(k, true); if (v != null) sub[k] = v; });
-  const ps = [...new Set([...(p.playstyles || []), ...((q && q.playstyles) || [])])], tr = [...new Set([...(p.traits || []), ...((q && q.traits) || [])])];
+  const ps = [...new Set([...(p.playstyles || []), ...((q && q.playstyles) || [])])].filter(x => !(ex.ps || []).some(y => y.replace(/\+$/, "") === x)), tr = [...new Set([...(p.traits || []), ...((q && q.traits) || [])])];
   return {p, q, f, lift, attrs, sub, ps, tr, ex};
 }
 function utView(id) {
@@ -1885,7 +1919,7 @@ function utView(id) {
     <div class="uv-top"><div class="uv-card">${utCard(c, {w: 210})}</div><div class="uv-head">
       <h2>${esc(c[2])}${f ? ` <small>+ ${esc((q || {}).name || "")}</small>` : ""}</h2>
       <p class="uv-type"><b>${esc(ver[0])}</b>${c[8] !== "base" ? ` · ${utRarityLabel(c[8])}` : ""}${lift ? ` · +${lift} over his base rating` : ""}${c.evo ? ` · Evolved +${c.evo.boost}` : ""}</p>
-      ${ex && ex.l ? `<p class="hint"><b>${esc(ex.l)}</b>${ex.r ? ` · match rating ${ex.r}` : ""}${Object.keys(ex.x || {}).length ? ` · extra ${Object.entries(ex.x).map(([k, v]) => `+${v} ${(ATTR_INFO[k] || [k])[0]}`).join(", ")} for the week he had` : ""}</p>` : ""}
+      ${ex && ex.l ? `<p class="uv-mech"><b>${esc(ex.l)}</b>${ex.r ? ` · match rating ${ex.r}` : ""}${ex.live ? ` · ${esc(ex.live.why || "")}` : ""}${Object.keys(ex.x || {}).length ? `<br><small>${Object.entries(ex.x).map(([k, v]) => `${v > 0 ? "+" : "−"}${Math.abs(v)} ${(ATTR_INFO[k] || [k])[0]}`).join(" · ")}${c[8] === "totw" ? " for the week he had" : ""}</small>` : ""}</p>` : ""}
       ${ver[1] ? `<p class="hint">${esc(ver[1])}</p>` : ""}${f && f.why ? `<p class="hint"><b>${esc(f.name)}</b> ${esc(f.why)}</p>` : ""}
       <dl class="uv-facts">${fact("Rating", `<b>${c[3]}</b>`)}${fact("Position", `${esc(c[4])}${pos2 ? " / " + esc(pos2) : ""}${(c[11] || []).length ? ` <small>also ${esc(c[11].join(", "))}</small>` : c[8] === "shapeshifters" ? " <small>only</small>" : ""}`)}
         ${fact("Club", esc(c[5]))}${fact("League", esc(c[7]))}${fact("Nation", esc(c[6]))}${fact("Age", p.age)}${fact("Foot", esc(p.foot || ""))}${fact("Height", esc(p.height || ""))}
@@ -1895,6 +1929,7 @@ function utView(id) {
     <h3>Card stats</h3><div class="uv-attrs">${Object.entries(ATTR_INFO).map(([k, [l]]) => `<div class="uv-a"><span>${l}</span>${bar(attrs[k])}</div>`).join("")}</div>
     ${Object.keys(sub).length ? `<h3>Detailed stats</h3><div class="uv-subs">${["pace", "shooting", "passing", "dribbling", "defending", "physical", "mental"].map(cat => { const ks = Object.entries(SUB_INFO).filter(([k, x]) => x[2] === cat && sub[k] != null);
       return ks.length ? `<div><h4>${cat === "mental" ? "Mental" : ATTR_INFO[cat][0]}</h4>${ks.map(([k, [l]]) => `<div class="uv-a sm"><span>${esc(l)}</span>${bar(sub[k])}</div>`).join("")}</div>` : ""; }).join("")}</div>` : ""}
+    ${(ex.ps || []).length ? `<h3>${/Gold:|Hall of Fame:/.test(ex.ps[0]) ? "MyTEAM badges" : "Card PlayStyles+"}</h3><div class="uv-chips">${ex.ps.map(x => `<span class="chip psp">${esc(x)}</span>`).join("")}</div>` : ""}
     ${ps.length ? `<h3>PlayStyles</h3><div class="uv-chips">${ps.map(x => `<span class="chip ps">${esc(x)}</span>`).join("")}</div>` : ""}
     ${tr.length ? `<h3>Traits</h3><div class="uv-chips">${tr.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : ""}
     ${p.personality ? `<h3>Personality</h3><p>${esc(p.personality)}</p>` : ""}
@@ -1919,10 +1954,22 @@ function utTypeDetail(k) {
   const own = id => (UT.st && UT.st.col && UT.st.col[id]) || 0, owned = cards.filter(c => own(c[0])).length;
   const odds = k === "goat" ? "Less than 0.0000001% on every card from every pack. Each G.O.A.T card exists exactly once: whoever packs one owns the only copy, and it can never drop again." :
     k === "base" ? "The normal cards in every pack." : `${utRarityLabel(k)}. ${UT.st && UT.st.rarity && UT.st.rarity[k] != null ? `When a pack draws a special card, this one turns up ${UT.st.rarity[k] >= 1 ? "as often as a common promo" : `${+(UT.st.rarity[k] * 100).toPrecision(2)}% as often as a common promo`}.` : ""}`;
+  const MECH = {winter: "Wildcard: every card picks up a surprise new position, his stats bend towards it and he gets a PlayStyle+ for the new role.",
+    rulebreakers: "Big gains where he's already best (+6 and +4), and a real drop in his weakest stat (−6).", unbreakables: "+5 Defending, +4 Physical, −2 Pace and a defensive PlayStyle+.",
+    golazo: "+5 Shooting and a shooting PlayStyle+ (Finesse, Power or Chip Shot).", trailblazers: "+4 Pace, +3 Dribbling and Rapid+.", futties: "+2 to every stat, an extra position and two PlayStyles+.",
+    tots: "+1 to every stat and two PlayStyles+ for his role.", silverstars: "Keeps a silver rating, but every stat gets +5.", glitched: "The stats come out scrambled: one jumps +8, another drops −5.",
+    numbers: "Built on his season: +1 Shooting per 3 goals and +1 Passing per 3 assists (up to +6).", potm: "His best stat +3 and a PlayStyle+.", captain: "Leadership+ and +2 Physical.",
+    hero: "Hero chemistry: green links to everyone in his league, like FC Heroes.", birthday: "+3 Dribbling and Trickster+.", future: "+3 Pace and a PlayStyle+.", flashback: "His two best stats lifted, like his peak season.",
+    centurions: "+2 to every stat.", trophy: "+2 to his best stat and Physical, plus a PlayStyle+.", boot: "+4 Shooting and a finishing PlayStyle+.", moments: "His best stat +4.", mcs: "+7 to his best stat, −4 to his worst, and Flair+.",
+    otw: "Live card: upgrades with his club's league position (+1 top half, +2 top two, +3 top). Changes as the season goes.", radioactive: "Live card: upgrades with his club's league position (+1 top half, +2 top two, +3 top).",
+    scream: "Live card: upgrades with his club's league position (+1 top half, +2 top two, +3 top).", headliners: "Live card: upgrades with his form (+1 at 7.0 average over his last 5 games, +2 at 7.5, +3 at 8.0).",
+    fantasy: "Live card: upgrades with his season (+1 at 0.4 goals+assists per game, +1 more at 0.8, +1 for a 7.3+ rating).",
+    sapphire: "1 MyTEAM badge.", ruby: "1 MyTEAM badge.", amethyst: "2 MyTEAM badges.", diamond: "2 MyTEAM badges.", pinkdiamond: "3 Hall of Fame badges.", galaxy: "3 Hall of Fame badges and +2 to his best stat.", darkmatter: "4 Hall of Fame badges and +2 to his best stat.", invincible: "4 Hall of Fame badges and +2 to his best stat.",
+    totw: "One card per week he made the Team of the Week. Each card lifts the stats that won him the spot, and each new one is rated higher than his last."}[k];
   const extra = {shapeshifters: "He plays one position only: one he has never played before. No secondary positions at all.", icon: "Icons link to anyone: green with the same nation, yellow with everyone else.", fusion: "Each Fusion pairs two players so one covers the other's weakness: a striker who can't defend gets a defender's tackling, a player who doesn't track back gets a Hard Worker's engine. The card takes the better of the two for every stat, plays both positions as natural ones, and links chemistry through both players' clubs, leagues and nations.", goat: "Links green with every player in your squad and gets +1 chemistry. It can't be quick sold.", evo: "Evolution cards can go on the Evolution card track: five levels of +1."}[k];
   return `<p><button class="opt" id="ut-typeback">← All card types</button></p>
     <div class="card ut-tdetail"><div class="ut-tdetail-card">${utCard(cards[0] || UT.pool.cards[0], {w: 170})}</div><div>
-      <h2>${esc(label)}</h2><p>${esc(desc)}</p>${extra ? `<p><b>${esc(extra)}</b></p>` : ""}
+      <h2>${esc(label)}</h2><p>${esc(desc)}</p>${MECH ? `<p class="uv-mech"><b>How it works:</b> ${esc(MECH)}</p>` : ""}${extra ? `<p><b>${esc(extra)}</b></p>` : ""}
       <dl class="ut-tfacts"><div><dt>Rarity</dt><dd>${utRarityLabel(k)}</dd></div><div><dt>Cards</dt><dd>${live.length}${gone.length ? ` (+${gone.length} retired)` : ""}</dd></div>
         <div><dt>Boost</dt><dd>${boosts.length ? (Math.min(...boosts) === Math.max(...boosts) ? `+${boosts[0]}` : `+${Math.min(...boosts)} to +${Math.max(...boosts)}`) : "–"}</dd></div><div><dt>You own</dt><dd>${owned} of ${cards.length}</dd></div></dl>
       <p class="hint">${esc(odds)}</p>
@@ -2026,7 +2073,7 @@ function utGoatWalk(c, done) {
 }
 function utWalkout(c, done) {
   if (c[8] === "goat") return utGoatWalk(c, done);
-  const m = $("#ut-modal"), sp = c[9] === "special", vv = UT.pool.versions[c[8]] || ["Walkout"], W = WALK[sp ? c[8] : "base"] || {...WALK.base, t: vv[0], sub: vv[1] || "", c: vv[2] || WALK.base.c, c2: vv[3] || "#000", p: "stars", bg: "aurora"};
+  const m = $("#ut-modal"), sp = c[9] === "special", vv = UT.pool.versions[c[8]] || ["Walkout"], W = WALK[sp ? c[8] : "base"] || {...WALK.base, t: vv[0], sub: vv[1] || "", c: vv[2] || WALK.base.c, c2: vv[3] || "#000", p: vv[7] || "stars", bg: vv[8] || "aurora"};
   const col = !sp && c[3] < 90 ? "#f6d27a" : W.c;
   const parts = Array.from({length: W.p === "confetti" ? 70 : 46}, (_, i) => `<i style="--x:${Math.random() * 100}%;--y:${Math.random() * 100}%;--d:${(Math.random() * 4).toFixed(2)}s;--t:${(2 + Math.random() * 3).toFixed(2)}s;--s:${(.5 + Math.random()).toFixed(2)};--h:${Math.floor(Math.random() * 360)}">${W.p === "digits" ? Math.floor(Math.random() * 100) : W.p === "gems" ? "◆" : ""}</i>`).join("");
   m.innerHTML = `<div class="walk wb-${W.bg} wp-${W.p}${W.shake ? " wshake" : ""}" style="--wc:${col};--wc2:${W.c2}"><div class="walk-bg"></div><div class="walk-flare"></div><div class="wk-fx">${parts}</div>

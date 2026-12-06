@@ -922,5 +922,47 @@
     "Milestone: complete 5 SBCs for 25,000 coins"
    ]
   ]
+ },
+ {
+  "v": "11.2.0",
+  "title": "Promos that play like FC & 2K, and a deeper card creator",
+  "items": [
+   [
+    "new",
+    "Every promo now has its own mechanic, shown under How it works in Card types and in the card details"
+   ],
+   [
+    "new",
+    "Winter Wildcards get a surprise new position, stats bent towards it and a PlayStyle+ for the new role"
+   ],
+   [
+    "new",
+    "Rulebreakers: +6 and +4 in his best areas, −6 in his weakest. Unbreakables: +5 Defending, +4 Physical, −2 Pace. Golazo, Trailblazers, Golden Boot, Birthday and Captains each lift their own stats and add a PlayStyle+"
+   ],
+   [
+    "new",
+    "FUTTIES and TOTS: stat boosts, two PlayStyles+, and FUTTIES add a position. Silver Stars keep a silver rating with gold stats. Glitched cards come out with scrambled stats"
+   ],
+   [
+    "new",
+    "Live cards like FC's dynamic promos: Ones to Watch, Radioactive and Ultimate Scream upgrade with the club's league position, Headliners with his form, Fantasy FC with his goals, assists and rating. A green ▲ on the card shows the live upgrade"
+   ],
+   [
+    "new",
+    "Heroes link green to everyone in their league, like FC Heroes"
+   ],
+   [
+    "new",
+    "2K gems carry MyTEAM badges: one for Sapphire and Ruby, two for Amethyst and Diamond, three Hall of Fame for Pink Diamond and Galaxy Opal, four for Dark Matter and Invincible"
+   ],
+   [
+    "new",
+    "Card creator: stat sliders, up to 3 extra positions, PlayStyles+ and badges, a card label, a live-upgrade rule, and for new card types a pattern and walkout style with a walkout preview"
+   ],
+   [
+    "improved",
+    "Card details show the card's PlayStyles+/badges separately, plus stat drops in red"
+   ]
+  ]
  }
 ]
