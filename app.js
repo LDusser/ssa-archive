@@ -1811,13 +1811,16 @@ function utTypeDetail(k) {
 }
 function utOpenAnim(ids, name, pick, luck) {
   const m = $("#ut-modal"), cards = ids.map(id => UT.pool.byId[id]).filter(Boolean);
-  const best = cards[0], walkout = best && (best[9] === "special" || best[3] >= 86);
+  // walkouts are for the big ones only: 90+, the G.O.A.T, Fusions, or a very rare special (Very rare or rarer in Card types)
+  const rr = c => (UT.st.rarity || {})[c[8]] ?? .5;
+  const big = c => c && (c[8] === "goat" || c[8] === "fusion" || c[3] >= 90 || (c[9] === "special" && rr(c) <= .25 && c[3] >= 84));
+  const best = cards.find(big) || cards[0], walkout = big(best);
   m.hidden = false;
   if (walkout && !UT._skipWalk) return utWalkout(best, () => { UT._skipWalk = true; utOpenAnim(ids, name, pick, luck); UT._skipWalk = false; });
   const chosen = new Set();
   m.innerHTML = `<div class="ut-open${walkout ? " walkout" : ""}${pick ? " picking" : ""}"><div class="ut-open-in"><b class="ut-open-t">${esc(name)}</b>
     ${pick ? `<p class="ut-pickhint">Tap ${pick === 1 ? "the card you want to keep" : `${pick} cards to keep`}. The rest are gone.</p>` : ""}
-    <div class="ut-reveal">${cards.map((c, i) => `<div class="ut-flip" style="--d:${i * 140 + (walkout && i === 0 ? 900 : 0)}ms" ${pick ? `data-keep="${esc(c[0])}"` : ""}>${utCard(c, {w: 150})}${pick ? `<span class="ut-new">${utVal(c).toLocaleString("en-GB")} QS</span>` : UT.st.col[c[0]] > 1 ? `<span class="ut-dupe">Duplicate</span>` : `<span class="ut-new">New</span>`}${utUseTag(utUse(c))}</div>`).join("")}</div>
+    <div class="ut-reveal">${cards.map((c, i) => `<div class="ut-flip" style="--d:${i * 140 + (walkout && c === best ? 900 : 0)}ms" ${pick ? `data-keep="${esc(c[0])}"` : ""}>${utCard(c, {w: 150})}${pick ? `<span class="ut-new">${utVal(c).toLocaleString("en-GB")} QS</span>` : UT.st.col[c[0]] > 1 ? `<span class="ut-dupe">Duplicate</span>` : `<span class="ut-new">New</span>`}${utUseTag(utUse(c))}</div>`).join("")}</div>
     ${luck ? `<p class="ut-lucknote">🍀 Luck meter +${luck.add}${luck.useful ? " · slower, because this pack had an upgrade for your XI" : " · faster, because nothing here helps your XI"}</p>` : ""}
     <p>${pick ? `<button class="btn" id="ut-keep" disabled>Keep</button> <button class="opt" id="ut-later">Decide later</button>` : `<button class="btn" id="ut-done">Done</button>`}</p></div></div>`;
   SFX.pack(cards.length);

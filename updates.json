@@ -780,5 +780,27 @@
     "Pop-ups when someone challenges you, or declines or ignores your challenge"
    ]
   ]
+ },
+ {
+  "v": "10.3.0",
+  "title": "Fresher packs",
+  "items": [
+   [
+    "improved",
+    "Packs remember your last 90 pulls: a player you just got is much less likely to show up again, and cards you already own turn up less too"
+   ],
+   [
+    "improved",
+    "Walkouts are for the big ones only now: 90+ cards, Fusions, the G.O.A.T, and very rare specials rated 84+"
+   ],
+   [
+    "new",
+    "Team of the Week from every week: each of the last 8 gameweeks has its own TOTW squad in packs, not only the latest one"
+   ],
+   [
+    "improved",
+    "Several TOTW cards for one player count as one card type, so in-form players don't lose boost for it"
+   ]
+  ]
  }
 ]
