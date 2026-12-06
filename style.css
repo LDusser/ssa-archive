@@ -813,3 +813,12 @@ main{padding:32px 24px 56px}
 .actions .status:empty{display:none}
 .actions .status{font-size:15px;color:var(--ink2);padding-right:8px}
 .btn:disabled{opacity:.55;cursor:default}
+/* colour schemes */
+.schemes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.scheme{display:inline-flex!important;align-items:center;gap:8px}
+.sw4{display:inline-grid;grid-template-columns:repeat(4,10px);height:22px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.sw4 i{display:block}
+.pickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.picker{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--page);cursor:pointer}
+.picker input[type=color]{width:44px;height:36px;border:0;padding:0;background:none;cursor:pointer;flex:none}
+.picker span{flex:1;min-width:0}.picker b{display:block;font-size:15px}.picker small{color:var(--mute);font-size:12px}

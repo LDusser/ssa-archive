@@ -20,6 +20,8 @@ function idx() {
 const findP = n => byName[norm(n)] || null;
 const pLink = n => { const p = findP(n); return p ? `<a href="#/player/${encodeURIComponent(p.id)}">${esc(p.name)}</a>` : esc(n); };
 const cLink = n => { if (!n || n === "Free Agent") return `<span class="mute">${esc(n || "Free Agent")}</span>`; const c = clubByName[norm(n)]; return c ? `<a href="#/club/${encodeURIComponent(c.id)}">${esc(c.name)}</a>` : esc(n); };
+// a club counts if it's in a league, has players, or has a manager (some clubs have no league set in the bot yet)
+const ACTIVE = c => !!(c && (c.league || c.m || D.players.some(p => !p.retired && norm(p.club) === norm(c.name))));
 function hue(name) { let h = 0; for (const ch of name || "") h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h) % 360; }
 const clubColor = n => { if (!n || n === "Free Agent") return "#5b6488"; const c = clubByName[norm(n)]; return c && c.color ? c.color : `hsl(${hue(n)} 55% 36%)`; };
 /* ---------------- nationality flags ---------------- */
@@ -183,7 +185,7 @@ function transferBox(p) {
   const u = me(), mine = myClubs().filter(c => norm(c.name) !== norm(p.club));
   const managed = u ? D.clubs.filter(c => c.m === u.id && norm(c.name) !== norm(p.club)) : [];
   const def = managed[0] || D.clubs.find(c => norm(c.name) === norm(SET.club) && norm(c.name) !== norm(p.club)) || null;
-  const opts = D.clubs.filter(c => c.league && norm(c.name) !== norm(p.club)).sort((a, b) => a.name.localeCompare(b.name));
+  const opts = D.clubs.filter(c => ACTIVE(c) && norm(c.name) !== norm(p.club)).sort((a, b) => a.name.localeCompare(b.name));
   const big = Math.max(p.value || 0, p.price || 0) >= (D.meta?.auction_min || 7e7) && p.club !== "Free Agent";
   return `<div class="grid g2" style="margin-top:16px">
    <div class="card"><h3>Would he fit?</h3><select id="fitclub" class="selbig"><option value="">Pick a club…</option>${opts.map(c => `<option value="${esc(c.id)}" ${def && def.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select><div id="fitout" style="margin-top:12px"></div><p><a class="btn" href="#/fit/${encodeURIComponent(p.id)}/best">Best fit</a> <a class="btn" id="fitfull" href="#/fit/${encodeURIComponent(p.id)}${def ? "/" + encodeURIComponent(def.id) : ""}">Full fit report</a></p></div>
@@ -196,7 +198,7 @@ function transferBox(p) {
       <p class="hint">It's posted in #transfer-window with the usual buttons. His club and his owner accept or turn it down there.</p></form>`}</div>` : ""}
   </div>`;
 }
-const myClubs = () => { const u = me(); if (!u) return []; return D.clubs.filter(c => c.league && (c.m === u.id || isStaff(u))); };
+const myClubs = () => { const u = me(); if (!u) return []; return D.clubs.filter(c => ACTIVE(c) && (c.m === u.id || isStaff(u))); };
 
 /* ---------------- full fit report (its own tab) ---------------- */
 const ROLE_SUBS = {
@@ -223,9 +225,9 @@ function statLine(name) { const [, rows] = latestStats(); return rows.find(r => 
 let FITSORT = "overall";
 const NOWXI = {built: null, m: {}};
 function bestFits(p) {
-  const clubs = D.clubs.filter(c => c.league && norm(c.name) !== norm(p.club));
+  const clubs = D.clubs.filter(c => ACTIVE(c) && norm(c.name) !== norm(p.club));
   const sq = c => D.players.filter(q => norm(q.club) === norm(c.name) && !q.retired && q.id !== p.id);
-  if (NOWXI.built !== D.built) { NOWXI.built = D.built; NOWXI.m = {}; D.clubs.filter(c => c.league).forEach(c => NOWXI.m[c.id] = xiScore(currentXi(c, D.players.filter(q => norm(q.club) === norm(c.name) && !q.retired))[0])); }
+  if (NOWXI.built !== D.built) { NOWXI.built = D.built; NOWXI.m = {}; D.clubs.filter(c => ACTIVE(c)).forEach(c => NOWXI.m[c.id] = xiScore(currentXi(c, D.players.filter(q => norm(q.club) === norm(c.name) && !q.retired))[0])); }
   const now = NOWXI.m;
   const fee = p.price || p.value || 0;
   return clubs.map(c => {
@@ -238,7 +240,7 @@ function bestFits(p) {
     const depth = [...f.squad, p].map(q => fitJ(q, pos)[0]).filter(x => x != null).sort((a, b) => b - a), rank = depth.indexOf(r) + 1;
     const xiPs = f.before.filter(x => x[1]).map(x => x[1][0]), has = new Set(xiPs.flatMap(q => [...(q.playstyles || []), ...(q.traits || [])]));
     const fresh = [...(p.playstyles || []), ...(p.traits || [])].filter(t => !has.has(t)).length;
-    const rivals = D.clubs.filter(x => x.league === c.league && x.id !== c.id).map(x => now[x.id]);
+    const rivals = D.clubs.filter(x => ACTIVE(x) && (x.league || "") === (c.league || "") && x.id !== c.id).map(x => now[x.id]);
     const lgRank = 1 + rivals.filter(v => v > f.sa).length, lgSize = rivals.length + 1;
     const afford = !fee || p.club === "Free Agent" || (c.budget || 0) >= fee;
     // individual: does he start, in his natural role, as the clear main man, bringing something new
@@ -258,7 +260,7 @@ function bestList(p, rows) {
   const why = x => { const b = [];
     if (x.starts) b.push(`starts at <b>${x.pos}</b> (${x.r})${x.f.replaced ? ` over ${esc(x.f.replaced[0].name)}` : ""}`); else b.push(`best shot at ${x.pos} (${x.r ?? "–"}), #${x.rank} there`);
     b.push(`team ${x.f.sb.toFixed(1)} → <b>${x.f.sa.toFixed(1)}</b>`);
-    b.push(x.lgRank === 1 ? `<b>strongest XI</b> in ${esc(x.c.league)}` : `${ordinal(x.lgRank)}-best XI in ${esc(x.c.league)}`);
+    b.push(!x.c.league ? "no league set" : x.lgRank === 1 ? `<b>strongest XI</b> in ${esc(x.c.league)}` : `${ordinal(x.lgRank)}-best XI in ${esc(x.c.league)}`);
     if (x.fresh) b.push(`${x.fresh} new trait${x.fresh > 1 ? "s" : ""} for them`);
     if (!x.afford) b.push(`<span class="neg">can't afford ${money(p.price || p.value)}</span>`);
     return b.join(" · "); };
@@ -282,7 +284,7 @@ function bestPage(p) {
 }
 let BESTROWS = [];
 function fitPick(p, c) {
-  const clubs = D.clubs.filter(x => x.league).sort((a, b) => a.name.localeCompare(b.name));
+  const clubs = D.clubs.filter(x => ACTIVE(x)).sort((a, b) => a.name.localeCompare(b.name));
   return `<div class="fit-pick card"><label class="fld">Player<input id="fitp" list="fitplist" placeholder="Type a name" value="${esc(p ? p.name : "")}" autocomplete="off"><datalist id="fitplist">${D.players.filter(x => !x.retired).map(x => `<option value="${esc(x.name)}">${esc(x.pos)} · ${x.ovr} · ${esc(x.club)}</option>`).join("")}</datalist></label>
     <span class="fit-at">at</span><label class="fld">Club<select id="fitc"><option value="">Pick a club</option>${clubs.map(x => `<option value="${esc(x.id)}" ${c && c.id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
     <button type="button" class="btn bf-btn" id="fitbest" ${p ? "" : "disabled"}>Best fit</button></div>`;
@@ -429,7 +431,7 @@ V.leagues = (lg) => {
 
 V.clubs = () => {
   const by = {};
-  for (const c of D.clubs) (by[c.league || "Other"] ||= []).push(c);
+  for (const c of D.clubs) if (ACTIVE(c) || c.league) (by[c.league || "Not in a league yet"] ||= []).push(c);
   const order = [...LEAGUES, ...Object.keys(by).filter(k => !LEAGUES.includes(k))];
   return `<h1 class="page">Clubs</h1><p class="sub">${D.clubs.length} clubs across the SSA leagues.</p>
   ${order.filter(l => by[l]).map(l => `<h2 class="sec">${esc(l)}</h2><div class="grid g4">${by[l].sort((a, b) => a.name.localeCompare(b.name)).map(c => {
@@ -481,15 +483,32 @@ function transferRows(list) {
   return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-const SET_DEF = {design: "classic", bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
+const SET_DEF = {cBar: "", cAccent: "", cPage: "", cCard: "", design: "classic", bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
 const LOOK_KEYS = ["design", "bgdim", "bgblur", "theme", "accent", "font", "size", "bg", "stk", "motion", "density", "corners", "contrast", "pitch", "bars", "head", "stksize", "zebra", "mine"];
 const SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem("ssa-settings") || "{}")); } catch (e) { return {...SET_DEF}; } })();
-applyBg();
+applyBg(); applyColors();
 function saveSet() {
   try { localStorage.setItem("ssa-settings", JSON.stringify(SET)); } catch (e) {}
   const r = document.documentElement;
   for (const k of LOOK_KEYS) { if (SET[k] === SET_DEF[k]) delete r.dataset[k]; else r.dataset[k] = SET[k]; }
-  applyBg();
+  applyBg(); applyColors();
+}
+const SCHEMES = [["Chelsea night", "#001489", "#dba111", "#0b1230", "#141d45"], ["Red devils", "#a50f18", "#ffd200", "#170a0c", "#241215"], ["Pitch", "#0e5e3a", "#f4d03f", "#0b1d15", "#12281e"],
+  ["Ice", "#2b4c7e", "#2b6cb0", "#eef3f9", "#ffffff"], ["Sunset", "#6b2d5c", "#e8613c", "#fff4ee", "#ffffff"], ["Monochrome", "#151515", "#151515", "#f2f2f2", "#ffffff"],
+  ["Neon night", "#12062e", "#ff2a6d", "#07021a", "#150b36"], ["Sand", "#3d3027", "#c0632b", "#f3ede4", "#fffaf3"], ["Juve", "#0b0b0b", "#c9a227", "#f5f5f2", "#ffffff"], ["Azzurri", "#0047ab", "#0a7cff", "#eaf2ff", "#ffffff"]];
+function hexRgb(h) { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function lum(h) { const c = hexRgb(h); if (!c) return 1; const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); }
+function applyColors() {
+  const r = document.documentElement.style, set = (k, v) => v ? r.setProperty(k, v) : r.removeProperty(k);
+  ["--bar", "--cover", "--blue", "--blue2", "--page", "--page2", "--sheet", "--ink", "--ink2", "--mute", "--line"].forEach(k => r.removeProperty(k));
+  if (SET.cBar) { set("--bar", SET.cBar); set("--cover", SET.cBar); }
+  if (SET.cAccent) { set("--blue", SET.cAccent); set("--blue2", `color-mix(in srgb,${SET.cAccent} 82%,#000)`); }
+  if (SET.cPage) {
+    const dark = lum(SET.cPage) < .2, card = SET.cCard || (dark ? `color-mix(in srgb,${SET.cPage} 86%,#fff)` : "#ffffff");
+    set("--page", SET.cPage); set("--page2", `color-mix(in srgb,${SET.cPage} 88%,${dark ? "#fff" : "#000"})`); set("--sheet", card);
+    set("--ink", dark ? "#eef1fb" : "#15192b"); set("--ink2", dark ? "#c2c8de" : "#454b63"); set("--mute", dark ? "#8f97b5" : "#757b92");
+    set("--line", `color-mix(in srgb,${dark ? "#fff" : "#000"} ${dark ? 14 : 12}%,${card})`);
+  } else if (SET.cCard) set("--sheet", SET.cCard);
 }
 function applyBg() {
   const r = document.documentElement; let url = null;
@@ -1230,7 +1249,7 @@ V.settings = () => {
   const opt = (k, v, label, extra = "") => `<button class="opt ${SET[k] === v ? "on" : ""}" data-k="${k}" data-v="${v}" aria-pressed="${SET[k] === v}">${extra}${label}</button>`;
   const sw = c => `<span class="sw" style="background:${c}"></span>`;
   const sec = (title, desc, body) => `<div class="card"><h3>${title}</h3>${desc ? `<p>${desc}</p>` : ""}<div class="opts">${body}</div></div>`;
-  const clubs = D.clubs.filter(c => c.league).sort((a, b) => a.name.localeCompare(b.name));
+  const clubs = D.clubs.filter(c => ACTIVE(c)).sort((a, b) => a.name.localeCompare(b.name));
   return `<h1 class="page">Settings</h1><p class="sub">Changes apply straight away and are saved in this browser only.</p>
   <div class="set">
    ${D.api ? `<div class="card"><h3>Your account</h3>${me() ? `<div class="acct">${me().avatar ? `<img src="${esc(me().avatar)}" alt="">` : ""}<div><b>${esc(me().name)}</b><p>You can edit ${isStaff(me()) ? "every player and club, as SSA staff" : "your own players, and clubs you manage"}. Look for the Edit button on their pages.</p></div><button class="opt" id="logout">Log out</button></div><div id="mine" class="mine"></div>` : `<p>Log in with Discord to edit your players and clubs. The site only sees your Discord name and ID.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`}</div>` : ""}
@@ -1253,6 +1272,9 @@ V.settings = () => {
        <div class="bgrow"><b>Fade</b>${opt("bgdim", "light", "Light") + opt("bgdim", "medium", "Medium") + opt("bgdim", "strong", "Strong")}<b style="margin-left:12px">Blur</b>${opt("bgblur", "off", "Sharp") + opt("bgblur", "on", "Blurred")}</div>
      </div>` : ""))}
 
+   <div class="card"><h3>Colour scheme</h3><p>Pick a ready-made scheme, or set each colour yourself. These go on top of the design and the theme.</p>
+     <div class="schemes"><button class="opt scheme ${!SET.cBar && !SET.cAccent && !SET.cPage && !SET.cCard ? "on" : ""}" data-scheme="-1"><span class="sw4"><i style="background:#1b3a94"></i><i style="background:#2346b0"></i><i style="background:#eef2f8"></i><i style="background:#fff"></i></span>Design default</button>${SCHEMES.map(([n, b, a, pg, c], i) => `<button class="opt scheme ${SET.cBar === b && SET.cAccent === a && SET.cPage === pg ? "on" : ""}" data-scheme="${i}"><span class="sw4"><i style="background:${b}"></i><i style="background:${a}"></i><i style="background:${pg}"></i><i style="background:${c}"></i></span>${n}</button>`).join("")}</div>
+     <div class="pickers">${[["cBar", "Top bar", "#1b3a94"], ["cAccent", "Buttons and links", "#2346b0"], ["cPage", "Page background", "#eef2f8"], ["cCard", "Cards", "#ffffff"]].map(([k, l, d]) => `<label class="picker"><input type="color" data-pick="${k}" value="${SET[k] || d}"><span><b>${l}</b><small>${SET[k] ? esc(SET[k]) : "default"}</small></span>${SET[k] ? `<button type="button" class="ghost sm" data-unpick="${k}">Reset</button>` : ""}</label>`).join("")}</div></div>
    ${sec("Corners", "", opt("corners", "round", "Rounded") + opt("corners", "sharp", "Sharp") + opt("corners", "soft", "Extra round"))}
    ${sec("Contrast", "Darker text and clearer lines, easier to read in sunlight.", opt("contrast", "normal", "Normal") + opt("contrast", "high", "High contrast"))}
    ${sec("Top bar", "", opt("head", "full", "Full") + opt("head", "compact", "Compact") + opt("head", "static", "Scrolls away"))}
@@ -1359,6 +1381,10 @@ function route() {
     if ($("#bgfile")) $("#bgfile").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { keep(await shrinkBg(f)); } catch (err) { $("#bgmsg").textContent = err.message; } };
     if ($("#bgurlgo")) $("#bgurlgo").onclick = () => { const u = $("#bgurl").value.trim(); if (!/^https:\/\//.test(u)) { $("#bgmsg").textContent = "Paste a link that starts with https://"; return; } keep(u); };
     if ($("#bgclear")) $("#bgclear").onclick = () => { try { localStorage.removeItem("ssa-bg"); } catch (e) {} applyBg(); route(); };
+    document.querySelectorAll("[data-scheme]").forEach(b => b.onclick = () => { const i = +b.dataset.scheme, sc = SCHEMES[i];
+      Object.assign(SET, sc ? {cBar: sc[1], cAccent: sc[2], cPage: sc[3], cCard: sc[4]} : {cBar: "", cAccent: "", cPage: "", cCard: ""}); saveSet(); const y = scrollY; route(); scrollTo(0, y); });
+    document.querySelectorAll("[data-pick]").forEach(inp => { inp.oninput = () => { SET[inp.dataset.pick] = inp.value; applyColors(); }; inp.onchange = () => { SET[inp.dataset.pick] = inp.value; saveSet(); const y = scrollY; route(); scrollTo(0, y); }; });
+    document.querySelectorAll("[data-unpick]").forEach(b => b.onclick = e => { e.preventDefault(); SET[b.dataset.unpick] = ""; saveSet(); const y = scrollY; route(); scrollTo(0, y); });
     $("#reset").onclick = () => { Object.assign(SET, SET_DEF); PS.view = SET.view; PS.league = ""; saveSet(); route(); };
     document.querySelectorAll(".opt[data-k]").forEach(b => b.onclick = () => {
       SET[b.dataset.k] = b.dataset.v; saveSet();
