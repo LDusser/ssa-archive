@@ -1575,3 +1575,4 @@ body.uv-open{overflow:hidden}
 .pk-stats div{padding:7px 8px;border-radius:10px;background:var(--page2);text-align:center}.pk-stats small{display:block;font-size:11px;color:var(--mute)}.pk-stats b{font-family:var(--disp);font-size:16px}
 .pk-odds{color:var(--mute);font-size:12px}
 .ut-pack .btn s{opacity:.6;font-weight:400;margin-left:4px}
+.fut-stats span.ex b{color:#facc15;text-shadow:0 0 6px rgba(250,204,21,.6)}

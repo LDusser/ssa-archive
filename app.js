@@ -1382,7 +1382,7 @@ function utC(id) { const c = UT.pool.byId[id]; const e = UT.st && UT.st.evo && U
   const x = c.slice(); x[3] = Math.min(c[8] === "goat" ? 105 : 99, c[3] + e.boost); if (c[9] !== "special") x[9] = x[3] >= 83 ? "gold" : x[3] >= 75 ? "silver" : "bronze"; x.evo = e; return x; }
 const coins = n => (n || 0).toLocaleString("en-GB");
 async function utLoad(force) {
-  if (!UT.pool || force) { const u = await fetch("ut.json", {cache: "no-cache"}).then(r => r.json()); UT.pool = {byId: Object.fromEntries(u.cards.map(c => [c[0], c])), versions: u.versions, cards: u.cards, custom: u.custom || [], fusions: u.fusions || {}}; }
+  if (!UT.pool || force) { const u = await fetch("ut.json", {cache: "no-cache"}).then(r => r.json()); UT.pool = {byId: Object.fromEntries(u.cards.map(c => [c[0], c])), extra: u.extra || {}, versions: u.versions, cards: u.cards, custom: u.custom || [], fusions: u.fusions || {}}; }
   if (me() && D.api && (!UT.st || force)) { const r = await api("/ut", {method: "POST", body: JSON.stringify({action: "state"})}); UT.st = r.state; }
   utApplyOvr();
 }
@@ -1410,7 +1410,8 @@ function utCard(c, o = {}) {
   const p0 = D.players.find(x => x.id === c[1]) || {}, p = p2 ? {...p0, ovr: Math.max(p0.ovr || 0, p2.ovr || 0), attrs: Object.fromEntries([...new Set([...Object.keys(p0.attrs || {}), ...Object.keys(p2.attrs || {})])].map(k => [k, Math.max((p0.attrs || {})[k] ?? 0, (p2.attrs || {})[k] ?? 0)]))} : p0;
   const boost = c[3] - (p.ovr || c[3]);
   const A = p.attrs || {}, keys = c[4] === "GK" ? UT_GK_KEYS : UT_STAT_KEYS;
-  const stat = ([k, l]) => `<span><b>${A[k] != null ? Math.max(1, Math.min(99, A[k] + boost)) : Math.max(1, Math.min(99, c[3] - 8))}</b>${l}</span>`;
+  const ex = (UT.pool.extra || {})[c[0]], X = (ex && ex.x) || {};
+  const stat = ([k, l]) => `<span${X[k] ? ` class="ex"` : ""}><b>${A[k] != null ? Math.max(1, Math.min(99, A[k] + boost + (X[k] || 0))) : Math.max(1, Math.min(99, c[3] - 8 + (X[k] || 0)))}</b>${l}</span>`;
   const face = p2 ? "" : p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
   const cls = c[9] === "special" ? `v-${c[8]}` : `t-${c[9]}${c[10] ? " rare" : ""}`, ver = c[9] === "special" ? (UT.pool.versions[c[8]] || [""])[0] : "";
   const k2 = UT_2K.has(c[8]) ? (UT_GEM.has(c[8]) ? " k2 k2g" : " k2") : "";
@@ -1419,7 +1420,7 @@ function utCard(c, o = {}) {
     <div class="fut-bg"></div>
     <div class="fut-side"><b>${c[3]}</b><i>${esc(c[4])}</i>${fu && fu.pos2 && fu.pos2 !== c[4] ? `<i class="fus-p2">+${esc(fu.pos2)}</i>` : ""}${c[6] ? `<span class="fut-flag">${flagImg(c[6])}</span>` : ""}<span class="fut-crest">${crest(c[5] === "Free Agent" ? "" : c[5])}</span></div>
     ${p2 ? `<div class="fut-face fus-face"><i style="background-image:url('${esc(p0.img || NOFACE)}')"></i><i style="background-image:url('${esc(p2.img || NOFACE)}')"></i></div>` : `<div class="fut-face${face ? " img" : ""}" ${face}>${face ? "" : `<span>${esc(c[2].split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span>`}</div>`}
-    ${ver ? `<div class="fut-ver">${esc(fu ? fu.name : ver)}</div>` : ""}
+    ${ver ? `<div class="fut-ver">${esc(fu ? fu.name : ex && ex.l ? (c[8] === "totw" ? "TOTW" : ver) + " · " + ex.l : ver)}</div>` : ""}
     <div class="fut-name">${esc(fu ? c[2] : c[2].split(/\s+/).slice(-1)[0])}</div>
     <div class="fut-stats"><div>${keys.slice(0, 3).map(stat).join("")}</div><div>${keys.slice(3).map(stat).join("")}</div></div>
     <div class="fut-club">${esc(c[5])}</div>
@@ -1862,15 +1863,15 @@ function utCardStats(c) {
   const p = D.players.find(x => x.id === c[1]) || {}, f = utFus(c), q = f ? D.players.find(x => x.id === f.b) || {} : null;
   const lift = Math.max(0, c[3] - (f ? Math.max(p.ovr || 0, (q || {}).ovr || 0) : (p.ovr || c[3]))), cap = c[8] === "goat" ? 105 : 99;
   const pick = (k, sub) => { const a = ((sub ? p.sub : p.attrs) || {})[k], b = q ? ((sub ? q.sub : q.attrs) || {})[k] : null; const v = Math.max(a ?? -1, b ?? -1); return v < 0 ? null : Math.min(cap, v + lift); };
-  const attrs = {}, sub = {};
-  Object.keys(ATTR_INFO).forEach(k => attrs[k] = pick(k));
+  const attrs = {}, sub = {}, ex = (UT.pool.extra || {})[c[0]] || {}, X = ex.x || {};
+  Object.keys(ATTR_INFO).forEach(k => { const v = pick(k); attrs[k] = v == null ? null : Math.min(cap, v + (X[k] || 0)); });
   Object.keys(SUB_INFO).forEach(k => { const v = pick(k, true); if (v != null) sub[k] = v; });
   const ps = [...new Set([...(p.playstyles || []), ...((q && q.playstyles) || [])])], tr = [...new Set([...(p.traits || []), ...((q && q.traits) || [])])];
-  return {p, q, f, lift, attrs, sub, ps, tr};
+  return {p, q, f, lift, attrs, sub, ps, tr, ex};
 }
 function utView(id) {
   const c = utC(id) || UT.pool.byId[id]; if (!c) return;
-  const {p, q, f, lift, attrs, sub, ps, tr} = utCardStats(c), ver = (UT.pool.versions[c[8]] || [c[8], ""]);
+  const {p, q, f, lift, attrs, sub, ps, tr, ex} = utCardStats(c), ver = (UT.pool.versions[c[8]] || [c[8], ""]);
   const own = (UT.st && UT.st.col && UT.st.col[id]) || 0, u = utUse(c), pos2 = f && f.pos2;
   const bar = v => v == null ? `<b class="mono">–</b>` : `<i class="uv-bar"><i style="width:${Math.min(100, v)}%;background:${v >= 90 ? "#16a34a" : v >= 80 ? "#65a30d" : v >= 70 ? "#ca8a04" : v >= 60 ? "#ea580c" : "#dc2626"}"></i></i><b class="mono">${v}</b>`;
   const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : "";
@@ -1880,6 +1881,7 @@ function utView(id) {
     <div class="uv-top"><div class="uv-card">${utCard(c, {w: 210})}</div><div class="uv-head">
       <h2>${esc(c[2])}${f ? ` <small>+ ${esc((q || {}).name || "")}</small>` : ""}</h2>
       <p class="uv-type"><b>${esc(ver[0])}</b>${c[8] !== "base" ? ` · ${utRarityLabel(c[8])}` : ""}${lift ? ` · +${lift} over his base rating` : ""}${c.evo ? ` · Evolved +${c.evo.boost}` : ""}</p>
+      ${ex && ex.l ? `<p class="hint"><b>${esc(ex.l)}</b>${ex.r ? ` · match rating ${ex.r}` : ""}${Object.keys(ex.x || {}).length ? ` · extra ${Object.entries(ex.x).map(([k, v]) => `+${v} ${(ATTR_INFO[k] || [k])[0]}`).join(", ")} for the week he had` : ""}</p>` : ""}
       ${ver[1] ? `<p class="hint">${esc(ver[1])}</p>` : ""}${f && f.why ? `<p class="hint"><b>${esc(f.name)}</b> ${esc(f.why)}</p>` : ""}
       <dl class="uv-facts">${fact("Rating", `<b>${c[3]}</b>`)}${fact("Position", `${esc(c[4])}${pos2 ? " / " + esc(pos2) : ""}${(c[11] || []).length ? ` <small>also ${esc(c[11].join(", "))}</small>` : c[8] === "shapeshifters" ? " <small>only</small>" : ""}`)}
         ${fact("Club", esc(c[5]))}${fact("League", esc(c[7]))}${fact("Nation", esc(c[6]))}${fact("Age", p.age)}${fact("Foot", esc(p.foot || ""))}${fact("Height", esc(p.height || ""))}

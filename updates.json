@@ -854,5 +854,31 @@
     "With so many TOTW cards, each one is rarer, so TOTW doesn't take over promo packs"
    ]
   ]
+ },
+ {
+  "v": "11.0.1",
+  "title": "Unique TOTW cards",
+  "items": [
+   [
+    "fix",
+    "Team of the Week cards are no longer copies of each other: every card shows its week (GW 17, GW 18…) on the card"
+   ],
+   [
+    "improved",
+    "Each TOTW card lifts the stats that won him the spot (gold numbers on the card), different every week"
+   ],
+   [
+    "improved",
+    "A player's second TOTW is always rated higher than his first, like real in-forms"
+   ],
+   [
+    "improved",
+    "Nobody gets more than two TOTWs in the set (the newest week picks freely), so about 80 different players have one"
+   ],
+   [
+    "new",
+    "Card details show the week, his match rating and which stats got the extra boost"
+   ]
+  ]
  }
 ]
