@@ -1696,7 +1696,7 @@ const UT_NAV = [
   ["Play", [["battles", "Squad battles", "⚔️"], ["cups", "Tournaments", "🏆"], ["duels", "Duels", "🤝"], ["mg", "Mini-games", "🎲"]]],
   ["Club", [["obj", "Progress", "📈"], ["identity", "Club identity", "🛡️"], ["social", "Managers", "👥"]]]];
 // ---- club identity: badge and kit drawn from the manager's colours
-function utBadge(cl, sz = 64) { cl = cl || {}; const c1 = cl.c1 || "#d8b45a", c2 = cl.c2 || "#11141b", t = cl.badge || (cl.short || (cl.name || "FC").split(/\s+/).map(w => w[0]).join("")).slice(0, 3);
+function utBadge(cl, sz = 64) { cl = cl || {}; if (cl.img) return `<span class="utb img" style="--sz:${sz}px"><img src="${esc(cl.img)}" alt=""></span>`; const c1 = cl.c1 || "#d8b45a", c2 = cl.c2 || "#11141b", t = cl.badge || (cl.short || (cl.name || "FC").split(/\s+/).map(w => w[0]).join("")).slice(0, 3);
   return `<span class="utb" style="--b1:${esc(c1)};--b2:${esc(c2)};--sz:${sz}px"><i>${esc(t)}</i></span>`; }
 function utKit(cl, sz = 90) { cl = cl || {}; const a = cl.c1 || "#d8b45a", b = cl.c2 || "#11141b", k = cl.kit || "plain", id = "k" + Math.random().toString(36).slice(2, 7);
   const pat = {stripes: `<pattern id="${id}" width="16" height="10" patternUnits="userSpaceOnUse"><rect width="8" height="10" fill="${b}"/></pattern>`, hoops: `<pattern id="${id}" width="10" height="18" patternUnits="userSpaceOnUse"><rect width="10" height="9" fill="${b}"/></pattern>`}[k] || "";
@@ -1714,6 +1714,10 @@ function utIdentity() {
         <label class="fld">Badge text or emoji<input id="id-badge" maxlength="4" value="${esc(cl.badge || "")}" placeholder="🦁 or SFC"></label>
         <label class="fld">Stadium<input id="id-stadium" maxlength="40" value="${esc(cl.stadium || "")}" placeholder="e.g. The Forge"></label>
         <label class="fld">Primary colour<input type="color" id="id-c1" value="${esc(cl.c1)}"></label><label class="fld">Secondary colour<input type="color" id="id-c2" value="${esc(cl.c2)}"></label>
+        <div class="fld utid-badgepick" style="grid-column:1/-1">Badge picture<span class="utid-bp">${utBadge(cl, 44)}
+          <label class="opt sm">Upload your own<input type="file" id="id-img" accept="image/png,image/jpeg,image/webp" hidden></label>
+          <select id="id-ssa"><option value="">Or use an SSA club's badge…</option>${D.clubs.filter(c => c.logo).sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${esc(c.logo)}" ${cl.img === c.logo ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+          ${cl.img ? `<button type="button" class="opt sm" id="id-noimg">Use the shield instead</button>` : ""}</span><small>Square pictures with a transparent background look best. Without a picture, your badge is a shield in your colours with the badge text.</small></div>
         <label class="fld" style="grid-column:1/-1">Motto<input id="id-motto" maxlength="60" value="${esc(cl.motto || "")}" placeholder="A line under your club name"></label></div>
       <div class="utid-kits">${kits.map(([k, l]) => `<button type="button" class="utid-kit${cl.kit === k ? " on" : ""}" data-kit="${k}">${utKit({...cl, kit: k}, 54)}<small>${l}</small></button>`).join("")}</div>
       <p><button class="btn" id="id-save">Save club identity</button> <span class="status" id="id-st"></span></p></div>
@@ -1881,7 +1885,7 @@ function utClub() {
     <select id="utp"><option value="">Every position</option>${Object.keys(POS_NAMES).map(k => `<option ${UT.f.pos === k ? "selected" : ""}>${k}</option>`).join("")}</select>
     <span class="ut-acts">${dupes.length ? `<button class="opt" id="ut-selldupes">Quick sell duplicates (${dupes.reduce((t, [, n]) => t + n - 1, 0)})</button>` : ""}${UT.sel.size ? `<button class="btn" id="ut-sellsel">Sell ${UT.sel.size} for ${coins(selVal)}</button>` : ""}</span></div>
     <p class="hint">${list.length} card${list.length === 1 ? "" : "s"} shown. Click cards to pick them for selling. Each pick sells one copy. Cards in your saved squad can't be sold.</p>
-    <div class="ut-grid">${list.map(([c, n]) => `<div class="ut-cell${locked(c[0]) ? " locked" : ""}">${utCard(c, {w: 150, count: n, sel: UT.sel.has(c[0]), attr: locked(c[0]) ? "" : `data-pick="${esc(c[0])}"`})}<small>${c[8] === "goat" ? (UT.st.goatTest > 0 ? "Test copy · sells for 0" : "1 of 1 · can't be sold") : locked(c[0]) ? "In your squad" : `<span class="coin"></span> ${coins(utVal(c))}`}${locked(c[0]) ? "" : utUseTag(utUse(c))}<button class="ut-info" data-view="${esc(c[0])}">ⓘ Details</button></small></div>`).join("") || `<div class="empty">No cards here yet. Open some packs in the Store.</div>`}</div>`;
+    <div class="ut-grid">${list.map(([c, n]) => `<div class="ut-cell${locked(c[0]) ? " locked" : ""}">${utCard(c, {w: 150, count: n, sel: UT.sel.has(c[0]), attr: locked(c[0]) ? "" : `data-pick="${esc(c[0])}"`})}<small>${c[8] === "goat" ? (UT.st.goatTest > 0 ? "Test copy · sells for 0" : "1 of 1 · can't be sold") : locked(c[0]) ? "In your squad" : `<span class="ut-price"><span class="coin"></span> ${coins(utVal(c))}</span>`}${locked(c[0]) ? "" : utUseTag(utUse(c))}<button class="ut-info" data-view="${esc(c[0])}">ⓘ Details</button></small></div>`).join("") || `<div class="empty">No cards here yet. Open some packs in the Store.</div>`}</div>`;
 }
 // ---- FUT-style chemistry: links between neighbouring positions, 0-10 per player, 0-100 for the team
 const CH_Y = {GK: 90, CB: 73, RB: 70, LB: 70, RWB: 60, LWB: 60, CDM: 57, CM: 44, RM: 41, LM: 41, CAM: 30, RW: 20, LW: 20, CF: 19, ST: 9};
@@ -2038,8 +2042,8 @@ function utSquad() {
       <button class="btn" id="ut-save">Save squad</button><span class="status" id="ut-sst"></span></div>
     <div class="ut-autos"><small>Best squad</small>${UT_AUTO.map(([k, l, d]) => `<button class="opt${UT.autoMode === k ? " on" : ""}" data-auto="${k}" title="${esc(d)}">${l}</button>`).join("")}${UT.autoNote ? `<span class="ut-autonote">${UT.autoNote}</span>` : ""}</div>
     <div class="fpitch ut-pitch"><i class="box top"></i><i class="box bot"></i><i class="six top"></i><i class="six bot"></i><svg class="ut-links" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${pitch}</div>
-    <div id="ut-fm">${fmPanel({shape, roles: UT.squad.roles, inst: UT.squad.inst, editing: UT.squad.editing, fname: UT.squad.fname}, shape.map((_, i) => { const c = cs[i]; return c ? c[2] : ""; }))}</div>
-    <p class="hint">Like FUT: the lines are chemistry links. <b class="lk-g">Green</b> means same club, or same league and nation. <b class="lk-y">Yellow</b> means same league or same nation. <b class="lk-r">Red</b> means no link. Each player's chemistry (0 to 10) comes from his links plus playing in his own position. Out of position caps him at 3. Chemistry lifts your players in squad battles.</p></div>${picker}</div>`;
+
+    <p class="hint">Like FUT: the lines are chemistry links. <b class="lk-g">Green</b> means same club, or same league and nation. <b class="lk-y">Yellow</b> means same league or same nation. <b class="lk-r">Red</b> means no link. Each player's chemistry (0 to 10) comes from his links plus playing in his own position. Out of position caps him at 3. Chemistry lifts your players in squad battles.</p></div>${picker || `<div class="ut-side"><div id="ut-fm">${fmPanel({shape, roles: UT.squad.roles, inst: UT.squad.inst, editing: UT.squad.editing, fname: UT.squad.fname}, shape.map((_, i) => { const c = cs[i]; return c ? c[2] : ""; }))}</div></div>`}</div>`;
 }
 function utObj() {
   const w = UT.st.week || {list: [], prog: {}, done: []}, dy = UT.st.day || {list: [], prog: {}, done: []}, ms = UT.st.ms || {list: [], life: {}, done: []}, rec = UT.st.rec || {W: 0, D: 0, L: 0};
@@ -2062,6 +2066,17 @@ function utObj() {
       <li><b>Quick selling</b> cards you don't need.</li></ul>
       <p class="hint">Battle record: ${rec.W}W ${rec.D}D ${rec.L}L · ${UT.st.opened || 0} packs opened</p></div>`;
 }
+function utBrPanel() {
+  const b = UT.st.br; if (!b) return "";
+  const T = b.tiers, cur = T[b.tier], nx = T[b.tier + 1], w = UT.st.winsToday || 0;
+  const pct = nx ? (b.pts - cur.at) / (nx.at - cur.at) * 100 : 100;
+  const rw = r => r ? [r.pack ? esc(utPackName(r.pack)) : "", r.coins ? coins(r.coins) + " coins" : ""].filter(Boolean).join(" + ") : "";
+  return `<div class="card mode-card mode-sb"><div class="mode-h"><div><small>Squad Battles</small><h3>Battle Rank: ${esc(cur.name)}</h3><p>${coins(b.pts)} points this week from ${b.g} game${b.g === 1 ? "" : "s"}${nx ? ` · ${coins(nx.at - b.pts)} to ${esc(nx.name)} (${rw(nx.rw)})` : " · top rank reached"}</p></div>
+      <div class="mode-x2${w >= 5 ? " used" : ""}"><b>${Math.min(w, 5)}/5</b><small>double-XP wins today</small></div></div>
+    <div class="br-track">${T.slice(1).map((t, i) => `<div class="br-step${b.tier >= i + 1 ? " got" : ""}"><b>${esc(t.name)}</b><small>${coins(t.at)} pts</small><em>${rw(t.rw)}</em></div>`).join("")}</div>
+    <div class="utx-bar br-bar"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>
+    <p class="hint">Every game scores points: a win 30+ (more against stronger teams, upsets and big wins), a draw 12, a loss 4. Each rank pays its reward the moment you reach it. Ranks reset every Monday. Your first 5 wins each day earn double XP.</p></div>`;
+}
 function utBattles() {
   if (!UT.opps) return `<div class="card" id="ut-opps"><p class="hint">Finding opponents…</p></div>`;
   const sq = UT.st.squad && UT.st.squad.slots.filter(Boolean).length === 11, O = UT.opps;
@@ -2076,7 +2091,8 @@ function utBattles() {
   const cur = groups.find(g => g[0] === UT.oppTab) || groups[0];
   const gapPay = r => { const g = (r || 0) - (UT.squadRating || 99); return g > 0 ? Math.round(g * g * 150 + g * 600) : 0; };
   return `${sq ? "" : `<div class="card ut-welcome">Save a full squad of 11 in the Squad tab to play battles.</div>`}
-    <p class="hint">No daily limit. A win pays 1,000 plus more the stronger the opponent, +100 per goal, +300 for a clean sheet. <b>Beat a team rated higher than you for a big upset bonus.</b> Your squad: <b>${UT.squadRating || "?"}</b> rated.</p>
+    ${utBrPanel()}
+    <p class="hint">No limit, no entry fee. A win pays 1,000 plus more the stronger the opponent, +100 per goal, +300 for a clean sheet, and a big bonus for beating a team rated higher than you. Your squad: <b>${UT.squadRating || "?"}</b> rated.</p>
     <div class="chips ut-pcats">${groups.map(([k, l, , list]) => `<button class="opt${k === cur[0] ? " on" : ""}" data-opptab="${k}">${l} <small>${(list || []).length}</small></button>`).join("")}</div>
     <div class="card"><h3>${cur[1]}</h3><p class="hint">${cur[2]}</p><div class="ut-opps">${(cur[3] || []).map(row).join("") || `<p class="hint">Nobody here yet.</p>`}</div></div>`;
 }
@@ -2157,6 +2173,8 @@ function utMatch(r) {
       <p class="um-motm">⭐ Man of the match: <b>${esc(m.motm)}</b></p>
       ${r.pens ? `<p class="um-pay"><span>Penalties <b>${r.pens[0]}–${r.pens[1]}</b></span></p>` : ""}${r.round ? `<p class="um-pay"><span>${esc(r.round)}: <b>${r.result === "W" ? (r.champion ? "🏆 Champions!" : "through to the next round") : "knocked out"}</b></span></p>` : ""}
       ${r.pay ? `<p class="um-pay">${[["Result", r.pay.base], ["Goals", r.pay.goals], ["Clean sheet", r.pay.cs], ["🔥 Upset bonus", r.pay.upset], ["🪜 Ladder first win", r.ladderBonus]].filter(x => x[1]).map(([l, v]) => `<span>${l} <b>+${coins(v)}</b></span>`).join("")}</p>` : ""}
+      ${r.brPts ? `<p class="um-pay"><span>🎖️ Battle Rank <b>+${r.brPts} pts</b></span>${r.dblXp ? `<span>⚡ Double XP win</span>` : ""}${(r.brUp || []).map(t => `<span>Reached <b>${esc(t)}</b>!</span>`).join("")}</p>` : ""}
+      ${r.firstWin ? `<p class="um-pay"><span>🏅 First win bonus <b>+${esc(utPackName(r.firstWin.pack))}</b></span></p>` : ""}${r.featured && r.champion ? `<p class="um-pay"><span>⭐ Featured Cup: prize ×1.5 and +400 XP</span></p>` : ""}
       ${(r.evoUps || []).map(u => `<p class="um-evo">🧬 <b>${esc(u.name)}</b> reached Evolution level ${u.lvl}: now <b>${u.ovr}</b>${u.done ? ". Evolution complete!" : ""}</p>`).join("")}
       <div class="um-btns"><button class="btn" id="um-done">Done</button></div>`;
     $("#um-done").onclick = () => { M.hidden = true; M.innerHTML = ""; if (r.site) { if (r.onDone) r.onDone(); } else utRender(); };
@@ -2499,6 +2517,13 @@ async function bindUt() {
     document.querySelectorAll("#id-c1,#id-c2").forEach(el => el.onchange = () => { rd(); utRender(); });
     document.querySelectorAll("[data-kit]").forEach(b => b.onclick = () => { rd(); UT.idf.kit = b.dataset.kit; utRender(); });
     ["name", "short", "badge", "motto", "stadium"].forEach(k => { const el = $("#id-" + k); if (el) el.oninput = () => { rd(); const pv = $(".utid-prev"); if (pv) { const cl = UT.idf; pv.querySelector(".utid-banner").innerHTML = `${utBadge(cl, 96)}<div><h2>${esc(cl.name || "")}</h2>${cl.motto ? `<p>${esc(cl.motto)}</p>` : ""}${cl.stadium ? `<small>🏟️ ${esc(cl.stadium)}</small>` : ""}</div>`; } }; });
+    if ($("#id-img")) $("#id-img").onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(), u = URL.createObjectURL(f);
+      im.onload = () => { const S = 160, k = Math.min(1, S / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+        cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); let d = cv.toDataURL("image/webp", .85); if (!d.startsWith("data:image/webp")) d = cv.toDataURL("image/png");
+        if (d.length > 90000) { alertBox("That picture is too detailed. Try a simpler one."); return; } rd(); UT.idf.img = d; URL.revokeObjectURL(u); utRender(); };
+      im.src = u; };
+    if ($("#id-ssa")) $("#id-ssa").onchange = e => { rd(); UT.idf.img = e.target.value; utRender(); };
+    if ($("#id-noimg")) $("#id-noimg").onclick = () => { rd(); UT.idf.img = ""; utRender(); };
     $("#id-save").onclick = async () => { rd(); try { await utAct({action: "club_set", club: UT.idf}); UT.idf = null; SFX.click && SFX.click(); alertBox("Club identity saved."); utRender(); } catch (e) { alertBox(e.message); } };
   }
   document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { UT.typeSel = b.dataset.type; utRender(); scrollTo(0, 0); });
@@ -3286,10 +3311,14 @@ function utCups() {
       <p><button class="btn" id="cup-play">▶ Play the ${UT_RNAMES[c.round]}</button> <button class="opt" id="cup-quit">Give up</button></p>
       <p class="hint">Go out now and you take ${coins(cur.prize[c.round])} coins. Win the final for ${coins(cur.win)}${cur.pack ? ` and a ${esc(utPackName(cur.pack))}` : ""}.</p></div>` : "";
   const last = c && c.over ? `<p class="hint">Last tournament: ${esc((cur || {}).name || "")} · ${c.champion ? "🏆 Champions!" : `out in the ${UT_RNAMES[Math.max(0, c.res.length - 1)]}`} · +${coins(c.prize || 0)}</p>` : "";
-  return `<p class="hint">Knockout cups: four rounds from the Round of 16 to the final, each opponent stronger than the last. Draws go to penalties. You keep prize money for every round you reach. Trophies won: <b>${UT.st.cupsWon || 0}</b>.</p>
+  const fc = cups.find(x => x.k === UT.st.featCup), won = UT.st.cupWon || {}, FW = UT.st.firstWin || {};
+  return `<div class="card mode-card mode-cup"><div class="mode-h"><div><small>Tournaments</small><h3>${fc ? `Featured this week: ${esc(fc.name)}` : "Knockout cups"}</h3><p>${fc ? "Prize money ×1.5 and +400 bonus XP for the winner, until Monday." : ""}</p></div>
+      <div class="mode-x2"><b>${UT.st.cupsWon || 0}</b><small>trophies won</small></div></div>
+    <p class="hint">Four knockout rounds, each opponent stronger than the last, penalties if it's level. You pay to enter but the prizes are far bigger than battles, and you keep the money for every round you reach. Cup games count double for Evolutions, and the first time you win each cup you get a one-off pack.</p></div>
     ${active}${last}
     <div class="ut-cups">${cups.filter(x => !x.reb || (UT.st.prestige || 0) >= x.reb || UT.st.admin || true).map(x => { const needs = [].concat(x.need || []).filter(n => !((UT.st.cupWon || {})[n] > 0)), lvLock = !UT.st.admin && (x.lvl || 1) > utLv().lvl, rbLock = !UT.st.admin && x.reb && (UT.st.prestige || 0) < x.reb, lock = (needs.length > 0 && !UT.st.admin) || lvLock || rbLock, top = typeof x.opp[3] === "string" ? Math.max(...Object.values(x.at || {[x.opp[3]]: x.goatAt || 100})) : x.opp[3], low = typeof x.opp[0] === "string" ? (x.at || {})[x.opp[0]] || 100 : x.opp[0];
       return `<div class="card ut-cup cup-${x.k}${["pantheon", "olympus", "eternity", "final", "afterlife"].includes(x.k) ? " cup-boss" : ""}${lock ? " locked" : ""}"><div class="cup-art">${{pantheon: "🏛️", olympus: "⚡", eternity: "♾️", cwc: "🌍", final: "🌌", afterlife: "✦"}[x.k] || "🏆"}<small>${esc(x.name)}</small></div>
+      ${UT.st.featCup === x.k ? `<span class="cup-tag feat">⭐ Featured ×1.5</span>` : ""}${FW[x.k] && !(won[x.k] > 0) ? `<span class="cup-tag first">First win: +${esc(utPackName(FW[x.k].pack))}</span>` : won[x.k] > 0 ? `<span class="cup-tag done">🏆 Won ×${won[x.k]}</span>` : ""}
       <p>${esc(x.desc)}</p><small>Opponents rated ${low} to ${top}${x.minRating ? ` · your squad must be ${x.minRating}+` : ""} · winner ${coins(x.win)}${x.pack ? ` + ${esc(utPackName(x.pack))}` : ""} · final ${coins(x.prize[3])}</small>
       ${rbLock ? `<p class="cup-lock">✦ Rebirth only</p>` : lvLock ? `<p class="cup-lock">🔒 Club level ${x.lvl}</p>` : lock ? `<p class="cup-lock">🔒 Win ${needs.map(n => esc((cups.find(y => y.k === n) || {}).name || n)).join(", ")} to unlock</p>` : ""}
       <button class="btn" data-cup="${x.k}" ${(c && !c.over) || lock ? "disabled" : ""}>${x.fee ? `Enter · <span class="coin"></span> ${coins(x.fee)}` : `Enter free${x.daily ? ` (${Math.max(0, x.daily - (plays[x.k] || 0))} left today)` : ""}`}</button></div>`; }).join("")}</div>`;

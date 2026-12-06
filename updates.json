@@ -1444,5 +1444,43 @@
     "Ultimate Team club identity: your club's name, short name, badge (text or emoji), colours, kit pattern, stadium and motto. It shows at the top of Ultimate Team, in your matches and on the Managers page"
    ]
   ]
+ },
+ {
+  "v": "14.2.0",
+  "title": "Squad Battles vs Tournaments, club badges, layout fixes",
+  "items": [
+   [
+    "new",
+    "Squad Battles have a weekly Battle Rank: every game scores points (more for stronger opponents, upsets and big wins), and Bronze, Silver, Gold, Elite, Champion and Legend each pay a pack and coins the moment you reach them. Ranks reset every Monday"
+   ],
+   [
+    "new",
+    "Your first 5 Squad Battle wins each day earn double XP"
+   ],
+   [
+    "new",
+    "Tournaments: a Featured Cup every week pays 1.5x prize money and +400 XP to the winner"
+   ],
+   [
+    "new",
+    "Tournaments: the first time you win each cup you get a one-off pack, shown on every cup card"
+   ],
+   [
+    "new",
+    "Tournament games count double for Evolutions"
+   ],
+   [
+    "new",
+    "Club identity: upload your own badge picture, or use any SSA club's badge"
+   ],
+   [
+    "fix",
+    "My club: cards line up in an even grid, and prices and upgrade tags no longer push cards out of line"
+   ],
+   [
+    "fix",
+    "Squad: the pitch and cards scale to the screen, and roles and instructions sit beside the pitch"
+   ]
+  ]
  }
 ]
