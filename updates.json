@@ -1132,5 +1132,15 @@
     "Injured players listed in a site sim no longer get a rating for a game they didn't play"
    ]
   ]
+ },
+ {
+  "v": "13.2.0",
+  "title": "Editable health",
+  "items": [
+   [
+    "new",
+    "Staff can edit a player's health from his page: make him fit, injure him (injury, area, severity, where it happened, return date), move his return date, set his match condition, or clear his injury history"
+   ]
+  ]
  }
 ]

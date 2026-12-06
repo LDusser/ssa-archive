@@ -647,8 +647,34 @@ function hpCard(p) {
       Expected back <b>${hpDate(inj.until)}</b> · ${Math.ceil(left / 864e5)} day${Math.ceil(left / 864e5) === 1 ? "" : "s"} to go</p>` : ""}
     ${h.risk ? `<p class="hint">Injury risk: ${h.risk >= 1.5 ? "high" : h.risk >= 1.15 ? "above average" : h.risk <= .85 ? "low" : "average"} (×${(+h.risk).toFixed(2)})</p>` : ""}
     ${(h.hist || []).length ? `<details><summary>Injury history (${h.hist.length})</summary><ul class="hp-hist">${h.hist.slice().reverse().map(i => `<li><b>${esc(i.name || "Injury")}</b> · ${i.since ? hpDate(i.since) : ""}${i.until ? ` to ${hpDate(i.until)}` : ""}${i.src ? `<br><small class="mute">${esc(i.src)}</small>` : ""}</li>`).join("")}</ul></details>` : ""}
-    <p class="hint">As of the last site update.</p></div>`;
+    <p class="hint">As of the last site update.</p>
+    ${isStaff(me()) && D.api ? `<details class="hp-edit"><summary>✏️ Edit health (staff)</summary>
+      <label>Change<select id="hp-act"><option value="">Nothing (just condition / history)</option><option value="fit">Make him fit (clear the injury)</option><option value="injure">Injure him</option>${inj && left ? `<option value="return">Move his return date</option>` : ""}</select></label>
+      <div class="hp-inj"><label>Injury<input id="hp-name" placeholder="e.g. Hamstring strain" value=""></label><label>Area<input id="hp-area" placeholder="e.g. thigh"></label>
+        <label>Severity<select id="hp-tier">${["knock", "minor", "moderate", "serious", "severe"].map(t => `<option${t === "moderate" ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+        <label>Where it happened<input id="hp-src" placeholder="e.g. Training, or a match"></label></div>
+      <div class="hp-ret"><label>Back on<input type="date" id="hp-until" value="${inj && inj.until ? new Date(inj.until * 1000).toISOString().slice(0, 10) : ""}"></label><label>or in<input type="number" id="hp-days" min="0" max="400" placeholder="days"></label></div>
+      <label>Match condition <output id="hp-cv">${h.c}%</output><input type="range" id="hp-cond" min="0" max="100" value="${h.c}"></label>
+      <label class="chk"><input type="checkbox" id="hp-clear"> Clear his injury history</label>
+      <p><button class="btn" id="hp-save" data-pid="${esc(p.id)}">Save</button> <span class="hint" id="hp-st"></span></p></details>` : ""}</div>`;
 }
+document.addEventListener("input", e => { if (e.target.id === "hp-cond") { const o = $("#hp-cv"); if (o) o.textContent = e.target.value + "%"; } });
+document.addEventListener("click", async e => {
+  if (!e.target || e.target.id !== "hp-save") return;
+  const b = e.target, st = $("#hp-st"), p = D.players.find(x => x.id === b.dataset.pid), act = $("#hp-act").value, hp = {};
+  if (act) hp.action = act;
+  if (act === "injure" || act === "return") {
+    const d = $("#hp-until").value, days = $("#hp-days").value;
+    if (days !== "") hp.days = +days; else if (d) hp.until = new Date(d + "T12:00:00").getTime() / 1000; else { st.textContent = "Pick a return date or a number of days."; return; }
+    if (act === "injure") Object.assign(hp, {name: $("#hp-name").value || "Injury", area: $("#hp-area").value, tier: $("#hp-tier").value, src: $("#hp-src").value});
+  }
+  const c = +$("#hp-cond").value; if (!p.hp || c !== p.hp.c) hp.cond = c;
+  if ($("#hp-clear").checked) hp.clear_history = true;
+  if (!Object.keys(hp).length) { st.textContent = "Nothing changed."; return; }
+  b.disabled = true; st.textContent = "Sending…";
+  try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "player", id: p.id, label: `Health: ${p.name}`, changes: {_health: hp}})}); st.textContent = "Saved. Kairo applies it within a minute, then it shows after the site updates."; }
+  catch (er) { st.textContent = er.message; b.disabled = false; }
+});
 V.player = (id) => {
   const p = D.players.find(x => x.id === decodeURIComponent(id));
   if (!p) return `<div class="empty">Player not found.</div>`;
