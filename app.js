@@ -1267,7 +1267,7 @@ const utOdds = p => { const o = Object.entries(p.odds || {}).filter(([, v]) => v
   const bits = [o]; if (p.rareMin) bits.push(p.rareMin >= p.n ? "all rare" : `${p.rareMin} rare`);
   if (p.specialMin) bits.push(`${p.specialMin} special`); else if (p.special) bits.push(`${+(p.special * 100).toFixed(1)}% special`);
   if (p.pick) bits.unshift(`Keep ${p.pick} of ${p.n}`); return bits.join(" · "); };
-const utVal = c => { const o = c[3]; let v = o < 75 ? 20 + Math.max(0, o - 60) * 4 : o < 83 ? 120 + (o - 75) * 18 : 250 + (o - 83) * 40 + Math.pow(Math.max(0, o - 88), 2) * 20; if (c[10]) v *= 1.25; if (c[9] === "special") v *= 1.5; return Math.round(v / 10) * 10; };
+const utVal = c => { if (c[8] === "goat") return 0; const o = c[3]; let v = o < 75 ? 20 + Math.max(0, o - 60) * 4 : o < 83 ? 120 + (o - 75) * 18 : 250 + (o - 83) * 40 + Math.pow(Math.max(0, o - 88), 2) * 20; if (c[10]) v *= 1.25; if (c[9] === "special") v *= 1.5; return Math.round(v / 10) * 10; };
 // a card you own, with its Evolution upgrades applied
 function utC(id) { const c = UT.pool.byId[id]; const e = UT.st && UT.st.evo && UT.st.evo[id]; if (!c || !e || !e.boost) return c || null;
   const x = c.slice(); x[3] = Math.min(c[8] === "goat" ? 105 : 99, c[3] + e.boost); if (c[9] !== "special") x[9] = x[3] >= 83 ? "gold" : x[3] >= 75 ? "silver" : "bronze"; x.evo = e; return x; }
@@ -1344,7 +1344,7 @@ function utOwned() {
 }
 function utClub() {
   const list = utOwned(), dupes = Object.entries(UT.st.col || {}).filter(([, n]) => n > 1);
-  const inSq = new Set((UT.st.squad && UT.st.squad.slots || []).filter(Boolean)), locked = id => (inSq.has(id) && (UT.st.col[id] || 0) <= 1) || /\|goat$/.test(id);
+  const inSq = new Set((UT.st.squad && UT.st.squad.slots || []).filter(Boolean)), locked = id => (inSq.has(id) && (UT.st.col[id] || 0) <= 1) || (/\|goat$/.test(id) && !(UT.st.goatTest > 0));
   [...UT.sel].forEach(id => { if (locked(id) || !UT.st.col[id]) UT.sel.delete(id); });
   const selVal = [...UT.sel].reduce((t, id) => t + (UT.pool.byId[id] ? utVal(UT.pool.byId[id]) : 0), 0);
   const vers = Object.entries(UT.pool.versions).filter(([k]) => k !== "base");
@@ -1354,7 +1354,7 @@ function utClub() {
     <select id="utp"><option value="">Every position</option>${Object.keys(POS_NAMES).map(k => `<option ${UT.f.pos === k ? "selected" : ""}>${k}</option>`).join("")}</select>
     <span class="ut-acts">${dupes.length ? `<button class="opt" id="ut-selldupes">Quick sell duplicates (${dupes.reduce((t, [, n]) => t + n - 1, 0)})</button>` : ""}${UT.sel.size ? `<button class="btn" id="ut-sellsel">Sell ${UT.sel.size} for ${coins(selVal)}</button>` : ""}</span></div>
     <p class="hint">${list.length} card${list.length === 1 ? "" : "s"} shown. Click cards to pick them for selling. Each pick sells one copy. Cards in your saved squad can't be sold.</p>
-    <div class="ut-grid">${list.map(([c, n]) => `<div class="ut-cell${locked(c[0]) ? " locked" : ""}">${utCard(c, {w: 150, count: n, sel: UT.sel.has(c[0]), attr: locked(c[0]) ? "" : `data-pick="${esc(c[0])}"`})}<small>${c[8] === "goat" ? "1 of 1 · can't be sold" : locked(c[0]) ? "In your squad" : `<span class="coin"></span> ${coins(utVal(c))}`}</small></div>`).join("") || `<div class="empty">No cards here yet. Open some packs in the Store.</div>`}</div>`;
+    <div class="ut-grid">${list.map(([c, n]) => `<div class="ut-cell${locked(c[0]) ? " locked" : ""}">${utCard(c, {w: 150, count: n, sel: UT.sel.has(c[0]), attr: locked(c[0]) ? "" : `data-pick="${esc(c[0])}"`})}<small>${c[8] === "goat" ? (UT.st.goatTest > 0 ? "Test copy · sells for 0" : "1 of 1 · can't be sold") : locked(c[0]) ? "In your squad" : `<span class="coin"></span> ${coins(utVal(c))}`}</small></div>`).join("") || `<div class="empty">No cards here yet. Open some packs in the Store.</div>`}</div>`;
 }
 // ---- FUT-style chemistry: links between neighbouring positions, 0-10 per player, 0-100 for the team
 const CH_Y = {GK: 90, CB: 73, RB: 70, LB: 70, RWB: 60, LWB: 60, CDM: 57, CM: 44, RM: 41, LM: 41, CAM: 30, RW: 20, LW: 20, CF: 19, ST: 9};
