@@ -1324,5 +1324,23 @@
     "Managers: every trophy each manager has lifted, including pre-RP honours"
    ]
   ]
+ },
+ {
+  "v": "13.10.1",
+  "title": "Manager cabinets count every trophy",
+  "items": [
+   [
+    "fix",
+    "Trophies won more than once before the RP now count fully (e.g. Premier League ×4), so totals are correct"
+   ],
+   [
+    "fix",
+    "Short names like \"Lenovo\" are merged with the full name"
+   ],
+   [
+    "new",
+    "Sir James Connor's card shows his title, full career and accomplishments"
+   ]
+  ]
  }
 ]

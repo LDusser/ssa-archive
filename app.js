@@ -840,24 +840,37 @@ V.transfers = () => {
 };
 
 // player and manager cabinets: every honour each person has, grouped by trophy
+const MGR_BIO = {
+  "james connor": {title: "Sir", career: [["Arsenal", "Assistant manager", "2 seasons"], ["Leicester City", "Manager", "4 seasons"], ["Newcastle United", "Manager", "3 seasons"], ["Manchester City", "Manager", "9 seasons"], ["Manchester United", "Manager", "2 seasons, current club"]],
+    feats: ["Manchester City: continental treble in 2022 (Premier League, FA Cup, Champions League)", "Manchester City: one of the youngest managers to win the Champions League, 2019 (aged 34)", "Newcastle United: Champions League runner-up 2016 (lost 2–1 to Barcelona)", "Leicester City: one of the youngest managers to win the Premier League, 2014 (aged 28)"]}
+};
 function cabinetOf(kind) {
   const out = {};
   const clean = n => String(n || "").replace(/\s*\(tier[^)]*\)\s*$/i, "").trim();
+  const all = new Set();
+  for (const e of D.cabinet) for (const raw of (kind === "players" ? (e.players || []) : e.manager ? [e.manager] : [])) { const n = clean(raw); if (n.includes(" ")) all.add(n); }
+  const full = n => { if (n.includes(" ")) return n; const m = [...all].filter(f => norm(f.split(" ").pop()) === norm(n)); return m.length === 1 ? m[0] : n; };
   for (const e of D.cabinet) {
     const names = kind === "players" ? (e.players || []) : e.manager ? [e.manager] : [];
+    const w = Math.max(1, +e.count || 1);
     for (const raw of names) {
-      const n = clean(raw); if (!n) continue;
-      const k = norm(n), o = out[k] ||= {names: {}, items: [], team: 0, ind: 0, seasons: new Set()};
-      o.names[n] = (o.names[n] || 0) + 1; o.items.push(e); o.seasons.add(e.season); e.kind === "individual" ? o.ind++ : o.team++;
+      const n = full(clean(raw)); if (!n) continue;
+      const k = norm(n), o = out[k] ||= {names: {}, items: [], total: 0, team: 0, ind: 0, seasons: new Set()};
+      o.names[n] = (o.names[n] || 0) + 1; o.items.push(e); o.total += w; if (e.season !== "pre-RP") o.seasons.add(e.season); e.kind === "individual" ? o.ind += w : o.team += w;
+      if (e.season === "pre-RP") o.pre = (o.pre || 0) + w;
     }
   }
-  return Object.values(out).map(o => ({...o, name: Object.entries(o.names).sort((a, b) => b[1] - a[1])[0][0]})).sort((a, b) => b.items.length - a.items.length || b.ind - a.ind || a.name.localeCompare(b.name));
+  return Object.values(out).map(o => ({...o, name: Object.entries(o.names).sort((a, b) => b[1] - a[1])[0][0]})).sort((a, b) => b.total - a.total || b.ind - a.ind || a.name.localeCompare(b.name));
 }
 function cabinetCards(list, kind) {
   const link = n => { if (kind === "players") { const p = findP(n); return p ? pLink(p.name) : esc(n); } return esc(n); };
-  return `<div class="cab-grid">${list.map((o, i) => { const g = {}; o.items.forEach(e => (g[e.trophy] ||= []).push(e));
-    return `<div class="card cab-card${i < 3 ? " top" + (i + 1) : ""}"><div class="cab-h"><span class="cab-rank">${i + 1}</span><div><b>${link(o.name)}</b><small>${o.items.length} honour${o.items.length === 1 ? "" : "s"}${o.ind ? ` · ${o.ind} individual` : ""} · ${o.seasons.size} season${o.seasons.size === 1 ? "" : "s"}</small></div>${kind === "players" && findP(o.name) ? sticker(findP(o.name)).replace('class="stk', 'class="stk cab-stk') : ""}</div>
-      <div class="cab-items">${Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([t, es]) => `<span class="cab-tro ${es[0].kind === "individual" ? "ind" : ""}" title="${esc(es.map(e => `${e.season}${e.club ? " · " + e.club : ""}`).join("\n"))}">${/ballon|golden|best|award|player of|boot|glove|boy/i.test(t) ? "🏅" : "🏆"} ${esc(t)}${es.length > 1 ? ` <b>×${es.length}</b>` : ""}<small>${es.map(e => esc(e.season)).join(", ")}</small></span>`).join("")}</div></div>`; }).join("") || `<div class="empty">Nothing on record yet.</div>`}</div>`;
+  const cnt = es => es.reduce((s, e) => s + Math.max(1, +e.count || 1), 0);
+  const when = es => es.map(e => esc(e.season) + (e.club && kind === "managers" ? ` (${esc(e.club)}${+e.count > 1 ? " ×" + e.count : ""})` : (+e.count > 1 ? " ×" + e.count : ""))).join(", ");
+  return `<div class="cab-grid">${list.map((o, i) => { const g = {}; o.items.forEach(e => (g[e.trophy] ||= []).push(e)); const bio = kind === "managers" ? MGR_BIO[norm(o.name)] : null;
+    const meta = [`${o.total} honour${o.total === 1 ? "" : "s"}`, o.ind ? `${o.ind} individual` : "", o.pre ? `${o.pre} before the RP` : "", o.seasons.size ? `${o.seasons.size} RP season${o.seasons.size === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+    return `<div class="card cab-card${i < 3 ? " top" + (i + 1) : ""}"><div class="cab-h"><span class="cab-rank">${i + 1}</span><div><b>${bio && bio.title ? `<i class="cab-title">${esc(bio.title)}</i> ` : ""}${link(o.name)}</b><small>${meta}</small></div>${kind === "players" && findP(o.name) ? sticker(findP(o.name)).replace('class="stk', 'class="stk cab-stk') : ""}</div>
+      <div class="cab-items">${Object.entries(g).sort((a, b) => cnt(b[1]) - cnt(a[1])).map(([t, es]) => `<span class="cab-tro ${es[0].kind === "individual" ? "ind" : ""}" title="${esc(es.map(e => `${e.season}${e.club ? " · " + e.club : ""}${+e.count > 1 ? " ×" + e.count : ""}${e.note ? " · " + e.note : ""}`).join("\n"))}">${/ballon|golden|best|award|player of|boot|glove|boy/i.test(t) ? "🏅" : "🏆"} ${esc(t)}${cnt(es) > 1 ? ` <b>×${cnt(es)}</b>` : ""}<small>${when(es)}</small></span>`).join("")}</div>
+      ${bio ? `<details class="cab-bio"><summary>Career and accomplishments</summary><div class="cab-career">${bio.career.map(([c, r, l]) => `<div><b>${esc(c)}</b><span>${esc(r)} · ${esc(l)}</span></div>`).join("")}</div><ul>${bio.feats.map(f => `<li>${esc(f)}</li>`).join("")}</ul></details>` : ""}</div>`; }).join("") || `<div class="empty">Nothing on record yet.</div>`}</div>`;
 }
 V.trophies = (tab) => {
   const T = tab || "clubs";
