@@ -1384,8 +1384,20 @@ const coins = n => (n || 0).toLocaleString("en-GB");
 async function utLoad(force) {
   if (!UT.pool || force) { const u = await fetch("ut.json", {cache: "no-cache"}).then(r => r.json()); UT.pool = {byId: Object.fromEntries(u.cards.map(c => [c[0], c])), versions: u.versions, cards: u.cards, custom: u.custom || [], fusions: u.fusions || {}}; }
   if (me() && D.api && (!UT.st || force)) { const r = await api("/ut", {method: "POST", body: JSON.stringify({action: "state"})}); UT.st = r.state; }
+  utApplyOvr();
 }
-async function utAct(body) { const r = await api("/ut", {method: "POST", body: JSON.stringify(body)}); UT.st = r.state; return r; }
+async function utAct(body) { const r = await api("/ut", {method: "POST", body: JSON.stringify(body)}); UT.st = r.state; utApplyOvr(); return r; }
+// sooin's card edits (from the Worker) laid over the published cards
+function utApplyOvr() {
+  if (!UT.pool || !UT.st) return;
+  UT.pool.orig ||= {};
+  for (const [id, c0] of Object.entries(UT.pool.orig)) { const c = UT.pool.byId[id]; if (c) { c[3] = c0[0]; c[4] = c0[1]; c[11] = c0[2]; c[12] = c0[3]; } }
+  for (const [id, o] of Object.entries(UT.st.ovr || {})) {
+    const c = UT.pool.byId[id]; if (!c) continue;
+    UT.pool.orig[id] ||= [c[3], c[4], c[11], c[12]];
+    if (o.o) c[3] = o.o; if (o.p) { c[4] = o.p; c[11] = []; } if (o.k === 0) c[12] = 0; if (o.k === 1) c[12] = 1;
+  }
+}
 // FUT-style card. Scales with --w (everything inside is sized relative to the card width)
 const UT_STAT_KEYS = [["pace", "PAC"], ["shooting", "SHO"], ["passing", "PAS"], ["dribbling", "DRI"], ["defending", "DEF"], ["physical", "PHY"]];
 const UT_GK_KEYS = [["diving", "DIV"], ["handling", "HAN"], ["kicking", "KIC"], ["reflexes", "REF"], ["speed", "SPD"], ["positioning", "POS"]];
@@ -1422,11 +1434,11 @@ V.ut = () => {
   if (!D.api) return head + `<div class="empty card">Ultimate Team needs the login backend.</div>`;
   if (!u) return head + `<div class="empty card"><p>Log in with Discord to get your starting coins and first packs.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a></div>`;
   if (!UT.pool || !UT.st) return head + `<div class="card" id="ut-load"><p class="hint">Opening your club…</p></div>`;
-  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["mg", "Mini-games"], ["duels", "Duels"], ["social", "Managers"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"]].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
+  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["mg", "Mini-games"], ["duels", "Duels"], ["social", "Managers"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"], ...(UT.st && UT.st.admin ? [["adm", "Admin"]] : [])].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
   const owned = Object.values(UT.st.col || {}).reduce((t, n) => t + n, 0);
   return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins"><span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>🎁 ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
-    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "make" ? utMake() : utTypes()}</div>
+    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : utTypes()}</div>
     <div id="ut-modal" hidden></div>`;
 };
 const pkArt = (p, big) => `<div class="pk-art${p.light ? " light" : ""} pk-c-${esc(p.cat)}" style="--k1:${p.col[0]};--k2:${p.col[1]}"><em>${esc(p.cat === "2K" ? "MyTEAM" : p.cat)}</em><span>${big}</span><small>${p.pick ? "pick" : p.n === 1 ? "card" : "cards"}</small></div>`;
@@ -1896,7 +1908,7 @@ async function bindUt() {
       if ($("#mk-packable")) { f.packable = $("#mk-packable").checked; f.give = $("#mk-give").checked; } };
     M_ut_make_bind(rd);
   }
-  bindUtSocial(); bindDuels();
+  bindUtSocial(); bindDuels(); bindUtAdmin();
   document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { UT.typeSel = b.dataset.type; utRender(); scrollTo(0, 0); });
   if ($("#ut-typeback")) $("#ut-typeback").onclick = () => { UT.typeSel = null; utRender(); };
   document.querySelectorAll("[data-evotrack]").forEach(b => b.onclick = () => { UT.evoTrack = UT.evoTrack === b.dataset.evotrack ? null : b.dataset.evotrack; utRender(); });
@@ -2148,6 +2160,47 @@ function bindDuels() {
   document.querySelectorAll("[data-duelcancel]").forEach(b => b.onclick = async () => { try { const r = await utAct({action: "duel_cancel", id: b.dataset.duelcancel}); UT.duels = r.duels; utRender(); } catch (e) { alertBox(e.message); } });
   document.querySelectorAll("[data-duelwatch]").forEach(b => b.onclick = () => { const d = (UT.duels || []).find(x => x.id === b.dataset.duelwatch); if (d) duelWatch(d); });
   document.querySelectorAll("[data-duelwith]").forEach(b => b.onclick = () => { UT.duelTo = b.dataset.duelwith; UT.tab = "duels"; UT.duels = null; utRender(); });
+}
+
+/* ---------------- Ultimate Team admin (sooin): edit, remove, gift cards and change drop rates ---------------- */
+let UTA = {q: "", ver: "", sel: null, adm: null};
+function utAdmin() {
+  if (!UTA.adm) { setTimeout(async () => { try { const r = await utAct({action: "adm_state"}); UTA.adm = r.adm; if (!UT.social) { const s2 = await api("/ut", {method: "POST", body: JSON.stringify({action: "social"})}); UT.social = s2.managers; } utRender(); } catch (e) { alertBox(e.message); } }, 0); return `<p class="hint">Loading admin…</p>`; }
+  const q = UTA.q.toLowerCase(), A = UTA.adm;
+  const hits = !q && !UTA.ver ? [] : UT.pool.cards.filter(c => (!q || c[2].toLowerCase().includes(q)) && (!UTA.ver || c[8] === UTA.ver)).sort((a, b) => b[3] - a[3]).slice(0, 60);
+  const c = UTA.sel && UT.pool.byId[UTA.sel], o = c ? A.cards[c[0]] || {} : {}, mgrs = UT.social || [];
+  const edited = Object.keys(A.cards).map(id => UT.pool.byId[id]).filter(Boolean);
+  return `<p class="hint">Only you see this. Changes apply straight away for everyone: packs, battles and every club.</p>
+    <div class="grid g2"><div class="card adm-find"><h3>Find a card</h3>
+      <div class="adm-row2"><input id="uta-q" type="search" placeholder="Player name" value="${esc(UTA.q)}"><select id="uta-ver"><option value="">Every type</option>${Object.entries(UT.pool.versions).map(([k, v]) => `<option value="${k}"${UTA.ver === k ? " selected" : ""}>${esc(v[0])}</option>`).join("")}</select></div>
+      <div class="adm-hits">${hits.map(h => `<button class="adm-hit${UTA.sel === h[0] ? " on" : ""}" data-utasel="${esc(h[0])}">${utCard(h, {w: 84})}</button>`).join("") || `<p class="hint">Search a name or pick a type.</p>`}</div></div>
+    <div class="card adm-edit">${c ? `<h3>${esc(c[2])} · ${esc((UT.pool.versions[c[8]] || [c[8]])[0])}</h3>
+      <div class="adm-editrow"><div>${utCard(c, {w: 150})}${o.d ? `<p class="adm-gone">Removed from packs</p>` : ""}</div><div class="adm-fields">
+        <label>Rating<input type="number" id="uta-ovr" min="40" max="105" value="${c[3]}"></label>
+        <label>Position<select id="uta-pos">${UT_POSLIST.map(x => `<option${x === c[4] ? " selected" : ""}>${x}</option>`).join("")}</select></label>
+        <label>Drop rate<select id="uta-boost">${[0, .25, .5, 1, 2, 3, 5, 10, 25, 50].map(x => `<option value="${x}"${(o.b ?? 1) === x ? " selected" : ""}>${x === 0 ? "Never drops" : x === 1 ? "Normal" : "×" + x}</option>`).join("")}</select></label>
+        <label class="chk"><input type="checkbox" id="uta-pack"${c[12] !== 0 ? " checked" : ""}> In packs</label>
+        <p><button class="btn" id="uta-save">Save</button> ${A.cards[c[0]] ? `<button class="opt" id="uta-reset">Undo all edits</button>` : ""}</p></div></div>
+      <h3>Gift it</h3><div class="adm-row2"><select id="uta-to">${mgrs.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</select><input type="number" id="uta-n" min="1" max="20" value="1"><button class="btn" id="uta-gift">Gift</button></div>
+      <h3>Delete</h3><p><button class="opt" id="uta-delpk">Remove from packs</button> <button class="opt ut-reset1" id="uta-delall">Delete everywhere</button></p>
+      <p class="hint">Remove from packs keeps every copy people own. Delete everywhere also takes it out of every club and squad.</p>` : `<p class="hint">Pick a card on the left to edit, gift or delete it.</p>`}</div></div>
+    <div class="grid g2"><div class="card"><h3>Drop rates by card type</h3><p class="hint">Multiplies how often a type turns up when packs draw a special card. ×1 is normal, 0 turns it off.</p>
+      <div class="adm-types">${Object.entries(UT.pool.versions).filter(([k]) => k !== "base" && k !== "goat").map(([k, v]) => `<label><span>${esc(v[0])}</span><select data-utatype="${k}">${[0, .25, .5, 1, 2, 3, 5, 10].map(x => `<option value="${x}"${(A.types[k] ?? 1) === x ? " selected" : ""}>${x === 1 ? "Normal" : x === 0 ? "Off" : "×" + x}</option>`).join("")}</select></label>`).join("")}</div></div>
+    <div class="card"><h3>Gift coins</h3><div class="adm-row2"><select id="uta-cto">${mgrs.map(m => `<option value="${esc(m.id)}">${esc(m.name)} · ${coins(m.coins)}</option>`).join("")}</select><input type="number" id="uta-coins" min="0" step="1000" value="10000"><button class="btn" id="uta-cgift">Gift</button></div>
+      <h3>Edited cards</h3>${edited.map(e => `<button class="opt sm" data-utasel="${esc(e[0])}">${esc(e[2])} · ${esc((UT.pool.versions[e[8]] || [e[8]])[0])}${A.cards[e[0]].d ? " (removed)" : ""}</button>`).join(" ") || `<p class="hint">None yet.</p>`}</div></div>`;
+}
+function bindUtAdmin() {
+  const q = $("#uta-q"); if (!q) return;
+  q.onchange = () => { UTA.q = q.value; utRender(); }; $("#uta-ver").onchange = e => { UTA.ver = e.target.value; utRender(); };
+  document.querySelectorAll("[data-utasel]").forEach(b => b.onclick = () => { UTA.sel = b.dataset.utasel; utRender(); });
+  const act = async (body, msg) => { try { const r = await utAct(body); if (r.adm) UTA.adm = r.adm; alertBox(msg + (r.removed ? ` (${r.removed} owned copies removed)` : "")); utRender(); } catch (e) { alertBox(e.message); } };
+  const sv = $("#uta-save"); if (sv) sv.onclick = () => act({action: "adm_card", id: UTA.sel, ovr: +$("#uta-ovr").value, pos: $("#uta-pos").value, boost: +$("#uta-boost").value, packable: $("#uta-pack").checked, undelete: $("#uta-pack").checked}, "Saved.");
+  const rs = $("#uta-reset"); if (rs) rs.onclick = () => act({action: "adm_card", id: UTA.sel, reset: true}, "Edits undone.");
+  const dp = $("#uta-delpk"); if (dp) dp.onclick = () => act({action: "adm_card", id: UTA.sel, del: "packs"}, "Removed from packs.");
+  const da = $("#uta-delall"); if (da) da.onclick = () => { if (confirm("Delete this card from every club and squad? This can't be undone.")) act({action: "adm_card", id: UTA.sel, del: "everywhere"}, "Deleted everywhere."); };
+  const gf = $("#uta-gift"); if (gf) gf.onclick = () => act({action: "adm_gift", to: $("#uta-to").value, card: UTA.sel, n: +$("#uta-n").value || 1}, "Gifted.");
+  const cg = $("#uta-cgift"); if (cg) cg.onclick = () => act({action: "adm_gift", to: $("#uta-cto").value, coins: +$("#uta-coins").value || 0}, "Coins sent.");
+  document.querySelectorAll("[data-utatype]").forEach(sel => sel.onchange = () => act({action: "adm_type", ver: sel.dataset.utatype, mult: +sel.value}, "Drop rate saved."));
 }
 /* ---------------- Users: everyone in the RP with their OCs, clubs and national teams ---------------- */
 const ADMIN_ID = "333560511885213697";

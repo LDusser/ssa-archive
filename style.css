@@ -1485,3 +1485,10 @@ select option,select optgroup{background:#fff;color:#141821}
 #snd-toggle.off{opacity:.7}#snd-toggle:hover{transform:scale(1.06)}
 @media print{#snd-toggle{display:none}}
 #nav-admin[hidden]{display:none!important}
+/* UT admin */
+.adm-row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.adm-row2 input,.adm-row2 select,.adm-fields input,.adm-fields select,.adm-types select{font:inherit;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit}
+.adm-row2 input[type=search]{flex:1;min-width:160px}.adm-row2 input[type=number]{width:110px}
+.adm-hits{display:flex;flex-wrap:wrap;gap:6px;max-height:520px;overflow:auto;margin-top:8px}.adm-hit{border:0;background:none;padding:2px;border-radius:10px;cursor:pointer}.adm-hit.on{box-shadow:0 0 0 3px var(--blue)}
+.adm-editrow{display:flex;gap:16px;flex-wrap:wrap}.adm-fields{display:flex;flex-direction:column;gap:8px;min-width:200px}.adm-fields label{display:flex;flex-direction:column;gap:3px;font-weight:700;font-size:13px}.adm-fields label.chk{flex-direction:row;align-items:center;gap:8px}
+.adm-gone{color:#b91c1c;font-weight:700;margin:6px 0 0}
+.adm-types{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}.adm-types label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
