@@ -1215,7 +1215,12 @@ function slotXY(shape) {
   const n = {}, seen = {};
   shape.forEach(s => n[s] = (n[s] || 0) + 1);
   const spread = {1: [50], 2: [63, 37], 3: [74, 50, 26], 4: [80, 60, 40, 20]};
-  return shape.map(s => { const k = seen[s] = (seen[s] || 0) + 1; return [SLOT_X[s] ?? (spread[n[s]] || spread[1])[k - 1] ?? 50, SLOT_Y[s] ?? 50]; });
+  // spread the outfield lines evenly over the pitch, so a formation with few lines doesn't leave a hole in the middle
+  const ys = [...new Set(shape.filter(p => p !== "GK").map(p => SLOT_Y[p] ?? 50))].sort((a, b) => b - a), rows = [];
+  for (const y of ys) { const r = rows[rows.length - 1]; if (r && r[0] - y <= 6) r.push(y); else rows.push([y]); }
+  const top = 11, deep = 73, ymap = {};
+  rows.forEach((r, i) => { const mean = r.reduce((t, v) => t + v, 0) / r.length, tgt = rows.length > 1 ? deep - i * (deep - top) / (rows.length - 1) : 45; r.forEach(v => ymap[v] = tgt + (v - mean)); });
+  return shape.map(s => { const k = seen[s] = (seen[s] || 0) + 1, y0 = SLOT_Y[s] ?? 50; return [SLOT_X[s] ?? (spread[n[s]] || spread[1])[k - 1] ?? 50, s === "GK" ? y0 : Math.max(8, Math.min(78, ymap[y0] ?? y0))]; });
 }
 // FIFA-style card on the pitch
 function luCard(pos, p, i, xy, edit) {

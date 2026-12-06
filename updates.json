@@ -1586,5 +1586,15 @@
     "The top cups are properly locked for every manager, staff included: The Final Stage needs The Pantheon, Mount Olympus and The Eternity Cup, each boss cup needs the one before it, and club level and Rebirth locks apply too. Locked cups show everything you still need"
    ]
   ]
+ },
+ {
+  "v": "14.4.2",
+  "title": "Pitch layout",
+  "items": [
+   [
+    "fix",
+    "Formations spread their lines evenly over the pitch, so there's no empty gap in midfield (e.g. 4-4-2 holding). Applies to Ultimate Team squads and club and national team lineups"
+   ]
+  ]
  }
 ]
