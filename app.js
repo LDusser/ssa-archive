@@ -1622,7 +1622,7 @@ const SFX = (() => {
   return S;
 })();
 /* ---------------- Ultimate Team ---------------- */
-const UT = {pool: null, st: null, tab: "store", busy: false, f: {tier: "", ver: "", pos: "", q: ""}, sel: new Set(), squad: null, slot: null};
+const UT = {pool: null, st: null, tab: "home", busy: false, f: {tier: "", ver: "", pos: "", q: ""}, sel: new Set(), squad: null, slot: null};
 // the pack catalogue comes from the Worker (state.catalog), so the store always matches what the server sells
 const utPacks = () => (UT.st && UT.st.catalog) || [];
 const utPackName = k => (utPacks().find(p => p.k === k) || {name: k}).name;
@@ -1698,6 +1698,7 @@ function utCard(c, o = {}) {
     ${o.count > 1 ? `<span class="fut-n">×${o.count}</span>` : ""}</div>`;
 }
 const UT_NAV = [
+  ["", [["home", "Home", "🏠"]]],
   ["Collect", [["store", "Store", "🛒"], ["club", "My club", "🗂️"], ["types", "Card types", "🃏"], ["make", "Card creator", "🎨"]]],
   ["Build", [["squad", "Squad", "⚽"], ["evo", "Evolutions", "🧬"], ["sbc", "SBCs", "🧩"], ["tu", "Trade up", "🔁"]]],
   ["Play", [["battles", "Squad battles", "⚔️"], ["cups", "Tournaments", "🏆"], ["duels", "Duels", "🤝"], ["mg", "Mini-games", "🎲"]]],
@@ -1740,14 +1741,14 @@ function utRebirth() {
   const coll = v => { const L = all.filter(c => c[8] === v); return [L.filter(c => own(c[0])).length, L.length]; };
   const [rb, rbN] = coll("reborn"), [as, asN] = coll("ascended");
   const road = ["pantheon", "olympus", "eternity", "final"].map(k => [k, (st.cups || []).find(x => x.k === k)]);
-  const mine = Object.keys(st.col || {}).map(utC).filter(c => c && c[8] !== "goat").sort((a, b) => b[3] - a[3]).slice(0, 40);
+  const mine = Object.keys(st.col || {}).map(utC).filter(c => c && c[8] !== "goat" && c[3] <= 85).sort((a, b) => b[3] - a[3]).slice(0, 40);
   const lockTxt = n => lvl >= n ? `<span class="rb-ok">Open</span>` : `<span class="rb-lock">Rebirth ${n}</span>`;
   return `<div class="rb-hero card"><div class="rb-orb"><b>${lvl}</b><small>REBIRTH</small></div><div class="rb-txt">
       <h2>${lvl ? `Rebirth ${lvl}` : "Not reborn yet"}</h2>
       <p>${can ? `You've beaten The Final Stage. You can be reborn whenever you like: right now, or after you've played on with everything you have.` : `Win The Final Stage to unlock your ${lvl ? "next " : ""}rebirth. You need The Pantheon, Mount Olympus and The Eternity Cup first.`}</p>
       <div class="rb-road">${road.map(([k, c]) => `<span class="${won[k] > 0 ? "done" : ""}">${won[k] > 0 ? "✓" : "○"} ${esc(c ? c.name : k)}</span>`).join("")}</div></div></div>
     ${can ? `<div class="card rb-go"><h3><span>Rebirth ${nx}</span><span class="mono">keep ${keepN} heirloom${keepN > 1 ? "s" : ""}</span></h3>
-      <p class="hint">Pick up to ${keepN} card${keepN > 1 ? "s" : ""} to keep through the reset (finished Evolutions come with them). Everything else resets: coins, cards, squad, level, cups and objectives. Your club identity and formations stay.</p>
+      <p class="hint">Pick up to ${keepN} card${keepN > 1 ? "s" : ""} rated 85 or lower to keep through the reset (finished Evolutions come with them). You also get a Rebirth Gift pack: a new starting XI rated 70 to 87. Everything else resets: coins, cards, squad, level, cups and objectives. Your club identity and formations stay.</p>
       <div class="ut-grid sm rb-keep">${mine.map(c => `<div class="ut-cell" data-heir="${esc(c[0])}">${utCard(c, {w: 96, sel: UT.keep.has(c[0])})}</div>`).join("")}</div>
       <p><button class="btn" id="ut-prestige">✦ Be reborn${UT.keep.size ? ` with ${UT.keep.size} heirloom${UT.keep.size > 1 ? "s" : ""}` : ""}</button></p></div>` : ""}
     <div class="card"><h3>Rebirth perks</h3><div class="scroll"><table class="tbl rb-perks"><thead><tr><th>Rebirth</th><th>Starting coins</th><th>Elite Megas</th><th>Reborn packs</th><th>XP</th><th>Start at level</th><th>Heirlooms</th></tr></thead>
@@ -1782,7 +1783,7 @@ V.ut = () => {
   if (!u) return `<div class="utx utx-gate"><div class="utx-gate-in"><h1>Ultimate Team</h1><p>Open packs of SSA player cards, collect the special versions, level up your club and take on the bosses.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a></div></div>`;
   if (!UT.pool || !UT.st) return `<div class="utx"><div class="utx-loading" id="ut-load"><div class="utx-spin"></div><p>Opening your club…</p></div></div>`;
   if (UT.tab === "obj" && !UT.st.lv) UT.tab = "obj";
-  const nav = UT_NAV.map(([g, items]) => `<div class="utx-grp"><small>${g}</small><div>${items.map(([k, l, i]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}"><span>${i}</span>${l}</a>`).join("")}</div></div>`).join("")
+  const nav = UT_NAV.map(([g, items]) => `<div class="utx-grp${g ? "" : " home"}"><small>${g || "&nbsp;"}</small><div>${items.map(([k, l, i]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}"><span>${i}</span>${l}</a>`).join("")}</div></div>`).join("")
     + (UT.st.admin ? `<div class="utx-grp"><small>Staff</small><div><a href="#" data-ut="adm" class="${UT.tab === "adm" ? "on" : ""}"><span>🛠️</span>Admin</a></div></div>` : "");
   const p1 = (UT.st.prestige || 0) + 1;
   return `<div class="utx">${utHero()}<nav class="utx-nav">${nav}</nav>
@@ -1792,9 +1793,31 @@ V.ut = () => {
       <p class="sim-btns"><a class="btn" href="#" data-ut="rebirth">✦ Rebirth options</a> <button class="opt" id="ut-keepplay">Keep playing</button></p></div>` : ""}
     ${UT.st.event ? `<div class="utx-event">📣 ${esc(UT.st.event)}${UT.st.sale ? ` <b>${UT.st.sale}% off packs</b>` : ""}</div>` : UT.st.sale ? `<div class="utx-event">🏷️ <b>${UT.st.sale}% off</b> every pack in the store</div>` : ""}
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>${/^Club level/.test(m.text) ? "⬆️" : "🎁"} ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
-    <div id="ut-body" class="utx-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utProgress() : UT.tab === "evo" ? utEvo() : UT.tab === "sbc" ? utSbc() : UT.tab === "tu" ? utTu() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : UT.tab === "identity" ? utIdentity() : UT.tab === "rebirth" ? utRebirth() : utTypes()}</div>
+    <div id="ut-body" class="utx-body">${UT.tab === "home" ? utHome() : UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utProgress() : UT.tab === "evo" ? utEvo() : UT.tab === "sbc" ? utSbc() : UT.tab === "tu" ? utTu() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : UT.tab === "identity" ? utIdentity() : UT.tab === "rebirth" ? utRebirth() : utTypes()}</div>
     <div id="ut-modal" hidden></div></div>`;
 };
+// ---- Home: everything that needs you today, at a glance
+function utHome() {
+  const st = UT.st, L = utLv(), left = st.daily ? 20 * 3600e3 - (Date.now() - st.daily) : 0, all = utPacks(), byK = Object.fromEntries(all.map(p => [p.k, p]));
+  const dy = st.day || {list: [], prog: {}, done: []}, b = st.br, cups = st.cups || [], cur = st.cup && !st.cup.over ? cups.find(c => c.k === st.cup.k) : null, fc = cups.find(c => c.k === st.featCup);
+  const sq = st.squad && st.squad.slots ? utCards(st.squad.slots) : [], shape = st.squad ? utShape(st.squad) : null, ch = shape && sq.filter(Boolean).length ? chCalc(shape, sq) : null;
+  const evos = Object.entries(st.evo || {}).filter(([, e]) => !e.done), top = Object.keys(st.col || {}).map(utC).filter(Boolean).sort((a, b) => b[3] - a[3]).slice(0, 6);
+  const nx = (st.lvlTrack || []).find(x => x.lvl === L.lvl + 1), owned = Object.entries(st.packs || {}), feat = all.filter(p => p.feat && p.store), deal = all.find(p => p.deal);
+  const ob = o => { const v = Math.min(o.need, o.key === "all" ? dy.done.filter(x => x !== "all").length : dy.prog[o.key] || 0), d = dy.done.includes(o.id); return `<div class="hm-ob${d ? " done" : ""}"><span>${d ? "✅" : "○"} ${esc(o.text)}</span><i><b style="width:${v / o.need * 100}%"></b></i></div>`; };
+  const go = (tab, label) => `<a href="#" class="btn sm" data-ut="${tab}">${label}</a>`;
+  return `<div class="hm-grid">
+    <div class="hm-tile hm-daily${left > 0 ? "" : " ready"}"><small>Daily pack</small><h3>${left > 0 ? `Back in ${Math.floor(left / 3600e3)}h ${Math.floor(left % 3600e3 / 60e3)}m` : "Ready to open"}</h3><p>${st.streak > 1 ? `🔥 ${st.streak}-day streak` : "4 cards and 3,000 coins"}</p>${left > 0 ? "" : `<button class="btn sm" data-open="daily">Open free</button>`}</div>
+    ${owned.length ? `<div class="hm-tile"><small>Your packs</small><h3>${owned.reduce((t, [, n]) => t + n, 0)} to open</h3><p>${owned.slice(0, 3).map(([k, n]) => `${n}× ${esc(utPackName(k))}`).join(", ")}${owned.length > 3 ? "…" : ""}</p>${go("store", "Open them")}</div>` : ""}
+    <div class="hm-tile hm-cup"><small>Tournaments</small>${cur ? `<h3>${esc(cur.name)}</h3><p>You're in the ${esc(UT_RNAMES[st.cup.round] || "next round")}. Keep going!</p>${go("cups", "Play next round")}` : `<h3>${fc ? `${esc(fc.name)} is featured` : "Enter a cup"}</h3><p>${fc ? "1.5x prize money this week." : "Big prizes, knockout games."} ${st.cupsWon ? `${st.cupsWon} trophies so far.` : ""}</p>${go("cups", "See the cups")}`}</div>
+    ${b ? `<div class="hm-tile hm-br"><small>Battle Rank this week</small><h3>${esc(b.tiers[b.tier].name)} · ${coins(b.pts)} pts</h3>${b.tiers[b.tier + 1] ? `<i class="hm-bar"><b style="width:${Math.min(100, (b.pts - b.tiers[b.tier].at) / (b.tiers[b.tier + 1].at - b.tiers[b.tier].at) * 100)}%"></b></i><p>${coins(b.tiers[b.tier + 1].at - b.pts)} to ${esc(b.tiers[b.tier + 1].name)} · ${Math.max(0, 5 - (st.winsToday || 0))} double-XP wins left today</p>` : "<p>Top rank reached.</p>"}${go("battles", "Play a battle")}</div>` : ""}
+    <div class="hm-tile hm-obj"><small>Today's objectives</small>${dy.list.slice(0, 4).map(ob).join("") || `<p>All done for today.</p>`}${go("obj", "All objectives")}</div>
+    <div class="hm-tile hm-sq"><small>Your squad</small>${ch ? `<h3>${ch.rating} rated · ${ch.total} chemistry</h3><p>${esc(st.squad.form)}</p>` : `<h3>No squad yet</h3><p>Open your starter pack to get an XI.</p>`}${go("squad", "Edit squad")}</div>
+    ${evos.length ? `<div class="hm-tile"><small>Evolutions running</small><h3>${evos.length} card${evos.length > 1 ? "s" : ""}</h3><p>${evos.map(([id, e]) => { const c = UT.pool.byId[id]; return c ? `${esc(c[2].split(" ").pop())} lvl ${e.lvl}` : ""; }).filter(Boolean).join(", ")}</p>${go("evo", "See progress")}</div>` : ""}
+    ${nx ? `<div class="hm-tile hm-lvl"><small>Next level</small><h3>Level ${nx.lvl}</h3><p><span class="coin"></span> ${coins(nx.coins)}${nx.pack ? ` + ${esc(utPackName(nx.pack))}` : ""}${nx.unlocks.length ? ` · unlocks ${esc(nx.unlocks.join(", "))}` : ""}</p><i class="hm-bar"><b style="width:${L.need ? L.into / L.need * 100 : 100}%"></b></i></div>` : ""}
+  </div>
+  ${feat.length || deal ? `<section class="pk-shelf"><div class="pk-shelf-h"><h2>In the store now</h2><p>${deal ? `Deal of the day: ${esc(deal.name)} at −40%` : ""}</p></div><div class="hm-packs">${[deal, ...feat].filter(Boolean).map(p => `<a href="#" class="hm-pack" data-ut="store">${pkArt(p, p.pick ? `${p.pick}/${p.n}` : p.n, p.name)}<b>${esc(p.name)}</b><small><span class="coin"></span> ${coins(p.cost)}</small></a>`).join("")}</div></section>` : ""}
+  ${top.length ? `<section class="pk-shelf"><div class="pk-shelf-h"><h2>Your best cards</h2><p><a href="#" data-ut="club">See your whole club</a></p></div><div class="hm-cards">${top.map(c => utCard(c, {w: 120})).join("")}</div></section>` : ""}`;
+}
 // ---- Progress: the club level track (rewards and unlocks), then objectives
 function utProgress() {
   const L = utLv(), tr = UT.st.lvlTrack || [], xt = UT.st.xpTable || {};
@@ -1868,41 +1891,38 @@ const UT_SHELF = [["Everyday", "Cheap packs to build your first squads", ["bronz
 function utStore() {
   const left = UT.st.daily ? 20 * 3600e3 - (Date.now() - UT.st.daily) : 0, all = utPacks(), L = utLv().lvl, reb = UT.st.prestige || 0, free = UT.st.admin;
   if (!all.length) return `<div class="card ut-welcome">The store is being updated. Check back in a few minutes.</div>`;
-  if (!all.some(p => "store" in p)) all.forEach(p => { p.store = p.k === "daily" || UT_SHELF.some(x => x[2].includes(p.k)); p.lvl = 0; });   // older Worker: no levels yet
-  const byK = Object.fromEntries(all.map(p => [p.k, p])), daily = byK.daily, deal = all.find(p => p.deal);
-  const price = p => `<span class="coin"></span> ${coins(p.cost)}${p.was ? ` <s>${coins(p.was)}</s>` : ""}`;
+  if (!all.some(p => "store" in p)) all.forEach(p => { p.store = p.k === "daily" || UT_SHELF.some(x => x[2].includes(p.k)); p.lvl = 0; });
+  const byK = Object.fromEntries(all.map(p => [p.k, p])), daily = byK.daily, deal = all.find(p => p.deal), cat = UT.pcat || "all";
   const lockOf = p => free ? "" : p.reb && reb < p.reb ? `Rebirth${p.reb > 1 ? " " + p.reb : ""} only` : p.lvl > L ? `Level ${p.lvl}` : "";
-  const tile = (p, cls = "") => { const lock = lockOf(p), dis = !!lock || p.cost > UT.st.coins, st = lock ? null : utPkStats(p);
-    const gtd = [p.pick ? `Keep ${p.pick} of ${p.n}` : "", p.specialMin ? (p.specialMin >= p.n ? "Every card a special" : `${p.specialMin} special${p.specialMin > 1 ? "s" : ""}`) : "", p.jackMin ? `${p.jackMin} jackpot${p.jackMin > 1 ? "s" : ""}` : "", p.rareMin ? `${p.rareMin} rare${p.rareMin > 1 ? "s" : ""}` : ""].filter(Boolean);
-    return `<div class="ut-pack pk-tile ${cls}${p.cat === "Elite" ? " elite" : ""}${p.reb ? " reb" : ""}${lock ? " locked" : dis ? " cant" : ""}">${lock ? `<span class="pk-lock">🔒 ${esc(lock)}</span>` : utPkBadge(p, st)}${pkArt(p, p.mystery ? "?" : p.pick ? `${p.pick}/${p.n}` : p.n, p.name)}
-      <div class="pk-info"><b>${esc(p.name)}</b><p>${esc(p.desc)}</p>
-      ${gtd.length ? `<div class="pk-gtd">${gtd.map(g => `<span>${esc(g)}</span>`).join("")}</div>` : ""}
-      ${st ? `<div class="pk-stats"><div><small>Avg value</small><b>${coins(Math.round(st.ev / 10) * 10)}</b></div><div><small>An 85+</small><b>${pct(st.p85)}</b></div><div><small>${p.mystery ? "A 60k+ pack" : "A special"}</small><b>${pct(p.mystery ? st.big : st.ps)}</b></div></div>` : ""}</div>
-      <button class="btn" data-open="${p.k}" ${dis ? "disabled" : ""}>${lock ? `🔒 ${esc(lock)}` : price(p)}</button></div>`; };
+  const box = (p, cls = "") => { const lock = lockOf(p), dis = !!lock || p.cost > UT.st.coins, st = lock ? null : utPkStats(p);
+    const gtd = [p.pick ? `Keep ${p.pick} of ${p.n}` : `${p.n} cards`, p.specialMin ? (p.specialMin >= p.n ? "All specials" : `${p.specialMin} special${p.specialMin > 1 ? "s" : ""}`) : "", p.jackMin ? `${p.jackMin} jackpot${p.jackMin > 1 ? "s" : ""}` : "", p.rareMin ? `${p.rareMin} rare${p.rareMin > 1 ? "s" : ""}` : ""].filter(Boolean);
+    return `<div class="pk-box ${cls}${p.cat === "Elite" ? " elite" : ""}${p.reb ? " reb" : ""}${lock ? " locked" : dis ? " cant" : ""}" style="--k1:${p.col[0]};--k2:${p.col[1]}">
+      <div class="pk-box-art">${lock ? `<span class="pk-lock">🔒 ${esc(lock)}</span>` : utPkBadge(p, st)}${pkArt(p, p.mystery ? "?" : p.pick ? `${p.pick}/${p.n}` : p.n, p.name)}</div>
+      <div class="pk-box-info"><b>${esc(p.name)}</b><div class="pk-gtd">${gtd.map(g => `<span>${esc(g)}</span>`).join("")}</div><p>${esc(p.desc)}</p>
+        ${st ? `<details class="pk-odds"><summary>Odds and value</summary><div class="pk-stats"><div><small>Avg value</small><b>${coins(Math.round(st.ev / 10) * 10)}</b></div><div><small>An 85+</small><b>${pct(st.p85)}</b></div><div><small>${p.mystery ? "A 60k+ pack" : "A special"}</small><b>${pct(p.mystery ? st.big : st.ps)}</b></div></div></details>` : ""}</div>
+      <button class="btn pk-buy" data-open="${p.k}" ${dis ? "disabled" : ""}>${lock ? `🔒 ${esc(lock)}` : `<span class="coin"></span> ${coins(p.cost)}${p.was ? ` <s>${coins(p.was)}</s>` : ""}`}</button></div>`; };
+  const feat = all.filter(p => p.feat && p.store), owned = Object.entries(UT.st.packs || {});
+  const shelves = UT_SHELF.map(([nm, sub, ks]) => [nm, sub, ks.map(k => byK[k]).filter(p => p && p.store && (!UT.pafford || p.cost <= UT.st.coins))]);
+  const cats = [["all", "Everything", "🏬", 0], ...(owned.length ? [["mine", "Your packs", "🎁", owned.reduce((t, [, n]) => t + n, 0)]] : []), ...(feat.length ? [["week", "This week", "⭐", feat.length]] : []),
+    ...shelves.map(([nm, , ps]) => [nm, nm, {Everyday: "📦", "Promos and picks": "✨", "Big packs": "💎", Elite: "👑", Rebirth: "✦"}[nm] || "📦", ps.length])];
   const msLeft = (() => { const d = new Date(); d.setUTCHours(24, 0, 0, 0); return d - Date.now(); })();
-  const wkLeft = (() => { const d = new Date(), t = new Date(d); t.setUTCDate(d.getUTCDate() + ((8 - (d.getUTCDay() || 7)) % 7 || 7)); t.setUTCHours(0, 0, 0, 0); return Math.ceil((t - d) / 864e5); })();
-  const feat = all.filter(p => p.feat && p.store);
-  const aff = p => !UT.pafford || p.cost <= UT.st.coins;
-  const shelves = UT_SHELF.map(([nm, sub, ks]) => { const ps = ks.map(k => byK[k]).filter(p => p && p.store && aff(p)); if (!ps.length) return "";
-    if (nm === "Rebirth" && !reb && !free) return `<section class="pk-shelf reb"><div class="pk-shelf-h"><h2>✦ Rebirth</h2><p>${esc(sub)}. Beat The Final Stage and be reborn to open them.</p></div><div class="ut-packs">${ps.map(p => tile(p)).join("")}</div></section>`;
-    return `<section class="pk-shelf${nm === "Elite" ? " elite" : ""}${nm === "Rebirth" ? " reb" : ""}"><div class="pk-shelf-h"><h2>${{Elite: "👑 ", Rebirth: "✦ "}[nm] || ""}${esc(nm)}</h2><p>${esc(sub)}</p></div><div class="ut-packs">${ps.map(p => tile(p)).join("")}</div></section>`; }).join("");
-  return `${UT.st.fresh ? `<div class="card ut-welcome">👋 Welcome to SSA Ultimate Team. You start with <b>${coins(UT.st.coins)}</b> coins and a free <b>Starter pack</b>: a full starting XI that goes straight into your squad. Open it below, then grab your daily pack. Everything you do earns XP: level up to unlock bigger packs and tournaments.</div>` : ""}
-  ${UT.st.pick ? `<div class="card ut-welcome">🎯 You still have a <b>${esc(UT.st.pick.name)}</b> to finish. <button class="btn" id="ut-finpick">Choose your player</button></div>` : ""}
-  ${Object.keys(UT.st.packs || {}).length ? `<section class="pk-shelf mine"><div class="pk-shelf-h"><h2>Your packs</h2><p>Rewards and packs you've earned. Open them any time.</p></div><div class="ut-owned">${Object.entries(UT.st.packs).map(([k, n]) => { const p = byK[k] || {k, name: k, cat: "", col: ["#555", "#222"], n: 0};
-    return `<div class="ut-pack mini">${pkArt(p, n + "×")}<div class="pk-info"><b>${esc(p.name)}</b><small>${p.n ? `${p.pick ? `Keep ${p.pick} of ${p.n}` : p.n + " cards"}` : ""}</small></div><button class="btn" data-openown="${k}">Open</button></div>`; }).join("")}</div></section>` : ""}
-  <div class="pk-hero">
-    ${deal ? `<div class="pk-deal" style="--k1:${deal.col[0]};--k2:${deal.col[1]}"><div class="pk-deal-txt"><small>Deal of the day · ends in ${Math.floor(msLeft / 3600e3)}h ${Math.floor(msLeft % 3600e3 / 60e3)}m</small>
-      <h3>${esc(deal.name)}</h3><p>${esc(deal.desc)}</p><p class="pk-deal-price"><b><span class="coin"></span> ${coins(deal.cost)}</b> <s>${coins(deal.was)}</s> <em>−40%</em></p>
-      ${lockOf(deal) ? `<button class="btn" disabled>🔒 ${esc(lockOf(deal))}</button>` : `<button class="btn" data-open="${deal.k}" ${deal.cost > UT.st.coins ? "disabled" : ""}>Open now</button>`}</div>${pkArt(deal, deal.pick ? `${deal.pick}/${deal.n}` : deal.n, deal.name)}</div>` : ""}
-    <div class="pk-side">${daily ? `<div class="pk-daily"><div><b>🎁 Daily pack</b><small>${UT.st.streak > 1 ? `🔥 ${UT.st.streak}-day streak · +${coins(3000 + 750 * Math.min(UT.st.streak - 1, 6))} coins` : "4 cards + 3,000 coins, every 20 hours"}</small></div>
-      <button class="btn" data-open="daily" ${left > 0 ? "disabled" : ""}>${left > 0 ? `${Math.floor(left / 3600e3)}h ${Math.floor(left % 3600e3 / 60e3)}m` : "Open free"}</button></div>` : ""}
-    ${(() => { const pm = UT.st.pityMax || 30, pv = UT.st.pity || 0;
-    return `<div class="card ut-luck"><div><b>🍀 Luck meter</b><small>${pv ? `Every card in your next pack has a ${+(pv * .2).toFixed(1)}% extra chance to be a jackpot (95+ or a very rare special).` : "Every pack without a jackpot fills the meter."} Bigger packs fill it faster, and so do packs with nothing for your XI. Full meter = a guaranteed jackpot.</small></div>
-      <div class="ut-luckbar"><i style="width:${Math.min(100, pv / pm * 100)}%"></i><span>${pv}/${pm}</span></div></div>`; })()}</div></div>
-  ${feat.length ? `<section class="pk-shelf feat"><div class="pk-shelf-h"><h2>This week</h2><p>Two packs that change every Monday · ${wkLeft} day${wkLeft === 1 ? "" : "s"} left</p></div><div class="ut-packs">${feat.map(p => tile(p, "feat")).join("")}</div></section>` : ""}
-  <div class="pk-tools"><label><input type="checkbox" id="pk-afford" ${UT.pafford ? "checked" : ""}> Only what I can afford</label></div>
-  ${shelves}
-  <p class="hint">Avg value is what a pack's cards are worth on average if you quick-sold them all (for player picks, the best card). An 85+ and A special are the chances of pulling at least one, from simulating each pack with the real drop rates. Packs you've already got (from rewards, SBCs and objectives) open from Your packs even if they aren't sold in the store.</p>`;
+  const mine = owned.length ? `<section class="st2-sec"><div class="pk-shelf-h"><h2>🎁 Your packs</h2><p>Rewards and packs you've earned</p></div><div class="st2-owned">${owned.map(([k, n]) => { const p = byK[k] || {k, name: k, cat: "", col: ["#555", "#222"], n: 0};
+    return `<div class="st2-own" style="--k1:${p.col[0]};--k2:${p.col[1]}">${pkArt(p, n + "×")}<div><b>${esc(p.name)}</b><small>${p.n ? (p.pick ? `Keep ${p.pick} of ${p.n}` : p.n + " cards") : ""}</small></div><button class="btn sm" data-openown="${k}">Open</button></div>`; }).join("")}</div></section>` : "";
+  const sec = (nm, sub, ps, cls = "") => ps.length ? `<section class="st2-sec ${cls}"><div class="pk-shelf-h"><h2>${esc(nm)}</h2><p>${esc(sub)}</p></div><div class="st2-grid">${ps.map(p => box(p)).join("")}</div></section>` : "";
+  const main = cat === "mine" ? mine : cat === "week" ? sec("This week", "Two packs that change every Monday", feat, "feat")
+    : cat !== "all" ? shelves.filter(x => x[0] === cat).map(([nm, sub, ps]) => sec(nm, sub + (nm === "Rebirth" && !reb && !free ? ". Beat The Final Stage and be reborn to open them." : ""), ps, nm === "Rebirth" ? "reb" : nm === "Elite" ? "elite" : "")).join("")
+    : `${mine}${feat.length ? sec("This week", "Two packs that change every Monday", feat, "feat") : ""}${shelves.map(([nm, sub, ps]) => sec(nm, sub, ps, nm === "Rebirth" ? "reb" : nm === "Elite" ? "elite" : "")).join("")}`;
+  return `${UT.st.pick ? `<div class="card ut-welcome">🎯 You still have a <b>${esc(UT.st.pick.name)}</b> to finish. <button class="btn" id="ut-finpick">Choose your player</button></div>` : ""}
+  <div class="st2-top">
+    ${deal ? `<div class="st2-deal" style="--k1:${deal.col[0]};--k2:${deal.col[1]}"><div class="st2-deal-txt"><small>Deal of the day · ${Math.floor(msLeft / 3600e3)}h ${Math.floor(msLeft % 3600e3 / 60e3)}m left</small><h3>${esc(deal.name)}</h3><p>${esc(deal.desc)}</p>
+      <p class="pk-deal-price"><b><span class="coin"></span> ${coins(deal.cost)}</b> <s>${coins(deal.was)}</s> <em>−40%</em></p>${lockOf(deal) ? `<button class="btn" disabled>🔒 ${esc(lockOf(deal))}</button>` : `<button class="btn" data-open="${deal.k}" ${deal.cost > UT.st.coins ? "disabled" : ""}>Open now</button>`}</div>${pkArt(deal, deal.pick ? `${deal.pick}/${deal.n}` : deal.n, deal.name)}</div>` : ""}
+    <div class="st2-side">${daily ? `<div class="st2-daily${left > 0 ? "" : " ready"}"><div><b>🎁 Daily pack</b><small>${UT.st.streak > 1 ? `🔥 ${UT.st.streak}-day streak` : "4 cards + 3,000 coins every 20 hours"}</small></div><button class="btn sm" data-open="daily" ${left > 0 ? "disabled" : ""}>${left > 0 ? `${Math.floor(left / 3600e3)}h ${Math.floor(left % 3600e3 / 60e3)}m` : "Open free"}</button></div>` : ""}
+      ${(() => { const pm = UT.st.pityMax || 30, pv = UT.st.pity || 0; return `<div class="st2-luck"><div><b>🍀 Luck meter</b><small>${pv ? `+${+(pv * .15).toFixed(1)}% jackpot chance per card` : "Fills with every pack that has no jackpot"}</small></div><div class="ut-luckbar"><i style="width:${Math.min(100, pv / pm * 100)}%"></i><span>${Math.round(pv)}/${pm}</span></div></div>`; })()}</div></div>
+  <div class="st2">
+    <aside class="st2-nav">${cats.map(([k, l, i, n]) => `<a href="#" data-pcat="${esc(k)}" class="${cat === k ? "on" : ""}"><span>${i}</span>${esc(l)}${n ? `<em>${n}</em>` : ""}</a>`).join("")}
+      <label class="st2-aff"><input type="checkbox" id="pk-afford" ${UT.pafford ? "checked" : ""}> Only what I can afford</label></aside>
+    <div class="st2-main">${main || `<p class="hint">Nothing here right now.</p>`}
+      <p class="hint">Odds and value: the average quick-sell value of a pack's cards (for picks, the best card), and the chance of at least one 85+ or special, from simulating each pack with the real drop rates. Packs you've earned open from Your packs even if they aren't sold in the store.</p></div></div>`;
 }
 function utOwned() {
   const f = UT.f;
@@ -2546,6 +2566,7 @@ async function bindUt() {
   duelPollStart();
   if ($("#ut-load")) { try { await utLoad(); utRender(); } catch (e) { $("#ut-load").innerHTML = `<p class="hint">Ultimate Team isn't switched on yet: ${esc(e.message)}. The Worker needs the latest update.</p>`; } return; }
   document.querySelectorAll("[data-ut]").forEach(a => a.onclick = e => { e.preventDefault(); UT.tab = a.dataset.ut; UT.slot = null; utRender(); });
+  document.querySelectorAll("[data-pcat]").forEach(a => a.onclick = e => { e.preventDefault(); UT.pcat = a.dataset.pcat; utRender(); });
   const ack = $("#ut-ack"); if (ack) ack.onclick = async () => { await utAct({action: "ack"}); utRender(); };
   if ($("#ut-keepplay")) $("#ut-keepplay").onclick = () => { UT.prestigeHide = true; utRender(); };
   document.querySelectorAll("[data-heir]").forEach(el => el.onclick = () => { const id = el.dataset.heir, n = Math.min(5, (UT.st.prestige || 0) + 1); UT.keep ||= new Set();

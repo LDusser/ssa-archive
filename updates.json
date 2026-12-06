@@ -1606,5 +1606,31 @@
     "Chemistry links no longer leave a line cut off: every player links to the nearest player in the line ahead of him, and the whole XI is always one connected web (e.g. the strikers in a 4-4-2 now link to the wide midfielders). Some squads' chemistry changes slightly"
    ]
   ]
+ },
+ {
+  "v": "14.5.0",
+  "title": "UT Home, new store layout, tougher drops",
+  "items": [
+   [
+    "new",
+    "Ultimate Team Home tab: your daily pack, packs to open, current tournament or the featured cup, Battle Rank, today's objectives, your squad, Evolutions running, the next level reward, what's in the store and your best cards"
+   ],
+   [
+    "new",
+    "The Pack Store has a new layout: a deal-of-the-day banner, daily pack and luck meter up top, a category menu on the side, and bigger pack boxes with the odds tucked under 'Odds and value'"
+   ],
+   [
+    "change",
+    "Drops are tougher: specials turn up a little less often, high-rated cards are rarer (93+ much rarer), and the luck meter fills more slowly"
+   ],
+   [
+    "change",
+    "Far fewer duplicates: cards you already own and players you've pulled lately come up much less"
+   ],
+   [
+    "change",
+    "Rebirth: heirlooms must be rated 85 or lower, and instead of the normal starter you get a Rebirth Gift pack (a starting XI rated 70 to 87)"
+   ]
+  ]
  }
 ]
