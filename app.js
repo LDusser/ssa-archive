@@ -1996,13 +1996,19 @@ function utManagerCard(m, open) {
   return `<div class="card ut-mgr${m.me ? " me" : ""}"><div class="ut-mgr-top"><b>${esc(m.name)}${m.me ? " (you)" : ""}</b>
       <span class="ut-mgr-stats"><span><span class="coin"></span> ${coins(m.coins)}</span><span>${m.cards} cards</span><span>${m.specials} special</span>${m.rating ? `<span>Rated ${m.rating} · chem ${m.chem}</span>` : ""}<span>${rec.W || 0}W ${rec.D || 0}D ${rec.L || 0}L</span>${(m.goats || []).length ? `<span class="ut-goatbadge">♛ ${m.goats.length} G.O.A.T</span>` : ""}</span></div>
     ${open && m.squad ? utMiniPitch(m.squad) : `<div class="ut-mgr-best">${best.map(c => utCard(c, {w: 74})).join("") || `<p class="hint">No cards yet.</p>`}</div>`}
-    <div class="ut-mgr-btns">${!open ? `<button class="opt" data-mgr="${esc(m.id)}">${m.squad ? "See squad" : "See cards"}</button>` : ""}${!m.me && m.squad && D.api && location.hash.startsWith("#/ut") ? `<button class="btn" data-battle="user:${esc(m.id)}">Play their squad</button>` : ""}<a class="opt" href="#/user/${encodeURIComponent(m.id)}">Profile</a></div></div>`;
+    <div class="ut-mgr-btns">${!open ? `<button class="opt" data-mgr="${esc(m.id)}">${m.squad ? "See squad" : "See cards"}</button>` : ""}${!m.me && m.squad && D.api && location.hash.startsWith("#/ut") ? `<button class="btn" data-battle="user:${esc(m.id)}">Play their squad</button>` : ""}<a class="opt" href="#/user/${encodeURIComponent(m.id)}">Profile</a>${isAdmin() ? `<button class="opt ut-reset1" data-utreset="${esc(m.id)}" data-utname="${esc(m.name)}">Reset account</button>` : ""}</div></div>`;
 }
 function utSocial() {
   if (!UT.social) { setTimeout(async () => { try { const r = await api("/ut", {method: "POST", body: JSON.stringify({action: "social"})}); UT.social = r.managers; utRender(); } catch (e) { UT.social = []; } }, 0); return `<p class="hint">Loading managers…</p>`; }
   return `<p class="hint">Every Ultimate Team club on the site, best squads first.</p><div class="ut-mgrs">${UT.social.map(m => utManagerCard(m, UT.mgrOpen === m.id)).join("") || `<div class="empty">Nobody has started yet.</div>`}</div>`;
 }
 function bindUtSocial() {
+  document.querySelectorAll("[data-utreset]").forEach(b => b.onclick = async () => {
+    if (!confirm(`Reset ${b.dataset.utname}'s Ultimate Team account? Their coins, cards, squad and packs are wiped for good. They start over with 1,000 coins and a Starter pack.`)) return;
+    b.disabled = true; b.textContent = "Resetting…";
+    try { const r = await api("/ut", {method: "POST", body: JSON.stringify({action: "admin_reset", target: b.dataset.utreset})}); if (r.state) UT.st = r.state; if (r.self) UT.st = null;
+      UT.social = null; alertBox(`${b.dataset.utname}'s account was reset.`); if (r.self) await utLoad(true); if (location.hash.startsWith("#/ut")) utRender(); else route(); }
+    catch (e) { alertBox(e.message); b.disabled = false; b.textContent = "Reset account"; } });
   document.querySelectorAll("[data-mgr]").forEach(b => b.onclick = () => { UT.mgrOpen = UT.mgrOpen === b.dataset.mgr ? null : b.dataset.mgr; utRender(); });
 }
 /* ---------------- admin changelog: sooin only (the Worker refuses everyone else) ---------------- */
