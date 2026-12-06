@@ -1018,5 +1018,15 @@
     "G.O.A.T Cup prize money for each round is higher: 20,000 / 60,000 / 150,000 / 300,000, and still 1,000,000 plus a Galaxy Opal drop for winning"
    ]
   ]
+ },
+ {
+  "v": "12.0.2",
+  "title": "Mythic trade-ups",
+  "items": [
+   [
+    "new",
+    "Trade-ups now go one step further: ten Mythic specials get you a G.O.A.T card that nobody owns yet. Each G.O.A.T still exists only once"
+   ]
+  ]
  }
 ]

@@ -2572,8 +2572,8 @@ function bindSbc() {
 }
 
 /* ---------------- Trade up (CS2 style): ten cards of one tier for one card of the next ---------------- */
-const TU_N = 10, TU_TIERS = ["Bronze", "Silver", "Gold", "Rare gold", "Uncommon special", "Rare special", "Very rare special", "Epic special", "Legendary special", "Mythic special"];
-const TU_COL = ["#b0763f", "#aab4c3", "#e8c25a", "#f2b52e", "#5ab0f0", "#4b69ff", "#8847ff", "#d32ce6", "#eb4b4b", "#ffd700"];
+const TU_N = 10, TU_TIERS = ["Bronze", "Silver", "Gold", "Rare gold", "Uncommon special", "Rare special", "Very rare special", "Epic special", "Legendary special", "Mythic special", "G.O.A.T"];
+const TU_COL = ["#b0763f", "#aab4c3", "#e8c25a", "#f2b52e", "#5ab0f0", "#4b69ff", "#8847ff", "#d32ce6", "#eb4b4b", "#ffd700", "#ffffff"];
 function tuTier(c) {
   if (!c || c[8] === "goat") return -1;
   if (c[9] !== "special") return c[9] === "bronze" ? 0 : c[9] === "silver" ? 1 : c[10] ? 3 : 2;
@@ -2581,7 +2581,8 @@ function tuTier(c) {
   return r >= .8 ? 4 : r >= .4 ? 5 : r >= .2 ? 6 : r >= .05 ? 7 : r >= .01 ? 8 : 9;
 }
 function tuOdds(ins) {    // what the contract can give: league chances (one ticket per input card) and the likely rating
-  const t = tuTier(ins[0]) + 1, next = UT.pool.cards.filter(c => c[12] !== 0 && tuTier(c) === t);
+  const t = tuTier(ins[0]) + 1, next = t === 10 ? UT.pool.cards.filter(c => c[8] === "goat" && c[12] !== 0) : UT.pool.cards.filter(c => c[12] !== 0 && tuTier(c) === t);
+  if (t === 10) return {t, next, fl: 1, out: [{lg: "A G.O.A.T nobody owns yet", p: 1, tg: Math.max(0, ...next.map(c => c[3])), top: next.slice(0, 6).map(c => [c, 1 / Math.max(1, next.length)])}]};
   const tick = {}; ins.forEach(c => { if (c[7] && next.some(n => n[7] === c[7])) tick[c[7]] = (tick[c[7]] || 0) + 1; });
   const n = Object.values(tick).reduce((a, b) => a + b, 0);
   const tierIn = UT.pool.cards.filter(c => tuTier(c) === t - 1).map(c => c[3]), lo = Math.min(...tierIn), hi = Math.max(...tierIn);
@@ -2596,12 +2597,12 @@ function utTu() {
   const avail = utSbcAvail(), byT = {}; avail.forEach((c, i) => { const t = tuTier(c); if (t >= 0) (byT[t] ||= []).push(i); });
   if (UT.tuT == null || !byT[UT.tuT]) UT.tuT = +Object.keys(byT).sort((a, b) => byT[b].length - byT[a].length)[0] || 0;
   UT.tuAvail = avail; UT.tuPick ||= []; UT.tuPick = UT.tuPick.filter(i => avail[i] && tuTier(avail[i]) === UT.tuT);
-  const ins = UT.tuPick.map(i => avail[i]), od = ins.length ? tuOdds(ins) : null, full = ins.length === TU_N && UT.tuT < 9;
+  const ins = UT.tuPick.map(i => avail[i]), od = ins.length ? tuOdds(ins) : null, full = ins.length === TU_N && UT.tuT < 10;
   const picked = new Set(UT.tuPick), list = (byT[UT.tuT] || []).filter(i => !picked.has(i)).map(i => [avail[i], i]).sort((a, b) => a[0][3] - b[0][3]);
-  return `<p class="hint">Trade-up contract, like CS2: put in <b>ten cards of the same tier</b> and get <b>one card from the next tier up</b>. Every card you put in is a ticket for its league, and the higher their ratings sit in their tier, the higher the card you get sits in the next. The ten cards are used up. Cards in your saved squad are safe.</p>
-    <div class="tu-tiers">${TU_TIERS.map((n, t) => `<button class="tu-tier${t === UT.tuT ? " on" : ""}" style="--tc:${TU_COL[t]}" data-tut="${t}" ${byT[t] ? "" : "disabled"}><b>${n}</b><small>${(byT[t] || []).length} spare${t < 9 ? ` → ${TU_TIERS[t + 1]}` : " · top tier"}</small></button>`).join("")}</div>
-    <div class="tu-work"><div class="card tu-contract" style="--tc:${TU_COL[UT.tuT]};--tc2:${TU_COL[Math.min(9, UT.tuT + 1)]}">
-      <h3>Contract <small>${ins.length}/${TU_N} · ${TU_TIERS[UT.tuT]} → ${UT.tuT < 9 ? TU_TIERS[UT.tuT + 1] : "—"}</small></h3>
+  return `<p class="hint">Trade-up contract, like CS2: put in <b>ten cards of the same tier</b> and get <b>one card from the next tier up</b>. Ten Mythic specials get you a G.O.A.T that nobody owns yet. Every card you put in is a ticket for its league, and the higher their ratings sit in their tier, the higher the card you get sits in the next. The ten cards are used up. Cards in your saved squad are safe.</p>
+    <div class="tu-tiers">${TU_TIERS.map((n, t) => `<button class="tu-tier${t === UT.tuT ? " on" : ""}" style="--tc:${TU_COL[t]}" data-tut="${t}" ${byT[t] ? "" : "disabled"}><b>${n}</b><small>${t === 10 ? "1 of 1 · the top" : `${(byT[t] || []).length} spare → ${TU_TIERS[t + 1]}`}</small></button>`).join("")}</div>
+    <div class="tu-work"><div class="card tu-contract" style="--tc:${TU_COL[UT.tuT]};--tc2:${TU_COL[Math.min(10, UT.tuT + 1)]}">
+      <h3>Contract <small>${ins.length}/${TU_N} · ${TU_TIERS[UT.tuT]} → ${UT.tuT < 10 ? TU_TIERS[UT.tuT + 1] : "—"}</small></h3>
       <div class="tu-slots">${Array.from({length: TU_N}, (_, i) => { const c = ins[i]; return c ? `<div class="tu-slot full" data-tuout="${i}">${utCard(c, {w: 84})}</div>` : `<div class="tu-slot"></div>`; }).join("")}</div>
       ${od ? `<div class="tu-odds"><h4>Possible outcomes <small>quality ${Math.round(od.fl * 100)}% of the way up the tier</small></h4>
         ${od.out.sort((a, b) => b.p - a.p).map(o => `<div class="tu-lg"><div><b>${esc(o.lg)}</b><span>${Math.round(o.p * 100)}%</span><small>around ${o.tg}</small></div><div class="tu-top">${o.top.map(([c, p]) => `<span title="${esc(c[2])} ${c[3]} · ${(p * 100).toFixed(1)}%">${utCard(c, {w: 62})}<i>${(p * 100).toFixed(p < .1 ? 1 : 0)}%</i></span>`).join("")}</div></div>`).join("")}</div>` : `<p class="hint">Pick cards from the right to start a contract.</p>`}
