@@ -1690,6 +1690,7 @@ function utCard(c, o = {}) {
     ${p2 ? `<div class="fut-face fus-face"><i style="background-image:url('${esc(p0.img || NOFACE)}')"></i><i style="background-image:url('${esc(p2.img || NOFACE)}')"></i></div>` : `<div class="fut-face${face ? " img" : ""}" ${face}>${face ? "" : `<span>${esc(c[2].split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span>`}</div>`}
     ${ver ? `<div class="fut-ver">${esc(fu ? fu.name : ex && ex.l && c[8] === "totw" ? "TOTW · " + ex.l : ver)}</div>` : ""}${ex && ex.live && ex.live.up ? `<div class="fut-live" title="Live upgrade: ${esc(ex.live.why)}">▲${ex.live.up}</div>` : ""}
     <div class="fut-name">${esc(fu ? c[2] : c[2].split(/\s+/).slice(-1)[0])}</div>
+    <div class="fut-bar"><i style="width:${Math.max(8, Math.min(100, (c[3] - 40) / 59 * 100))}%"></i></div>
     <div class="fut-stats"><div>${keys.slice(0, 3).map(stat).join("")}</div><div>${keys.slice(3).map(stat).join("")}</div></div>
     <div class="fut-club">${esc(c[5])}</div>
     ${fu ? `<div class="fus-seam"></div><div class="fus-tag">FUSION</div>` : ""}

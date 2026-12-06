@@ -1954,3 +1954,26 @@ body.uv-open{overflow:hidden}
 .st2-own .pk-art{width:52px;flex:none}.st2-own .pk-art em,.st2-own .pk-art small,.st2-own .pk-art .pk-nm{display:none}.st2-own>div{flex:1;min-width:0}.st2-own small{display:block}
 @media (max-width:900px){.st2{grid-template-columns:1fr}.st2-nav{position:static;flex-direction:row;overflow-x:auto}.st2-nav a{white-space:nowrap}.st2-aff{display:none}.st2-top{grid-template-columns:1fr}}
 .st2-own .pk-art{width:46px;height:64px;min-height:0;padding:0;display:grid;place-items:center;overflow:hidden;border-radius:6px}.st2-own .pk-art span{font-size:18px;line-height:1}
+/* ===== Card design v2: clean shield (A) + angular rating chip and rating bar (C) ===== */
+.fut{filter:drop-shadow(0 5px 9px rgba(0,0,0,.32))}
+.fut-bg{background:linear-gradient(165deg,var(--c1) 0%,var(--c2) 46%,var(--c3) 100%);box-shadow:inset 0 0 0 .9cqw color-mix(in srgb,var(--c1) 55%,#fff),inset 0 0 0 1.8cqw color-mix(in srgb,var(--c3) 35%,transparent)}
+.fut-bg::before{content:"";position:absolute;inset:0;background:var(--pat);opacity:.32;mix-blend-mode:overlay;pointer-events:none}
+.fut-bg::after{display:none}
+.fut-side{left:7%;top:6.5%;width:24cqw;gap:1.8cqw}
+.fut-side b{display:grid;place-items:center;width:24cqw;height:21cqw;font-size:13.5cqw;line-height:1;letter-spacing:-.4cqw;background:var(--tx);color:var(--c1);
+  clip-path:polygon(20% 0,100% 0,100% 80%,80% 100%,0 100%,0 20%)}
+.fut-side i{font-size:6.6cqw;letter-spacing:.3cqw;margin:0 0 .6cqw;opacity:.9}
+.fut-face{right:5%;top:5%;width:64%;height:49%}
+.fut-ver{left:50%;right:auto;top:50.5%;transform:translateX(-50%);white-space:nowrap;max-width:84%;overflow:hidden;text-overflow:ellipsis;font-size:3.6cqw;letter-spacing:.35cqw;
+  padding:.6cqw 2.6cqw;border-radius:9cqw;background:color-mix(in srgb,var(--tx) 16%,transparent);opacity:1}
+.fut-name{top:55.5%;font-size:9.6cqw;text-transform:uppercase;letter-spacing:.25cqw}
+.fut-bar{position:absolute;left:15%;right:15%;top:66.2%;height:1.3cqw;border-radius:1cqw;background:color-mix(in srgb,var(--tx) 20%,transparent);overflow:hidden;z-index:2}
+.fut-bar i{display:block;height:100%;background:var(--tx);border-radius:inherit}
+.fut-stats{top:69.5%;left:14%;right:14%}
+.fut-stats > div:first-child{border-right:.4cqw solid color-mix(in srgb,var(--tx) 25%,transparent)}
+.fut-stats span{font-size:5.2cqw;font-weight:500;opacity:.92}.fut-stats b{font-size:7cqw;font-weight:800}
+.fut-club{top:89%;font-size:3.4cqw;letter-spacing:.2cqw;text-transform:uppercase;opacity:.65}
+.fut-emb{top:7%;right:8%;font-size:8cqw}
+.fut.t-gold.rare .fut-bg,.fut.t-silver.rare .fut-bg,.fut.t-bronze.rare .fut-bg{box-shadow:inset 0 0 0 .9cqw color-mix(in srgb,var(--c1) 40%,#fff),inset 0 0 0 1.8cqw color-mix(in srgb,var(--c3) 45%,transparent),inset 0 0 8cqw rgba(255,255,255,.25)}
+.fut-stats span.ex b{color:#3b2a06;background:#facc15;border-radius:1.2cqw;padding:0 .9cqw;text-shadow:none}
+.fut-stats span.neg b{color:#fff;background:#dc2626;border-radius:1.2cqw;padding:0 .9cqw}

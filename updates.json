@@ -1632,5 +1632,15 @@
     "Rebirth: heirlooms must be rated 85 or lower, and instead of the normal starter you get a Rebirth Gift pack (a starting XI rated 70 to 87)"
    ]
   ]
+ },
+ {
+  "v": "14.6.0",
+  "title": "New card design",
+  "items": [
+   [
+    "new",
+    "Every card has a new design: a cleaner shield with one thin frame and a calmer two-colour finish per type, an angular rating chip, the card type as a small tag above the name, and a rating bar under the name. Boosted stats show as a gold tag, lowered ones as a red tag"
+   ]
+  ]
  }
 ]
