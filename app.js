@@ -1318,7 +1318,7 @@ function utStore() {
   const tile = p => { const dis = p.k === "daily" ? left > 0 : p.cost > UT.st.coins;
     return `<div class="ut-pack">${pkArt(p, p.pick ? `${p.pick}/${p.n}` : p.n)}<div class="pk-info"><b>${esc(p.name)}</b><p>${esc(p.desc)}</p><small>${esc(utOdds(p))}</small></div>
       <button class="btn" data-open="${p.k}" ${dis ? "disabled" : ""}>${p.k === "daily" ? (left > 0 ? `Ready in ${Math.floor(left / 3600e3)}h ${Math.floor(left % 3600e3 / 60e3)}m` : "Open for free") : `<span class="coin"></span> ${coins(p.cost)}`}</button></div>`; };
-  return `${UT.st.fresh ? `<div class="card ut-welcome">👋 Welcome to SSA Ultimate Team. You start with <b>${coins(15000)}</b> coins. Grab your free daily pack first.</div>` : ""}
+  return `${UT.st.fresh ? `<div class="card ut-welcome">👋 Welcome to SSA Ultimate Team. You start with <b>${coins(UT.st.coins)}</b> coins and a free <b>Starter pack</b>: a full starting XI that goes straight into your squad. Open it below, then grab your daily pack.</div>` : ""}
   ${UT.st.pick ? `<div class="card ut-welcome">🎯 You still have a <b>${esc(UT.st.pick.name)}</b> to finish. <button class="btn" id="ut-finpick">Choose your player</button></div>` : ""}
   ${Object.keys(UT.st.packs || {}).length ? `<h2 class="sec">Your packs</h2><div class="ut-owned">${Object.entries(UT.st.packs).map(([k, n]) => { const p = all.find(x => x.k === k) || {k, name: k, cat: "", col: ["#555", "#222"], n: 0};
     return `<div class="ut-pack mini">${pkArt(p, n + "×")}<div class="pk-info"><b>${esc(p.name)}</b></div><button class="btn" data-openown="${k}">Open</button></div>`; }).join("")}</div>` : ""}
@@ -1543,18 +1543,72 @@ function utOpenAnim(ids, name, pick) {
   $("#ut-keep").onclick = async () => { $("#ut-keep").disabled = true; try { await utAct({action: "pick", ids: [...chosen]}); alertBox("Added to your club."); close(); } catch (e) { alertBox(e.message); $("#ut-keep").disabled = false; } };
 }
 // walkout: the big reveal for a special card or an 86+ (flare, then nation, position, club, then the card)
+// every card type has its own walkout: colours, background, particles and an opening line
+// p = particles (snow, stars, fire, confetti, digits, gems, sparks, bubbles), bg = background (rays, aurora, glitch, scan, holo, lightning, sepia, news, shock, pulse)
+const WALK = {
+  base: {c: "#f6d27a", c2: "#a5781f", p: "sparks", bg: "rays", t: "Walkout"},
+  totw: {c: "#f3d27a", c2: "#111", p: "sparks", bg: "rays", t: "Team of the Week", sub: "In form"},
+  tots: {c: "#53b4ff", c2: "#0b2f7a", p: "stars", bg: "rays", t: "Team of the Season", sub: "The best of the year"},
+  icon: {c: "#fff4d6", c2: "#c8a96a", p: "sparks", bg: "rays", t: "Icon", sub: "A legend returns", slow: 1},
+  future: {c: "#ff7ad9", c2: "#3b137a", p: "stars", bg: "aurora", t: "Future Stars", sub: "The next big thing"},
+  mcs: {c: "#ff8a1f", c2: "#8a0f0f", p: "fire", bg: "lightning", t: "Main Character", sub: "It's his world, you're just in it"},
+  captain: {c: "#3fd18b", c2: "#0a3d24", p: "sparks", bg: "rays", t: "Captain", sub: "Armband on"},
+  otw: {c: "#ff5ac8", c2: "#ffaa3c", p: "sparks", bg: "aurora", t: "Ones to Watch", sub: "New club, new story"},
+  hero: {c: "#7ff3ff", c2: "#1b0f48", p: "sparks", bg: "lightning", t: "Hero", sub: "Made for the big nights"},
+  boot: {c: "#ffd34d", c2: "#2a2005", p: "fire", bg: "rays", t: "Golden Boot", sub: "Goals, goals, goals"},
+  potm: {c: "#e94bd6", c2: "#6a2bd8", p: "confetti", bg: "pulse", t: "Player of the Month"},
+  moments: {c: "#9ff3ff", c2: "#0b1a4a", p: "digits", bg: "scan", t: "Moments", sub: "Remember this one?"},
+  rulebreakers: {c: "#ff5a6e", c2: "#11060a", p: "sparks", bg: "glitch", t: "Rulebreakers", sub: "Rules are made to be broken"},
+  shapeshifters: {c: "#5ef0d8", c2: "#c02fa8", p: "bubbles", bg: "holo", t: "Shapeshifters", sub: "New position, new player"},
+  birthday: {c: "#ff8fb8", c2: "#2fb5c8", p: "confetti", bg: "pulse", t: "Happy Birthday", sub: "🎂"},
+  silverstars: {c: "#e5e9f0", c2: "#8f98a8", p: "stars", bg: "rays", t: "Silver Stars", sub: "Silver, but golden"},
+  scream: {c: "#c6ff3d", c2: "#2b1a3d", p: "sparks", bg: "lightning", t: "Ultimate Scream", sub: "Somebody's getting wound up"},
+  flashback: {c: "#e8c890", c2: "#5a3a1a", p: "sparks", bg: "sepia", t: "Flashback", sub: "Back to his best"},
+  trophy: {c: "#ffd34d", c2: "#3a2a00", p: "confetti", bg: "rays", t: "Trophy Titans", sub: "Silverware"},
+  winter: {c: "#bfe6ff", c2: "#1e3a8a", p: "snow", bg: "aurora", t: "Winter Wildcards", sub: "Something special for the cold"},
+  headliners: {c: "#ff3b3b", c2: "#1a0000", p: "sparks", bg: "news", t: "Headliners", sub: "Breaking news"},
+  futties: {c: "#f0abfc", c2: "#14b8a6", p: "confetti", bg: "holo", t: "FUTTIES", sub: "Party time"},
+  radioactive: {c: "#a3ff3d", c2: "#052e16", p: "bubbles", bg: "pulse", t: "Radioactive", sub: "Handle with care"},
+  centurions: {c: "#f5c77a", c2: "#24140a", p: "sparks", bg: "rays", t: "Centurions", sub: "Built on appearances"},
+  numbers: {c: "#22d3ee", c2: "#000", p: "digits", bg: "scan", t: "Numbers Up", sub: "The stats don't lie"},
+  fantasy: {c: "#f97316", c2: "#7c2d12", p: "confetti", bg: "rays", t: "Fantasy FC", sub: "Everyone picked him"},
+  golazo: {c: "#fb923c", c2: "#431407", p: "fire", bg: "shock", t: "Golazo", sub: "Top bins"},
+  unbreakables: {c: "#cbd5e1", c2: "#0f172a", p: "sparks", bg: "shock", t: "Unbreakables", sub: "You shall not pass"},
+  trailblazers: {c: "#ff7a00", c2: "#ff2d55", p: "fire", bg: "aurora", t: "Trailblazers", sub: "Out of nowhere"},
+  evo: {c: "#22d3ee", c2: "#0f172a", p: "digits", bg: "scan", t: "Evolution", sub: "Level up", k2: 1},
+  emerald: {c: "#34d399", c2: "#022c22", p: "gems", bg: "rays", t: "Emerald", k2: 1},
+  sapphire: {c: "#60a5fa", c2: "#0b1440", p: "gems", bg: "rays", t: "Sapphire", k2: 1},
+  ruby: {c: "#fb7185", c2: "#3f0012", p: "gems", bg: "rays", t: "Ruby", k2: 1},
+  amethyst: {c: "#c084fc", c2: "#2e1065", p: "gems", bg: "aurora", t: "Amethyst", k2: 1},
+  diamond: {c: "#a5f3fc", c2: "#0e7490", p: "gems", bg: "holo", t: "Diamond", k2: 1},
+  pinkdiamond: {c: "#f9a8d4", c2: "#831843", p: "gems", bg: "holo", t: "Pink Diamond", k2: 1},
+  galaxy: {c: "#f0abfc", c2: "#0f0a2e", p: "stars", bg: "holo", t: "Galaxy Opal", sub: "Out of this world", k2: 1, slow: 1},
+  darkmatter: {c: "#c084fc", c2: "#000", p: "stars", bg: "holo", t: "Dark Matter", sub: "The rarest tier", k2: 1, slow: 1},
+  glitched: {c: "#00ff9c", c2: "#ff00c8", p: "digits", bg: "glitch", t: "Glitched", sub: "ERR: card not found", k2: 1},
+  invincible: {c: "#ffffff", c2: "#c77dff", p: "stars", bg: "holo", t: "Invincible", sub: "99. Nothing above it.", k2: 1, slow: 1, shake: 1},
+};
 function utWalkout(c, done) {
-  const m = $("#ut-modal"), p = D.players.find(x => x.id === c[1]) || {}, col = c[9] === "special" ? ({totw: "#f3d27a", tots: "#53b4ff", icon: "#fff4d6", future: "#ff7ad9", mcs: "#ff8a1f", captain: "#3fd18b"}[c[8]] || "#ffd34d") : c[3] >= 90 ? "#ffd34d" : "#f6d27a";
-  m.innerHTML = `<div class="walk" style="--wc:${col}"><div class="walk-flare"></div><div class="walk-stage" id="wk-st"></div><button class="opt walk-skip" id="wk-skip">Skip</button></div>`;
+  const m = $("#ut-modal"), sp = c[9] === "special", W = WALK[sp ? c[8] : "base"] || {...WALK.base, t: (UT.pool.versions[c[8]] || ["Walkout"])[0]};
+  const col = !sp && c[3] < 90 ? "#f6d27a" : W.c;
+  const parts = Array.from({length: W.p === "confetti" ? 70 : 46}, (_, i) => `<i style="--x:${Math.random() * 100}%;--y:${Math.random() * 100}%;--d:${(Math.random() * 4).toFixed(2)}s;--t:${(2 + Math.random() * 3).toFixed(2)}s;--s:${(.5 + Math.random()).toFixed(2)};--h:${Math.floor(Math.random() * 360)}">${W.p === "digits" ? Math.floor(Math.random() * 100) : W.p === "gems" ? "◆" : ""}</i>`).join("");
+  m.innerHTML = `<div class="walk wb-${W.bg} wp-${W.p}${W.shake ? " wshake" : ""}" style="--wc:${col};--wc2:${W.c2}"><div class="walk-bg"></div><div class="walk-flare"></div><div class="wk-fx">${parts}</div>
+    ${W.bg === "news" ? `<div class="wk-ticker"><span>BREAKING · ${esc(c[2].toUpperCase())} · ${esc(c[5].toUpperCase())} · BREAKING · ${esc(c[2].toUpperCase())} · ${esc(c[5].toUpperCase())} · </span></div>` : ""}
+    <div class="walk-stage" id="wk-st"></div><button class="opt walk-skip" id="wk-skip">Skip</button></div>`;
   const stage = $("#wk-st"), steps = [
+    () => `<div class="wk-title">${esc(W.t)}</div>${W.sub ? `<small>${esc(W.sub)}</small>` : ""}`,
     () => `<div class="wk-big">${c[6] ? flagImg(c[6]).replace('class="flag"', 'class="flag wk-flag"') : "🌍"}</div><small>${esc(natName(c[6] || ""))}</small>`,
     () => `<div class="wk-big wk-pos">${esc(c[4])}</div><small>${esc(POS_NAMES[c[4]] || "")}</small>`,
     () => `<div class="wk-big">${crest(c[5]).replace('class="crest', 'class="crest wk-crest')}</div><small>${esc(c[5])}</small>`,
-    () => `<div class="wk-card">${utCard(c, {w: 260})}</div><b class="wk-name">${esc(c[2])}</b>${c[9] === "special" ? `<small>${esc((UT.pool.versions[c[8]] || [""])[0])}</small>` : ""}`];
+    () => `<div class="wk-card">${utCard(c, {w: 260})}</div><b class="wk-name">${esc(c[2])}</b>${sp ? `<small>${esc((UT.pool.versions[c[8]] || [""])[0])}</small>` : ""}`];
+  if (!sp && c[3] < 90) steps.shift();   // plain gold walkouts skip the title card
+  const gap = W.slow ? 1700 : 1250;
   let i = 0, t;
-  const next = () => { if (!$("#wk-st")) return; if (i >= steps.length) { t = setTimeout(done, 1800); return; } stage.innerHTML = steps[i++](); stage.classList.remove("in"); void stage.offsetWidth; stage.classList.add("in"); t = setTimeout(next, i === steps.length ? 600 : 1300); };
+  const next = () => { if (!$("#wk-st")) return; if (i >= steps.length) { t = setTimeout(done, 1800); return; }
+    stage.innerHTML = steps[i++](); stage.classList.remove("in"); void stage.offsetWidth; stage.classList.add("in");
+    if (i === steps.length) m.querySelector(".walk").classList.add("reveal");
+    t = setTimeout(next, i === steps.length ? 600 : gap); };
   $("#wk-skip").onclick = () => { clearTimeout(t); done(); };
-  t = setTimeout(next, 900);
+  t = setTimeout(next, 700);
 }
 function utRender() { const y = scrollY; $("#app").innerHTML = V.ut(); bindUt(); scrollTo(0, y); }
 async function bindUt() {

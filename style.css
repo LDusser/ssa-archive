@@ -1144,3 +1144,57 @@ main{padding:32px 24px 56px}
 @keyframes invglow{50%{filter:drop-shadow(0 0 14px rgba(255,255,255,.9)) drop-shadow(0 0 22px rgba(199,125,255,.7))}}
 @media (prefers-reduced-motion:reduce){.fut,.fut *,.fut-bg::before,.pk-art::before{animation:none!important}}
 .ut-open.picking .ut-open-in > p:last-child{display:flex;gap:8px;justify-content:center;align-items:center}.ut-open.picking .ut-open-in > p:last-child .opt{margin:0}
+/* ---- walkouts: one look per card type */
+.walk{background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--wc) 30%,var(--wc2,#000)) 0,#000 72%)}
+.walk-bg{position:absolute;inset:0;pointer-events:none}
+.wk-title{font-family:var(--disp);font-weight:900;font-size:clamp(40px,9vw,96px);line-height:1;letter-spacing:-.02em;color:var(--wc);text-shadow:0 0 30px var(--wc),0 4px 0 rgba(0,0,0,.4)}
+.walk.reveal .walk-bg{animation:wkboom .8s ease-out}
+@keyframes wkboom{0%{filter:brightness(3)}100%{filter:none}}
+.walk.reveal::after{content:"";position:absolute;inset:0;background:var(--wc);opacity:0;animation:wkflash .7s ease-out;pointer-events:none}
+@keyframes wkflash{0%{opacity:.7}100%{opacity:0}}
+.wb-rays .walk-bg{background:repeating-conic-gradient(from 0deg at 50% 55%,color-mix(in srgb,var(--wc) 22%,transparent) 0 6deg,transparent 6deg 18deg);animation:wkspin 22s linear infinite}
+.wb-aurora .walk-bg{background:radial-gradient(ellipse 60% 40% at 30% 30%,color-mix(in srgb,var(--wc) 45%,transparent),transparent),radial-gradient(ellipse 50% 40% at 70% 60%,color-mix(in srgb,var(--wc2) 70%,transparent),transparent);filter:blur(30px);animation:wkdrift 7s ease-in-out infinite alternate}
+.wb-holo .walk-bg{background:conic-gradient(from 0deg at 50% 50%,#ff6b6b,#ffd93d,#6bcb77,#4d96ff,#c77dff,#ff6b6b);opacity:.28;filter:blur(40px);animation:wkspin 10s linear infinite}
+.wb-glitch .walk-bg{background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 2px,transparent 2px 5px),linear-gradient(90deg,color-mix(in srgb,var(--wc) 30%,transparent),transparent 40%,color-mix(in srgb,var(--wc2) 30%,transparent));animation:wkglitch 1.6s steps(1) infinite}
+.wb-glitch .walk-stage.in > *{animation:wkjit 2s steps(1) infinite}
+.wb-glitch .wk-title{text-shadow:-4px 0 #ff00c8,4px 0 #00ff9c}
+.wb-scan .walk-bg{background:repeating-linear-gradient(0deg,color-mix(in srgb,var(--wc) 16%,transparent) 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,color-mix(in srgb,var(--wc) 16%,transparent) 0 1px,transparent 1px 22px)}
+.wb-scan .walk-bg::after{content:"";position:absolute;left:0;right:0;height:120px;background:linear-gradient(transparent,color-mix(in srgb,var(--wc) 35%,transparent),transparent);animation:wkscan 2.4s linear infinite}
+.wb-lightning .walk-bg{animation:wkbolt 3.2s infinite}
+.wb-sepia .walk-bg{background:radial-gradient(circle,transparent 40%,rgba(30,15,0,.8)),repeating-linear-gradient(90deg,rgba(255,240,200,.05) 0 1px,transparent 1px 60px);animation:wkgrain .3s steps(2) infinite}
+.wb-sepia{filter:sepia(.5)}
+.wb-news .walk-bg{background:repeating-linear-gradient(-12deg,color-mix(in srgb,var(--wc) 25%,transparent) 0 40px,transparent 40px 120px)}
+.wk-ticker{position:absolute;left:0;right:0;bottom:12%;background:var(--wc);color:#fff;font-family:var(--disp);font-weight:900;font-size:26px;white-space:nowrap;overflow:hidden;padding:8px 0;transform:rotate(-3deg)}
+.wk-ticker span{display:inline-block;animation:wktick 9s linear infinite;padding-left:100%}
+.wb-shock .walk-bg{background:radial-gradient(circle at 50% 55%,transparent 20%,color-mix(in srgb,var(--wc) 30%,transparent) 21% 23%,transparent 24% 40%,color-mix(in srgb,var(--wc) 20%,transparent) 41% 42%,transparent 43%);animation:wkwave 1.8s ease-out infinite}
+.wb-pulse .walk-bg{background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--wc) 40%,transparent),transparent 55%);animation:wkpulse 1.4s ease-in-out infinite}
+.walk.wshake.reveal{animation:wkshake .5s}
+.walk.reveal.wb-shock{animation:wkshake .4s}
+/* particles */
+.wk-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.wk-fx i{position:absolute;left:var(--x);font-style:normal;opacity:0;animation-delay:var(--d);animation-duration:var(--t);animation-iteration-count:infinite}
+.wp-sparks .wk-fx i{bottom:-10px;width:calc(4px * var(--s));height:calc(4px * var(--s));border-radius:50%;background:var(--wc);box-shadow:0 0 8px var(--wc);animation-name:wkrise}
+.wp-fire .wk-fx i{bottom:-20px;width:calc(10px * var(--s));height:calc(16px * var(--s));border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff3b0,var(--wc) 50%,transparent 70%);filter:blur(1px);animation-name:wkrise}
+.wp-bubbles .wk-fx i{bottom:-30px;width:calc(18px * var(--s));height:calc(18px * var(--s));border-radius:50%;border:2px solid var(--wc);box-shadow:inset 0 0 8px var(--wc);animation-name:wkrise}
+.wp-snow .wk-fx i{top:-10px;width:calc(6px * var(--s));height:calc(6px * var(--s));border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;animation-name:wkfall;animation-timing-function:linear}
+.wp-confetti .wk-fx i{top:-20px;width:calc(8px * var(--s));height:calc(14px * var(--s));background:hsl(var(--h) 90% 60%);animation-name:wkconf;animation-timing-function:linear}
+.wp-stars .wk-fx i{top:var(--y);width:calc(3px * var(--s));height:calc(3px * var(--s));background:#fff;border-radius:50%;box-shadow:0 0 6px #fff,0 0 12px var(--wc);animation-name:wktwinkle}
+.wp-digits .wk-fx i{top:-30px;color:var(--wc);font-family:ui-monospace,monospace;font-size:calc(16px * var(--s));font-weight:700;text-shadow:0 0 8px var(--wc);animation-name:wkfall;animation-timing-function:linear}
+.wp-gems .wk-fx i{bottom:-30px;color:var(--wc);font-size:calc(22px * var(--s));text-shadow:0 0 12px var(--wc);animation-name:wkgem}
+@keyframes wkspin{to{transform:rotate(1turn)}}
+@keyframes wkdrift{to{transform:translate(6%,-4%) scale(1.15)}}
+@keyframes wkglitch{0%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(6px) skewX(4deg)}60%{transform:none}80%{transform:translateY(4px)}}
+@keyframes wkjit{0%,88%{transform:none}90%{transform:translate(-6px,2px)}94%{transform:translate(5px,-2px)}}
+@keyframes wkscan{from{top:-120px}to{top:100%}}
+@keyframes wkbolt{0%,86%,90%,100%{background:transparent}87%,91%{background:color-mix(in srgb,var(--wc) 55%,transparent)}}
+@keyframes wkgrain{50%{transform:translate(1px,-1px)}}
+@keyframes wktick{to{transform:translateX(-100%)}}
+@keyframes wkwave{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.6);opacity:0}}
+@keyframes wkpulse{50%{transform:scale(1.15);opacity:.6}}
+@keyframes wkshake{20%{transform:translate(-10px,4px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-6px,6px)}80%{transform:translate(4px,-2px)}}
+@keyframes wkrise{0%{transform:translateY(0) scale(var(--s));opacity:0}15%{opacity:1}100%{transform:translateY(-105vh) scale(var(--s));opacity:0}}
+@keyframes wkfall{0%{transform:translateY(0);opacity:0}10%{opacity:1}100%{transform:translateY(110vh) translateX(30px);opacity:.2}}
+@keyframes wkconf{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(720deg) translateX(60px);opacity:.8}}
+@keyframes wktwinkle{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.4)}}
+@keyframes wkgem{0%{transform:translateY(0) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(-105vh) rotate(360deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.walk *,.walk::after,.walk{animation:none!important}.wk-fx{display:none}.walk-stage{opacity:1}}
