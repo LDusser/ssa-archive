@@ -1927,6 +1927,7 @@ function utWalkout(c, done) {
 }
 function utRender() { const y = scrollY; $("#app").innerHTML = V.ut(); bindUt(); scrollTo(0, y); }
 async function bindUt() {
+  duelPollStart();
   if ($("#ut-load")) { try { await utLoad(); utRender(); } catch (e) { $("#ut-load").innerHTML = `<p class="hint">Ultimate Team isn't switched on yet: ${esc(e.message)}. The Worker needs the latest update.</p>`; } return; }
   document.querySelectorAll("[data-ut]").forEach(a => a.onclick = e => { e.preventDefault(); UT.tab = a.dataset.ut; UT.slot = null; utRender(); });
   const ack = $("#ut-ack"); if (ack) ack.onclick = async () => { await utAct({action: "ack"}); utRender(); };
@@ -2116,7 +2117,7 @@ V.cups = (k) => {
   const bracket = koStages.length ? `<h2 class="sec">Knockouts</h2><div class="cup-bracket">${koStages.map(st => `<div class="cup-col"><h4>${esc(st)}</h4>${c.fixtures.filter(f => f.stage === st).map(fxRow).join("")}</div>`).join("")}${c.champion ? `<div class="cup-col"><h4>Champions</h4><div class="cup-champ">🏆 ${cLink(c.champion)}</div></div>` : ""}</div>` : "";
   const mdStages = stages.filter(s => s.startsWith("League Phase"));
   const mds = mdStages.length ? `<h2 class="sec">League phase results</h2><div class="cup-mds">${mdStages.map(st => `<div class="card"><h4>${esc(st.replace("League Phase MD", "Matchday "))}</h4>${c.fixtures.filter(f => f.stage === st).map(fxRow).join("")}</div>`).join("")}</div>` : "";
-  return `<h1 class="page">Cups & Europe</h1><p class="lead">${esc(d.season || "")} · every match is played by Kairo's match engine. Click a result to watch it.</p>
+  return `<h1 class="page">Cups & Europe</h1><p class="lead">${esc(d.season || "")} · every match is played by Kairo's match engine. Click a result to watch it.${d.seeded ? ` European places and seeding come from the ${esc(d.seeded)} final tables.` : ""}</p>
     <div class="chips ut-pcats">${keys.map(x => `<a class="opt${x === CUPK ? " on" : ""}" href="#/cups/${encodeURIComponent(x)}">${CUP_ICON[x] || "🏆"} ${esc(cs[x].name)}${cs[x].champion ? " ✓" : ""}</a>`).join("")}</div>
     ${ctrl}
     <div class="card cup-head"><h2>${CUP_ICON[CUPK] || "🏆"} ${esc(c.name)}</h2><p>${c.champion ? `Champions: <b>${cLink(c.champion)}</b>` : `${c.teams.length} teams · next: ${esc((c.fixtures.find(f => !f.score) || {}).stage || "the next round")}`}</p></div>
@@ -2262,11 +2263,37 @@ function utDuels() {
     <div class="card"><h3>Past duels</h3>${past.map(d => `<div class="duel-row"><div><b>${resTxt(d)}</b> vs ${esc(who(d))}${d.score ? ` · ${d.from === uid ? d.score[0] + "–" + d.score[1] : d.score[1] + "–" + d.score[0]}` : ""}<small>${d.stake ? `Stake ${coins(d.stake)}` : "No stake"}${d.tacA && d.tacB ? ` · you: ${esc(tacTxt(d.from === uid ? d.tacA : d.tacB))} · them: ${esc(tacTxt(d.from === uid ? d.tacB : d.tacA))}` : ""}</small></div>${d.match ? `<button class="opt" data-duelwatch="${esc(d.id)}">▶ Watch</button>` : ""}</div>`).join("") || `<p class="hint">No duels yet.</p>`}</div>`;
 }
 function duelWatch(d) {
+  duelMark([d.id]);
   const uid = (me() || {}).id, mine = d.from === uid ? 0 : 1;
   const m = mine === 0 ? d.match : {...d.match, home: d.match.away, away: d.match.home, score: [d.match.score[1], d.match.score[0]], stats: [d.match.stats[1], d.match.stats[0]], events: d.match.events.map(e => ({...e, s: 1 - e.s}))};
   const res = d.res === -1 ? "D" : d.res === mine ? "W" : "L", pot = d.stake * 2;
   utMatch({match: m, result: res, paid: true, coins: res === "W" ? pot + 2000 : res === "D" ? d.stake + 500 : 300});
 }
+// the challenger gets pulled into the match too: while he's on Ultimate Team, check his sent duels and play any that were just accepted
+const DUEL_SEEN_K = "ssa-duel-seen";
+function duelSeen() { try { return JSON.parse(localStorage.getItem(DUEL_SEEN_K) || "null"); } catch (e) { return null; } }
+function duelMark(ids) { try { localStorage.setItem(DUEL_SEEN_K, JSON.stringify([...new Set([...(duelSeen() || []), ...ids])].slice(-300))); } catch (e) {} }
+let DUELPOLL = 0;
+async function duelPoll() {
+  const u = me(), modal = $("#ut-modal");
+  if (!u || !location.hash.startsWith("#/ut") || !modal || !modal.hidden || !UT.st) return;
+  let r; try { r = await api("/ut", {method: "POST", body: JSON.stringify({action: "duels"})}); } catch (e) { return; }
+  const list = r.duels || [], mine = list.filter(d => d.from === u.id && d.status === "done" && d.match);
+  let seen = duelSeen();
+  if (!seen) { duelMark(mine.filter(d => Date.now() - (d.done || d.t) > 2 * 3600e3).map(d => d.id)); seen = duelSeen() || []; }   // first time on this device: skip old ones
+  const fresh = mine.filter(d => !seen.includes(d.id)).sort((a, b) => (a.done || 0) - (b.done || 0));
+  const gone = list.filter(d => d.from === u.id && ["declined", "expired", "void"].includes(d.status) && !seen.includes(d.id));
+  UT.duels = list;
+  const inc = list.filter(d => d.to === u.id && d.status === "pending" && !seen.includes("in:" + d.id));
+  if (inc.length) { duelMark(inc.map(d => "in:" + d.id)); alertBox(`⚔️ ${inc.map(d => d.fromName).join(", ")} challenged you to a duel${inc.length > 1 ? "s" : ""}. Answer under Duels.`); }
+  if (gone.length) { duelMark(gone.map(d => d.id)); alertBox(gone.map(d => `${d.toName} ${d.status === "declined" ? "declined" : d.status === "expired" ? "didn't answer" : "couldn't play"} your challenge${d.stake ? `. Your ${coins(d.stake)} stake is back` : ""}.`).join(" ")); }
+  if (!fresh.length) { if (UT.tab === "duels" && $("#ut-modal").hidden) utRender(); return; }
+  const d = fresh[0]; duelMark([d.id]);
+  if (r.state) { UT.st = r.state; utApplyOvr(); }
+  alertBox(`⚔️ ${d.toName} accepted your challenge. Kick-off!`);
+  duelWatch(d);
+}
+function duelPollStart() { if (DUELPOLL) return; DUELPOLL = setInterval(duelPoll, 20000); setTimeout(duelPoll, 1500); }
 function bindDuels() {
   const sd = $("#duel-send"); if (sd) sd.onclick = async () => { sd.disabled = true;
     try { const r = await utAct({action: "duel_send", to: $("#duel-to").value, stake: +$("#duel-stake").value || 0, tac: tacRead("dt")}); UT.duels = r.duels; alertBox("Challenge sent."); utRender(); } catch (e) { alertBox(e.message); sd.disabled = false; } };
