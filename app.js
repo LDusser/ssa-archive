@@ -1665,9 +1665,9 @@ const UT_PAT = {stripes: "repeating-linear-gradient(135deg,rgba(255,255,255,.07)
 const UT_EMB = {totw: "★", tots: "✪", icon: "♕", hero: "⚡", future: "✧", mcs: "🎬", captain: "Ⓒ", otw: "👁", boot: "👟", potm: "◆", moments: "⏱", rulebreakers: "⚠", shapeshifters: "⇄",
   birthday: "🎂", silverstars: "✦", scream: "☠", flashback: "↺", trophy: "🏆", winter: "❄", headliners: "📰", futties: "🎉", radioactive: "☢", centurions: "Ⅽ", numbers: "#", fantasy: "✺",
   golazo: "⚽", unbreakables: "⛨", trailblazers: "➶", evo: "⬆", glitched: "▦", fusion: "⚭", goat: "♛", invincible: "∞", showtime: "✶", nextgen: "⟡", cornerstones: "◈", ucl: "✯", ballon: "⚜",
-  reborn: "✦", ascended: "☼", limitbreaker: "⛓", emerald: "◇", sapphire: "◇", ruby: "◇", amethyst: "◆", diamond: "◆", pinkdiamond: "◆", galaxy: "✷", darkmatter: "✹"};
+  reborn: "✦", ascended: "☼", limitbreaker: "⛓", capbreakers: "⤒", emerald: "◇", sapphire: "◇", ruby: "◇", amethyst: "◆", diamond: "◆", pinkdiamond: "◆", galaxy: "✷", darkmatter: "✹"};
 const UT_REBV = new Set(["reborn", "ascended"]);
-const UT_LB = new Set(["limitbreaker", "goat"]);
+const UT_LB = new Set(["limitbreaker", "goat", "capbreakers"]);
 function utRTier(c) { if (!c || c[9] !== "special") return ""; if (c[8] === "goat") return "goat"; const r = (UT.st && UT.st.rarity || {})[c[8]] ?? .5;
   return r <= .02 ? "mythic" : r <= .1 ? "legend" : r <= .25 ? "epic" : ""; }
 function utCard(c, o = {}) {

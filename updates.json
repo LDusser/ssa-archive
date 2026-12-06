@@ -1635,11 +1635,19 @@
  },
  {
   "v": "14.6.0",
-  "title": "New card design",
+  "title": "New card designs",
   "items": [
    [
     "new",
-    "Every card has a new design: a cleaner shield with one thin frame and a calmer two-colour finish per type, an angular rating chip, the card type as a small tag above the name, and a rating bar under the name. Boosted stats show as a gold tag, lowered ones as a red tag"
+    "FIFA-style cards have a new clean shield design: one thin frame, a calmer two-colour finish per type, and the card type as a small tag above the name. Boosted stats show as a gold tag, lowered ones as a red tag"
+   ],
+   [
+    "new",
+    "2K-style cards (Emerald, Sapphire, Ruby, Amethyst, Diamond, Pink Diamond, Galaxy Opal, Dark Matter, Evolution, Glitched, Invincible) have their own dark angular design: a coloured rating chip, the name and type left-aligned, and a rating bar in the card's colour"
+   ],
+   [
+    "new",
+    "Cap Breakers: a new card type for players who've already reached or passed their potential. +4 rating, and their stats can go past 99"
    ]
   ]
  }
