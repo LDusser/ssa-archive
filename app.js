@@ -1211,7 +1211,7 @@ function totBuild() {
 }
 function promoCard(x, kind, pos, i, xy, star) {
   const p = x.p, boost = totBoost(kind, x.r, i), o = Math.min(99, p.ovr + boost);
-  const face = p2 ? "" : p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
+  const face = p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
   const line = kind === "tots" ? `${x.g}G ${x.a}A · ${x.apps} apps` : x.g || x.a ? `${x.g ? x.g + "G " : ""}${x.a ? x.a + "A" : ""}` : `${x.apps} app${x.apps > 1 ? "s" : ""}`;
   return `<a class="promo p-${kind}${star ? " star" : ""}" href="#/player/${encodeURIComponent(p.id)}" ${xy ? `style="left:${xy[0]}%;top:${xy[1]}%"` : ""} title="${esc(p.name)}: ${x.r.toFixed(2)} average rating">
     <span class="pr-top"><b>${o}</b><i>${esc(pos || p.pos)}</i></span><span class="pr-face${face ? " img" : ""}" ${face}>${face ? "" : esc(p.name.split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span>
@@ -1291,6 +1291,16 @@ async function checkUpdate(auto) {
 setTimeout(() => checkUpdate(false), 4000);
 setInterval(() => checkUpdate(false), 5 * 60e3);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(!document.querySelector("#ut-modal:not([hidden])") && !/edit|settings/.test(location.hash) && !(location.hash.includes("ut") && UT.tab === "make")); });
+
+/* ---------------- quick sound switch, bottom left on every page ---------------- */
+function soundOn() { return SET.sound === "on" || (SET.sound !== "off" && !matchMedia("(pointer:coarse)").matches); }
+function sndBtn() {
+  let b = document.getElementById("snd-toggle");
+  if (!b) { b = document.createElement("button"); b.id = "snd-toggle"; b.type = "button"; document.body.append(b);
+    b.onclick = () => { SET.sound = soundOn() ? "off" : "on"; saveSet(); sndBtn(); if (soundOn()) setTimeout(() => SFX.coin(), 50); }; }
+  const on = soundOn(); b.textContent = on ? "🔊" : "🔇"; b.title = on ? "Sound effects on (tap to mute)" : "Sound effects off (tap to turn on)"; b.setAttribute("aria-label", b.title); b.classList.toggle("off", !on);
+}
+document.addEventListener("DOMContentLoaded", sndBtn); if (document.readyState !== "loading") setTimeout(sndBtn, 0);
 
 /* ---------------- sound effects: all made live with Web Audio, no audio files ---------------- */
 const SFX = (() => {
@@ -1389,7 +1399,7 @@ function utCard(c, o = {}) {
   const boost = c[3] - (p.ovr || c[3]);
   const A = p.attrs || {}, keys = c[4] === "GK" ? UT_GK_KEYS : UT_STAT_KEYS;
   const stat = ([k, l]) => `<span><b>${A[k] != null ? Math.max(1, Math.min(99, A[k] + boost)) : Math.max(1, Math.min(99, c[3] - 8))}</b>${l}</span>`;
-  const face = p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
+  const face = p2 ? "" : p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
   const cls = c[9] === "special" ? `v-${c[8]}` : `t-${c[9]}${c[10] ? " rare" : ""}`, ver = c[9] === "special" ? (UT.pool.versions[c[8]] || [""])[0] : "";
   const k2 = UT_2K.has(c[8]) ? (UT_GEM.has(c[8]) ? " k2 k2g" : " k2") : "";
   const cv = c[9] === "special" && UT.pool.versions[c[8]], cst = cv && cv[2] ? `;--c1:${cv[2]};--c2:${cv[3] || cv[2]};--c3:#05050a;--tx:${cv[4] || "#fff"};--line:rgba(255,255,255,.4);--pat:radial-gradient(circle at 50% 28%,rgba(255,255,255,.35),transparent 50%),repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 3px,transparent 3px 12px)` : "";

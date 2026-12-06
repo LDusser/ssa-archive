@@ -1480,3 +1480,8 @@ select option,select optgroup{background:#fff;color:#141821}
 .ut-luckbar{position:relative;width:220px;height:16px;border-radius:99px;background:var(--line);overflow:hidden}.ut-luckbar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444)}
 .ut-luckbar span{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:800}
 @media (max-width:640px){.duel-tac{grid-template-columns:1fr}}
+#snd-toggle{position:fixed;left:14px;bottom:14px;z-index:9998;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;font-size:20px;
+  background:var(--sheet);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.25),0 0 0 1px var(--line);display:grid;place-items:center}
+#snd-toggle.off{opacity:.7}#snd-toggle:hover{transform:scale(1.06)}
+@media print{#snd-toggle{display:none}}
+#nav-admin[hidden]{display:none!important}
