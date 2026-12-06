@@ -1492,5 +1492,43 @@
     "Manager-run SSA clubs in Squad Battles and Tournaments now carry their real form: their recent results and league record lift their XI up to +5 above its rating. Their form and boost show next to them (🔥)"
    ]
   ]
+ },
+ {
+  "v": "14.3.0",
+  "title": "Rebirth expanded",
+  "items": [
+   [
+    "new",
+    "Rebirth tab: your rebirth level, the road to The Final Stage, the perks for every rebirth, every Rebirth-only pack, cup, Evolution and SBC, your Reborn and Ascended collection, and your rebirth history"
+   ],
+   [
+    "new",
+    "Once you've beaten The Final Stage you can be reborn any time from the Rebirth tab, whenever you're ready"
+   ],
+   [
+    "new",
+    "Heirlooms: keep one card per rebirth level (up to 5) through the reset, finished Evolutions included"
+   ],
+   [
+    "new",
+    "Head start: each rebirth starts your club at a higher level (6, 11, 16, then 21). Club identity and formations carry over"
+   ],
+   [
+    "new",
+    "New Rebirth packs: Relic pack, Eternal Mega and Ascended pick"
+   ],
+   [
+    "new",
+    "New Rebirth cups: Valhalla (Rebirth 2) and Elysium (Rebirth 3)"
+   ],
+   [
+    "new",
+    "Rebirth Evolutions: Rebirth Rising, Ascension Path and Eternal Form"
+   ],
+   [
+    "new",
+    "Rebirth SBCs: Rebirth trial, Reborn exchange, Relic hunter and Ascension"
+   ]
+  ]
  }
 ]

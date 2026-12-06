@@ -1694,7 +1694,7 @@ const UT_NAV = [
   ["Collect", [["store", "Store", "🛒"], ["club", "My club", "🗂️"], ["types", "Card types", "🃏"], ["make", "Card creator", "🎨"]]],
   ["Build", [["squad", "Squad", "⚽"], ["evo", "Evolutions", "🧬"], ["sbc", "SBCs", "🧩"], ["tu", "Trade up", "🔁"]]],
   ["Play", [["battles", "Squad battles", "⚔️"], ["cups", "Tournaments", "🏆"], ["duels", "Duels", "🤝"], ["mg", "Mini-games", "🎲"]]],
-  ["Club", [["obj", "Progress", "📈"], ["identity", "Club identity", "🛡️"], ["social", "Managers", "👥"]]]];
+  ["Club", [["obj", "Progress", "📈"], ["rebirth", "Rebirth", "✦"], ["identity", "Club identity", "🛡️"], ["social", "Managers", "👥"]]]];
 // ---- club identity: badge and kit drawn from the manager's colours
 function utBadge(cl, sz = 64) { cl = cl || {}; if (cl.img) return `<span class="utb img" style="--sz:${sz}px"><img src="${esc(cl.img)}" alt=""></span>`; const c1 = cl.c1 || "#d8b45a", c2 = cl.c2 || "#11141b", t = cl.badge || (cl.short || (cl.name || "FC").split(/\s+/).map(w => w[0]).join("")).slice(0, 3);
   return `<span class="utb" style="--b1:${esc(c1)};--b2:${esc(c2)};--sz:${sz}px"><i>${esc(t)}</i></span>`; }
@@ -1724,6 +1724,35 @@ function utIdentity() {
     <div class="card utid-prev" style="--b1:${esc(cl.c1)};--b2:${esc(cl.c2)}"><div class="utid-banner">${utBadge(cl, 96)}<div><h2>${esc(cl.name || "")}</h2>${cl.motto ? `<p>${esc(cl.motto)}</p>` : ""}${cl.stadium ? `<small>🏟️ ${esc(cl.stadium)}</small>` : ""}</div></div>
       <div class="utid-kitbig">${utKit(cl, 170)}</div></div></div>`;
 }
+// ---- Rebirth: everything about prestige in one place
+function utRebirth() {
+  const st = UT.st, R = st.rebirth, lvl = st.prestige || 0, nx = lvl + 1, can = !!st.canPrestige, won = st.cupWon || {};
+  if (!R) return `<div class="card"><p class="hint">The Rebirth section turns on with the newest Worker.</p></div>`;
+  const keepN = Math.min(5, nx); UT.keep ||= new Set();
+  const own = id => (st.col || {})[id] > 0, all = UT.pool.cards;
+  const coll = v => { const L = all.filter(c => c[8] === v); return [L.filter(c => own(c[0])).length, L.length]; };
+  const [rb, rbN] = coll("reborn"), [as, asN] = coll("ascended");
+  const road = ["pantheon", "olympus", "eternity", "final"].map(k => [k, (st.cups || []).find(x => x.k === k)]);
+  const mine = Object.keys(st.col || {}).map(utC).filter(c => c && c[8] !== "goat").sort((a, b) => b[3] - a[3]).slice(0, 40);
+  const lockTxt = n => lvl >= n ? `<span class="rb-ok">Open</span>` : `<span class="rb-lock">Rebirth ${n}</span>`;
+  return `<div class="rb-hero card"><div class="rb-orb"><b>${lvl}</b><small>REBIRTH</small></div><div class="rb-txt">
+      <h2>${lvl ? `Rebirth ${lvl}` : "Not reborn yet"}</h2>
+      <p>${can ? `You've beaten The Final Stage. You can be reborn whenever you like: right now, or after you've played on with everything you have.` : `Win The Final Stage to unlock your ${lvl ? "next " : ""}rebirth. You need The Pantheon, Mount Olympus and The Eternity Cup first.`}</p>
+      <div class="rb-road">${road.map(([k, c]) => `<span class="${won[k] > 0 ? "done" : ""}">${won[k] > 0 ? "✓" : "○"} ${esc(c ? c.name : k)}</span>`).join("")}</div></div></div>
+    ${can ? `<div class="card rb-go"><h3><span>Rebirth ${nx}</span><span class="mono">keep ${keepN} heirloom${keepN > 1 ? "s" : ""}</span></h3>
+      <p class="hint">Pick up to ${keepN} card${keepN > 1 ? "s" : ""} to keep through the reset (finished Evolutions come with them). Everything else resets: coins, cards, squad, level, cups and objectives. Your club identity and formations stay.</p>
+      <div class="ut-grid sm rb-keep">${mine.map(c => `<div class="ut-cell" data-keep="${esc(c[0])}">${utCard(c, {w: 96, sel: UT.keep.has(c[0])})}</div>`).join("")}</div>
+      <p><button class="btn" id="ut-prestige">✦ Be reborn${UT.keep.size ? ` with ${UT.keep.size} heirloom${UT.keep.size > 1 ? "s" : ""}` : ""}</button></p></div>` : ""}
+    <div class="card"><h3>Rebirth perks</h3><div class="scroll"><table class="tbl rb-perks"><thead><tr><th>Rebirth</th><th>Starting coins</th><th>Elite Megas</th><th>Reborn packs</th><th>XP</th><th>Start at level</th><th>Heirlooms</th></tr></thead>
+      <tbody>${R.perks.map(p => `<tr class="${p.lvl === nx ? "next" : p.lvl <= lvl ? "got" : ""}"><td><b>✦ ${p.lvl}</b>${p.lvl === nx ? " <small>next</small>" : ""}</td><td>+${coins(p.coins)}</td><td>${p.megas}</td><td>${p.reborn}</td><td>+${p.xp}%</td><td>${p.startLvl}</td><td>${p.heirlooms}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="grid g2"><div class="card"><h3>Rebirth packs</h3>${R.packs.map(p => { const k = utPacks().find(x => x.k === p.k) || {name: p.k, desc: ""}; return `<div class="rb-row"><div><b>${esc(k.name)}</b><small>${esc(k.desc)}</small></div>${lockTxt(p.reb)}</div>`; }).join("")}</div>
+      <div class="card"><h3>Rebirth cups</h3>${R.cups.map(c => `<div class="rb-row"><div><b>${esc(c.name)}</b><small>${esc(c.desc)} Club level ${c.lvl}.</small></div>${lockTxt(c.reb)}</div>`).join("")}</div>
+      <div class="card"><h3>Rebirth Evolutions</h3>${R.evos.map(e => `<div class="rb-row"><div><b>${esc(e.name)}</b><small>${esc(e.desc)}</small></div>${lockTxt(e.reb)}</div>`).join("")}</div>
+      <div class="card"><h3>Rebirth SBCs</h3>${R.sbcs.map(e => `<div class="rb-row"><div><b>${esc(e.name)}</b><small>${esc(e.desc)}</small></div>${lockTxt(e.reb)}</div>`).join("")}</div></div>
+    <div class="card"><h3>Rebirth cards</h3><div class="rb-coll"><div><b>${rb}/${rbN}</b><small>Reborn cards collected</small><span class="utx-bar"><i style="width:${rbN ? rb / rbN * 100 : 0}%"></i></span></div><div><b>${as}/${asN}</b><small>Ascended cards collected</small><span class="utx-bar"><i style="width:${asN ? as / asN * 100 : 0}%"></i></span></div></div>
+      <div class="ut-grid sm">${all.filter(c => c[8] === "ascended").map(c => `<div class="ut-cell${own(c[0]) ? "" : " rb-dim"}">${utCard(c, {w: 96})}</div>`).join("")}</div></div>
+    ${(st.prestigeLog || []).length ? `<div class="card"><h3>Your rebirths</h3>${st.prestigeLog.map(x => `<div class="rb-row"><div><b>✦ Rebirth ${x.lvl}</b><small>${date(x.t / 1000)} · left behind ${coins(x.cards)} cards and ${coins(x.coins)} coins${x.cups ? ` · ${x.cups} trophies` : ""}</small></div></div>`).join("")}</div>` : ""}`;
+}
 const utLv = () => (UT.st && UT.st.lv) || {lvl: 1, into: 0, need: 200, xp: 0};
 function utHero() {
   const L = utLv(), st = UT.st, owned = Object.values(st.col || {}).reduce((t, n) => t + n, 0), max = st.maxLvl || 50;
@@ -1750,12 +1779,12 @@ V.ut = () => {
     + (UT.st.admin ? `<div class="utx-grp"><small>Staff</small><div><a href="#" data-ut="adm" class="${UT.tab === "adm" ? "on" : ""}"><span>🛠️</span>Admin</a></div></div>` : "");
   const p1 = (UT.st.prestige || 0) + 1;
   return `<div class="utx">${utHero()}<nav class="utx-nav">${nav}</nav>
-    ${UT.st.canPrestige && !UT.prestigeHide ? `<div class="card ut-complete"><div><h2>🌌 You've completed SSA Ultimate Team</h2>
+    ${UT.st.canPrestige && !UT.prestigeHide && UT.tab !== "rebirth" ? `<div class="card ut-complete"><div><h2>🌌 You've completed SSA Ultimate Team</h2>
       <p>You beat The Final Stage${UT.st.completed > 1 ? ` (${UT.st.completed} times now)` : ""}. Keep playing with everything you have, or be <b>reborn</b>: start again from nothing as Rebirth ${p1}.</p>
       <p class="hint">Rebirth resets your coins, cards, squad, club level, cups, objectives and Evolutions. Your G.O.A.T cards go back into the game for others to find. You keep your Rebirth level and its perks: ${coins(50000 * p1)} extra starting coins, ${Math.min(5, p1)} Elite Mega${p1 > 1 ? "s" : ""}, ${p1} Reborn pack${p1 > 1 ? "s" : ""}, +${50 * p1}% XP, and the Rebirth-only packs, Reborn and Ascended cards and The Afterlife cup.</p></div>
-      <p class="sim-btns"><button class="btn" id="ut-prestige">✦ Be reborn</button> <button class="opt" id="ut-keepplay">Keep playing</button></p></div>` : ""}
+      <p class="sim-btns"><a class="btn" href="#" data-ut="rebirth">✦ Rebirth options</a> <button class="opt" id="ut-keepplay">Keep playing</button></p></div>` : ""}
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>${/^Club level/.test(m.text) ? "⬆️" : "🎁"} ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
-    <div id="ut-body" class="utx-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utProgress() : UT.tab === "evo" ? utEvo() : UT.tab === "sbc" ? utSbc() : UT.tab === "tu" ? utTu() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : UT.tab === "identity" ? utIdentity() : utTypes()}</div>
+    <div id="ut-body" class="utx-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utProgress() : UT.tab === "evo" ? utEvo() : UT.tab === "sbc" ? utSbc() : UT.tab === "tu" ? utTu() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : UT.tab === "identity" ? utIdentity() : UT.tab === "rebirth" ? utRebirth() : utTypes()}</div>
     <div id="ut-modal" hidden></div></div>`;
 };
 // ---- Progress: the club level track (rewards and unlocks), then objectives
@@ -1827,7 +1856,7 @@ const UT_SHELF = [["Everyday", "Cheap packs to build your first squads", ["bronz
   ["Promos and picks", "Special cards, Team of the Week and player picks", ["promo", "totw", "pk_sp"]],
   ["Big packs", "Bulk rares and high-rated packs", ["jumbo", "ultimate", "p87x2", "p90"]],
   ["Elite", "Every card a promo or special", ["el_mega", "el_vault", "el_black", "el_cosmos"]],
-  ["Rebirth", "Only for managers who have been reborn. Reborn and Ascended cards drop nowhere else", ["reb_pack", "reb_pick", "reb_asc"]]];
+  ["Rebirth", "Only for managers who have been reborn. Reborn and Ascended cards drop nowhere else", ["reb_pack", "reb_pick", "reb_relic", "reb_asc", "reb_eternal", "reb_ascpick"]]];
 function utStore() {
   const left = UT.st.daily ? 20 * 3600e3 - (Date.now() - UT.st.daily) : 0, all = utPacks(), L = utLv().lvl, reb = UT.st.prestige || 0, free = UT.st.admin;
   if (!all.length) return `<div class="card ut-welcome">The store is being updated. Check back in a few minutes.</div>`;
@@ -2501,10 +2530,12 @@ async function bindUt() {
   document.querySelectorAll("[data-ut]").forEach(a => a.onclick = e => { e.preventDefault(); UT.tab = a.dataset.ut; UT.slot = null; utRender(); });
   const ack = $("#ut-ack"); if (ack) ack.onclick = async () => { await utAct({action: "ack"}); utRender(); };
   if ($("#ut-keepplay")) $("#ut-keepplay").onclick = () => { UT.prestigeHide = true; utRender(); };
+  document.querySelectorAll("[data-keep]").forEach(el => el.onclick = () => { const id = el.dataset.keep, n = Math.min(5, (UT.st.prestige || 0) + 1); UT.keep ||= new Set();
+    if (UT.keep.has(id)) UT.keep.delete(id); else if (UT.keep.size < n) UT.keep.add(id); else { alertBox(`You can keep ${n} card${n > 1 ? "s" : ""} this rebirth.`); return; } utRender(); });
   if ($("#ut-prestige")) $("#ut-prestige").onclick = async () => {
-    if (!confirm("Be reborn? Your coins, cards, squad, club level and progress all reset. This can't be undone.")) return;
+    if (!confirm(`Be reborn? Your coins, cards, squad, club level and progress all reset${UT.keep && UT.keep.size ? ` (you keep ${UT.keep.size} heirloom card${UT.keep.size > 1 ? "s" : ""})` : ""}. This can't be undone.`)) return;
     if (prompt('Type REBIRTH to confirm') !== "REBIRTH") return;
-    try { const r = await utAct({action: "prestige"}); SFX.fanfare && SFX.fanfare(); UT.tab = "store"; alertBox(`✦ Rebirth ${r.prestige}! A fresh start: open your Starter pack.`); utRender(); } catch (e) { alertBox(e.message); } };
+    try { const r = await utAct({action: "prestige", keep: [...(UT.keep || [])]}); UT.keep = new Set(); SFX.fanfare && SFX.fanfare(); UT.tab = "store"; alertBox(`✦ Rebirth ${r.prestige}! A fresh start: open your Starter pack.`); utRender(); } catch (e) { alertBox(e.message); } };
   document.querySelectorAll("[data-openown]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.openown, owned: true}); utOpenAnim(r.cards, r.mystery ? `Mystery pack → ${r.mystery}` : utPackName(b.dataset.openown), r.pick, r.luck); } catch (e) { alertBox(e.message); b.disabled = false; } });
   if ($("#mk-save")) {
     const rd = () => { const f = UT.mk; ["player", "ver", "ovr", "pos", "type_name", "desc", "c1", "c2", "tx", "rarity", "partner", "fname"].forEach(k => { const el = $("#mk-" + k); if (el) f[k] = el.value; });
@@ -3317,7 +3348,7 @@ function utCups() {
     <p class="hint">Four knockout rounds, each opponent stronger than the last, penalties if it's level. You pay to enter but the prizes are far bigger than battles, and you keep the money for every round you reach. Cup games count double for Evolutions, and the first time you win each cup you get a one-off pack.</p></div>
     ${active}${last}
     <div class="ut-cups">${cups.filter(x => !x.reb || (UT.st.prestige || 0) >= x.reb || UT.st.admin || true).map(x => { const needs = [].concat(x.need || []).filter(n => !((UT.st.cupWon || {})[n] > 0)), lvLock = !UT.st.admin && (x.lvl || 1) > utLv().lvl, rbLock = !UT.st.admin && x.reb && (UT.st.prestige || 0) < x.reb, lock = (needs.length > 0 && !UT.st.admin) || lvLock || rbLock, top = typeof x.opp[3] === "string" ? Math.max(...Object.values(x.at || {[x.opp[3]]: x.goatAt || 100})) : x.opp[3], low = typeof x.opp[0] === "string" ? (x.at || {})[x.opp[0]] || 100 : x.opp[0];
-      return `<div class="card ut-cup cup-${x.k}${["pantheon", "olympus", "eternity", "final", "afterlife"].includes(x.k) ? " cup-boss" : ""}${lock ? " locked" : ""}"><div class="cup-art">${{pantheon: "🏛️", olympus: "⚡", eternity: "♾️", cwc: "🌍", final: "🌌", afterlife: "✦"}[x.k] || "🏆"}<small>${esc(x.name)}</small></div>
+      return `<div class="card ut-cup cup-${x.k}${["pantheon", "olympus", "eternity", "final", "afterlife", "valhalla", "elysium"].includes(x.k) ? " cup-boss" : ""}${lock ? " locked" : ""}"><div class="cup-art">${{pantheon: "🏛️", olympus: "⚡", eternity: "♾️", cwc: "🌍", final: "🌌", afterlife: "✦", valhalla: "🛡️", elysium: "🌅"}[x.k] || "🏆"}<small>${esc(x.name)}</small></div>
       ${UT.st.featCup === x.k ? `<span class="cup-tag feat">⭐ Featured ×1.5</span>` : ""}${FW[x.k] && !(won[x.k] > 0) ? `<span class="cup-tag first">First win: +${esc(utPackName(FW[x.k].pack))}</span>` : won[x.k] > 0 ? `<span class="cup-tag done">🏆 Won ×${won[x.k]}</span>` : ""}
       <p>${esc(x.desc)}</p><small>Opponents rated ${low} to ${top}${x.minRating ? ` · your squad must be ${x.minRating}+` : ""} · winner ${coins(x.win)}${x.pack ? ` + ${esc(utPackName(x.pack))}` : ""} · final ${coins(x.prize[3])}</small>
       ${rbLock ? `<p class="cup-lock">✦ Rebirth only</p>` : lvLock ? `<p class="cup-lock">🔒 Club level ${x.lvl}</p>` : lock ? `<p class="cup-lock">🔒 Win ${needs.map(n => esc((cups.find(y => y.k === n) || {}).name || n)).join(", ")} to unlock</p>` : ""}
