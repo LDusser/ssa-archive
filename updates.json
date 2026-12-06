@@ -1280,5 +1280,31 @@
     "European stats re-checked: 15 group games played before clubs were swapped are replayed with the right clubs (same scores), and games with the same teams and competition no longer hide each other"
    ]
   ]
+ },
+ {
+  "v": "13.9.0",
+  "title": "100 encounters",
+  "items": [
+   [
+    "new",
+    "Head to Head for clubs and national teams plays them 100 times: win / draw / loss split, average score, total goals, both-teams-score and over 2.5 goals, clean sheets, biggest wins, and attack / midfield / defence strength"
+   ],
+   [
+    "new",
+    "A goal-difference chart across the 100 games, the most common scorelines, and each side's top scorers"
+   ],
+   [
+    "new",
+    "Pick the venue (home, neutral, away) and play the 100 games again"
+   ],
+   [
+    "new",
+    "Players: who comes out on top in 100 head-to-heads, and who wins attacking, creating, defending and big-game form"
+   ],
+   [
+    "improved",
+    "Best XIs pick the strongest eleven properly: everyone goes where he's best, no strikers at full-back"
+   ]
+  ]
  }
 ]

@@ -1685,3 +1685,14 @@ body.uv-open{overflow:hidden}
 @media(max-width:700px){.h2h-heads{grid-template-columns:1fr}.h2h-heads>div:first-child{justify-self:center}.h2h-row{grid-template-columns:1fr 40px auto 40px 1fr;font-size:13px}}
 .h2h-heads>div:not(.h2h-vs){max-width:220px;width:100%}.h2h-heads>div:last-child{justify-self:start}.h2h-heads>div:not(.h2h-vs)>*{max-width:220px}
 .h2h-heads .h2h-team{max-width:none!important;width:auto}
+.h2h-sim{margin-top:0;background:radial-gradient(circle at 0% 0%,rgba(37,99,235,.10),transparent 45%),radial-gradient(circle at 100% 0%,rgba(220,38,38,.10),transparent 45%),var(--sheet)}
+.h2h-sim-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.h2h-sim-h h3{margin:0}
+.h2h-verdict{font-size:20px;margin:10px 0}.h2h-bar{display:flex;height:34px;border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.h2h-bar i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;color:#fff;font-family:var(--disp);transition:width .6s}
+.h2h-bar i.a{background:linear-gradient(90deg,#1d4ed8,#3b82f6)}.h2h-bar i.d{background:#94a3b8}.h2h-bar i.b{background:linear-gradient(90deg,#ef4444,#b91c1c)}
+.h2h-bar-l{display:flex;justify-content:space-between;color:var(--mute);font-size:12.5px;margin:4px 2px 14px}
+.h2h-sim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.h2h-hist{width:100%;max-width:420px}.h2h-hist text{font-size:10px;fill:var(--mute)}.h2h-hist .hv{fill:var(--ink);font-weight:800}.h2h-hist .ha{fill:#3b82f6}.h2h-hist .hb{fill:#ef4444}.h2h-hist .hd{fill:#94a3b8}
+.h2h-scores{display:flex;flex-wrap:wrap;gap:8px}.h2h-scores span{display:flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:12px;background:var(--page2);min-width:58px}
+.h2h-scores span b{font-family:var(--disp);font-size:20px}.h2h-scores span.a b{color:var(--blue)}.h2h-scores span.b b{color:#dc2626}.h2h-scores small{color:var(--mute)}
+.h2h-scor{display:grid;grid-template-columns:1fr 1fr;gap:10px}.h2h-scor p{margin:4px 0}.h2h-scor b{float:right}

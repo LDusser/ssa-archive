@@ -2617,6 +2617,55 @@ function h2hMeet(a, b) {
   return `<div class="card"><h3>Meetings</h3>${ms.length ? `<p class="h2h-rec"><b>${wa}</b> ${esc(a)} wins · <b>${dr}</b> draws · <b>${wb}</b> ${esc(b)} wins <small class="mute">(${ga}–${gb} on goals)</small></p>
     ${ms.slice(0, 10).map(m => `<p class="h2h-m"><small class="mute">${m.t ? new Date(m.t * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short"}) : ""} · ${esc(m.comp || "")}</small><br>${esc(m.home)} <b>${m.score.home}–${m.score.away}</b> ${esc(m.away)} ${m.id && (m.plays || []).length ? `<a href="#/sim/${esc(m.id)}">▶</a>` : ""}</p>`).join("")}` : `<p class="hint">They haven't met in any game on record.</p>`}</div>`;
 }
+
+// ---- 100 encounters: a quick Poisson match model from both best XIs (attack vs defence, midfield control, keeper)
+function h2hSim(xa, xb, venue, seed) {
+  let x = seed >>> 0 || 1; const rnd = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 1e9) / 1e9; };
+  const line = (xi, f) => { const L = xi.map((e, i) => e && f(H2H_SHAPE[i]) ? e[1] : null).filter(v => v != null); return L.length ? L.reduce((a, b) => a + b, 0) / L.length : 70; };
+  const T = xi => ({att: line(xi, p => /ST|W$|CF/.test(p)), mid: line(xi, p => /CM|CDM|CAM/.test(p)), def: line(xi, p => /B$/.test(p)), gk: line(xi, p => p === "GK")});
+  const A = T(xa), B = T(xb), adv = venue === "a" ? 1.12 : venue === "b" ? .89 : 1;
+  const lam = (o, d, k) => Math.max(.2, 1.35 * Math.pow((o.att * .65 + o.mid * .35) / (d.def * .6 + d.mid * .25 + d.gk * .15), 6) * k);
+  const la = lam(A, B, adv), lb = lam(B, A, 1 / adv);
+  const pois = l => { let k = 0, p = Math.exp(-l), s = p, u = rnd(); while (u > s && k < 9) { k++; p *= l / k; s += p; } return k; };
+  const shooters = xi => xi.filter(Boolean).map(([p, r], i) => [p, (/ST|CF/.test(H2H_SHAPE[i]) ? 5 : /W$/.test(H2H_SHAPE[i]) ? 3 : /CAM/.test(H2H_SHAPE[i]) ? 2.2 : /CM/.test(H2H_SHAPE[i]) ? 1.2 : /CDM|B$/.test(H2H_SHAPE[i]) ? .35 : .01) * Math.pow(((p.attrs || {}).shooting || r) / 70, 2)]);
+  const pickW = L => { const t = L.reduce((a, b) => a + b[1], 0); let u = rnd() * t; for (const [p, w] of L) { u -= w; if (u <= 0) return p; } return L[0][0]; };
+  const sa = shooters(xa), sb = shooters(xb), res = [], goalsA = {}, goalsB = {};
+  for (let i = 0; i < 100; i++) { const g = [pois(la), pois(lb)]; res.push(g);
+    for (let k = 0; k < g[0]; k++) { const p = pickW(sa); goalsA[p.name] = (goalsA[p.name] || 0) + 1; }
+    for (let k = 0; k < g[1]; k++) { const p = pickW(sb); goalsB[p.name] = (goalsB[p.name] || 0) + 1; } }
+  return {res, la, lb, A, B, goalsA, goalsB};
+}
+function h2hSimHtml(nA, nB, xa, xb) {
+  const S = h2hSim(xa, xb, H2H.venue || "n", H2H.seed || 7), R = S.res;
+  const w = R.filter(g => g[0] > g[1]).length, d = R.filter(g => g[0] === g[1]).length, l = 100 - w - d;
+  const ga = R.reduce((t, g) => t + g[0], 0), gb = R.reduce((t, g) => t + g[1], 0);
+  const lines = {}; R.forEach(g => { const k = `${g[0]}–${g[1]}`; lines[k] = (lines[k] || 0) + 1; });
+  const common = Object.entries(lines).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const big = (f) => R.filter(f).sort((a, b) => Math.abs(b[0] - b[1]) - Math.abs(a[0] - a[1]) || (b[0] + b[1]) - (a[0] + a[1]))[0];
+  const bA = big(g => g[0] > g[1]), bB = big(g => g[1] > g[0]);
+  const gd = {}; R.forEach(g => { const k = Math.max(-5, Math.min(5, g[0] - g[1])); gd[k] = (gd[k] || 0) + 1; });
+  const mx = Math.max(...Object.values(gd), 1);
+  const hist = `<svg viewBox="0 0 330 120" class="h2h-hist" role="img" aria-label="Goal difference across 100 games">${Array.from({length: 11}, (_, i) => i - 5).map((k, i) => { const v = gd[k] || 0, h = v / mx * 86; return `<rect x="${8 + i * 29}" y="${96 - h}" width="22" height="${h}" rx="3" class="${k > 0 ? "ha" : k < 0 ? "hb" : "hd"}"><title>${v} games</title></rect><text x="${19 + i * 29}" y="112" text-anchor="middle">${k > 0 ? "+" + k : k}${Math.abs(k) === 5 ? "+" : ""}</text>${v ? `<text x="${19 + i * 29}" y="${92 - h}" text-anchor="middle" class="hv">${v}</text>` : ""}`; }).join("")}</svg>`;
+  const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const fav = w > l ? nA : l > w ? nB : "";
+  const pct = (n) => `${n}%`, cs = (i) => R.filter(g => g[1 - i] === 0).length;
+  return `<div class="card h2h-sim"><div class="h2h-sim-h"><h3>🎲 100 encounters</h3><div class="chips">${[["a", `At ${nA}`], ["n", "Neutral"], ["b", `At ${nB}`]].map(([k, t]) => `<button class="opt sm${(H2H.venue || "n") === k ? " on" : ""}" data-h2hv="${k}">${esc(t)}</button>`).join("")}<button class="opt sm" id="h2h-rerun">↻ Play them again</button></div></div>
+    <p class="h2h-verdict">${fav ? `<b>${esc(fav)}</b> win ${Math.max(w, l)} of 100${Math.max(w, l) >= 60 ? ": clear favourites" : Math.max(w, l) >= 45 ? ": slight favourites" : ": too close to call"}` : "Dead even"}</p>
+    <div class="h2h-bar"><i class="a" style="width:${w}%">${w >= 8 ? `${w}` : ""}</i><i class="d" style="width:${d}%">${d >= 8 ? `${d}` : ""}</i><i class="b" style="width:${l}%">${l >= 8 ? `${l}` : ""}</i></div>
+    <div class="h2h-bar-l"><span>${esc(nA)} wins</span><span>Draws</span><span>${esc(nB)} wins</span></div>
+    <div class="h2h-sim-grid">
+      <div class="pf-tile"><small>Average score</small><b>${(ga / 100).toFixed(1)} – ${(gb / 100).toFixed(1)}</b><span>expected ${S.la.toFixed(2)} v ${S.lb.toFixed(2)} goals</span></div>
+      <div class="pf-tile"><small>Goals in 100 games</small><b>${ga} – ${gb}</b><span>${((ga + gb) / 100).toFixed(2)} a game</span></div>
+      <div class="pf-tile"><small>Both teams score</small><b>${pct(R.filter(g => g[0] && g[1]).length)}</b><span>over 2.5 goals: ${pct(R.filter(g => g[0] + g[1] > 2).length)}</span></div>
+      <div class="pf-tile"><small>Clean sheets</small><b>${cs(0)} – ${cs(1)}</b><span>${esc(nA)} – ${esc(nB)}</span></div>
+      <div class="pf-tile"><small>Biggest wins</small><b>${bA ? `${bA[0]}–${bA[1]}` : "–"} · ${bB ? `${bB[0]}–${bB[1]}` : "–"}</b><span>${esc(nA)} · ${esc(nB)}</span></div>
+      <div class="pf-tile"><small>Strength</small><b>${S.A.att.toFixed(0)}/${S.A.mid.toFixed(0)}/${S.A.def.toFixed(0)}</b><span>vs ${S.B.att.toFixed(0)}/${S.B.mid.toFixed(0)}/${S.B.def.toFixed(0)} · attack / midfield / defence</span></div></div>
+    <div class="grid g2"><div><h4>Goal difference <small class="mute">${esc(nA)}'s side, across 100 games</small></h4>${hist}</div>
+      <div><h4>Most common scores</h4><div class="h2h-scores">${common.map(([k, n]) => { const [x, y] = k.split("–").map(Number); return `<span class="${x > y ? "a" : x < y ? "b" : "d"}"><b>${k}</b><small>${n}×</small></span>`; }).join("")}</div>
+        <h4 style="margin-top:14px">Top scorers in the 100 games</h4><div class="h2h-scor"><div>${top(S.goalsA).map(([n, g]) => `<p><span class="ka">●</span> ${pLink(n)} <b>${g}</b></p>`).join("") || "<p class=hint>Nobody</p>"}</div><div>${top(S.goalsB).map(([n, g]) => `<p><span class="kb">●</span> ${pLink(n)} <b>${g}</b></p>`).join("") || "<p class=hint>Nobody</p>"}</div></div></div></div>
+    <p class="hint">A quick model from both best XIs (attack v defence, midfield, keeper)${(H2H.venue || "n") !== "n" ? ", with home advantage" : ""}. It isn't Kairo's full match engine, so a real match can go either way.</p></div>`;
+}
+document.addEventListener("click", e => { const v = e.target.closest && e.target.closest("[data-h2hv]"); if (v) { H2H.venue = v.dataset.h2hv; route(); } if (e.target && e.target.id === "h2h-rerun") { H2H.seed = (Math.random() * 1e9) | 0; route(); } });
 V.h2h = () => {
   const M = H2H.mode, list = M === "players" ? D.players.map(p => p.name) : M === "clubs" ? D.clubs.map(c => c.name) : [...new Set([...Object.keys(D.nations || {}), ...D.players.flatMap(p => (p.nation || "").split(/\s*[\/,&]\s*/))].filter(Boolean))].sort();
   const pick = (k, ph) => `<input list="h2h-list" id="h2h-${k}" value="${esc(H2H[k])}" placeholder="${ph}">`;
@@ -2630,8 +2679,18 @@ V.h2h = () => {
       const sa = st(pa), sb = st(pb), ma = sim(pa), mb = sim(pb), tro = p => D.cabinet.filter(e => (e.players || []).some(n => norm(n) === norm(p.name))).length;
       const subs = Object.keys(SUB_INFO).filter(k => (pa.sub || {})[k] != null || (pb.sub || {})[k] != null);
       let wa = 0, wb = 0; keys.forEach(([k]) => { const x = (pa.attrs || {})[k] || 0, y = (pb.attrs || {})[k] || 0; if (x > y) wa++; else if (y > x) wb++; });
+      const areas = gk ? [["Shot stopping", ["diving", "reflexes"]], ["Handling", ["handling", "positioning"]], ["Distribution", ["kicking", "speed"]]] : [["Attacking", ["shooting", "dribbling", "pace"]], ["Creating", ["passing", "dribbling"]], ["Defending", ["defending", "physical"]]];
+      const sc = (p, ks) => ks.reduce((t, k) => t + ((p.attrs || {})[k] || 50), 0) / ks.length;
+      const tot = p => (p.ovr || 70) * 2 + keys.reduce((t, [k]) => t + ((p.attrs || {})[k] || 50), 0) / keys.length + (st(p).rating || 6.8) * 4 + (sim(p).r || 6.8) * 2;
+      const ta = tot(pa), tb = tot(pb), share = Math.round(100 * Math.pow(ta, 8) / (Math.pow(ta, 8) + Math.pow(tb, 8)));
+      const verdict = `<div class="card h2h-sim"><h3>🎲 Who comes out on top?</h3><p class="h2h-verdict"><b>${esc(share >= 50 ? pa.name : pb.name)}</b> edges ${Math.max(share, 100 - share)} of 100 head-to-heads${Math.abs(share - 50) < 6 ? ": almost nothing between them" : Math.abs(share - 50) > 20 ? ": a clear winner" : ""}</p>
+        <div class="h2h-bar"><i class="a" style="width:${share}%">${share}</i><i class="b" style="width:${100 - share}%">${100 - share}</i></div><div class="h2h-bar-l"><span>${esc(pa.name)}</span><span></span><span>${esc(pb.name)}</span></div>
+        <div class="h2h-sim-grid">${areas.map(([l, ks]) => { const x = sc(pa, ks), y = sc(pb, ks); return `<div class="pf-tile"><small>${l}</small><b class="${x > y ? "ka" : y > x ? "kb" : ""}">${x > y ? esc(pa.name.split(" ").slice(-1)[0]) : y > x ? esc(pb.name.split(" ").slice(-1)[0]) : "Even"}</b><span>${x.toFixed(0)} v ${y.toFixed(0)}</span></div>`; }).join("")}
+          <div class="pf-tile"><small>Big-game form</small><b>${(sim(pa).r || 0) > (sim(pb).r || 0) ? esc(pa.name.split(" ").slice(-1)[0]) : esc(pb.name.split(" ").slice(-1)[0])}</b><span>${sim(pa).r ? sim(pa).r.toFixed(2) : "–"} v ${sim(pb).r ? sim(pb).r.toFixed(2) : "–"} avg in simmed games</span></div></div>
+        <p class="hint">Based on rating, attributes, this season and simmed-match ratings.</p></div>`;
       body = `<div class="h2h-heads"><div>${sticker(pa)}</div><div class="h2h-vs"><b>${wa}</b><span>stats won</span><b>${wb}</b></div><div>${sticker(pb)}</div></div>
-        <div class="grid g2"><div class="card"><h3>Overview</h3>
+        ${verdict}
+        <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Overview</h3>
           ${h2hRow("Rating", pa.ovr, pb.ovr, {bar: 1, max: 99})}${h2hRow("Potential", pa.pot, pb.pot, {bar: 1, max: 99})}${h2hRow("Age", pa.age, pb.age, {lower: 1})}${h2hRow("Value", pa.value, pb.value, {fmt: money, bar: 1})}
           ${h2hRow("Position", esc(pa.pos), esc(pb.pos))}${h2hRow("Club", cLink(pa.club), cLink(pb.club))}${h2hRow("Foot", esc(pa.foot || ""), esc(pb.foot || ""))}${h2hRow("Height", esc(pa.height || ""), esc(pb.height || ""))}
           ${h2hRow("Condition", pa.hp ? pa.hp.c : null, pb.hp ? pb.hp.c : null, {fmt: v => v + "%"})}${h2hRow("Honours", tro(pa), tro(pb))}</div>
@@ -2661,6 +2720,7 @@ V.h2h = () => {
           ${h2hRow("Best player", top(qa) ? pLink(top(qa).name) + ` ${top(qa).ovr}` : "", top(qb) ? pLink(top(qb).name) + ` ${top(qb).ovr}` : "")}
           ${h2hRow("Unavailable", qa.filter(p => p.hp && p.hp.s === "out").length, qb.filter(p => p.hp && p.hp.s === "out").length, {lower: 1})}</div>
           ${h2hMeet(A, B)}</div>
+        <div style="margin-top:16px">${h2hSimHtml(A, B, xa, xb)}</div>
         <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Best XI: ${esc(A)} <small class="mute">4-3-3 · ${avg(xa).toFixed(1)}</small></h3>${xiPitch(xa, () => "a")}</div><div class="card"><h3>Best XI: ${esc(B)} <small class="mute">4-3-3 · ${avg(xb).toFixed(1)}</small></h3>${xiPitch(xb, () => "b")}</div></div>
         <div class="card" style="margin-top:16px"><h3>Combined XI <small class="mute">the best of both · ${avg(comb).toFixed(1)} · <span class="ka">■</span> ${nA} from ${esc(A)}, <span class="kb">■</span> ${11 - nA} from ${esc(B)}</small></h3>${xiPitch(comb, p => qa.includes(p) ? "a" : "b")}</div>`;
     }
