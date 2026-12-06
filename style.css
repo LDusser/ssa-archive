@@ -822,3 +822,30 @@ main{padding:32px 24px 56px}
 .picker{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--page);cursor:pointer}
 .picker input[type=color]{width:44px;height:36px;border:0;padding:0;background:none;cursor:pointer;flex:none}
 .picker span{flex:1;min-width:0}.picker b{display:block;font-size:15px}.picker small{color:var(--mute);font-size:12px}
+
+/* ---- Team of the Week / Season / Tournament ---- */
+.tot-ctl{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 18px}.tot-ctl .fld{min-width:240px}
+.tot-wrap{--pc1:#1b1b1f;--pc2:#3a3a42;--pink:#e9c46a;--ptext:#f7e7b4;border-radius:18px;padding:18px;background:radial-gradient(ellipse at 50% -20%,color-mix(in srgb,var(--pink) 30%,transparent),transparent 60%),linear-gradient(160deg,var(--pc1),var(--pc2));color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+.tot-wrap.p-tots{--pc1:#0a2a6b;--pc2:#1d6fd6;--pink:#8fd3ff;--ptext:#e6f6ff}
+.tot-wrap.p-tott{--pc1:#3a0b3e;--pc2:#9c1d4c;--pink:#ffb3c7;--ptext:#ffe6ee}
+.tot-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:flex-end;margin-bottom:14px}
+.tot-title{display:block;font-family:var(--disp);font-weight:900;font-size:clamp(30px,4vw,46px);line-height:1;color:var(--ptext)}
+.tot-head small{opacity:.8}
+.tot-star{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.1);font-size:22px}
+.tot-star span{font-size:12px;opacity:.8;align-self:end}.tot-star b{grid-column:2;font-size:18px;line-height:1.1}.tot-star small{grid-column:2;font-size:12px;opacity:.75}
+.tot-pitch{max-width:640px;background:rgba(0,0,0,.18)!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),inset 0 0 0 10px transparent,inset 0 0 0 12px rgba(255,255,255,.18)!important}
+.tot-pitch::before,.tot-pitch::after,.tot-pitch .box,.tot-pitch .six{border-color:rgba(255,255,255,.22)!important}
+.promo{position:absolute;transform:translate(-50%,-50%);width:clamp(64px,15%,88px);display:flex;flex-direction:column;align-items:center;padding:6px 4px 7px;text-decoration:none;color:var(--ptext);
+  background:linear-gradient(160deg,var(--pc2),var(--pc1));border-radius:12px 12px 16px 16px;box-shadow:0 0 0 2px var(--pink),0 8px 18px rgba(0,0,0,.45);transition:transform .12s}
+.promo:hover{transform:translate(-50%,-50%) scale(1.07)}
+.promo.star{box-shadow:0 0 0 3px #ffd34d,0 0 22px rgba(255,211,77,.55),0 8px 18px rgba(0,0,0,.45)}
+.pr-top{display:flex;width:100%;justify-content:space-between;align-items:baseline;padding:0 4px;line-height:1}
+.pr-top b{font-family:var(--disp);font-weight:900;font-size:22px}.pr-top i{font-style:normal;font-size:11px;font-weight:800;opacity:.85}
+.pr-face{width:36px;height:36px;border-radius:50%;margin:3px 0;display:grid;place-items:center;background:rgba(255,255,255,.15) center/cover;font-weight:800;font-size:13px;box-shadow:0 0 0 2px var(--pink)}
+.pr-name{font-weight:800;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-rt{font-size:11px;font-weight:800;color:#ffd34d}.pr-line{font-size:10px;opacity:.8;white-space:nowrap}
+.pr-crown{position:absolute;top:-14px;right:-8px;font-size:18px}
+.tot-bench{margin-top:16px}.tot-bench > b{display:block;margin-bottom:8px;color:var(--ptext)}
+.tot-bench > div{display:flex;flex-wrap:wrap;gap:10px}
+.tot-bench .promo{position:relative;transform:none;width:86px}.tot-bench .promo:hover{transform:scale(1.05)}
+@media (max-width:560px){.promo{width:18%;padding:4px 2px}.pr-face{display:none}.pr-top b{font-size:17px}.pr-line{display:none}}

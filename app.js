@@ -1158,6 +1158,97 @@ function bindEdit() {
   };
 }
 
+/* ---------------- Team of the Week / Season / Tournament ---------------- */
+let TOT = {kind: "totw", src: "", league: "", season: "", comp: "", days: "7"};
+const TOT_INFO = {totw: ["Team of the Week", "The best XI from a round of games."], tots: ["Team of the Season", "The best XI over a whole season."], tott: ["Team of the Tournament", "The best XI from one competition."]};
+const compBase = c => String(c || "").replace(/\s*[·|-]\s*.*$/, "").replace(/\b(Final|Semi-Final|Quarter-Final|Round of \d+|Group [A-H]|Opening day|Title decider|Derby)\b.*$/i, "").trim() || c;
+function totBoost(kind, r, i) { if (kind === "tots") return i < 3 ? 5 : 4; if (kind === "tott") return r >= 8.3 ? 4 : 3; return r >= 8.5 ? 3 : r >= 8 ? 2 : 1; }
+function totCandidates() {
+  const agg = {}, add = (name, r, g, a, apps, cs, club) => { const p = findP(name); if (!p || p.retired) return; const x = agg[p.id] ||= {p, rs: 0, apps: 0, g: 0, a: 0, cs: 0, club: club || p.club}; x.rs += r * apps; x.apps += apps; x.g += g || 0; x.a += a || 0; x.cs += cs || 0; };
+  let label = "", minApps = 1;
+  if (TOT.kind === "tots") {
+    const ss = Object.keys(D.stats || {}); const s = TOT.season || ss[ss.length - 1]; label = `${s}${TOT.league ? " · " + TOT.league : ""}`;
+    const rows = (D.stats[s] || []).filter(r => !TOT.league || r.league === TOT.league);
+    rows.forEach(r => add(r.name, r.rating || 0, r.goals, r.assists, r.apps, r.cs, r.club));
+    const mx = Math.max(0, ...rows.map(r => r.apps)); minApps = Math.max(3, Math.round(mx * .45));
+  } else if (TOT.kind === "tott") {
+    const comp = TOT.comp; label = comp || "";
+    (D.matches || []).filter(m => compBase(m.comp) === comp).forEach(m => (m.rt || []).forEach(([n, side, r, g, a]) => add(n, r, g, a, 1, 0, m[side])));
+  } else if (TOT.src.startsWith("r")) {
+    const rd = (D.rounds || [])[+TOT.src.slice(1)]; if (rd) {
+      const rows = rd.rows.filter(x => !TOT.league || x[2] === TOT.league);
+      const gw = [...new Set(rows.map(x => x[4] === x[5] ? `GW ${x[4]}` : `GW ${x[4]}–${x[5]}`))];
+      label = `${rd.season} · ${gw.length === 1 ? gw[0] : "simmed round"}${TOT.league ? " · " + TOT.league : ""}`;
+      rows.forEach(x => add(x[0], x[10], x[7], x[8], x[6], x[9], x[1]));
+    }
+  } else {
+    const since = TOT.days === "all" ? 0 : Date.now() / 1000 - (+TOT.days || 7) * 86400;
+    label = TOT.days === "all" ? "every played match" : `played matches, last ${TOT.days} days`;
+    (D.matches || []).filter(m => (m.t || 0) >= since).forEach(m => (m.rt || []).forEach(([n, side, r, g, a]) => add(n, r, g, a, 1, 0, m[side])));
+  }
+  const list = Object.values(agg).filter(x => x.apps >= minApps).map(x => { const r = x.rs / x.apps; return {...x, r, score: r * 10 + 1.4 * (x.g + .6 * x.a) / x.apps + (x.p.pos === "GK" || ["CB", "LB", "RB"].includes(x.p.pos) ? 1.2 * x.cs / x.apps : 0)}; });
+  return {list, label};
+}
+function totBuild() {
+  const {list, label} = totCandidates(); if (list.length < 5) return {label, xi: null};
+  const F = D.meta?.formations || {}, forms = ["4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "4-3-3 (attacking)", "3-4-3"].filter(f => F[f]);
+  const pseudo = list.map(x => ({...x.p, ovr: Math.round(x.score), _x: x}));
+  let best = null;
+  for (const f of forms) { const xi = pickXi(pseudo, F[f]), sc = xi.reduce((t, [, s_]) => t + (s_ ? s_[1] : 50), 0); if (!best || sc > best[0]) best = [sc, f, xi]; }
+  const [, form, xi] = best, used = new Set(xi.filter(x => x[1]).map(x => x[1][0].id));
+  const bench = pseudo.filter(q => !used.has(q.id)).sort((a, b) => b._x.score - a._x.score).slice(0, 7).map(q => q._x);
+  const order = xi.filter(x => x[1]).map(x => x[1][0]._x).sort((a, b) => b.score - a.score);
+  return {label, form, shape: F[form], xi: xi.map(([pos, s_]) => [pos, s_ ? s_[0]._x : null]), bench, star: order[0], rank: new Map(order.map((x, i) => [x.p.id, i]))};
+}
+function promoCard(x, kind, pos, i, xy, star) {
+  const p = x.p, boost = totBoost(kind, x.r, i), o = Math.min(99, p.ovr + boost);
+  const face = p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
+  const line = kind === "tots" ? `${x.g}G ${x.a}A · ${x.apps} apps` : x.g || x.a ? `${x.g ? x.g + "G " : ""}${x.a ? x.a + "A" : ""}` : `${x.apps} app${x.apps > 1 ? "s" : ""}`;
+  return `<a class="promo p-${kind}${star ? " star" : ""}" href="#/player/${encodeURIComponent(p.id)}" ${xy ? `style="left:${xy[0]}%;top:${xy[1]}%"` : ""} title="${esc(p.name)}: ${x.r.toFixed(2)} average rating">
+    <span class="pr-top"><b>${o}</b><i>${esc(pos || p.pos)}</i></span><span class="pr-face${face ? " img" : ""}" ${face}>${face ? "" : esc(p.name.split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span>
+    <span class="pr-name">${esc(p.name.split(/\s+/).slice(-1)[0])}</span><span class="pr-rt">★ ${x.r.toFixed(1)}</span><span class="pr-line">${line}</span>${star ? `<span class="pr-crown" aria-label="Player of the ${kind === "totw" ? "week" : kind === "tots" ? "season" : "tournament"}">👑</span>` : ""}</a>`;
+}
+V.tots = () => {
+  const kinds = Object.entries(TOT_INFO).map(([k, [l]]) => `<a href="#" data-tk="${k}" class="${TOT.kind === k ? "on" : ""}">${l}</a>`).join("");
+  const leagues = [...new Set([...(D.clubs || []).map(c => c.league).filter(Boolean)])];
+  let ctl = "";
+  if (TOT.kind === "totw") {
+    const rds = (D.rounds || []).map((r, i) => { const gws = r.rows.map(x => x[5]); return [`r${i}`, `${r.season} · simmed up to GW ${Math.max(...gws)} · ${date(r.t)}`]; }).reverse();
+    if (!TOT.src) TOT.src = rds.length ? rds[0][0] : "live";
+    ctl = `<label class="fld">Games<select id="tot-src">${rds.map(([v, l]) => `<option value="${v}" ${TOT.src === v ? "selected" : ""}>${esc(l)}</option>`).join("")}<option value="live" ${TOT.src === "live" ? "selected" : ""}>Played matches (/match)</option></select></label>
+      ${TOT.src === "live" ? `<label class="fld">Window<select id="tot-days">${[["7", "Last 7 days"], ["14", "Last 2 weeks"], ["30", "Last 30 days"], ["all", "All time"]].map(([v, l]) => `<option value="${v}" ${TOT.days === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : `<label class="fld">League<select id="tot-lg"><option value="">All leagues</option>${leagues.map(l => `<option ${TOT.league === l ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`}`;
+  } else if (TOT.kind === "tots") {
+    const ss = Object.keys(D.stats || {}); if (!TOT.season) TOT.season = ss[ss.length - 1] || "";
+    ctl = `<label class="fld">Season<select id="tot-season">${ss.slice().reverse().map(s => `<option ${TOT.season === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+      <label class="fld">League<select id="tot-lg"><option value="">All leagues</option>${leagues.map(l => `<option ${TOT.league === l ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+  } else {
+    const comps = [...new Set((D.matches || []).filter(m => (m.rt || []).length).map(m => compBase(m.comp)))];
+    if (!comps.includes(TOT.comp)) TOT.comp = comps[0] || "";
+    ctl = `<label class="fld">Competition<select id="tot-comp">${comps.map(c => `<option ${TOT.comp === c ? "selected" : ""}>${esc(c)}</option>`).join("") || "<option>No rated matches yet</option>"}</select></label>`;
+  }
+  const t = totBuild();
+  const body = !t.xi ? `<div class="empty card">Not enough rated games here yet. ${TOT.kind === "totw" ? "Team of the Week fills in from <code>/season sim</code> rounds and finished <code>/match</code> games." : TOT.kind === "tott" ? "Team of the Tournament needs finished <code>/match</code> games with ratings in that competition." : "Season stats come from <code>/season sim</code>."}</div>` : (() => {
+    const xy = slotXY(t.shape);
+    return `<div class="tot-wrap p-${TOT.kind}"><div class="tot-head"><div><b class="tot-title">${TOT_INFO[TOT.kind][0]}</b><small>${esc(t.label)} · ${esc(t.form)}</small></div>
+      <div class="tot-star">👑 <span>${TOT.kind === "totw" ? "Player of the week" : TOT.kind === "tots" ? "Player of the season" : "Player of the tournament"}</span><b>${esc(t.star.p.name)}</b><small>${t.star.r.toFixed(2)} average · ${esc(t.star.club)}</small></div></div>
+      <div class="tot-pitch fpitch"><i class="box top"></i><i class="box bot"></i><i class="six top"></i><i class="six bot"></i>${t.xi.map(([pos, x], i) => x ? promoCard(x, TOT.kind, pos, t.rank.get(x.p.id), xy[i], x === t.star) : "").join("")}</div>
+      <div class="tot-bench"><b>Bench</b><div>${t.bench.map(x => promoCard(x, TOT.kind, x.p.pos, 9, null, false)).join("")}</div></div></div>
+      <p><button class="btn" id="tot-copy" type="button">Copy for Discord</button> <span class="status" id="tot-st"></span></p>`;
+  })();
+  return `<h1 class="page">${TOT_INFO[TOT.kind][0]}</h1><p class="sub">The best XI from any round, season or competition, picked from match ratings, goals, assists and clean sheets. Generate one whenever you like. Their cards get an in-form boost, like FIFA.</p>
+    <div class="chips" id="tot-kinds">${kinds}</div><div class="card tot-ctl">${ctl}</div>${body}`;
+};
+function bindTots() {
+  document.querySelectorAll("[data-tk]").forEach(a => a.onclick = e => { e.preventDefault(); TOT.kind = a.dataset.tk; route(); });
+  const on = (id, k) => { const el = $(id); if (el) el.onchange = () => { TOT[k] = el.value; route(); }; };
+  on("#tot-src", "src"); on("#tot-days", "days"); on("#tot-lg", "league"); on("#tot-season", "season"); on("#tot-comp", "comp");
+  const c = $("#tot-copy"); if (c) c.onclick = async () => {
+    const t = totBuild(), em = {totw: "⭐", tots: "🏆", tott: "🌍"}[TOT.kind];
+    const lines = [`${em} **${TOT_INFO[TOT.kind][0]}** · ${t.label} (${t.form})`, ...t.xi.filter(([, x]) => x).map(([pos, x]) => `\`${pos.padEnd(3)}\` **${x.p.name}** ${Math.min(99, x.p.ovr + totBoost(TOT.kind, x.r, t.rank.get(x.p.id)))} · ${x.r.toFixed(2)}${x.g ? ` · ${x.g}G` : ""}${x.a ? ` ${x.a}A` : ""} · ${x.club}`), `👑 **${t.star.p.name}**`, `Bench: ${t.bench.map(x => x.p.name).join(", ")}`];
+    try { await navigator.clipboard.writeText(lines.join("\n")); $("#tot-st").textContent = "Copied. Paste it in Discord."; } catch (e) { $("#tot-st").textContent = "Couldn't copy here."; }
+  };
+}
+
 /* ---------------- claims: "this is mine", approved by staff ---------------- */
 function claimBtn(kind, id, label, owner) {
   const u = me(); if (!D.api || !u || (owner && owner === u.id)) return "";
@@ -1316,6 +1407,7 @@ function route() {
   const fn = V[page || "home"] || V.home;
   $("#app").innerHTML = fn(arg, arg2);
   if (page === "edit") bindEdit();
+  if (page === "tots") bindTots();
   bindClaims();
   if (page === "fit") {
     const go = () => { const nm = $("#fitp").value.trim(), q = D.players.find(x => norm(x.name) === norm(nm)), c = $("#fitc").value; if (q) location.hash = `#/fit/${encodeURIComponent(q.id)}${c ? "/" + encodeURIComponent(c) : ""}`; };
