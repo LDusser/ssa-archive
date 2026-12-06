@@ -2461,7 +2461,21 @@ V.cups = (k) => {
   const groups = c.groups ? `<h2 class="sec">League phase</h2><div class="cup-groups">${Object.keys(c.groups).map(L => `<div class="card"><h3>Group ${L}</h3><table class="tbl cup-tbl"><tr><th></th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>
     ${cupTable(c, L).map((r, i) => `<tr class="${i < 2 ? "q" : i === 2 && ["ucl", "uel"].includes(CUPK) ? "drop" : ""}"><td>${i + 1}</td><td>${cLink(r.t)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.GF - r.GA}</td><td><b>${3 * r.W + r.D}</b></td></tr>`).join("")}</table></div>`).join("")}</div><p class="hint">The top two of each group go through.${CUPK === "ucl" ? " Third place drops into the Europa League knockout play-off." : CUPK === "uel" ? " Third place drops into the Conference League knockout play-off. Runners-up play the teams dropping down from the Champions League in a knockout play-off; group winners go straight to the quarter-finals." : CUPK === "uecl" ? " Runners-up play the teams dropping down from the Europa League in a knockout play-off; group winners go straight to the quarter-finals." : ""}</p>` : "";
   const koStages = stages.filter(s => !s.startsWith("League Phase"));
-  const bracket = koStages.length ? `<h2 class="sec">Knockouts</h2><div class="cup-bracket">${koStages.map(st => `<div class="cup-col"><h4>${esc(st)}</h4>${c.fixtures.filter(f => f.stage === st).map(fxRow).join("")}</div>`).join("")}${c.champion ? `<div class="cup-col"><h4>Champions</h4><div class="cup-champ">🏆 ${cLink(c.champion)}</div></div>` : ""}</div>` : "";
+  // rounds that aren't drawn yet: who's already waiting there (group winners after a play-off), and the winners still to come
+  const NEXT = {"Knockout Play-off": "Quarter-Final", "Quarter-Final": "Semi-Final", "Semi-Final": "Final"};
+  const ties = st => { const fs = c.fixtures.filter(f => f.stage === st); return fs.some(f => f.leg) ? fs.filter(f => f.leg === 1) : fs; };
+  const ghost = [];
+  if (!c.champion && koStages.length) {
+    let st = koStages[koStages.length - 1], prev = ties(st).length;
+    while (NEXT[st] && !stages.includes(NEXT[st])) {
+      const nx = NEXT[st], wait = st === "Knockout Play-off" ? (c.po_winners_of || []) : [];
+      const rows = wait.length ? wait.map((t, i) => `<div class="cup-fx ghost"><span class="h">${esc(t)}</span><b>v</b><span class="a">Play-off winner</span><small>waiting${nx !== "Final" && c.kind === "euro" ? " · two legs" : ""}</small></div>`)
+        : Array.from({length: Math.max(1, Math.floor(prev / 2))}, (_, i) => `<div class="cup-fx ghost"><span class="h">Winner ${st === "Quarter-Final" ? "QF" : st === "Semi-Final" ? "SF" : "tie"} ${2 * i + 1}</span><b>v</b><span class="a">Winner ${st === "Quarter-Final" ? "QF" : st === "Semi-Final" ? "SF" : "tie"} ${2 * i + 2}</span></div>`);
+      ghost.push(`<div class="cup-col"><h4>${esc(nx)}</h4>${rows.join("")}</div>`);
+      prev = wait.length || Math.max(1, Math.floor(prev / 2)); st = nx;
+    }
+  }
+  const bracket = koStages.length ? `<h2 class="sec">Knockouts</h2><div class="cup-bracket">${koStages.map(st => `<div class="cup-col"><h4>${esc(st)}</h4>${c.fixtures.filter(f => f.stage === st).map(fxRow).join("")}</div>`).join("")}${ghost.join("")}${c.champion ? `<div class="cup-col"><h4>Champions</h4><div class="cup-champ">🏆 ${cLink(c.champion)}</div></div>` : ""}</div>` : "";
   const mdStages = stages.filter(s => s.startsWith("League Phase"));
   const mds = mdStages.length ? `<h2 class="sec">League phase results</h2><div class="cup-mds">${mdStages.map(st => `<div class="card"><h4>${esc(st.replace("League Phase MD", "Matchday "))}</h4>${c.fixtures.filter(f => f.stage === st).map(fxRow).join("")}</div>`).join("")}</div>` : "";
   return `<h1 class="page">Cups & Europe</h1><p class="lead">${esc(d.season || "")} · every match is played by Kairo's match engine. Click a result to watch it.${d.seeded ? ` European places and seeding come from the ${esc(d.seeded)} final tables.` : ""}</p>

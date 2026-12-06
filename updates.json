@@ -1222,5 +1222,15 @@
     "The bracket shows 1st and 2nd legs with the aggregate score. Domestic cups stay one match"
    ]
   ]
+ },
+ {
+  "v": "13.6.1",
+  "title": "Full brackets",
+  "items": [
+   [
+    "improved",
+    "Knockout brackets show every round from the start: group winners waiting in the quarter-finals for a play-off winner, then Winner QF 1 v Winner QF 2 and so on through to the final"
+   ]
+  ]
  }
 ]
