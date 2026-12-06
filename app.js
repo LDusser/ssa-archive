@@ -2687,9 +2687,11 @@ function utCups() {
   const last = c && c.over ? `<p class="hint">Last tournament: ${esc((cur || {}).name || "")} · ${c.champion ? "🏆 Champions!" : `out in the ${UT_RNAMES[Math.max(0, c.res.length - 1)]}`} · +${coins(c.prize || 0)}</p>` : "";
   return `<p class="hint">Knockout cups: four rounds from the Round of 16 to the final, each opponent stronger than the last. Draws go to penalties. You keep prize money for every round you reach. Trophies won: <b>${UT.st.cupsWon || 0}</b>.</p>
     ${active}${last}
-    <div class="ut-cups">${cups.map(x => `<div class="card ut-cup cup-${x.k}"><div class="cup-art">🏆<small>${esc(x.name)}</small></div>
-      <p>${esc(x.desc)}</p><small>Opponents rated ${x.opp[0]} to ${x.opp[3] === "goat" ? "101" : x.opp[3]} · winner ${coins(x.win)}${x.pack ? ` + ${esc(utPackName(x.pack))}` : ""} · final ${coins(x.prize[3])}</small>
-      <button class="btn" data-cup="${x.k}" ${c && !c.over ? "disabled" : ""}>${x.fee ? `Enter · <span class="coin"></span> ${coins(x.fee)}` : `Enter free${x.daily ? ` (${Math.max(0, x.daily - (plays[x.k] || 0))} left today)` : ""}`}</button></div>`).join("")}</div>`;
+    <div class="ut-cups">${cups.map(x => { const lock = x.need && !((UT.st.cupWon || {})[x.need] > 0) && !UT.st.admin, top = x.opp[3] === "pantheon" ? x.pantheonAt || 100 : x.opp[3] === "goat" ? x.goatAt || 101 : x.opp[3];
+      return `<div class="card ut-cup cup-${x.k}${lock ? " locked" : ""}"><div class="cup-art">${x.k === "pantheon" ? "🏛️" : "🏆"}<small>${esc(x.name)}</small></div>
+      <p>${esc(x.desc)}</p><small>Opponents rated ${x.opp[0]} to ${top}${x.minRating ? ` · your squad must be ${x.minRating}+` : ""} · winner ${coins(x.win)}${x.pack ? ` + ${esc(utPackName(x.pack))}` : ""} · final ${coins(x.prize[3])}</small>
+      ${lock ? `<p class="cup-lock">🔒 Win the ${esc((cups.find(y => y.k === x.need) || {}).name || x.need)} to unlock</p>` : ""}
+      <button class="btn" data-cup="${x.k}" ${(c && !c.over) || lock ? "disabled" : ""}>${x.fee ? `Enter · <span class="coin"></span> ${coins(x.fee)}` : `Enter free${x.daily ? ` (${Math.max(0, x.daily - (plays[x.k] || 0))} left today)` : ""}`}</button></div>`; }).join("")}</div>`;
 }
 function bindCups() {
   document.querySelectorAll("[data-cup]").forEach(b => b.onclick = async () => { b.disabled = true; try { await utAct({action: "cup_enter", cup: b.dataset.cup}); SFX.whistle(0, .4); utRender(); } catch (e) { alertBox(e.message); b.disabled = false; } });

@@ -1028,5 +1028,23 @@
     "Trade-ups now go one step further: ten Mythic specials get you a G.O.A.T card that nobody owns yet. Each G.O.A.T still exists only once"
    ]
   ]
+ },
+ {
+  "v": "12.1.0",
+  "title": "The Pantheon",
+  "items": [
+   [
+    "new",
+    "The Pantheon: the cup beyond the G.O.A.T Cup. Unlocked by winning the G.O.A.T Cup, and your squad has to be rated 95+"
+   ],
+   [
+    "new",
+    "Rounds against 93 and 96 rated sides, then the G.O.A.T Squad at 98 in the semi-final, and The Pantheon at 100 in the final"
+   ],
+   [
+    "new",
+    "Entry 500,000 coins. Prize money 100k / 300k / 750k / 1.5M per round reached, and the winner gets 5,000,000 coins plus The Vault"
+   ]
+  ]
  }
 ]

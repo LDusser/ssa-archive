@@ -1634,3 +1634,5 @@ body.uv-open{overflow:hidden}
 .tu-reel-mark{width:4px;height:250px;background:#facc15;position:absolute;z-index:2;box-shadow:0 0 14px #facc15}
 .tu-reel-t{color:#e5e7eb;margin-top:14px;font-weight:700}
 .pk-badge.elite{background:linear-gradient(90deg,#b45309,#f59e0b);color:#fff}
+.ut-cup.cup-pantheon{background:linear-gradient(160deg,#1a1205,#050505);color:#fef3c7;box-shadow:0 0 0 2px #d4af37}.ut-cup.cup-pantheon p,.ut-cup.cup-pantheon small{color:#e7d8b0}
+.ut-cup.locked{opacity:.75}.cup-lock{font-weight:800;color:#d4af37}
