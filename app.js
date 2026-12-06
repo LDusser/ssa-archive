@@ -1939,8 +1939,15 @@ function utMatch(r) {
     const rows = t => t.players.slice().sort((a, b) => b.r - a.r).map(p => `<li class="${p.name === m.motm ? "is-motm" : ""}"><span class="mono">${esc(p.pos)}</span><b>${esc(p.name)}</b><em class="rt r${p.r >= 8 ? "h" : p.r >= 7 ? "m" : p.r >= 6 ? "n" : "l"}">${p.r.toFixed(1)}</em></li>`).join("");
     const st = (l, a, b) => { const t = (+a || 0) + (+b || 0) || 1; return `<div class="um-st"><b>${a}</b><div><small>${l}</small><span class="um-split"><i style="width:${(+a || 0) / t * 100}%"></i></span></div><b>${b}</b></div>`; };
     $("#um-end").innerHTML = `<div class="um-ft ${res[1]}"><div><small>Full time · ${res[0]}</small><b class="um-ftsc"><em>${esc(m.home.name)}</em> ${(m.score || sc)[0]} – ${(m.score || sc)[1]} <em>${esc(m.away.name)}</em></b></div><span>${r.site ? "" : r.paid ? `<span class="coin"></span> +${coins(r.coins)}` : "No coins this time"}</span></div>
-      <div class="um-stats2">${st("Possession", m.stats[0].poss, m.stats[1].poss)}${st("Shots", m.stats[0].sh, m.stats[1].sh)}${st("On target", m.stats[0].sot, m.stats[1].sot)}</div>
+      <div class="um-stats2">${st("Possession", m.stats[0].poss, m.stats[1].poss)}${st("Shots", m.stats[0].sh, m.stats[1].sh)}${st("On target", m.stats[0].sot, m.stats[1].sot)}
+        ${m.more ? (() => { const H = m.more.home || {}, A = m.more.away || {}, pct = x => x.passes ? Math.round((x.passes_ok || 0) / x.passes * 100) : 0;
+          return st("Passes", H.passes || 0, A.passes || 0) + st("Pass accuracy %", pct(H), pct(A)) + st("Tackles won", H.tackles_won || 0, A.tackles_won || 0) + st("Corners", H.corners || 0, A.corners || 0) + st("Fouls", H.fouls || 0, A.fouls || 0) + st("Offsides", H.offsides || 0, A.offsides || 0) + st("Yellow cards", H.yellows || 0, A.yellows || 0) + st("Red cards", H.reds || 0, A.reds || 0); })() : ""}</div>
+      ${m.allEv ? `<div class="um-tl"><h4>Timeline</h4>${m.allEv.filter(e => ["goal", "pen_goal", "own_goal", "yellow", "red", "sub"].includes(e.t)).map(e => `<div class="um-tle ${e.side === "away" ? "aw" : "hm"}"><b>${e.min || 0}'</b> ${{goal: "⚽", pen_goal: "⚽ (pen)", own_goal: "⚽ (og)", yellow: "🟨", red: "🟥", sub: "🔁"}[e.t]} ${e.t === "sub" ? `${esc(e.on || "")} <small>for ${esc(e.off || "")}</small>` : esc(e.who || "")}${e.assist ? ` <small>assist ${esc(e.assist)}</small>` : ""}</div>`).join("") || `<p class="hint">Nothing to note.</p>`}</div>` : ""}
       <div class="um-rts"><div><h4>${esc(m.home.name)}</h4><ul>${rows(m.home)}</ul></div><div><h4>${esc(m.away.name)}</h4><ul>${rows(m.away)}</ul></div></div>
+      ${m.pst && Object.keys(m.pst).length ? (() => { const tbl = sd => { const L = (m.rt || []).filter(x => x[1] === sd).sort((a, b) => b[2] - a[2]);
+          return `<div class="scroll"><table class="tbl um-pst"><thead><tr><th>${esc(sd === "home" ? m.home.name : m.away.name)}</th><th class="n">Rtg</th><th class="n">G</th><th class="n">A</th><th class="n" title="Shots (on target)">Sh</th><th class="n" title="Key passes">KP</th><th class="n" title="Passes completed / attempted">Pass</th><th class="n" title="Tackles won">Tkl</th><th class="n" title="Interceptions">Int</th><th class="n" title="Dribbles won">Drb</th><th class="n" title="Aerials won">Air</th><th class="n" title="Saves">Sv</th></tr></thead><tbody>
+            ${L.map(([n, , r, g, a]) => { const x = m.pst[n] || []; return `<tr class="${n === m.motm ? "is-motm" : ""}"><td>${esc(n.replace(/ \(.*\)$/, ""))}</td><td class="n"><b>${(+r).toFixed(1)}</b></td><td class="n">${g || ""}</td><td class="n">${a || ""}</td><td class="n">${x[0] ? `${x[0]} (${x[1]})` : ""}</td><td class="n">${x[2] || ""}</td><td class="n">${x[3] ? `${x[4]}/${x[3]}` : ""}</td><td class="n">${x[5] || ""}</td><td class="n">${x[6] || ""}</td><td class="n">${x[7] || ""}</td><td class="n">${x[10] || ""}</td><td class="n">${x[8] || ""}</td></tr>`; }).join("")}</tbody></table></div>`; };
+        return `<details class="um-more" open><summary>Player stats</summary>${tbl("home")}${tbl("away")}</details>`; })() : ""}
       <p class="um-motm">⭐ Man of the match: <b>${esc(m.motm)}</b></p>
       ${r.pens ? `<p class="um-pay"><span>Penalties <b>${r.pens[0]}–${r.pens[1]}</b></span></p>` : ""}${r.round ? `<p class="um-pay"><span>${esc(r.round)}: <b>${r.result === "W" ? (r.champion ? "🏆 Champions!" : "through to the next round") : "knocked out"}</b></span></p>` : ""}
       ${r.pay ? `<p class="um-pay">${[["Result", r.pay.base], ["Goals", r.pay.goals], ["Clean sheet", r.pay.cs], ["🔥 Upset bonus", r.pay.upset], ["🪜 Ladder first win", r.ladderBonus]].filter(x => x[1]).map(([l, v]) => `<span>${l} <b>+${coins(v)}</b></span>`).join("")}</p>` : ""}
@@ -2371,14 +2378,17 @@ function simMatchR(m) {
   const ev = (m.events || []).filter(e => ["goal", "pen_goal", "own_goal", "yellow", "red"].includes(e.t)).map(e => ({min: e.min || 0, t: /goal/.test(e.t) ? "goal" : "card", s: e.side === "away" ? 1 : 0, who: e.who || "", ast: e.assist || ""})).sort((a, b) => a.min - b.min);
   const ts = m.ts || {home: {}, away: {}}, ph = m.poss || 50;
   return {site: true, comp: m.comp, plays: m.plays || [], match: {home: side("home"), away: side("away"), events: ev, motm: m.motm || "",
-    score: [m.score ? m.score.home : 0, m.score ? m.score.away : 0], stats: [{poss: ph, sh: ts.home.shots || 0, sot: ts.home.sot || 0}, {poss: 100 - ph, sh: ts.away.shots || 0, sot: ts.away.sot || 0}]}};
+    score: [m.score ? m.score.home : 0, m.score ? m.score.away : 0], stats: [{poss: ph, sh: ts.home.shots || 0, sot: ts.home.sot || 0}, {poss: 100 - ph, sh: ts.away.shots || 0, sot: ts.away.sot || 0}],
+    more: ts, pst: m.pst || {}, rt: m.rt || [], allEv: (m.events || []).slice().sort((a, b) => (a.min || 0) - (b.min || 0)), weather: m.weather || ""}};
 }
+let SIMBACK = false, SIMPREV = "";
+window.addEventListener("hashchange", e => { const from = (e.oldURL.split("#")[1] || ""); SIMBACK = /^#\/sim\/./.test(location.hash) && !!from && !/^\/sim\/./.test(from); });
 V.sim = (id) => {
   const staff = isStaff(me()), all = (D.matches || []).slice().reverse();
   if (id) {
     const m = all.find(x => x.id === decodeURIComponent(id));
     if (!m) return `<div class="empty">That match isn't in the archive. <a href="#/sim">Back</a></div><div id="ut-modal" hidden></div>`;
-    setTimeout(() => { if (!UT.pool) utLoad().catch(() => {}); utMatch({...simMatchR(m), onDone: () => { location.hash = "#/sim"; }}); }, 30);
+    setTimeout(() => { if (!UT.pool) utLoad().catch(() => {}); utMatch({...simMatchR(m), onDone: () => { if (SIMBACK) history.back(); else location.hash = "#/sim"; }}); }, 30);
     return `<p><a href="#/sim">← Simulation</a></p><div id="ut-modal" hidden></div><p class="hint">Replaying ${esc(m.home)} v ${esc(m.away)}…</p>`;
   }
   SIMF ||= [{home: "", away: "", comp: "", stage: ""}];
@@ -2407,7 +2417,7 @@ async function simWatch(st) {   // keep checking for the new matches, then refre
   SIMWAIT = Date.now(); const h0 = D.hash;
   for (let i = 0; i < 24; i++) {
     await new Promise(r => setTimeout(r, 10000));
-    try { const d = await fetch("data.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.json()); if (d.hash !== h0) { D = d; idx(); SIMWAIT = 0; if (/^#\/(sim|cups)/.test(location.hash)) route(); alertBox("New results are in."); return; } } catch (e) {}
+    try { const d = await fetch("data.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.json()); if (d.hash !== h0) { D = d; idx(); SIMWAIT = 0; if (/^#\/(sim|cups)/.test(location.hash) && !/^#\/sim\/./.test(location.hash) && !document.querySelector("#ut-modal:not([hidden])")) route(); alertBox("New results are in."); return; } } catch (e) {}
   }
   SIMWAIT = 0; if (st && document.body.contains(st)) st.textContent = "Still waiting. Is Kairo online? Check your edits in Settings.";
 }

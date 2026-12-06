@@ -1232,5 +1232,27 @@
     "Knockout brackets show every round from the start: group winners waiting in the quarter-finals for a play-off winner, then Winner QF 1 v Winner QF 2 and so on through to the final"
    ]
   ]
+ },
+ {
+  "v": "13.7.0",
+  "title": "Detailed match reports",
+  "items": [
+   [
+    "new",
+    "Match replays end with a full report: possession, shots, on target, passes, pass accuracy, tackles won, corners, fouls, offsides and cards"
+   ],
+   [
+    "new",
+    "A timeline of goals (with assists), cards and substitutions"
+   ],
+   [
+    "new",
+    "Player stats for both teams: rating, goals, assists, shots (on target), key passes, passes completed, tackles, interceptions, dribbles, aerials and saves"
+   ],
+   [
+    "fix",
+    "Watching a replay no longer kicks you back to the Simulation page when new results come in, and Done takes you back to the page you came from (like Cups & Europe)"
+   ]
+  ]
  }
 ]
