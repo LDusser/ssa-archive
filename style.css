@@ -1341,3 +1341,6 @@ main{padding:32px 24px 56px}
 select option,select optgroup{background:#fff;color:#141821}
 :root[data-theme=dark] select option,:root[data-theme=dark] select optgroup{background:#1c2130;color:#eef1f7}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) select option{background:#1c2130;color:#eef1f7}}
+#upd-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;border:0;border-radius:99px;padding:12px 20px;font:700 15px var(--body);
+  background:var(--blue);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;max-width:calc(100vw - 32px)}
+.ut-make-price{background:var(--bg);border-radius:12px;padding:10px 12px;margin:0}

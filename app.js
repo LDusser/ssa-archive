@@ -1274,6 +1274,24 @@ async function hardRefresh() {
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#hard-refresh, [data-hardrefresh]")) { e.preventDefault(); hardRefresh(); } });
 try { const u = new URL(location.href); if (u.searchParams.has("fresh")) { u.searchParams.delete("fresh"); history.replaceState(null, "", u.pathname + u.search + u.hash); } } catch (e) {}
 
+/* ---------------- updates: phones keep old copies of the site, so check for a newer version and offer it ---------------- */
+const MY_VER = ((document.querySelector('script[src*="app.js"]') || {}).src || "").split("v=")[1] || "";
+async function checkUpdate(auto) {
+  if (!MY_VER) return;
+  try {
+    const ix = await fetch("index.html?u=" + Date.now(), {cache: "no-store"}).then(r => r.text());
+    const v = (ix.match(/app\.js\?v=([0-9a-f]+)/) || [])[1];
+    if (!v || v === MY_VER) return;
+    if (auto) return hardRefresh();
+    if (document.getElementById("upd-bar")) return;
+    const b = document.createElement("button"); b.id = "upd-bar"; b.type = "button"; b.dataset.hardrefresh = "1";
+    b.textContent = "⟳ A new version of the site is out. Tap to update"; document.body.append(b);
+  } catch (e) {}
+}
+setTimeout(() => checkUpdate(false), 4000);
+setInterval(() => checkUpdate(false), 5 * 60e3);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(!document.querySelector("#ut-modal:not([hidden])") && !/edit|settings/.test(location.hash) && !(location.hash.includes("ut") && UT.tab === "make")); });
+
 /* ---------------- sound effects: all made live with Web Audio, no audio files ---------------- */
 const SFX = (() => {
   let ctx = null, master = null, noiseBuf = null;
@@ -1391,11 +1409,11 @@ V.ut = () => {
   if (!D.api) return head + `<div class="empty card">Ultimate Team needs the login backend.</div>`;
   if (!u) return head + `<div class="empty card"><p>Log in with Discord to get your starting coins and first packs.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a></div>`;
   if (!UT.pool || !UT.st) return head + `<div class="card" id="ut-load"><p class="hint">Opening your club…</p></div>`;
-  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ...(isStaff(me()) ? [["make", "Card creator"]] : [])].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
+  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"]].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
   const owned = Object.values(UT.st.col || {}).reduce((t, n) => t + n, 0);
   return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins"><span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
-    ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>🎁 ${esc(m.text)}${m.coins ? ` <b>+${coins(m.coins)}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
-    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "make" && isStaff(me()) ? utMake() : utTypes()}</div>
+    ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>🎁 ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
+    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "make" ? utMake() : utTypes()}</div>
     <div id="ut-modal" hidden></div>`;
 };
 const pkArt = (p, big) => `<div class="pk-art${p.light ? " light" : ""} pk-c-${esc(p.cat)}" style="--k1:${p.col[0]};--k2:${p.col[1]}"><em>${esc(p.cat === "2K" ? "MyTEAM" : p.cat)}</em><span>${big}</span><small>${p.pick ? "pick" : p.n === 1 ? "card" : "cards"}</small></div>`;
@@ -1625,38 +1643,44 @@ function M_ut_make_bind(rd) {
   ["mk-ver", "mk-pos", "mk-rarity", "mk-packable", "mk-give"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
   ["mk-ovr", "mk-c1", "mk-c2", "mk-tx"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
   ["mk-player", "mk-type_name", "mk-desc"].forEach(id => { const el = $("#" + id); if (el) el.onchange = redraw; });
-  $("#mk-save").onclick = async () => { rd(); const f = UT.mk, st = $("#mk-st"); $("#mk-save").disabled = true; st.textContent = "Sending…";
+  $("#mk-save").onclick = async () => { rd(); const f = UT.mk, st = $("#mk-st");
+    if (!UT.st.freeCards && !confirm(`Buy a ${f.ovr} ${f.type_name || "custom"} card of ${f.player} for ${coins(UT.st.cardPrice || 500000)} coins?`)) return; $("#mk-save").disabled = true; st.textContent = "Sending…";
     try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "utcard", id: "new", label: `Card: ${f.player}`, changes: {...f, ovr: +f.ovr}})});
-      st.textContent = "Sent. The bot makes it within a minute, then it shows up after the site updates."; }
+      st.textContent = UT.st.freeCards ? "Sent. The bot makes it within a minute, then it shows up after the site updates." : "Paid. The bot makes it within a minute and puts it in your club; it shows up after the site updates."; utLoad(true).then(() => { const c = $(".ut-coins b, #ut-coins"); }); }
     catch (e) { st.textContent = e.message; $("#mk-save").disabled = false; } };
   document.querySelectorAll("[data-mkdel]").forEach(b => b.onclick = async () => { if (!confirm("Remove this card? People who own it keep their copy.")) return;
     try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "utcard", id: b.dataset.mkdel, label: "Remove card", changes: {_remove: b.dataset.mkdel}})}); b.textContent = "Removing…"; b.disabled = true; } catch (e) { alertBox(e.message); } });
 }
 function utMake() {
   UT.mk ||= {player: "", ver: "new", ovr: 90, pos: "", type_name: "", desc: "", c1: "#ff3d7f", c2: "#1b1464", tx: "#ffffff", rarity: "rare", packable: true, give: false};
-  const f = UT.mk, vers = Object.entries(UT.pool.versions).filter(([k]) => k !== "base" && k !== "goat");
+  const free = !!UT.st.freeCards, price = UT.st.cardPrice || 500000;
+  if (!free) { UT.mk.ver = "new"; UT.mk.packable = false; UT.mk.give = false; }
+  const f = UT.mk, vers = free ? Object.entries(UT.pool.versions).filter(([k]) => k !== "base" && k !== "goat" && k !== "c_preview") : [];
+  const pl = D.players.find(x => x.name.toLowerCase() === (f.player || "").toLowerCase()), cap = free ? 105 : pl ? Math.min(99, pl.ovr + 6) : 99;
+  if (pl && +f.ovr > cap) f.ovr = cap;
   UT.pool.versions.c_preview = [f.type_name || "New type", f.desc, f.c1, f.c2, f.tx];
   const c = utMakeCard(), custom = UT.pool.cards.filter(x => (UT.pool.custom || []).includes(x[0]));
   return `<div class="ut-make"><div class="card ut-make-form">
     <h3>Make a card</h3>
+    ${free ? `<p class="hint">Free for you.</p>` : `<p class="ut-make-price"><span class="coin"></span> <b>${coins(price)}</b> coins per card. The card is yours: it goes straight into your club and never into packs. It gets its own new card type, and can be rated up to 6 above the player (99 at most).</p>`}
     <label>Player<input list="ut-mk-pl" id="mk-player" value="${esc(f.player)}" placeholder="Start typing a name"></label>
-    <datalist id="ut-mk-pl">${D.players.filter(p => !p.retired || true).map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
-    <label>Card type<select id="mk-ver"><option value="new"${f.ver === "new" ? " selected" : ""}>✨ New card type…</option>${vers.map(([k, v]) => `<option value="${k}"${f.ver === k ? " selected" : ""}>${esc(v[0])}</option>`).join("")}</select></label>
+    <datalist id="ut-mk-pl">${D.players.filter(p => free || !p.retired).map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
+    ${free ? "" : "<!--"}<label>Card type<select id="mk-ver"><option value="new"${f.ver === "new" ? " selected" : ""}>✨ New card type…</option>${vers.map(([k, v]) => `<option value="${k}"${f.ver === k ? " selected" : ""}>${esc(v[0])}</option>`).join("")}</select></label>${free ? "" : "-->"}
     ${f.ver === "new" ? `<div class="ut-make-new">
       <label>Type name<input id="mk-type_name" maxlength="30" value="${esc(f.type_name)}" placeholder="e.g. Fan Favourite"></label>
       <label>Description<input id="mk-desc" maxlength="140" value="${esc(f.desc)}" placeholder="How it's earned"></label>
       <div class="ut-make-cols"><label>Colour 1<input type="color" id="mk-c1" value="${esc(f.c1)}"></label><label>Colour 2<input type="color" id="mk-c2" value="${esc(f.c2)}"></label><label>Text<input type="color" id="mk-tx" value="${esc(f.tx)}"></label></div>
       <label>Rarity in packs<select id="mk-rarity">${["common", "uncommon", "rare", "very rare", "epic", "legendary", "mythic"].map(r => `<option${f.rarity === r ? " selected" : ""}>${r}</option>`).join("")}</select></label></div>` : ""}
-    <div class="ut-make-cols"><label>OVR<input type="number" id="mk-ovr" min="40" max="105" value="${esc(f.ovr)}"></label>
+    <div class="ut-make-cols"><label>OVR${free ? "" : ` (max ${cap})`}<input type="number" id="mk-ovr" min="40" max="${cap}" value="${esc(f.ovr)}"></label>
       <label>Position<select id="mk-pos"><option value="">His own</option>${UT_POSLIST.map(x => `<option${f.pos === x ? " selected" : ""}>${x}</option>`).join("")}</select></label></div>
-    <label class="chk"><input type="checkbox" id="mk-packable"${f.packable ? " checked" : ""}> Can be pulled from packs</label>
-    <label class="chk"><input type="checkbox" id="mk-give"${f.give ? " checked" : ""}> Give one copy to the OC's owner</label>
-    <p><button class="btn" id="mk-save"${c ? "" : " disabled"}>Make card</button> <span class="hint" id="mk-st"></span></p>
-    <p class="hint">Same player + same type replaces the old card. New cards show up after the next site update, about a minute or two. You can also use <b>/ssa ut-card</b> in Discord.</p>
+    ${free ? `<label class="chk"><input type="checkbox" id="mk-packable"${f.packable ? " checked" : ""}> Can be pulled from packs</label>
+    <label class="chk"><input type="checkbox" id="mk-give"${f.give ? " checked" : ""}> Give one copy to the OC's owner</label>` : ""}
+    <p><button class="btn" id="mk-save"${c && (free || UT.st.coins >= price) ? "" : " disabled"}>${free ? "Make card" : `Buy card · ${coins(price)}`}</button> <span class="hint" id="mk-st">${!free && UT.st.coins < price ? `You have ${coins(UT.st.coins)} coins.` : ""}</span></p>
+    <p class="hint">Same player + same type replaces the old card. New cards show up after the next site update, about a minute or two. ${free ? "You can also use <b>/ssa ut-card</b> in Discord." : ""}</p>
   </div>
   <div class="ut-make-prev">${c ? utCard(c, {w: 240}) : `<div class="empty">Pick a player to see the card.</div>`}</div></div>
   <h2 class="sec">Hand-made cards</h2>
-  ${custom.length ? `<div class="ut-grid">${custom.map(x => `<div class="ut-cell">${utCard(x, {w: 130})}<small>${esc((UT.pool.versions[x[8]] || [x[8]])[0])}${x[12] === 0 ? " · not in packs" : ""} <button class="opt sm" data-mkdel="${esc(x[0])}">Remove</button></small></div>`).join("")}</div>` : `<p class="hint">No hand-made cards with their own type yet.</p>`}`;
+  ${custom.length ? `<div class="ut-grid">${custom.map(x => `<div class="ut-cell">${utCard(x, {w: 130})}<small>${esc((UT.pool.versions[x[8]] || [x[8]])[0])}${x[12] === 0 ? " · not in packs" : ""} ${free ? `<button class="opt sm" data-mkdel="${esc(x[0])}">Remove</button>` : ""}</small></div>`).join("")}</div>` : `<p class="hint">No hand-made cards with their own type yet.</p>`}`;
 }
 function utEvo() {
   const T = UT.st.tracks || {}, E = UT.st.evo || {}, active = Object.entries(E).filter(([, e]) => !e.done), done = Object.entries(E).filter(([, e]) => e.done);
@@ -1823,7 +1847,7 @@ async function bindUt() {
   document.querySelectorAll("[data-openown]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.openown, owned: true}); utOpenAnim(r.cards, utPackName(b.dataset.openown), r.pick); } catch (e) { alertBox(e.message); b.disabled = false; } });
   if ($("#mk-save")) {
     const rd = () => { const f = UT.mk; ["player", "ver", "ovr", "pos", "type_name", "desc", "c1", "c2", "tx", "rarity"].forEach(k => { const el = $("#mk-" + k); if (el) f[k] = el.value; });
-      f.packable = $("#mk-packable").checked; f.give = $("#mk-give").checked; };
+      if ($("#mk-packable")) { f.packable = $("#mk-packable").checked; f.give = $("#mk-give").checked; } };
     M_ut_make_bind(rd);
   }
   document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { UT.typeSel = b.dataset.type; utRender(); scrollTo(0, 0); });
