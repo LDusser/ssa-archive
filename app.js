@@ -1412,11 +1412,11 @@ V.ut = () => {
   if (!D.api) return head + `<div class="empty card">Ultimate Team needs the login backend.</div>`;
   if (!u) return head + `<div class="empty card"><p>Log in with Discord to get your starting coins and first packs.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a></div>`;
   if (!UT.pool || !UT.st) return head + `<div class="card" id="ut-load"><p class="hint">Opening your club…</p></div>`;
-  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["social", "Managers"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"]].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
+  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["mg", "Mini-games"], ["social", "Managers"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"]].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
   const owned = Object.values(UT.st.col || {}).reduce((t, n) => t + n, 0);
   return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins"><span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>🎁 ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
-    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "social" ? utSocial() : UT.tab === "make" ? utMake() : utTypes()}</div>
+    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "make" ? utMake() : utTypes()}</div>
     <div id="ut-modal" hidden></div>`;
 };
 const pkArt = (p, big) => `<div class="pk-art${p.light ? " light" : ""} pk-c-${esc(p.cat)}" style="--k1:${p.col[0]};--k2:${p.col[1]}"><em>${esc(p.cat === "2K" ? "MyTEAM" : p.cat)}</em><span>${big}</span><small>${p.pick ? "pick" : p.n === 1 ? "card" : "cards"}</small></div>`;
@@ -1556,12 +1556,18 @@ function utObj() {
 }
 function utBattles() {
   if (!UT.opps) return `<div class="card" id="ut-opps"><p class="hint">Finding opponents…</p></div>`;
-  const sq = UT.st.squad && UT.st.squad.slots.filter(Boolean).length === 11;
-  const row = o => `<div class="ut-opp"><div><b>${esc(o.name)}</b><small>${o.kind === "club" ? "SSA club, their real XI" : "Another manager's squad"}</small></div><span class="ut-meter"><small>Rating</small><b>${o.rating}</b></span><button class="btn" data-battle="${esc(o.id)}" ${sq ? "" : "disabled"}>Play</button></div>`;
+  const sq = UT.st.squad && UT.st.squad.slots.filter(Boolean).length === 11, O = UT.opps;
+  const row = o => `<div class="ut-opp"><div><b>${esc(o.name)}</b><small>${esc(o.note || (o.kind === "club" ? "SSA club, their real XI" : "Another manager's squad"))}</small></div><span class="ut-meter"><small>Rating</small><b>${o.rating}</b></span><button class="btn" data-battle="${esc(o.id)}" ${sq ? "" : "disabled"}>Play</button></div>`;
+  const groups = [["ladder", "Ladder", "Eight steps from Sunday League to Ultimate", O.ladder], ["clubs", "SSA clubs", "Each club's real XI", (O.clubs || []).map(o => ({...o, note: "SSA club, their real XI"}))],
+    ["nations", "National teams", "The best XI from each country", O.nations], ["leagues", "League all-stars", "The best of each league", O.leagues],
+    ["promos", "Promo XIs", "Teams made only of one card type", O.promos], ["users", "Managers", "Other people's saved squads", (O.users || []).map(o => ({...o, note: "Another manager's squad"}))]].filter(g => g[3]);
+  if (!groups.some(g => g[0] === UT.oppTab)) UT.oppTab = "ladder";
+  const cur = groups.find(g => g[0] === UT.oppTab) || groups[0];
+  const win = r => 500 + Math.max(0, r - 70) * 45;
   return `${sq ? "" : `<div class="card ut-welcome">Save a full squad of 11 in the Squad tab to play battles.</div>`}
-    <p class="hint">${UT.st.battles || 0} of 10 paid games played today. After that, games still count for your record but pay nothing.</p>
-    <div class="grid g2"><div class="card"><h3>SSA clubs</h3><div class="ut-opps">${UT.opps.clubs.map(row).join("")}</div></div>
-    <div class="card"><h3>Other managers</h3><div class="ut-opps">${UT.opps.users.map(row).join("") || `<p class="hint">Nobody else has saved a full squad yet.</p>`}</div></div></div>`;
+    <p class="hint">No daily limit. A win pays 500 coins plus more the stronger the opponent (a 90-rated team pays ${coins(win(90))}), a draw 250 and a loss 100.</p>
+    <div class="chips ut-pcats">${groups.map(([k, l, , list]) => `<button class="opt${k === cur[0] ? " on" : ""}" data-opptab="${k}">${l} <small>${(list || []).length}</small></button>`).join("")}</div>
+    <div class="card"><h3>${cur[1]}</h3><p class="hint">${cur[2]}</p><div class="ut-opps">${(cur[3] || []).map(row).join("") || `<p class="hint">Nobody here yet.</p>`}</div></div>`;
 }
 function utMatch(r) {
   const m = r.match, M = $("#ut-modal"); M.hidden = false;
@@ -1626,7 +1632,7 @@ function utMatch(r) {
     const res = r.result === "W" ? ["You win", "win"] : r.result === "D" ? ["A draw", "draw"] : ["You lose", "loss"];
     const rows = t => t.players.slice().sort((a, b) => b.r - a.r).map(p => `<li class="${p.name === m.motm ? "is-motm" : ""}"><span class="mono">${esc(p.pos)}</span><b>${esc(p.name)}</b><em class="rt r${p.r >= 8 ? "h" : p.r >= 7 ? "m" : p.r >= 6 ? "n" : "l"}">${p.r.toFixed(1)}</em></li>`).join("");
     const st = (l, a, b) => { const t = (+a || 0) + (+b || 0) || 1; return `<div class="um-st"><b>${a}</b><div><small>${l}</small><span class="um-split"><i style="width:${(+a || 0) / t * 100}%"></i></span></div><b>${b}</b></div>`; };
-    $("#um-end").innerHTML = `<div class="um-ft ${res[1]}"><div><small>Full time · ${res[0]}</small><b class="um-ftsc"><em>${esc(m.home.name)}</em> ${(m.score || sc)[0]} – ${(m.score || sc)[1]} <em>${esc(m.away.name)}</em></b></div><span>${r.paid ? `<span class="coin"></span> +${coins(r.coins)}` : "No coins: 10 paid games played today"}</span></div>
+    $("#um-end").innerHTML = `<div class="um-ft ${res[1]}"><div><small>Full time · ${res[0]}</small><b class="um-ftsc"><em>${esc(m.home.name)}</em> ${(m.score || sc)[0]} – ${(m.score || sc)[1]} <em>${esc(m.away.name)}</em></b></div><span>${r.paid ? `<span class="coin"></span> +${coins(r.coins)}` : "No coins this time"}</span></div>
       <div class="um-stats2">${st("Possession", m.stats[0].poss, m.stats[1].poss)}${st("Shots", m.stats[0].sh, m.stats[1].sh)}${st("On target", m.stats[0].sot, m.stats[1].sot)}</div>
       <div class="um-rts"><div><h4>${esc(m.home.name)}</h4><ul>${rows(m.home)}</ul></div><div><h4>${esc(m.away.name)}</h4><ul>${rows(m.away)}</ul></div></div>
       <p class="um-motm">⭐ Man of the match: <b>${esc(m.motm)}</b></p>
@@ -1874,6 +1880,8 @@ async function bindUt() {
     try { await utAct({action: "evo_start", id: c[0], track: UT.evoTrack}); SFX.arp(); UT.evoTrack = null; alertBox(`${c[2]} started ${tr.name}.`); utRender(); } catch (e) { alertBox(e.message); } });
   document.querySelectorAll("[data-pcat]").forEach(b => b.onclick = () => { SFX.click(); UT.pcat = b.dataset.pcat; utRender(); });
   if ($("#ut-finpick")) $("#ut-finpick").onclick = () => utOpenAnim(UT.st.pick.ids, UT.st.pick.name, UT.st.pick.keep);
+  document.querySelectorAll("[data-mg]").forEach(b => b.onclick = () => mgStart(b.dataset.mg));
+  document.querySelectorAll("[data-opptab]").forEach(b => b.onclick = () => { UT.oppTab = b.dataset.opptab; utRender(); });
   if ($("#ut-opps")) { try { const r = await utAct({action: "opps"}); UT.opps = r; UT.st.battles = r.today; utRender(); } catch (e) { $("#ut-opps").innerHTML = `<p class="hint">${esc(e.message)}</p>`; } }
   document.querySelectorAll("[data-battle]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "battle", opp: b.dataset.battle}); utMatch(r); } catch (e) { alertBox(e.message); b.disabled = false; } });
   document.querySelectorAll("[data-open]").forEach(b => b.onclick = async () => {
@@ -1945,6 +1953,57 @@ V.updates = () => {
     <div class="upd">${UPD.slice().reverse().map((u, i) => `<article class="card upd-v${i === 0 ? " latest" : ""}"><header><span class="upd-num">V.${esc(u.v)}</span><h2>${esc(u.title)}</h2>${i === 0 ? `<span class="upd-now">Latest</span>` : ""}</header>
       <ul>${u.items.map(([t, x]) => `<li><span class="upd-tag t-${esc(t)}">${tag[t] || esc(t)}</span>${esc(x)}</li>`).join("")}</ul></article>`).join("")}</div>`;
 };
+
+/* ---------------- mini-games: penalties, higher or lower, guess the player (all decided by the Worker) ---------------- */
+const MG_INFO = {
+  pens: ["Penalty shootout", "Your five best finishers against a keeper about as good as your squad. Pick a corner for each kick.", "120 per goal, +400 for 5 of 5"],
+  hl: ["Higher or lower", "Is the next card rated higher or lower? Keep the streak going, or cash out. A wrong guess halves your winnings.", "The longer the streak, the more it pays"],
+  guess: ["Guess the player", "Five rounds: you see a card's rating, position, country and league. Pick who it is.", "100 per right answer, +300 for 5 of 5"],
+};
+function utMgList() {
+  const n = UT.st.mgPlays || {};
+  return `<p class="hint">Quick games with SSA cards for extra coins. Each game pays for 10 plays a day. After that you can still play for fun.</p>
+    <div class="ut-mgs">${Object.entries(MG_INFO).map(([k, [t, d, pay]]) => `<div class="card ut-mgcard mg-${k}"><div class="mg-art">${k === "pens" ? "⚽" : k === "hl" ? "↕" : "?"}</div><div><b>${t}</b><p>${d}</p><small>${pay} · ${Math.max(0, 10 - (n[k] || 0))} paid plays left today</small></div><button class="btn" data-mg="${k}">Play</button></div>`).join("")}</div>`;
+}
+async function mgStart(game) { try { const r = await utAct({action: "mg_start", game}); mgShow(r.mg); } catch (e) { alertBox(e.message); } }
+async function mgMove(choice) { document.querySelectorAll("#ut-modal [data-mv]").forEach(b => b.disabled = true);
+  try { const r = await utAct({action: "mg_move", choice}); mgShow(r.mg, true); } catch (e) { alertBox(e.message); } }
+function mgShow(v, moved) {
+  const M = $("#ut-modal"); M.hidden = false; if (!v) return;
+  const C = id => UT.pool.byId[id], last = (v.log || [])[v.log.length - 1];
+  let body = "";
+  if (v.game === "pens") {
+    const sh = C(v.shooters[Math.min(v.step, 4)]), gk = C(v.keeper), dots = [0, 1, 2, 3, 4].map(i => { const l = v.log[i]; return `<i class="${l ? l.r : ""}">${l ? (l.r === "goal" ? "✓" : "✕") : i + 1}</i>`; }).join("");
+    if (moved && last) { last.r === "goal" ? SFX.cheer(0, 1.6) : last.r === "save" ? (SFX.ooh(), SFX.thump(0, .5)) : SFX.ooh(); }
+    body = `<div class="mg-pens"><div class="mg-dots">${dots}</div>
+      <div class="mg-goal"><div class="mg-net"></div>${[0, 1, 2].map(i => `<span class="mg-zone${last && moved ? (last.dir === i ? " aim" : "") + (last.dive === i ? " dive" : "") : ""}"></span>`).join("")}
+        ${last && moved ? `<b class="mg-res r-${last.r}">${last.r === "goal" ? "GOAL!" : last.r === "save" ? "Saved!" : "Missed!"}</b>` : ""}</div>
+      <div class="mg-vs">${v.done ? "" : `<div>${utCard(sh, {w: 110})}<small>Shooting: ${esc(sh[2])}</small></div><b>vs</b>`}<div>${utCard(gk, {w: 110})}<small>In goal</small></div></div>
+      ${v.done ? "" : `<div class="mg-btns"><button class="btn" data-mv="0">← Left</button><button class="btn" data-mv="1">Middle</button><button class="btn" data-mv="2">Right →</button></div>`}</div>`;
+  } else if (v.game === "hl") {
+    const cur = C(v.shown[v.shown.length - 1]), prev = v.shown.length > 1 ? C(v.shown[v.shown.length - 2]) : null;
+    if (moved && last) last.ok ? SFX.coin() : SFX.ooh();
+    body = `<div class="mg-hl"><p class="mg-streak">Streak: <b>${v.score}</b></p>
+      <div class="mg-vs">${prev && moved ? `<div class="dim">${utCard(prev, {w: 120})}</div><b>${last && last.ok ? "✓" : "✕"}</b>` : ""}<div>${utCard(cur, {w: 150})}</div>
+        ${v.done && v.next ? `<b>✕</b><div>${utCard(C(v.next), {w: 120})}<small>This came next</small></div>` : v.done ? "" : `<b>?</b><div class="mg-back">?</div>`}</div>
+      ${v.done ? "" : `<div class="mg-btns"><button class="btn" data-mv="higher">▲ Higher</button><button class="btn" data-mv="lower">▼ Lower</button>${v.score ? `<button class="opt" data-mv="stop">Cash out</button>` : ""}</div>`}</div>`;
+  } else if (v.game === "guess") {
+    if (moved && last) last.ok ? SFX.coin() : SFX.ooh();
+    const prevAns = moved && v.answers.length ? C(v.answers[v.answers.length - 1]) : null;
+    body = `<div class="mg-guess"><p class="mg-streak">Round ${Math.min(v.step + 1, 5)} of 5 · <b>${v.score}</b> right</p>
+      ${prevAns ? `<p class="mg-last ${last.ok ? "ok" : "no"}">${last.ok ? "Right!" : "Not quite."} That was <b>${esc(prevAns[2])}</b>.</p>` : ""}
+      ${v.round ? `<div class="mg-mystery"><b>${v.round.ovr}</b><i>${esc(v.round.pos)}</i>${v.round.nation ? flagImg(v.round.nation) : ""}<small>${esc(v.round.league || "No league")}</small><span>?</span></div>
+        <div class="mg-opts">${v.round.opts.map((o, i) => `<button class="opt" data-mv="${i}">${esc(o)}</button>`).join("")}</div>` : ""}</div>`;
+  }
+  const t = MG_INFO[v.game][0];
+  M.innerHTML = `<div class="ut-match mg-modal"><div class="mg-head"><b>${esc(t)}</b><button class="opt" id="mg-close">Close</button></div>${body}
+    ${v.done ? `<div class="um-ft ${v.won ? "win" : "draw"}"><div><small>Game over</small><b>${v.game === "pens" ? `${v.score} of 5 scored` : v.game === "hl" ? `Streak of ${v.score}` : `${v.score} of 5 right`}</b></div><span>${v.paid ? `<span class="coin"></span> +${coins(v.won)}` : "No coins: 10 paid plays used today"}</span></div>
+      <div class="um-btns"><button class="btn" data-mgagain="${v.game}">Play again</button></div>` : ""}</div>`;
+  if (v.done && v.won) SFX.coin();
+  M.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { SFX.click(); mgMove(isNaN(+b.dataset.mv) ? b.dataset.mv : +b.dataset.mv); });
+  const again = M.querySelector("[data-mgagain]"); if (again) again.onclick = () => mgStart(again.dataset.mgagain);
+  $("#mg-close").onclick = () => { M.hidden = true; M.innerHTML = ""; utRender(); };
+}
 /* ---------------- Users: everyone in the RP with their OCs, clubs and national teams ---------------- */
 const ADMIN_ID = "333560511885213697";
 const isAdmin = () => { const u = me(); return !!u && u.id === ADMIN_ID; };
