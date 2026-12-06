@@ -2569,6 +2569,110 @@ function bindCupsPage() {
     try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "cups", label: op === "draw" ? "Draw the competitions" : `Play: ${ck === "all" ? "every competition" : (D.cups.comps[ck] || {}).name}`, changes: {_sim: {type: "cups", op, comp: ck}}})});
       st.textContent = "Kairo is playing the games. Results show up here in a minute or two…"; simWatch(st); } catch (e) { st.textContent = e.message; b.disabled = false; } });
 }
+
+/* ---------------- Head to Head: two players, two clubs or two national teams side by side, plus a combined XI ---------------- */
+let H2H = {mode: "players", a: "", b: ""};
+const H2H_SHAPE = ["GK", "RB", "CB", "CB", "LB", "CM", "CM", "CM", "RW", "ST", "LW"];
+function h2hSquad(mode, name) {
+  if (mode === "clubs") return D.players.filter(p => !p.retired && norm(p.club) === norm(name));
+  const nt = (D.nations || {})[name];
+  if (nt && (nt.squad || []).length) { const set = new Set(nt.squad.map(x => norm(x.name))); const L = D.players.filter(p => set.has(norm(p.name))); if (L.length >= 5) return L; }
+  return D.players.filter(p => !p.retired && (p.nation || "").split(/\s*[\/,&]\s*/).some(n => norm(n) === norm(name)));
+}
+function bestXI(pool) {      // best overall: try every player in every slot, take the strongest fits first, nobody twice
+  const fit = (p, pos) => { if ((pos === "GK") !== (p.pos === "GK")) return -1; const r = fitJ(p, pos)[0]; return r != null ? r : p.ovr - 25; };
+  const cand = [];
+  pool.forEach(p => H2H_SHAPE.forEach((pos, i) => { const r = fit(p, pos); if (r >= 0) cand.push([r, p, i]); }));
+  cand.sort((a, b) => b[0] - a[0]);
+  const used = new Set(), xi = new Array(H2H_SHAPE.length).fill(null);
+  for (const [r, p, i] of cand) { if (xi[i] || used.has(p.id)) continue; xi[i] = [p, r]; used.add(p.id); }
+  return xi;
+}
+function xiPitch(xi, sideOf) {
+  const band = s => s === "GK" ? 0 : /B$/.test(s) ? 1 : /CDM/.test(s) ? 2 : /CM|RM|LM/.test(s) ? 3 : /CAM/.test(s) ? 4 : /W$/.test(s) ? 5 : 6;
+  const ys = {0: 90, 1: 72, 2: 60, 3: 50, 4: 36, 5: 22, 6: 12}, rows = {};
+  H2H_SHAPE.forEach((pos, i) => (rows[band(pos)] ||= []).push([pos, xi[i]]));
+  let out = "";
+  for (const [b, arr] of Object.entries(rows)) { const side = s => /^L/.test(s) ? 0 : /^R/.test(s) ? 2 : 1; arr.sort((x, y) => side(x[0]) - side(y[0]));
+    arr.forEach(([pos, e], k) => { const p = e && e[0]; out += `<div class="dot h2h-dot ${p ? "s" + sideOf(p) : ""}" style="left:${(k + 1) / (arr.length + 1) * 100}%;top:${ys[b]}%"><b>${esc(pos)} ${p ? Math.round(e[1]) : ""}</b>${p ? pLink(p.name) : "—"}</div>`; }); }
+  return `<div class="pitch">${out}</div>`;
+}
+function radar2(A, B, keys) {
+  const n = keys.length, R = 84, cx = 120, cy = 124, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v / 99, cy + Math.sin(a) * R * v / 99]; };
+  const ring = f => keys.map((_, i) => pt(i, 99 * f).join(",")).join(" "), poly = X => keys.map(([k], i) => pt(i, Math.max(5, X[k] || 0)).join(",")).join(" ");
+  return `<svg viewBox="0 0 240 250" class="radar">${[.25, .5, .75, 1].map(f => `<polygon points="${ring(f)}" class="rg"/>`).join("")}<polygon points="${poly(A)}" class="rpa"/><polygon points="${poly(B)}" class="rpb"/>
+    ${keys.map(([k, l], i) => { const [x, y] = pt(i, 120); return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" class="rl">${l}</text>`; }).join("")}</svg>`;
+}
+function h2hRow(label, a, b, opt = {}) {    // higher wins unless lower:true; shows a bar for each side
+  const na = +a, nb = +b, num = !isNaN(na) && !isNaN(nb) && a !== "" && b !== "" && a != null && b != null;
+  const win = num && na !== nb ? ((opt.lower ? na < nb : na > nb) ? "a" : "b") : "";
+  const fmt = v => v == null || v === "" ? "–" : opt.fmt ? opt.fmt(v) : v;
+  const w = v => num && opt.bar ? Math.max(3, Math.min(100, (+v / (opt.max || Math.max(na, nb, 1))) * 100)) : 0;
+  return `<div class="h2h-row"><span class="va ${win === "a" ? "win" : ""}">${fmt(a)}</span>${opt.bar ? `<i class="ba"><i style="width:${w(a)}%"></i></i>` : "<i></i>"}<small>${label}</small>${opt.bar ? `<i class="bb"><i style="width:${w(b)}%"></i></i>` : "<i></i>"}<span class="vb ${win === "b" ? "win" : ""}">${fmt(b)}</span></div>`;
+}
+function h2hMeet(a, b) {
+  const ms = (D.matches || []).filter(m => (norm(m.home) === norm(a) && norm(m.away) === norm(b)) || (norm(m.home) === norm(b) && norm(m.away) === norm(a))).sort((x, y) => (y.t || 0) - (x.t || 0));
+  let wa = 0, wb = 0, dr = 0, ga = 0, gb = 0;
+  ms.forEach(m => { const ah = norm(m.home) === norm(a), sa = ah ? m.score.home : m.score.away, sb = ah ? m.score.away : m.score.home; ga += sa; gb += sb; sa > sb ? wa++ : sa < sb ? wb++ : dr++; });
+  return `<div class="card"><h3>Meetings</h3>${ms.length ? `<p class="h2h-rec"><b>${wa}</b> ${esc(a)} wins · <b>${dr}</b> draws · <b>${wb}</b> ${esc(b)} wins <small class="mute">(${ga}–${gb} on goals)</small></p>
+    ${ms.slice(0, 10).map(m => `<p class="h2h-m"><small class="mute">${m.t ? new Date(m.t * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short"}) : ""} · ${esc(m.comp || "")}</small><br>${esc(m.home)} <b>${m.score.home}–${m.score.away}</b> ${esc(m.away)} ${m.id && (m.plays || []).length ? `<a href="#/sim/${esc(m.id)}">▶</a>` : ""}</p>`).join("")}` : `<p class="hint">They haven't met in any game on record.</p>`}</div>`;
+}
+V.h2h = () => {
+  const M = H2H.mode, list = M === "players" ? D.players.map(p => p.name) : M === "clubs" ? D.clubs.map(c => c.name) : [...new Set([...Object.keys(D.nations || {}), ...D.players.flatMap(p => (p.nation || "").split(/\s*[\/,&]\s*/))].filter(Boolean))].sort();
+  const pick = (k, ph) => `<input list="h2h-list" id="h2h-${k}" value="${esc(H2H[k])}" placeholder="${ph}">`;
+  let body = "";
+  if (M === "players") {
+    const pa = D.players.find(p => norm(p.name) === norm(H2H.a)), pb = D.players.find(p => norm(p.name) === norm(H2H.b));
+    if (pa && pb) {
+      const gk = pa.pos === "GK" && pb.pos === "GK", keys = gk ? [["diving", "DIV"], ["handling", "HAN"], ["kicking", "KIC"], ["reflexes", "REF"], ["speed", "SPD"], ["positioning", "POS"]] : [["pace", "PAC"], ["shooting", "SHO"], ["passing", "PAS"], ["dribbling", "DRI"], ["defending", "DEF"], ["physical", "PHY"]];
+      const season = Object.keys(D.stats || {}).slice(-1)[0], st = p => (D.stats[season] || []).find(r => norm(r.name) === norm(p.name)) || {};
+      const sim = p => { const L = pMatches(p); return {n: L.length, r: L.length ? L.reduce((t, x) => t + x.r, 0) / L.length : null, g: L.reduce((t, x) => t + x.g, 0), a: L.reduce((t, x) => t + x.a, 0), motm: L.filter(x => x.motm).length}; };
+      const sa = st(pa), sb = st(pb), ma = sim(pa), mb = sim(pb), tro = p => D.cabinet.filter(e => (e.players || []).some(n => norm(n) === norm(p.name))).length;
+      const subs = Object.keys(SUB_INFO).filter(k => (pa.sub || {})[k] != null || (pb.sub || {})[k] != null);
+      let wa = 0, wb = 0; keys.forEach(([k]) => { const x = (pa.attrs || {})[k] || 0, y = (pb.attrs || {})[k] || 0; if (x > y) wa++; else if (y > x) wb++; });
+      body = `<div class="h2h-heads"><div>${sticker(pa)}</div><div class="h2h-vs"><b>${wa}</b><span>stats won</span><b>${wb}</b></div><div>${sticker(pb)}</div></div>
+        <div class="grid g2"><div class="card"><h3>Overview</h3>
+          ${h2hRow("Rating", pa.ovr, pb.ovr, {bar: 1, max: 99})}${h2hRow("Potential", pa.pot, pb.pot, {bar: 1, max: 99})}${h2hRow("Age", pa.age, pb.age, {lower: 1})}${h2hRow("Value", pa.value, pb.value, {fmt: money, bar: 1})}
+          ${h2hRow("Position", esc(pa.pos), esc(pb.pos))}${h2hRow("Club", cLink(pa.club), cLink(pb.club))}${h2hRow("Foot", esc(pa.foot || ""), esc(pb.foot || ""))}${h2hRow("Height", esc(pa.height || ""), esc(pb.height || ""))}
+          ${h2hRow("Condition", pa.hp ? pa.hp.c : null, pb.hp ? pb.hp.c : null, {fmt: v => v + "%"})}${h2hRow("Honours", tro(pa), tro(pb))}</div>
+          <div class="card"><h3>Attributes <small class="mute"><span class="ka">■</span> ${esc(pa.name)} · <span class="kb">■</span> ${esc(pb.name)}</small></h3>${radar2(pa.attrs || {}, pb.attrs || {}, keys)}
+          ${keys.map(([k, l]) => h2hRow(l, (pa.attrs || {})[k], (pb.attrs || {})[k], {bar: 1, max: 99})).join("")}</div></div>
+        <div class="grid g2" style="margin-top:16px"><div class="card"><h3>This season <small class="mute">${esc(season || "")}</small></h3>
+          ${h2hRow("League apps", sa.apps, sb.apps, {bar: 1})}${h2hRow("Goals", sa.goals, sb.goals, {bar: 1})}${h2hRow("Assists", sa.assists, sb.assists, {bar: 1})}${h2hRow("Goals + assists per game", sa.apps ? ((sa.goals + sa.assists) / sa.apps).toFixed(2) : null, sb.apps ? ((sb.goals + sb.assists) / sb.apps).toFixed(2) : null, {bar: 1})}${h2hRow("Average rating", sa.rating ? (+sa.rating).toFixed(2) : null, sb.rating ? (+sb.rating).toFixed(2) : null, {bar: 1, max: 10})}
+          <h3 style="margin-top:14px">Simmed matches</h3>${h2hRow("Games", ma.n, mb.n)}${h2hRow("Goals", ma.g, mb.g, {bar: 1})}${h2hRow("Assists", ma.a, mb.a, {bar: 1})}${h2hRow("Average rating", ma.r != null ? ma.r.toFixed(2) : null, mb.r != null ? mb.r.toFixed(2) : null, {bar: 1, max: 10})}${h2hRow("Player of the match", ma.motm, mb.motm, {bar: 1})}</div>
+          <div class="card"><h3>Detailed stats</h3>${subs.length ? subs.map(k => h2hRow(esc(SUB_INFO[k][0]), (pa.sub || {})[k], (pb.sub || {})[k], {bar: 1, max: 99})).join("") : `<p class="hint">Neither has detailed stats set.</p>`}</div></div>
+        ${norm(pa.club) !== norm(pb.club) ? `<div style="margin-top:16px">${h2hMeet(pa.club, pb.club)}</div>` : ""}`;
+    }
+  } else {
+    const A = H2H.a, B = H2H.b, ok = x => M === "clubs" ? D.clubs.some(c => norm(c.name) === norm(x)) : h2hSquad("nations", x).length > 0;
+    if (ok(A) && ok(B)) {
+      const qa = h2hSquad(M, A), qb = h2hSquad(M, B), xa = bestXI(qa), xb = bestXI(qb);
+      const avg = xi => { const L = xi.filter(Boolean); return L.length ? L.reduce((t, e) => t + e[1], 0) / L.length : 0; };
+      const val = q => q.reduce((t, p) => t + (p.value || 0), 0), top = q => q.slice().sort((x, y) => y.ovr - x.ovr)[0];
+      const ca = D.clubs.find(c => norm(c.name) === norm(A)) || {}, cb = D.clubs.find(c => norm(c.name) === norm(B)) || {};
+      const tr = x => { const t = (D.tables[(M === "clubs" ? (D.clubs.find(c => norm(c.name) === norm(x)) || {}).league : "")] || []).slice().sort((p, q) => q.PTS - p.PTS || q.GD - p.GD); const i = t.findIndex(r => norm(r.team) === norm(x)); return i >= 0 ? {pos: i + 1, ...t[i]} : {}; };
+      const ta = tr(A), tb = tr(B), fm = x => clubMatches(x).slice(0, 5), pts = L => L.reduce((t, r) => t + (r.res === "W" ? 3 : r.res === "D" ? 1 : 0), 0), fa = fm(A), fb = fm(B);
+      const comb = bestXI(qa.concat(qb)), nA = comb.filter(e => e && qa.includes(e[0])).length;
+      body = `<div class="h2h-heads"><div class="h2h-team">${M === "clubs" ? crest(A) : natHtml(A, "flag", 1)}<h2>${M === "clubs" ? cLink(A) : esc(A)}</h2></div><div class="h2h-vs"><b>${avg(xa).toFixed(1)}</b><span>best XI rating</span><b>${avg(xb).toFixed(1)}</b></div><div class="h2h-team">${M === "clubs" ? crest(B) : natHtml(B, "flag", 1)}<h2>${M === "clubs" ? cLink(B) : esc(B)}</h2></div></div>
+        <div class="grid g2"><div class="card"><h3>Overview</h3>
+          ${M === "clubs" ? h2hRow("League position", ta.pos, tb.pos, {lower: 1}) + h2hRow("Points", ta.PTS, tb.PTS, {bar: 1}) + h2hRow("Goal difference", ta.GD, tb.GD) + h2hRow("Goals scored", ta.GF, tb.GF, {bar: 1}) + h2hRow("Goals conceded", ta.GA, tb.GA, {lower: 1}) : ""}
+          ${h2hRow("Form (last 5)", fa.length ? `${pts(fa)} pts` : null, fb.length ? `${pts(fb)} pts` : null)}${h2hRow("Squad size", qa.length, qb.length)}${h2hRow("Average rating", (qa.reduce((t, p) => t + p.ovr, 0) / (qa.length || 1)).toFixed(1), (qb.reduce((t, p) => t + p.ovr, 0) / (qb.length || 1)).toFixed(1), {bar: 1, max: 99})}
+          ${h2hRow("Best XI rating", avg(xa).toFixed(1), avg(xb).toFixed(1), {bar: 1, max: 99})}${h2hRow("Squad value", val(qa), val(qb), {fmt: money, bar: 1})}${M === "clubs" ? h2hRow("Budget", ca.budget, cb.budget, {fmt: money}) + h2hRow("Trophies", D.cabinet.filter(e => norm(e.club) === norm(A)).length, D.cabinet.filter(e => norm(e.club) === norm(B)).length) : ""}
+          ${h2hRow("Best player", top(qa) ? pLink(top(qa).name) + ` ${top(qa).ovr}` : "", top(qb) ? pLink(top(qb).name) + ` ${top(qb).ovr}` : "")}
+          ${h2hRow("Unavailable", qa.filter(p => p.hp && p.hp.s === "out").length, qb.filter(p => p.hp && p.hp.s === "out").length, {lower: 1})}</div>
+          ${h2hMeet(A, B)}</div>
+        <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Best XI: ${esc(A)} <small class="mute">4-3-3 · ${avg(xa).toFixed(1)}</small></h3>${xiPitch(xa, () => "a")}</div><div class="card"><h3>Best XI: ${esc(B)} <small class="mute">4-3-3 · ${avg(xb).toFixed(1)}</small></h3>${xiPitch(xb, () => "b")}</div></div>
+        <div class="card" style="margin-top:16px"><h3>Combined XI <small class="mute">the best of both · ${avg(comb).toFixed(1)} · <span class="ka">■</span> ${nA} from ${esc(A)}, <span class="kb">■</span> ${11 - nA} from ${esc(B)}</small></h3>${xiPitch(comb, p => qa.includes(p) ? "a" : "b")}</div>`;
+    }
+  }
+  return `<h1 class="page">Head to Head</h1><p class="lead">Put two players, clubs or national teams side by side. For clubs and nations you also get both best XIs and a combined XI of the best of both.</p>
+    <div class="chips">${[["players", "Players"], ["clubs", "Clubs"], ["nations", "National teams"]].map(([k, l]) => `<button class="opt${M === k ? " on" : ""}" data-h2hm="${k}">${l}</button>`).join("")}</div>
+    <div class="card h2h-pick">${pick("a", M === "players" ? "First player" : M === "clubs" ? "First club" : "First nation")}<b>vs</b>${pick("b", M === "players" ? "Second player" : M === "clubs" ? "Second club" : "Second nation")}<button class="opt" id="h2h-swap">⇄</button></div>
+    <datalist id="h2h-list">${list.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+    ${body || `<div class="empty">Pick two ${M === "players" ? "players" : M === "clubs" ? "clubs" : "national teams"} to compare.</div>`}`;
+};
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-h2hm]"); if (b) { H2H = {mode: b.dataset.h2hm, a: "", b: ""}; route(); } if (e.target && e.target.id === "h2h-swap") { [H2H.a, H2H.b] = [H2H.b, H2H.a]; route(); } });
+document.addEventListener("change", e => { if (e.target && /^h2h-[ab]$/.test(e.target.id)) { H2H[e.target.id.slice(4)] = e.target.value; route(); } });
 /* ---------------- Update Log: every update, newest first (updates.json) ---------------- */
 let UPD = null;
 V.updates = () => {

@@ -1254,5 +1254,31 @@
     "Watching a replay no longer kicks you back to the Simulation page when new results come in, and Done takes you back to the page you came from (like Cups & Europe)"
    ]
   ]
+ },
+ {
+  "v": "13.8.0",
+  "title": "Head to Head",
+  "items": [
+   [
+    "new",
+    "Head to Head (under Players & clubs): put two players, two clubs or two national teams side by side"
+   ],
+   [
+    "new",
+    "Players: rating, potential, age, value, positions, condition and honours; an attribute radar with both players on it; every attribute and detailed stat compared; this season's league numbers and their simmed matches. The better number is highlighted"
+   ],
+   [
+    "new",
+    "Clubs and national teams: table position, points and goals, form, squad size and value, average and best-XI rating, best player, injuries, and every meeting between them with results and replays"
+   ],
+   [
+    "new",
+    "Both best XIs on a pitch, plus a Combined XI: the best eleven from both squads together, coloured by where each player comes from"
+   ],
+   [
+    "fix",
+    "European stats re-checked: 15 group games played before clubs were swapped are replayed with the right clubs (same scores), and games with the same teams and competition no longer hide each other"
+   ]
+  ]
  }
 ]
