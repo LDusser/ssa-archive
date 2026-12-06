@@ -1362,6 +1362,10 @@
    [
     "fix",
     "Ligue 1 and the Bundesliga now sim to the same gameweek as the other leagues instead of a scaled-down one"
+   ],
+   [
+    "fix",
+    "Tottenham players had their league games counted several times over (e.g. 102+ apps in 30 games); their 29/30 stats are back to normal"
    ]
   ]
  }
