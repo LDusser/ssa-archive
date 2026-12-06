@@ -2034,7 +2034,7 @@ async function simWatch(st) {   // keep checking for the new matches, then refre
   SIMWAIT = Date.now(); const h0 = D.hash;
   for (let i = 0; i < 24; i++) {
     await new Promise(r => setTimeout(r, 10000));
-    try { const d = await fetch("data.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.json()); if (d.hash !== h0) { D = d; idx(); SIMWAIT = 0; if (location.hash.startsWith("#/sim")) route(); alertBox("New results are in."); return; } } catch (e) {}
+    try { const d = await fetch("data.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.json()); if (d.hash !== h0) { D = d; idx(); SIMWAIT = 0; if (/^#\/(sim|cups)/.test(location.hash)) route(); alertBox("New results are in."); return; } } catch (e) {}
   }
   SIMWAIT = 0; if (st && document.body.contains(st)) st.textContent = "Still waiting. Is Kairo online? Check your edits in Settings.";
 }
@@ -2059,6 +2059,48 @@ function bindSim() {
     ss.disabled = true;
     try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "season", label: `Season to GW${gw}${lg ? " (" + lg + ")" : ""}`, changes: {_sim: {type: "season", gw, league: lg}}})});
       alertBox("Sent. The tables update in a minute or two."); simWatch(st); } catch (e) { alertBox(e.message); ss.disabled = false; } };
+}
+
+/* ---------------- Cups & Europe: UCL, UEL, UECL, Super Cup and the domestic cups, played by the real engine ---------------- */
+let CUPK = "";
+const CUP_ICON = {ucl: "⭐", uel: "🟠", uecl: "🟢", super: "🏆"};
+function cupTable(c, L) {
+  const rows = Object.fromEntries(c.groups[L].map(t => [t, {t, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0}]));
+  for (const f of c.fixtures) { if (f.group !== L || !f.score) continue;
+    for (const [t, gf, ga] of [[f.home, f.score[0], f.score[1]], [f.away, f.score[1], f.score[0]]]) { const x = rows[t]; x.P++; x.GF += gf; x.GA += ga; x[gf > ga ? "W" : gf === ga ? "D" : "L"]++; } }
+  return Object.values(rows).sort((a, b) => (3 * b.W + b.D) - (3 * a.W + a.D) || (b.GF - b.GA) - (a.GF - a.GA) || b.GF - a.GF);
+}
+V.cups = (k) => {
+  const d = D.cups || {}, cs = d.comps || {}, keys = [...["ucl", "uel", "uecl", "super"].filter(x => cs[x]), ...Object.keys(cs).filter(x => !["ucl", "uel", "uecl", "super"].includes(x))];
+  const staff = isStaff(me());
+  if (k) CUPK = decodeURIComponent(k); if (!cs[CUPK]) CUPK = keys[0] || "";
+  const c = cs[CUPK];
+  const ctrl = staff ? `<div class="card sim-staff"><h3>Run the competitions</h3><p class="hint">Every match is played by Kairo's real engine, with full replays, ratings and form, like /match. Knockout games go to extra time and penalties.</p>
+    <p class="sim-btns">${keys.length ? `<button class="btn" data-cupop="play" data-cupk="all">▶ Play the next round of every competition</button>${c && !c.champion ? `<button class="btn" data-cupop="play" data-cupk="${esc(CUPK)}">▶ Next round: ${esc(c.name)}</button>` : ""}` : ""}
+      <button class="opt" data-cupop="draw" data-cupk="${keys.length && keys.some(x => !cs[x].champion) ? "force" : ""}">${keys.length ? "Redraw from scratch" : "Draw this season's competitions"}</button></p>
+    <p class="hint" id="cup-st">${SIMWAIT ? "Kairo is playing the games. Results show up here in a minute or two…" : ""}</p></div>` : "";
+  if (!c) return `<h1 class="page">Cups & Europe</h1><p class="lead">The Champions League, Europa League, Conference League, Super Cup and every domestic cup.</p>${ctrl}<div class="empty">No competitions drawn yet${staff ? "" : ". Staff start them from this page"}.</div>`;
+  const fxRow = f => `<a class="cup-fx${f.mid ? "" : " nolink"}" ${f.mid ? `href="#/sim/${esc(f.mid)}"` : ""}><span class="h">${esc(f.home)}</span><b>${f.score ? `${f.score[0]}–${f.score[1]}` : "v"}</b><span class="a">${esc(f.away)}</span>${f.pens ? `<small>${f.pens[0]}–${f.pens[1]} pens</small>` : f.aet ? `<small>aet</small>` : ""}${f.mid ? `<i>▶</i>` : ""}</a>`;
+  const stages = [...new Set(c.fixtures.map(f => f.stage))];
+  const groups = c.groups ? `<h2 class="sec">League phase</h2><div class="cup-groups">${Object.keys(c.groups).map(L => `<div class="card"><h3>Group ${L}</h3><table class="tbl cup-tbl"><tr><th></th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>
+    ${cupTable(c, L).map((r, i) => `<tr class="${i < 2 ? "q" : ""}"><td>${i + 1}</td><td>${cLink(r.t)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.GF - r.GA}</td><td><b>${3 * r.W + r.D}</b></td></tr>`).join("")}</table></div>`).join("")}</div><p class="hint">The top two of each group go through.</p>` : "";
+  const koStages = stages.filter(s => !s.startsWith("League Phase"));
+  const bracket = koStages.length ? `<h2 class="sec">Knockouts</h2><div class="cup-bracket">${koStages.map(st => `<div class="cup-col"><h4>${esc(st)}</h4>${c.fixtures.filter(f => f.stage === st).map(fxRow).join("")}</div>`).join("")}${c.champion ? `<div class="cup-col"><h4>Champions</h4><div class="cup-champ">🏆 ${cLink(c.champion)}</div></div>` : ""}</div>` : "";
+  const mdStages = stages.filter(s => s.startsWith("League Phase"));
+  const mds = mdStages.length ? `<h2 class="sec">League phase results</h2><div class="cup-mds">${mdStages.map(st => `<div class="card"><h4>${esc(st.replace("League Phase MD", "Matchday "))}</h4>${c.fixtures.filter(f => f.stage === st).map(fxRow).join("")}</div>`).join("")}</div>` : "";
+  return `<h1 class="page">Cups & Europe</h1><p class="lead">${esc(d.season || "")} · every match is played by Kairo's match engine. Click a result to watch it.</p>
+    <div class="chips ut-pcats">${keys.map(x => `<a class="opt${x === CUPK ? " on" : ""}" href="#/cups/${encodeURIComponent(x)}">${CUP_ICON[x] || "🏆"} ${esc(cs[x].name)}${cs[x].champion ? " ✓" : ""}</a>`).join("")}</div>
+    ${ctrl}
+    <div class="card cup-head"><h2>${CUP_ICON[CUPK] || "🏆"} ${esc(c.name)}</h2><p>${c.champion ? `Champions: <b>${cLink(c.champion)}</b>` : `${c.teams.length} teams · next: ${esc((c.fixtures.find(f => !f.score) || {}).stage || "the next round")}`}</p></div>
+    ${bracket}${groups}${mds}`;
+};
+function bindCupsPage() {
+  document.querySelectorAll("[data-cupop]").forEach(b => b.onclick = async () => {
+    const op = b.dataset.cupop, ck = b.dataset.cupk, st = $("#cup-st");
+    if (op === "draw" && ck === "force" && !confirm("Redraw every competition from scratch? Results so far in this season's cups are thrown away.")) return;
+    b.disabled = true; st.textContent = "Sending…";
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "cups", label: op === "draw" ? "Draw the competitions" : `Play: ${ck === "all" ? "every competition" : (D.cups.comps[ck] || {}).name}`, changes: {_sim: {type: "cups", op, comp: ck}}})});
+      st.textContent = "Kairo is playing the games. Results show up here in a minute or two…"; simWatch(st); } catch (e) { st.textContent = e.message; b.disabled = false; } });
 }
 /* ---------------- Update Log: every update, newest first (updates.json) ---------------- */
 let UPD = null;
@@ -2430,6 +2472,7 @@ function route() {
   if (page === "tots") bindTots();
   if (page === "ut") bindUt();
   if (page === "sim") bindSim();
+  if (page === "cups") bindCupsPage();
   if (page === "users") { const q = $("#userq"); if (q) { q.oninput = () => { USERQ = q.value; const y = scrollY; route(); const n = $("#userq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); scrollTo(0, y); }; } }
   if (page === "admin") { document.querySelectorAll("[data-admcat]").forEach(b => b.onclick = () => { ADM.cat = b.dataset.admcat; route(); });
     const q = $("#admq"); if (q) q.onchange = () => { ADM.q = q.value; route(); }; const rr = $("#admre"); if (rr) rr.onclick = () => { ADM.items = null; route(); }; }
