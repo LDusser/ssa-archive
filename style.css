@@ -1337,3 +1337,7 @@ main{padding:32px 24px 56px}
 .um-ftsc{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--disp);font-size:34px}
 .um-ftsc em{font-style:normal;font-size:16px;font-weight:700;opacity:.75}
 @media (max-width:560px){.um-ftsc{font-size:26px}.um-ftsc em{font-size:13px}}
+/* dropdown lists: readable in every theme (some browsers draw the open list white) */
+select option,select optgroup{background:#fff;color:#141821}
+:root[data-theme=dark] select option,:root[data-theme=dark] select optgroup{background:#1c2130;color:#eef1f7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) select option{background:#1c2130;color:#eef1f7}}

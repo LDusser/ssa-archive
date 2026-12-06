@@ -1688,7 +1688,7 @@ function utTypeDetail(k) {
   const boosts = cards.map(c => { const p = D.players.find(x => x.id === c[1]); return p && p.ovr ? c[3] - p.ovr : null; }).filter(x => x != null);
   const packs = k === "goat" ? [] : k === "base" ? utPacks().filter(p => !p.ver && p.k !== "goat_test") : utPacks().filter(p => p.ver ? p.ver.includes(k) : (p.special > 0 || p.specialMin) && !p.starter && p.k !== "goat_test");
   const own = id => (UT.st && UT.st.col && UT.st.col[id]) || 0, owned = cards.filter(c => own(c[0])).length;
-  const odds = k === "goat" ? "Less than 0.0000001% on every card from every pack, and only one can ever exist. Whoever packs it owns the only copy." :
+  const odds = k === "goat" ? "Less than 0.0000001% on every card from every pack. Each G.O.A.T card exists exactly once: whoever packs one owns the only copy, and it can never drop again." :
     k === "base" ? "The normal cards in every pack." : `${utRarityLabel(k)}. ${UT.st && UT.st.rarity && UT.st.rarity[k] != null ? `When a pack draws a special card, this one turns up ${UT.st.rarity[k] >= 1 ? "as often as a common promo" : `${+(UT.st.rarity[k] * 100).toPrecision(2)}% as often as a common promo`}.` : ""}`;
   const extra = {shapeshifters: "He plays one position only: one he has never played before. No secondary positions at all.", icon: "Icons link to anyone: green with the same nation, yellow with everyone else.", goat: "Links green with every player in your squad and gets +1 chemistry. It can't be quick sold.", evo: "Evolution cards can go on the Evolution card track: five levels of +1."}[k];
   return `<p><button class="opt" id="ut-typeback">← All card types</button></p>
