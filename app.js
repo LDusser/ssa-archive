@@ -1434,11 +1434,11 @@ V.ut = () => {
   if (!D.api) return head + `<div class="empty card">Ultimate Team needs the login backend.</div>`;
   if (!u) return head + `<div class="empty card"><p>Log in with Discord to get your starting coins and first packs.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a></div>`;
   if (!UT.pool || !UT.st) return head + `<div class="card" id="ut-load"><p class="hint">Opening your club…</p></div>`;
-  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["mg", "Mini-games"], ["duels", "Duels"], ["social", "Managers"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"], ...(UT.st && UT.st.admin ? [["adm", "Admin"]] : [])].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
+  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["cups", "Tournaments"], ["mg", "Mini-games"], ["duels", "Duels"], ["social", "Managers"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"], ...(UT.st && UT.st.admin ? [["adm", "Admin"]] : [])].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
   const owned = Object.values(UT.st.col || {}).reduce((t, n) => t + n, 0);
   return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins"><span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>🎁 ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
-    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : utTypes()}</div>
+    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : utTypes()}</div>
     <div id="ut-modal" hidden></div>`;
 };
 const pkArt = (p, big) => `<div class="pk-art${p.light ? " light" : ""} pk-c-${esc(p.cat)}" style="--k1:${p.col[0]};--k2:${p.col[1]}"><em>${esc(p.cat === "2K" ? "MyTEAM" : p.cat)}</em><span>${big}</span><small>${p.pick ? "pick" : p.n === 1 ? "card" : "cards"}</small></div>`;
@@ -1672,6 +1672,7 @@ function utMatch(r) {
       <div class="um-stats2">${st("Possession", m.stats[0].poss, m.stats[1].poss)}${st("Shots", m.stats[0].sh, m.stats[1].sh)}${st("On target", m.stats[0].sot, m.stats[1].sot)}</div>
       <div class="um-rts"><div><h4>${esc(m.home.name)}</h4><ul>${rows(m.home)}</ul></div><div><h4>${esc(m.away.name)}</h4><ul>${rows(m.away)}</ul></div></div>
       <p class="um-motm">⭐ Man of the match: <b>${esc(m.motm)}</b></p>
+      ${r.pens ? `<p class="um-pay"><span>Penalties <b>${r.pens[0]}–${r.pens[1]}</b></span></p>` : ""}${r.round ? `<p class="um-pay"><span>${esc(r.round)}: <b>${r.result === "W" ? (r.champion ? "🏆 Champions!" : "through to the next round") : "knocked out"}</b></span></p>` : ""}
       ${r.pay ? `<p class="um-pay">${[["Result", r.pay.base], ["Goals", r.pay.goals], ["Clean sheet", r.pay.cs], ["🔥 Upset bonus", r.pay.upset], ["🪜 Ladder first win", r.ladderBonus]].filter(x => x[1]).map(([l, v]) => `<span>${l} <b>+${coins(v)}</b></span>`).join("")}</p>` : ""}
       ${(r.evoUps || []).map(u => `<p class="um-evo">🧬 <b>${esc(u.name)}</b> reached Evolution level ${u.lvl}: now <b>${u.ovr}</b>${u.done ? ". Evolution complete!" : ""}</p>`).join("")}
       <div class="um-btns"><button class="btn" id="um-done">Done</button></div>`;
@@ -1908,7 +1909,7 @@ async function bindUt() {
       if ($("#mk-packable")) { f.packable = $("#mk-packable").checked; f.give = $("#mk-give").checked; } };
     M_ut_make_bind(rd);
   }
-  bindUtSocial(); bindDuels(); bindUtAdmin();
+  bindUtSocial(); bindDuels(); bindUtAdmin(); bindCups();
   document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { UT.typeSel = b.dataset.type; utRender(); scrollTo(0, 0); });
   if ($("#ut-typeback")) $("#ut-typeback").onclick = () => { UT.typeSel = null; utRender(); };
   document.querySelectorAll("[data-evotrack]").forEach(b => b.onclick = () => { UT.evoTrack = UT.evoTrack === b.dataset.evotrack ? null : b.dataset.evotrack; utRender(); });
@@ -2064,7 +2065,7 @@ let UPD = null;
 V.updates = () => {
   if (!UPD) { fetch("updates.json", {cache: "no-cache"}).then(r => r.json()).then(u => { UPD = u; route(); }).catch(() => { UPD = []; route(); }); return `<p class="hint">Loading…</p>`; }
   const tag = {new: "New", improved: "Better", fixed: "Fixed"};
-  return `<h1 class="page">Update Log</h1><p class="lead">Everything that's changed on the site, newest first. Every update counts up by one, like a counter: 0.0.1 to 0.0.9, then 0.1.0, 0.1.1 and so on.</p>
+  return `<h1 class="page">Update Log</h1><p class="lead">Everything that's changed on the site, newest first. Versions read big.small.fix: the first number goes up for a new tab or a whole new system, the middle one for new features, and the last one for fixes.</p>
     <div class="upd">${UPD.slice().reverse().map((u, i) => `<article class="card upd-v${i === 0 ? " latest" : ""}"><header><span class="upd-num">V.${esc(u.v)}</span><h2>${esc(u.title)}</h2>${i === 0 ? `<span class="upd-now">Latest</span>` : ""}</header>
       <ul>${u.items.map(([t, x]) => `<li><span class="upd-tag t-${esc(t)}">${tag[t] || esc(t)}</span>${esc(x)}</li>`).join("")}</ul></article>`).join("")}</div>`;
 };
@@ -2201,6 +2202,27 @@ function bindUtAdmin() {
   const gf = $("#uta-gift"); if (gf) gf.onclick = () => act({action: "adm_gift", to: $("#uta-to").value, card: UTA.sel, n: +$("#uta-n").value || 1}, "Gifted.");
   const cg = $("#uta-cgift"); if (cg) cg.onclick = () => act({action: "adm_gift", to: $("#uta-cto").value, coins: +$("#uta-coins").value || 0}, "Coins sent.");
   document.querySelectorAll("[data-utatype]").forEach(sel => sel.onchange = () => act({action: "adm_type", ver: sel.dataset.utatype, mult: +sel.value}, "Drop rate saved."));
+}
+
+/* ---------------- Ultimate Team tournaments: knockout cups against the AI ---------------- */
+const UT_RNAMES = ["Round of 16", "Quarter-final", "Semi-final", "Final"];
+function utCups() {
+  const cups = UT.st.cups || [], c = UT.st.cup, cur = c && cups.find(x => x.k === c.k), plays = UT.st.cupPlays || {};
+  const active = c && !c.over ? `<div class="card cup-live"><h3><span>🏆 ${esc(cur.name)}</span><span class="mono">${UT_RNAMES[c.round]}</span></h3>
+      <div class="cup-path">${UT_RNAMES.map((r, i) => { const res = c.res[i]; return `<div class="cup-step${i === c.round ? " now" : res ? (res.won ? " won" : " lost") : ""}"><small>${r}</small><b>${res ? esc(res.opp) : i === c.round ? "Next up" : "?"}</b>${res ? `<em>${res.score[0]}–${res.score[1]}${res.pens ? ` (${res.pens[0]}–${res.pens[1]} pens)` : ""}</em>` : ""}</div>`; }).join("")}</div>
+      <p><button class="btn" id="cup-play">▶ Play the ${UT_RNAMES[c.round]}</button> <button class="opt" id="cup-quit">Give up</button></p>
+      <p class="hint">Go out now and you take ${coins(cur.prize[c.round])} coins. Win the final for ${coins(cur.win)}${cur.pack ? ` and a ${esc(utPackName(cur.pack))}` : ""}.</p></div>` : "";
+  const last = c && c.over ? `<p class="hint">Last tournament: ${esc((cur || {}).name || "")} · ${c.champion ? "🏆 Champions!" : `out in the ${UT_RNAMES[Math.max(0, c.res.length - 1)]}`} · +${coins(c.prize || 0)}</p>` : "";
+  return `<p class="hint">Knockout cups: four rounds from the Round of 16 to the final, each opponent stronger than the last. Draws go to penalties. You keep prize money for every round you reach. Trophies won: <b>${UT.st.cupsWon || 0}</b>.</p>
+    ${active}${last}
+    <div class="ut-cups">${cups.map(x => `<div class="card ut-cup cup-${x.k}"><div class="cup-art">🏆<small>${esc(x.name)}</small></div>
+      <p>${esc(x.desc)}</p><small>Opponents rated ${x.opp[0]} to ${x.opp[3] === "goat" ? "101" : x.opp[3]} · winner ${coins(x.win)}${x.pack ? ` + ${esc(utPackName(x.pack))}` : ""} · final ${coins(x.prize[3])}</small>
+      <button class="btn" data-cup="${x.k}" ${c && !c.over ? "disabled" : ""}>${x.fee ? `Enter · <span class="coin"></span> ${coins(x.fee)}` : `Enter free${x.daily ? ` (${Math.max(0, x.daily - (plays[x.k] || 0))} left today)` : ""}`}</button></div>`).join("")}</div>`;
+}
+function bindCups() {
+  document.querySelectorAll("[data-cup]").forEach(b => b.onclick = async () => { b.disabled = true; try { await utAct({action: "cup_enter", cup: b.dataset.cup}); SFX.whistle(0, .4); utRender(); } catch (e) { alertBox(e.message); b.disabled = false; } });
+  const pl = $("#cup-play"); if (pl) pl.onclick = async () => { pl.disabled = true; try { const r = await utAct({action: "cup_play"}); utMatch({...r, paid: r.cupOver}); if (r.champion) setTimeout(() => { SFX.fanfare(); alertBox("🏆 Champions!"); }, 400); } catch (e) { alertBox(e.message); pl.disabled = false; } };
+  const q = $("#cup-quit"); if (q) q.onclick = async () => { if (!confirm("Give up this tournament? You won't get anything.")) return; await utAct({action: "cup_quit"}); utRender(); };
 }
 /* ---------------- Users: everyone in the RP with their OCs, clubs and national teams ---------------- */
 const ADMIN_ID = "333560511885213697";

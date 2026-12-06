@@ -1492,3 +1492,15 @@ select option,select optgroup{background:#fff;color:#141821}
 .adm-editrow{display:flex;gap:16px;flex-wrap:wrap}.adm-fields{display:flex;flex-direction:column;gap:8px;min-width:200px}.adm-fields label{display:flex;flex-direction:column;gap:3px;font-weight:700;font-size:13px}.adm-fields label.chk{flex-direction:row;align-items:center;gap:8px}
 .adm-gone{color:#b91c1c;font-weight:700;margin:6px 0 0}
 .adm-types{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}.adm-types label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+/* UT tournaments */
+.ut-cups{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.ut-cup{display:flex;flex-direction:column;gap:8px;padding:14px}.ut-cup p{margin:0}.ut-cup small{color:var(--mute)}.ut-cup .btn{margin-top:auto}
+.cup-art{height:90px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:36px;color:#fff;background:linear-gradient(150deg,#64748b,#1e293b)}
+.cup-art small{font-size:15px;font-weight:800;color:#fff}
+.cup-under80 .cup-art{background:linear-gradient(150deg,#16a34a,#14532d)}.cup-silver .cup-art{background:linear-gradient(150deg,#cbd5e1,#475569)}.cup-gold .cup-art{background:linear-gradient(150deg,#facc15,#a16207)}
+.cup-nations .cup-art{background:linear-gradient(150deg,#2563eb,#be123c)}.cup-promo .cup-art{background:linear-gradient(150deg,#ec4899,#6d28d9)}.cup-champions .cup-art{background:linear-gradient(150deg,#1e3a8a,#020617)}
+.cup-goat .cup-art{background:linear-gradient(150deg,#3a2a0a,#000);color:#ffd76a}.cup-goat .cup-art small{color:#ffd76a}
+.cup-live{padding:16px 18px;margin-bottom:12px}.cup-path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.cup-step{background:var(--bg);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}.cup-step small{color:var(--mute)}.cup-step em{font-style:normal;font-weight:800}
+.cup-step.now{box-shadow:0 0 0 2px var(--blue)}.cup-step.won{background:#dcfce7}.cup-step.lost{background:#fee2e2}
+@media (max-width:640px){.cup-path{grid-template-columns:1fr 1fr}}
