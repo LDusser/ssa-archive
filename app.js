@@ -1483,7 +1483,7 @@ function utClub() {
     <select id="utp"><option value="">Every position</option>${Object.keys(POS_NAMES).map(k => `<option ${UT.f.pos === k ? "selected" : ""}>${k}</option>`).join("")}</select>
     <span class="ut-acts">${dupes.length ? `<button class="opt" id="ut-selldupes">Quick sell duplicates (${dupes.reduce((t, [, n]) => t + n - 1, 0)})</button>` : ""}${UT.sel.size ? `<button class="btn" id="ut-sellsel">Sell ${UT.sel.size} for ${coins(selVal)}</button>` : ""}</span></div>
     <p class="hint">${list.length} card${list.length === 1 ? "" : "s"} shown. Click cards to pick them for selling. Each pick sells one copy. Cards in your saved squad can't be sold.</p>
-    <div class="ut-grid">${list.map(([c, n]) => `<div class="ut-cell${locked(c[0]) ? " locked" : ""}">${utCard(c, {w: 150, count: n, sel: UT.sel.has(c[0]), attr: locked(c[0]) ? "" : `data-pick="${esc(c[0])}"`})}<small>${c[8] === "goat" ? (UT.st.goatTest > 0 ? "Test copy · sells for 0" : "1 of 1 · can't be sold") : locked(c[0]) ? "In your squad" : `<span class="coin"></span> ${coins(utVal(c))}`}${locked(c[0]) ? "" : utUseTag(utUse(c))}</small></div>`).join("") || `<div class="empty">No cards here yet. Open some packs in the Store.</div>`}</div>`;
+    <div class="ut-grid">${list.map(([c, n]) => `<div class="ut-cell${locked(c[0]) ? " locked" : ""}">${utCard(c, {w: 150, count: n, sel: UT.sel.has(c[0]), attr: locked(c[0]) ? "" : `data-pick="${esc(c[0])}"`})}<small>${c[8] === "goat" ? (UT.st.goatTest > 0 ? "Test copy · sells for 0" : "1 of 1 · can't be sold") : locked(c[0]) ? "In your squad" : `<span class="coin"></span> ${coins(utVal(c))}`}${locked(c[0]) ? "" : utUseTag(utUse(c))}<button class="ut-info" data-view="${esc(c[0])}">ⓘ Details</button></small></div>`).join("") || `<div class="empty">No cards here yet. Open some packs in the Store.</div>`}</div>`;
 }
 // ---- FUT-style chemistry: links between neighbouring positions, 0-10 per player, 0-100 for the team
 const CH_Y = {GK: 90, CB: 73, RB: 70, LB: 70, RWB: 60, LWB: 60, CDM: 57, CM: 44, RM: 41, LM: 41, CAM: 30, RW: 20, LW: 20, CF: 19, ST: 9};
@@ -1783,6 +1783,48 @@ function utEvo() {
 }
 const utRarityLabel = k => { if (k === "goat") return "1 of 1"; if (k === "base") return "Common"; const r = (UT.st && UT.st.rarity || {})[k] ?? .5;
   return r >= .8 ? "Uncommon" : r >= .4 ? "Rare" : r >= .2 ? "Very rare" : r >= .05 ? "Epic" : r >= .01 ? "Legendary" : "Mythic"; };
+/* ---- card details: every stat, playstyle and trait on a card, from My club, Card types and pack reveals ---- */
+function utCardStats(c) {
+  // the card's stats: the player's own, lifted by the card's boost over his base rating. A Fusion takes the better of both players
+  const p = D.players.find(x => x.id === c[1]) || {}, f = utFus(c), q = f ? D.players.find(x => x.id === f.b) || {} : null;
+  const lift = Math.max(0, c[3] - (f ? Math.max(p.ovr || 0, (q || {}).ovr || 0) : (p.ovr || c[3]))), cap = c[8] === "goat" ? 105 : 99;
+  const pick = (k, sub) => { const a = ((sub ? p.sub : p.attrs) || {})[k], b = q ? ((sub ? q.sub : q.attrs) || {})[k] : null; const v = Math.max(a ?? -1, b ?? -1); return v < 0 ? null : Math.min(cap, v + lift); };
+  const attrs = {}, sub = {};
+  Object.keys(ATTR_INFO).forEach(k => attrs[k] = pick(k));
+  Object.keys(SUB_INFO).forEach(k => { const v = pick(k, true); if (v != null) sub[k] = v; });
+  const ps = [...new Set([...(p.playstyles || []), ...((q && q.playstyles) || [])])], tr = [...new Set([...(p.traits || []), ...((q && q.traits) || [])])];
+  return {p, q, f, lift, attrs, sub, ps, tr};
+}
+function utView(id) {
+  const c = utC(id) || UT.pool.byId[id]; if (!c) return;
+  const {p, q, f, lift, attrs, sub, ps, tr} = utCardStats(c), ver = (UT.pool.versions[c[8]] || [c[8], ""]);
+  const own = (UT.st && UT.st.col && UT.st.col[id]) || 0, u = utUse(c), pos2 = f && f.pos2;
+  const bar = v => v == null ? `<b class="mono">–</b>` : `<i class="uv-bar"><i style="width:${Math.min(100, v)}%;background:${v >= 90 ? "#16a34a" : v >= 80 ? "#65a30d" : v >= 70 ? "#ca8a04" : v >= 60 ? "#ea580c" : "#dc2626"}"></i></i><b class="mono">${v}</b>`;
+  const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : "";
+  let el = $("#ut-view"); if (!el) { el = document.createElement("div"); el.id = "ut-view"; document.body.appendChild(el); }
+  el.innerHTML = `<div class="uv-bg" data-uvclose></div><div class="uv card" role="dialog" aria-label="${esc(c[2])}">
+    <button class="uv-x" data-uvclose aria-label="Close">✕</button>
+    <div class="uv-top"><div class="uv-card">${utCard(c, {w: 210})}</div><div class="uv-head">
+      <h2>${esc(c[2])}${f ? ` <small>+ ${esc((q || {}).name || "")}</small>` : ""}</h2>
+      <p class="uv-type"><b>${esc(ver[0])}</b>${c[8] !== "base" ? ` · ${utRarityLabel(c[8])}` : ""}${lift ? ` · +${lift} over his base rating` : ""}${c.evo ? ` · Evolved +${c.evo.boost}` : ""}</p>
+      ${ver[1] ? `<p class="hint">${esc(ver[1])}</p>` : ""}${f && f.why ? `<p class="hint"><b>${esc(f.name)}</b> ${esc(f.why)}</p>` : ""}
+      <dl class="uv-facts">${fact("Rating", `<b>${c[3]}</b>`)}${fact("Position", `${esc(c[4])}${pos2 ? " / " + esc(pos2) : ""}${(c[11] || []).length ? ` <small>also ${esc(c[11].join(", "))}</small>` : c[8] === "shapeshifters" ? " <small>only</small>" : ""}`)}
+        ${fact("Club", esc(c[5]))}${fact("League", esc(c[7]))}${fact("Nation", esc(c[6]))}${fact("Age", p.age)}${fact("Foot", esc(p.foot || ""))}${fact("Height", esc(p.height || ""))}
+        ${fact("Quick sell", c[8] === "goat" ? "Can't be sold" : `${coins(utVal(c))} coins`)}${fact("You own", own ? `${own}×` : "None")}</dl>
+      ${u ? `<div class="uv-use">${utUseTag(u)}</div>` : ""}
+      <p class="uv-links"><a class="opt" href="#/player/${encodeURIComponent(c[1])}" data-uvclose>Player profile</a>${f && q ? ` <a class="opt" href="#/player/${encodeURIComponent(f.b)}" data-uvclose>${esc(q.name)}'s profile</a>` : ""}</p></div></div>
+    <h3>Card stats</h3><div class="uv-attrs">${Object.entries(ATTR_INFO).map(([k, [l]]) => `<div class="uv-a"><span>${l}</span>${bar(attrs[k])}</div>`).join("")}</div>
+    ${Object.keys(sub).length ? `<h3>Detailed stats</h3><div class="uv-subs">${["pace", "shooting", "passing", "dribbling", "defending", "physical", "mental"].map(cat => { const ks = Object.entries(SUB_INFO).filter(([k, x]) => x[2] === cat && sub[k] != null);
+      return ks.length ? `<div><h4>${cat === "mental" ? "Mental" : ATTR_INFO[cat][0]}</h4>${ks.map(([k, [l]]) => `<div class="uv-a sm"><span>${esc(l)}</span>${bar(sub[k])}</div>`).join("")}</div>` : ""; }).join("")}</div>` : ""}
+    ${ps.length ? `<h3>PlayStyles</h3><div class="uv-chips">${ps.map(x => `<span class="chip ps">${esc(x)}</span>`).join("")}</div>` : ""}
+    ${tr.length ? `<h3>Traits</h3><div class="uv-chips">${tr.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : ""}
+    ${p.personality ? `<h3>Personality</h3><p>${esc(p.personality)}</p>` : ""}
+    ${lift ? `<p class="hint">Card stats are his own stats plus the card's +${lift} boost${f ? ", taking the better of the two players for each stat" : ""}.</p>` : ""}</div>`;
+  el.hidden = false; document.body.classList.add("uv-open");
+  el.querySelectorAll("[data-uvclose]").forEach(x => x.addEventListener("click", () => { el.hidden = true; document.body.classList.remove("uv-open"); }));
+}
+document.addEventListener("keydown", e => { const el = $("#ut-view"); if (e.key === "Escape" && el && !el.hidden) { el.hidden = true; document.body.classList.remove("uv-open"); } });
+document.addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) { e.preventDefault(); e.stopPropagation(); utView(b.dataset.view); } }, true);
 function utTypes() {
   if (UT.typeSel && UT.pool.versions[UT.typeSel]) return utTypeDetail(UT.typeSel);
   const n = {}; UT.pool.cards.forEach(c => n[c[8]] = (n[c[8]] || 0) + 1);
@@ -1807,7 +1849,8 @@ function utTypeDetail(k) {
       <p class="hint">${esc(odds)}</p>
       ${packs.length ? `<p class="hint">Found in: ${packs.slice(0, 12).map(p => esc(p.name)).join(", ")}${packs.length > 12 ? ` and ${packs.length - 12} more` : ""}.</p>` : ""}</div></div>
     <h2 class="sec">${cards.length} ${cards.length === 1 ? "card" : "cards"}</h2>
-    <div class="ut-grid">${cards.map(c => `<div class="ut-cell${own(c[0]) ? " owned" : ""}">${utCard(c, {w: 130})}<small>${utFus(c) && utFus(c).why ? `<b class="fus-why">${esc(utFus(c).name)}</b> ${esc(utFus(c).why)}<br>` : ""}${own(c[0]) ? `✓ You own ${own(c[0]) > 1 ? own(c[0]) + "×" : "it"}` : c[12] === 0 ? "No longer in packs" : esc(c[5])}</small></div>`).join("")}</div>`;
+    <p class="hint">Tap any card to see all its stats, PlayStyles and traits.</p>
+    <div class="ut-grid">${cards.map(c => `<div class="ut-cell${own(c[0]) ? " owned" : ""}" data-view="${esc(c[0])}" role="button" tabindex="0">${utCard(c, {w: 130})}<small>${utFus(c) && utFus(c).why ? `<b class="fus-why">${esc(utFus(c).name)}</b> ${esc(utFus(c).why)}<br>` : ""}${own(c[0]) ? `✓ You own ${own(c[0]) > 1 ? own(c[0]) + "×" : "it"}` : c[12] === 0 ? "No longer in packs" : esc(c[5])}</small></div>`).join("")}</div>`;
 }
 function utOpenAnim(ids, name, pick, luck) {
   const m = $("#ut-modal"), cards = ids.map(id => UT.pool.byId[id]).filter(Boolean);
@@ -1820,7 +1863,7 @@ function utOpenAnim(ids, name, pick, luck) {
   const chosen = new Set();
   m.innerHTML = `<div class="ut-open${walkout ? " walkout" : ""}${pick ? " picking" : ""}"><div class="ut-open-in"><b class="ut-open-t">${esc(name)}</b>
     ${pick ? `<p class="ut-pickhint">Tap ${pick === 1 ? "the card you want to keep" : `${pick} cards to keep`}. The rest are gone.</p>` : ""}
-    <div class="ut-reveal">${cards.map((c, i) => `<div class="ut-flip" style="--d:${i * 140 + (walkout && c === best ? 900 : 0)}ms" ${pick ? `data-keep="${esc(c[0])}"` : ""}>${utCard(c, {w: 150})}${pick ? `<span class="ut-new">${utVal(c).toLocaleString("en-GB")} QS</span>` : UT.st.col[c[0]] > 1 ? `<span class="ut-dupe">Duplicate</span>` : `<span class="ut-new">New</span>`}${utUseTag(utUse(c))}</div>`).join("")}</div>
+    <div class="ut-reveal">${cards.map((c, i) => `<div class="ut-flip" style="--d:${i * 140 + (walkout && c === best ? 900 : 0)}ms" ${pick ? `data-keep="${esc(c[0])}"` : ""}>${utCard(c, {w: 150})}${pick ? `<span class="ut-new">${utVal(c).toLocaleString("en-GB")} QS</span>` : UT.st.col[c[0]] > 1 ? `<span class="ut-dupe">Duplicate</span>` : `<span class="ut-new">New</span>`}${utUseTag(utUse(c))}${pick ? "" : `<button class="ut-info" data-view="${esc(c[0])}">ⓘ Details</button>`}</div>`).join("")}</div>
     ${luck ? `<p class="ut-lucknote">🍀 Luck meter +${luck.add}${luck.useful ? " · slower, because this pack had an upgrade for your XI" : " · faster, because nothing here helps your XI"}</p>` : ""}
     <p>${pick ? `<button class="btn" id="ut-keep" disabled>Keep</button> <button class="opt" id="ut-later">Decide later</button>` : `<button class="btn" id="ut-done">Done</button>`}</p></div></div>`;
   SFX.pack(cards.length);

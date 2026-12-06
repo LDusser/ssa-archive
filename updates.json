@@ -800,6 +800,14 @@
    [
     "improved",
     "Several TOTW cards for one player count as one card type, so in-form players don't lose boost for it"
+   ],
+   [
+    "new",
+    "Card details: tap ⓘ Details in My club or in a pack, or any card in Card types, to see the card's stats, every detailed stat, PlayStyles, traits, positions, club, nation and quick sell value"
+   ],
+   [
+    "improved",
+    "Team of the Week weeks also come from played matches until there are 8 simmed gameweeks"
    ]
   ]
  }
