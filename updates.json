@@ -1046,5 +1046,31 @@
     "Entry 500,000 coins. Prize money 100k / 300k / 750k / 1.5M per round reached, and the winner gets 5,000,000 coins plus The Vault"
    ]
   ]
+ },
+ {
+  "v": "12.2.0",
+  "title": "Grander packs, grander cups",
+  "items": [
+   [
+    "new",
+    "New Elite packs: Elite TOTW Mega (1.2M, forty 88+ TOTW and TOTS cards), Elite Icon Mega (1.5M, twenty-five 90+ Icons, Heroes and Trophy Titans), Elite Fusion Lab (3M, two Fusions guaranteed), Elite Mythic Vault (5M, three Mythics guaranteed) and The Cosmos (25M: fifty 95+ specials, five Mythics guaranteed and the best G.O.A.T odds in the game)"
+   ],
+   [
+    "new",
+    "Club World Cup: a new cup for squads rated 90+, 250,000 to enter, 2,500,000 and an Elite Mega for the winner"
+   ],
+   [
+    "new",
+    "Mount Olympus: beyond The Pantheon, for Pantheon winners with a 97+ squad. 15,000,000 and The Black Vault for the winner"
+   ],
+   [
+    "new",
+    "The Eternity Cup: the last cup there is, for Mount Olympus winners with a 98+ squad. Four bosses in a row up to Eternity at 103. 50,000,000 and The Cosmos for the winner"
+   ],
+   [
+    "improved",
+    "Elite packs are sorted by price"
+   ]
+  ]
  }
 ]

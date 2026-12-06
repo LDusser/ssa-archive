@@ -1536,7 +1536,7 @@ function utStore() {
     return `<div class="card ut-luck"><div><b>🍀 Luck meter</b><small>${!ok ? "Turns on once the newest Worker is live." : pv ? `Every card in your next pack has a ${+(pv * .2).toFixed(1)}% extra chance to be a jackpot.` : "Every pack without a jackpot fills the meter."}
       A jackpot is any card rated 95+ or a very rare special. Bigger packs fill it faster. Packs with nothing that helps your saved XI fill it 1.6× faster; packs with an upgrade at 0.6×. Full meter = a guaranteed jackpot.</small></div>
       <div class="ut-luckbar"><i style="width:${Math.min(100, pv / pm * 100)}%"></i><span>${pv}/${pm}</span></div></div>`; })()}</div></div>
-  ${(() => { const el = all.filter(p => p.cat === "Elite"); return el.length ? `<div class="pk-elite"><div class="pk-elite-h"><h2>👑 Elite</h2><p>The best packs in the game. Mega-sized, and every single card is a promo or special.</p></div>
+  ${(() => { const el = all.filter(p => p.cat === "Elite").sort((a, b) => (a.was || a.cost) - (b.was || b.cost)); return el.length ? `<div class="pk-elite"><div class="pk-elite-h"><h2>👑 Elite</h2><p>The best packs in the game. Mega-sized, and every single card is a promo or special.</p></div>
     <div class="ut-packs">${el.map(p => tile(p)).join("")}</div></div>` : ""; })()}
   ${feat.length ? `<h2 class="sec">Featured</h2><div class="ut-packs pk-feat">${feat.map(p => tile(p, "feat")).join("")}</div>` : ""}
   <div class="pk-bar"><div class="chips ut-pcats">${["All", ...cats].map(c => `<button class="opt${c === UT.pcat ? " on" : ""}" data-pcat="${esc(c)}">${c === "All" ? "All packs" : `${PK_ICON[c] || "📦"} ${esc(c === "Elite" ? "Elite" : c === "2K" ? "MyTEAM" : c === "Picks" ? "Player picks" : c === "Specials" ? "One of a kind" : c)}`} <small>${c === "All" ? all.filter(p => p.cat !== "Free").length : all.filter(p => p.cat === c).length}</small></button>`).join("")}</div>
@@ -2687,9 +2687,9 @@ function utCups() {
   const last = c && c.over ? `<p class="hint">Last tournament: ${esc((cur || {}).name || "")} · ${c.champion ? "🏆 Champions!" : `out in the ${UT_RNAMES[Math.max(0, c.res.length - 1)]}`} · +${coins(c.prize || 0)}</p>` : "";
   return `<p class="hint">Knockout cups: four rounds from the Round of 16 to the final, each opponent stronger than the last. Draws go to penalties. You keep prize money for every round you reach. Trophies won: <b>${UT.st.cupsWon || 0}</b>.</p>
     ${active}${last}
-    <div class="ut-cups">${cups.map(x => { const lock = x.need && !((UT.st.cupWon || {})[x.need] > 0) && !UT.st.admin, top = x.opp[3] === "pantheon" ? x.pantheonAt || 100 : x.opp[3] === "goat" ? x.goatAt || 101 : x.opp[3];
-      return `<div class="card ut-cup cup-${x.k}${lock ? " locked" : ""}"><div class="cup-art">${x.k === "pantheon" ? "🏛️" : "🏆"}<small>${esc(x.name)}</small></div>
-      <p>${esc(x.desc)}</p><small>Opponents rated ${x.opp[0]} to ${top}${x.minRating ? ` · your squad must be ${x.minRating}+` : ""} · winner ${coins(x.win)}${x.pack ? ` + ${esc(utPackName(x.pack))}` : ""} · final ${coins(x.prize[3])}</small>
+    <div class="ut-cups">${cups.map(x => { const lock = x.need && !((UT.st.cupWon || {})[x.need] > 0) && !UT.st.admin, top = typeof x.opp[3] === "string" ? Math.max(...Object.values(x.at || {[x.opp[3]]: x.goatAt || 100})) : x.opp[3], low = typeof x.opp[0] === "string" ? (x.at || {})[x.opp[0]] || 100 : x.opp[0];
+      return `<div class="card ut-cup cup-${x.k}${["pantheon", "olympus", "eternity"].includes(x.k) ? " cup-boss" : ""}${lock ? " locked" : ""}"><div class="cup-art">${{pantheon: "🏛️", olympus: "⚡", eternity: "♾️", cwc: "🌍"}[x.k] || "🏆"}<small>${esc(x.name)}</small></div>
+      <p>${esc(x.desc)}</p><small>Opponents rated ${low} to ${top}${x.minRating ? ` · your squad must be ${x.minRating}+` : ""} · winner ${coins(x.win)}${x.pack ? ` + ${esc(utPackName(x.pack))}` : ""} · final ${coins(x.prize[3])}</small>
       ${lock ? `<p class="cup-lock">🔒 Win the ${esc((cups.find(y => y.k === x.need) || {}).name || x.need)} to unlock</p>` : ""}
       <button class="btn" data-cup="${x.k}" ${(c && !c.over) || lock ? "disabled" : ""}>${x.fee ? `Enter · <span class="coin"></span> ${coins(x.fee)}` : `Enter free${x.daily ? ` (${Math.max(0, x.daily - (plays[x.k] || 0))} left today)` : ""}`}</button></div>`; }).join("")}</div>`;
 }

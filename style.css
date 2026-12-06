@@ -1636,3 +1636,7 @@ body.uv-open{overflow:hidden}
 .pk-badge.elite{background:linear-gradient(90deg,#b45309,#f59e0b);color:#fff}
 .ut-cup.cup-pantheon{background:linear-gradient(160deg,#1a1205,#050505);color:#fef3c7;box-shadow:0 0 0 2px #d4af37}.ut-cup.cup-pantheon p,.ut-cup.cup-pantheon small{color:#e7d8b0}
 .ut-cup.locked{opacity:.75}.cup-lock{font-weight:800;color:#d4af37}
+
+.ut-cup.cup-boss{background:linear-gradient(160deg,#1a1205,#050505);color:#fef3c7;box-shadow:0 0 0 2px #d4af37}.ut-cup.cup-boss p,.ut-cup.cup-boss small{color:#e7d8b0}
+.ut-cup.cup-olympus{box-shadow:0 0 0 2px #93c5fd;background:linear-gradient(160deg,#0b1a3a,#020617)}.ut-cup.cup-eternity{box-shadow:0 0 0 2px #c084fc;background:radial-gradient(circle at 70% 0%,rgba(168,85,247,.35),transparent 55%),linear-gradient(160deg,#0b0420,#000)}
+.ut-cup.cup-cwc{box-shadow:0 0 0 2px #22c55e}
