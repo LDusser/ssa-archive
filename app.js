@@ -12,10 +12,19 @@ const LEAGUES = ["Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1"
 const POS_ORDER = ["GK", "RB", "RWB", "CB", "LB", "LWB", "CDM", "CM", "RM", "LM", "CAM", "RW", "LW", "CF", "ST"];
 
 let byName = {}, clubByName = {};
+// other spellings of the same club (same list the bot uses), so "Bayern Munich" players show up at Bayern München
+const CLUB_ALIAS = {"bayern munich": "bayern munchen", "bayern": "bayern munchen", "fc bayern": "bayern munchen", "fc bayern munchen": "bayern munchen", "napoli": "ss napoli",
+  "spurs": "tottenham hotspur", "tottenham": "tottenham hotspur", "birmingham": "birmingham city", "man united": "manchester united", "man utd": "manchester united",
+  "man city": "manchester city", "villareal": "villarreal", "florentina": "fiorentina", "acf fiorentina": "fiorentina", "ogc nice": "nice", "inter": "inter milan",
+  "barcelona": "fc barcelona", "barca": "fc barcelona", "psg": "paris saint germain", "dortmund": "borussia dortmund", "bvb": "borussia dortmund", "atletico": "atletico madrid"};
 function idx() {
   byName = {}; clubByName = {};
   for (const p of D.players) { byName[norm(p.name)] = p; }
   for (const c of D.clubs) clubByName[norm(c.name)] = c;
+  for (const [a, b] of Object.entries(CLUB_ALIAS)) if (!clubByName[a] && clubByName[b]) clubByName[a] = clubByName[b];
+  const canon = n => { const c = clubByName[norm(n)]; return c ? c.name : n; };
+  for (const p of D.players) if (p.club && p.club !== "Free Agent") p.club = canon(p.club);
+  for (const rows of Object.values(D.stats || {})) for (const r of rows) r.club = canon(r.club);
 }
 const findP = n => byName[norm(n)] || null;
 const pLink = n => { const p = findP(n); return p ? `<a href="#/player/${encodeURIComponent(p.id)}">${esc(p.name)}</a>` : esc(n); };
@@ -1249,6 +1258,142 @@ function bindTots() {
   };
 }
 
+/* ---------------- Ultimate Team ---------------- */
+const UT = {pool: null, st: null, tab: "store", busy: false, f: {tier: "", ver: "", pos: "", q: ""}, sel: new Set(), squad: null, slot: null};
+const UT_PACKS_UI = [
+  ["daily", "Daily pack", 0, 4, "Free every 20 hours, plus 1,500 coins.", "Mostly bronze and silver, 15% gold"],
+  ["bronze", "Bronze pack", 750, 5, "A cheap way to fill out your club.", "80% bronze · 17% silver · 3% gold"],
+  ["silver", "Silver pack", 2500, 6, "Solid squad players.", "75% silver · 15% gold"],
+  ["gold", "Gold pack", 7500, 8, "One rare gold guaranteed.", "70% gold · 1 rare · 3.5% special"],
+  ["premium", "Premium gold", 20000, 10, "All gold, three rares guaranteed.", "100% gold · 3 rares · 7% special"],
+  ["promo", "Promo pack", 40000, 6, "At least one special card guaranteed.", "TOTW · TOTS · Icons · Future Stars and more"]];
+const utVal = c => { const o = c[3]; let v = o < 75 ? 60 + (o - 60) * 6 : o < 83 ? 300 + (o - 75) * 70 : 1000 + Math.pow(o - 82, 2) * 110; if (c[10]) v *= 1.5; if (c[9] === "special") v *= 3; return Math.round(v / 10) * 10; };
+const coins = n => (n || 0).toLocaleString("en-GB");
+async function utLoad(force) {
+  if (!UT.pool || force) { const u = await fetch("ut.json", {cache: "no-cache"}).then(r => r.json()); UT.pool = {byId: Object.fromEntries(u.cards.map(c => [c[0], c])), versions: u.versions, cards: u.cards}; }
+  if (me() && D.api && (!UT.st || force)) { const r = await api("/ut", {method: "POST", body: JSON.stringify({action: "state"})}); UT.st = r.state; }
+}
+async function utAct(body) { const r = await api("/ut", {method: "POST", body: JSON.stringify(body)}); UT.st = r.state; return r; }
+function utCard(c, o = {}) {
+  if (!c) return "";
+  const p = D.players.find(x => x.id === c[1]) || {}, boost = c[3] - (p.ovr || c[3]);
+  const A = p.attrs || {}, gk = c[4] === "GK", keys = gk ? ["diving", "handling", "kicking", "reflexes", "speed", "positioning"] : ["pace", "shooting", "passing", "dribbling", "defending", "physical"];
+  const stats = keys.map(k => `<span><b>${A[k] != null ? Math.min(99, A[k] + boost) : "–"}</b>${k.slice(0, 3).toUpperCase()}</span>`).join("");
+  const face = p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
+  const cls = c[9] === "special" ? `v-${c[8]}` : `t-${c[9]}${c[10] ? " rare" : ""}`;
+  return `<div class="utc ${cls}${o.small ? " sm" : ""}${o.sel ? " picked" : ""}" ${o.attr || ""} title="${esc(c[2])}${c[9] === "special" ? " · " + esc((UT.pool.versions[c[8]] || [c[8]])[0]) : ""}">
+    <div class="utc-top"><b>${c[3]}</b><i>${esc(c[4])}</i>${c[6] ? flagImg(c[6]) : ""}${c[9] === "special" ? `<em>${esc((UT.pool.versions[c[8]] || [""])[0])}</em>` : ""}</div>
+    <div class="utc-face${face ? " img" : ""}" ${face}>${face ? "" : esc(c[2].split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</div>
+    <div class="utc-name">${esc(c[2].split(/\s+/).slice(-1)[0])}</div>${o.small ? "" : `<div class="utc-stats">${stats}</div>`}<div class="utc-club">${esc(c[5])}</div>
+    ${o.count > 1 ? `<span class="utc-n">×${o.count}</span>` : ""}</div>`;
+}
+V.ut = () => {
+  const u = me();
+  const head = `<h1 class="page">Ultimate Team</h1><p class="sub">Open packs of SSA player cards, collect the special versions, and build the best squad with the highest chemistry.</p>`;
+  if (!D.api) return head + `<div class="empty card">Ultimate Team needs the login backend.</div>`;
+  if (!u) return head + `<div class="empty card"><p>Log in with Discord to get your starting coins and first packs.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a></div>`;
+  if (!UT.pool || !UT.st) return head + `<div class="card" id="ut-load"><p class="hint">Opening your club…</p></div>`;
+  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["types", "Card types"]].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
+  const owned = Object.values(UT.st.col || {}).reduce((t, n) => t + n, 0);
+  return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins"><span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
+    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : utTypes()}</div>
+    <div id="ut-modal" hidden></div>`;
+};
+function utStore() {
+  const left = UT.st.daily ? 20 * 3600e3 - (Date.now() - UT.st.daily) : 0;
+  return `${UT.st.fresh ? `<div class="card ut-welcome">👋 Welcome to SSA Ultimate Team. You start with <b>${coins(15000)}</b> coins. Grab your free daily pack first.</div>` : ""}
+  <div class="ut-packs">${UT_PACKS_UI.map(([k, n, cost, cnt, d, odds]) => { const dis = k === "daily" ? left > 0 : cost > UT.st.coins;
+    return `<div class="ut-pack pk-${k}"><div class="pk-art"><span>${cnt}</span><small>cards</small></div><div class="pk-info"><b>${n}</b><p>${d}</p><small>${odds}</small></div>
+      <button class="btn" data-open="${k}" ${dis ? "disabled" : ""}>${k === "daily" ? (left > 0 ? `Ready in ${Math.floor(left / 3600e3)}h ${Math.floor(left % 3600e3 / 60e3)}m` : "Open for free") : `<span class="coin"></span> ${coins(cost)}`}</button></div>`; }).join("")}</div>`;
+}
+function utOwned() {
+  const f = UT.f;
+  return Object.entries(UT.st.col || {}).map(([id, n]) => [UT.pool.byId[id], n]).filter(([c]) => c)
+    .filter(([c]) => (!f.tier || (f.tier === "special" ? c[9] === "special" : c[9] === f.tier)) && (!f.ver || c[8] === f.ver) && (!f.pos || c[4] === f.pos) && (!f.q || norm(c[2]).includes(norm(f.q))))
+    .sort((a, b) => b[0][3] - a[0][3] || a[0][2].localeCompare(b[0][2]));
+}
+function utClub() {
+  const list = utOwned(), dupes = Object.entries(UT.st.col || {}).filter(([, n]) => n > 1);
+  const selVal = [...UT.sel].reduce((t, id) => t + (UT.pool.byId[id] ? utVal(UT.pool.byId[id]) : 0), 0);
+  const vers = Object.entries(UT.pool.versions).filter(([k]) => k !== "base");
+  return `<div class="card ut-filters"><input id="utq" placeholder="Search your cards" value="${esc(UT.f.q)}">
+    <select id="utt"><option value="">All cards</option>${[["gold", "Gold"], ["silver", "Silver"], ["bronze", "Bronze"], ["special", "Specials"]].map(([v, l]) => `<option value="${v}" ${UT.f.tier === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+    <select id="utv"><option value="">Every version</option>${vers.map(([k, [l]]) => `<option value="${k}" ${UT.f.ver === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+    <select id="utp"><option value="">Every position</option>${Object.keys(POS_NAMES).map(k => `<option ${UT.f.pos === k ? "selected" : ""}>${k}</option>`).join("")}</select>
+    <span class="ut-acts">${dupes.length ? `<button class="opt" id="ut-selldupes">Quick sell duplicates (${dupes.reduce((t, [, n]) => t + n - 1, 0)})</button>` : ""}${UT.sel.size ? `<button class="btn" id="ut-sellsel">Sell ${UT.sel.size} for ${coins(selVal)}</button>` : ""}</span></div>
+    <p class="hint">${list.length} card${list.length === 1 ? "" : "s"} shown. Click cards to pick them for selling. Cards in your squad aren't sold.</p>
+    <div class="ut-grid">${list.map(([c, n]) => utCard(c, {count: n, sel: UT.sel.has(c[0]), attr: `data-pick="${esc(c[0])}"`})).join("") || `<div class="empty">No cards here yet. Open some packs in the Store.</div>`}</div>`;
+}
+// chemistry: club, nation and league links inside the XI (out of position = no chemistry)
+function utChem(shape, slots) {
+  const cs = slots.map(id => id ? UT.pool.byId[id] : null), cnt = (i) => { const m = {}; cs.forEach((c, j) => { if (c && posOk(c, shape[j])) { const v = c[i] || "?"; m[v] = (m[v] || 0) + 1; } }); return m; };
+  const club = cnt(5), nat = cnt(6), lg = cnt(7), step = (n, a) => n >= a[2] ? 3 : n >= a[1] ? 2 : n >= a[0] ? 1 : 0;
+  const per = cs.map((c, j) => !c ? 0 : !posOk(c, shape[j]) ? 0 : c[8] === "icon" ? 3 : Math.min(3, step(club[c[5]], [2, 5, 8]) + step(nat[c[6] || "?"], [2, 5, 8]) + (c[7] ? step(lg[c[7]], [3, 5, 8]) : 0)));
+  const ovrs = cs.map(c => c ? c[3] : 0), avg = ovrs.reduce((a, b) => a + b, 0) / 11, rating = Math.round(avg + ovrs.reduce((t, o) => t + Math.max(0, o - avg), 0) / 11);
+  return {per, total: per.reduce((a, b) => a + b, 0), rating: cs.some(Boolean) ? rating : 0};
+}
+const posOk = (c, pos) => { if (!c) return false; const p = D.players.find(x => x.id === c[1]); return c[4] === pos || (p && altsOf(p).includes(pos)); };
+function utSquad() {
+  const F = D.meta?.formations || {};
+  if (!UT.squad) UT.squad = UT.st.squad && F[UT.st.squad.form] ? {form: UT.st.squad.form, slots: [...UT.st.squad.slots]} : {form: "4-3-3", slots: Array(11).fill(null)};
+  const shape = F[UT.squad.form] || F["4-3-3"], xy = slotXY(shape), ch = utChem(shape, UT.squad.slots);
+  const pitch = shape.map((pos, i) => { const c = UT.squad.slots[i] ? UT.pool.byId[UT.squad.slots[i]] : null; return `<button type="button" class="ut-slot${UT.slot === i ? " sel" : ""}" data-slot="${i}" style="left:${xy[i][0]}%;top:${xy[i][1]}%">${c ? utCard(c, {small: true}) + `<span class="ut-chem c${ch.per[i]}" title="Chemistry">${"◆".repeat(ch.per[i]) || "◇"}</span>` : `<span class="ut-empty">+<small>${pos}</small></span>`}</button>`; }).join("");
+  let picker = "";
+  if (UT.slot != null) {
+    const pos = shape[UT.slot], used = new Set(UT.squad.slots.filter(Boolean).map(id => id.split("|")[0]));
+    const mine = Object.keys(UT.st.col || {}).map(id => UT.pool.byId[id]).filter(Boolean).filter(c => !used.has(c[1]) || UT.squad.slots[UT.slot] === c[0]);
+    const fit = mine.filter(c => posOk(c, pos)).sort((a, b) => b[3] - a[3]), other = mine.filter(c => !posOk(c, pos)).sort((a, b) => b[3] - a[3]).slice(0, 24);
+    picker = `<div class="card ut-picker"><h3><span>Pick a ${pos}</span>${UT.squad.slots[UT.slot] ? `<button class="opt" id="ut-clear">Remove</button>` : ""}</h3>
+      ${fit.length ? `<div class="ut-grid sm">${fit.map(c => utCard(c, {small: true, attr: `data-put="${esc(c[0])}"`})).join("")}</div>` : `<p class="hint">You don't own a ${pos} yet.</p>`}
+      ${other.length ? `<h4>Out of position (no chemistry)</h4><div class="ut-grid sm">${other.map(c => utCard(c, {small: true, attr: `data-put="${esc(c[0])}"`})).join("")}</div>` : ""}</div>`;
+  }
+  return `<div class="ut-squad"><div><div class="ut-sqbar"><select id="ut-form">${Object.keys(F).map(f => `<option ${f === UT.squad.form ? "selected" : ""}>${esc(f)}</option>`).join("")}</select>
+      <span class="ut-meter"><small>Rating</small><b>${ch.rating || "–"}</b></span><span class="ut-meter"><small>Chemistry</small><b>${ch.total}<i>/33</i></b></span>
+      <button class="opt" id="ut-auto">Best squad</button><button class="btn" id="ut-save">Save squad</button><span class="status" id="ut-sst"></span></div>
+    <div class="fpitch ut-pitch"><i class="box top"></i><i class="box bot"></i><i class="six top"></i><i class="six bot"></i>${pitch}</div>
+    <p class="hint">Chemistry comes from teammates who share a club, nation or league, and only counts in a player's own position. Icons always have full chemistry.</p></div>${picker}</div>`;
+}
+function utTypes() {
+  const n = {}; UT.pool.cards.forEach(c => n[c[8]] = (n[c[8]] || 0) + 1);
+  const ex = v => UT.pool.cards.filter(c => c[8] === v).sort((a, b) => b[3] - a[3])[0];
+  return `<div class="ut-types">${Object.entries(UT.pool.versions).map(([k, [l, d]]) => `<div class="card ut-type">${utCard(ex(k) || UT.pool.cards[0], {small: true})}<div><b>${esc(l)}</b><p>${esc(d)}</p><small>${n[k] || 0} cards</small></div></div>`).join("")}</div>
+    <div class="card"><h3>Quick sell values</h3><p class="hint">Bronze 60–380 · Silver 300–790 · Gold from 1,000, climbing fast past 85. Rares are worth 1.5×, special cards 3×.</p></div>`;
+}
+function utOpenAnim(ids, name) {
+  const m = $("#ut-modal"), cards = ids.map(id => UT.pool.byId[id]).filter(Boolean);
+  const best = cards[0], walkout = best && (best[9] === "special" || best[3] >= 86);
+  m.hidden = false;
+  m.innerHTML = `<div class="ut-open${walkout ? " walkout" : ""}"><div class="ut-open-in"><b class="ut-open-t">${esc(name)}</b>
+    <div class="ut-reveal">${cards.map((c, i) => `<div class="ut-flip" style="--d:${i * 140 + (walkout && i === 0 ? 900 : 0)}ms">${utCard(c, {count: 0})}${UT.st.col[c[0]] > 1 ? `<span class="ut-dupe">Duplicate</span>` : `<span class="ut-new">New</span>`}</div>`).join("")}</div>
+    <p><button class="btn" id="ut-done">Done</button></p></div></div>`;
+  $("#ut-done").onclick = () => { m.hidden = true; m.innerHTML = ""; utRender(); };
+}
+function utRender() { const y = scrollY; $("#app").innerHTML = V.ut(); bindUt(); scrollTo(0, y); }
+async function bindUt() {
+  if ($("#ut-load")) { try { await utLoad(); utRender(); } catch (e) { $("#ut-load").innerHTML = `<p class="hint">Ultimate Team isn't switched on yet: ${esc(e.message)}. The Worker needs the latest update.</p>`; } return; }
+  document.querySelectorAll("[data-ut]").forEach(a => a.onclick = e => { e.preventDefault(); UT.tab = a.dataset.ut; UT.slot = null; utRender(); });
+  document.querySelectorAll("[data-open]").forEach(b => b.onclick = async () => {
+    b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.open}); utOpenAnim(r.cards, UT_PACKS_UI.find(x => x[0] === b.dataset.open)[1]); } catch (e) { alertBox(e.message); b.disabled = false; }
+  });
+  const fl = (id, k) => { const el = $(id); if (el) el[el.tagName === "INPUT" ? "oninput" : "onchange"] = () => { UT.f[k] = el.value; const pos = el.selectionStart; utRender(); if (el.tagName === "INPUT") { const n = $(id); n.focus(); n.setSelectionRange(pos, pos); } }; };
+  fl("#utq", "q"); fl("#utt", "tier"); fl("#utv", "ver"); fl("#utp", "pos");
+  document.querySelectorAll("[data-pick]").forEach(c => c.onclick = () => { const id = c.dataset.pick; UT.sel.has(id) ? UT.sel.delete(id) : UT.sel.add(id); utRender(); });
+  const sd = $("#ut-selldupes"); if (sd) sd.onclick = async () => { const ids = Object.entries(UT.st.col).flatMap(([id, n]) => Array(Math.max(0, n - 1)).fill(id)); try { const r = await utAct({action: "sell", cards: ids}); UT.sel.clear(); utRender(); alertBox(`Sold ${r.sold} duplicates for ${coins(r.got)} coins.`); } catch (e) { alertBox(e.message); } };
+  const ss = $("#ut-sellsel"); if (ss) ss.onclick = async () => { try { const r = await utAct({action: "sell", cards: [...UT.sel]}); UT.sel.clear(); utRender(); alertBox(`Sold ${r.sold} card${r.sold === 1 ? "" : "s"} for ${coins(r.got)} coins.`); } catch (e) { alertBox(e.message); } };
+  document.querySelectorAll("[data-slot]").forEach(b => b.onclick = () => { UT.slot = UT.slot === +b.dataset.slot ? null : +b.dataset.slot; utRender(); });
+  document.querySelectorAll("[data-put]").forEach(c => c.onclick = () => { UT.squad.slots[UT.slot] = c.dataset.put; UT.slot = null; utRender(); });
+  const cl = $("#ut-clear"); if (cl) cl.onclick = () => { UT.squad.slots[UT.slot] = null; UT.slot = null; utRender(); };
+  const fm = $("#ut-form"); if (fm) fm.onchange = () => { UT.squad.form = fm.value; utRender(); };
+  const au = $("#ut-auto"); if (au) au.onclick = () => {
+    const shape = D.meta.formations[UT.squad.form], mine = Object.keys(UT.st.col).map(id => UT.pool.byId[id]).filter(Boolean);
+    const byP = {}; mine.forEach(c => { if (!byP[c[1]] || byP[c[1]][3] < c[3]) byP[c[1]] = c; });
+    const ps = Object.values(byP).map(c => ({...(D.players.find(x => x.id === c[1]) || {name: c[2], pos: c[4]}), ovr: c[3], _c: c}));
+    UT.squad.slots = pickXi(ps, shape).map(([, s_]) => s_ ? s_[0]._c[0] : null); utRender();
+  };
+  const sv = $("#ut-save"); if (sv) sv.onclick = async () => { try { await utAct({action: "squad", form: UT.squad.form, slots: UT.squad.slots}); $("#ut-sst").textContent = "Saved."; } catch (e) { $("#ut-sst").textContent = e.message; } };
+}
+function alertBox(t) { let b = $("#toast"); if (!b) { b = document.createElement("div"); b.id = "toast"; document.body.append(b); } b.textContent = t; b.className = "show"; clearTimeout(b._t); b._t = setTimeout(() => b.className = "", 3200); }
+
 /* ---------------- claims: "this is mine", approved by staff ---------------- */
 function claimBtn(kind, id, label, owner) {
   const u = me(); if (!D.api || !u || (owner && owner === u.id)) return "";
@@ -1408,6 +1553,7 @@ function route() {
   $("#app").innerHTML = fn(arg, arg2);
   if (page === "edit") bindEdit();
   if (page === "tots") bindTots();
+  if (page === "ut") bindUt();
   bindClaims();
   if (page === "fit") {
     const go = () => { const nm = $("#fitp").value.trim(), q = D.players.find(x => norm(x.name) === norm(nm)), c = $("#fitc").value; if (q) location.hash = `#/fit/${encodeURIComponent(q.id)}${c ? "/" + encodeURIComponent(c) : ""}`; };
