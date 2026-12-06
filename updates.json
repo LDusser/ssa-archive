@@ -758,5 +758,27 @@
     "Changing a result redraws any later round that hasn't been played yet, so the bracket always follows the results"
    ]
   ]
+ },
+ {
+  "v": "10.2.0",
+  "title": "Real-life cup seeding & duel kick-offs",
+  "items": [
+   [
+    "improved",
+    "European places and the draw now come from last season's final tables, like real life: the 16 best finishers go to the Champions League, the next 16 to the Europa League, the next 16 to the Conference League"
+   ],
+   [
+    "improved",
+    "Country protection in the draw: no two clubs from the same league in one group"
+   ],
+   [
+    "fix",
+    "Duels: the manager who sent the challenge now gets pulled into the match as soon as it's accepted"
+   ],
+   [
+    "new",
+    "Pop-ups when someone challenges you, or declines or ignores your challenge"
+   ]
+  ]
  }
 ]
