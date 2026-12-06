@@ -1274,18 +1274,25 @@ async function utLoad(force) {
   if (me() && D.api && (!UT.st || force)) { const r = await api("/ut", {method: "POST", body: JSON.stringify({action: "state"})}); UT.st = r.state; }
 }
 async function utAct(body) { const r = await api("/ut", {method: "POST", body: JSON.stringify(body)}); UT.st = r.state; return r; }
+// FUT-style card. Scales with --w (everything inside is sized relative to the card width)
+const UT_STAT_KEYS = [["pace", "PAC"], ["shooting", "SHO"], ["passing", "PAS"], ["dribbling", "DRI"], ["defending", "DEF"], ["physical", "PHY"]];
+const UT_GK_KEYS = [["diving", "DIV"], ["handling", "HAN"], ["kicking", "KIC"], ["reflexes", "REF"], ["speed", "SPD"], ["positioning", "POS"]];
 function utCard(c, o = {}) {
   if (!c) return "";
   const p = D.players.find(x => x.id === c[1]) || {}, boost = c[3] - (p.ovr || c[3]);
-  const A = p.attrs || {}, gk = c[4] === "GK", keys = gk ? ["diving", "handling", "kicking", "reflexes", "speed", "positioning"] : ["pace", "shooting", "passing", "dribbling", "defending", "physical"];
-  const stats = keys.map(k => `<span><b>${A[k] != null ? Math.min(99, A[k] + boost) : "–"}</b>${k.slice(0, 3).toUpperCase()}</span>`).join("");
+  const A = p.attrs || {}, keys = c[4] === "GK" ? UT_GK_KEYS : UT_STAT_KEYS;
+  const stat = ([k, l]) => `<span><b>${A[k] != null ? Math.max(1, Math.min(99, A[k] + boost)) : Math.max(1, Math.min(99, c[3] - 8))}</b>${l}</span>`;
   const face = p.img ? `style="background-image:url('${esc(p.img)}')"` : "";
-  const cls = c[9] === "special" ? `v-${c[8]}` : `t-${c[9]}${c[10] ? " rare" : ""}`;
-  return `<div class="utc ${cls}${o.small ? " sm" : ""}${o.sel ? " picked" : ""}" ${o.attr || ""} title="${esc(c[2])}${c[9] === "special" ? " · " + esc((UT.pool.versions[c[8]] || [c[8]])[0]) : ""}">
-    <div class="utc-top"><b>${c[3]}</b><i>${esc(c[4])}</i>${c[6] ? flagImg(c[6]) : ""}${c[9] === "special" ? `<em>${esc((UT.pool.versions[c[8]] || [""])[0])}</em>` : ""}</div>
-    <div class="utc-face${face ? " img" : ""}" ${face}>${face ? "" : esc(c[2].split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</div>
-    <div class="utc-name">${esc(c[2].split(/\s+/).slice(-1)[0])}</div>${o.small ? "" : `<div class="utc-stats">${stats}</div>`}<div class="utc-club">${esc(c[5])}</div>
-    ${o.count > 1 ? `<span class="utc-n">×${o.count}</span>` : ""}</div>`;
+  const cls = c[9] === "special" ? `v-${c[8]}` : `t-${c[9]}${c[10] ? " rare" : ""}`, ver = c[9] === "special" ? (UT.pool.versions[c[8]] || [""])[0] : "";
+  return `<div class="fut ${cls}${o.sel ? " picked" : ""}" style="--w:${o.w || 150}px" ${o.attr || ""} title="${esc(c[2])}${ver ? " · " + esc(ver) : ""} · ${esc(c[5])}">
+    <div class="fut-bg"></div>
+    <div class="fut-side"><b>${c[3]}</b><i>${esc(c[4])}</i>${c[6] ? `<span class="fut-flag">${flagImg(c[6])}</span>` : ""}<span class="fut-crest">${crest(c[5] === "Free Agent" ? "" : c[5])}</span></div>
+    <div class="fut-face${face ? " img" : ""}" ${face}>${face ? "" : `<span>${esc(c[2].split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span>`}</div>
+    ${ver ? `<div class="fut-ver">${esc(ver)}</div>` : ""}
+    <div class="fut-name">${esc(c[2].split(/\s+/).slice(-1)[0])}</div>
+    <div class="fut-stats"><div>${keys.slice(0, 3).map(stat).join("")}</div><div>${keys.slice(3).map(stat).join("")}</div></div>
+    <div class="fut-club">${esc(c[5])}</div>
+    ${o.count > 1 ? `<span class="fut-n">×${o.count}</span>` : ""}</div>`;
 }
 V.ut = () => {
   const u = me();
@@ -1317,6 +1324,8 @@ function utOwned() {
 }
 function utClub() {
   const list = utOwned(), dupes = Object.entries(UT.st.col || {}).filter(([, n]) => n > 1);
+  const inSq = new Set((UT.st.squad && UT.st.squad.slots || []).filter(Boolean)), locked = id => inSq.has(id) && (UT.st.col[id] || 0) <= 1;
+  [...UT.sel].forEach(id => { if (locked(id) || !UT.st.col[id]) UT.sel.delete(id); });
   const selVal = [...UT.sel].reduce((t, id) => t + (UT.pool.byId[id] ? utVal(UT.pool.byId[id]) : 0), 0);
   const vers = Object.entries(UT.pool.versions).filter(([k]) => k !== "base");
   return `<div class="card ut-filters"><input id="utq" placeholder="Search your cards" value="${esc(UT.f.q)}">
@@ -1324,37 +1333,81 @@ function utClub() {
     <select id="utv"><option value="">Every version</option>${vers.map(([k, [l]]) => `<option value="${k}" ${UT.f.ver === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
     <select id="utp"><option value="">Every position</option>${Object.keys(POS_NAMES).map(k => `<option ${UT.f.pos === k ? "selected" : ""}>${k}</option>`).join("")}</select>
     <span class="ut-acts">${dupes.length ? `<button class="opt" id="ut-selldupes">Quick sell duplicates (${dupes.reduce((t, [, n]) => t + n - 1, 0)})</button>` : ""}${UT.sel.size ? `<button class="btn" id="ut-sellsel">Sell ${UT.sel.size} for ${coins(selVal)}</button>` : ""}</span></div>
-    <p class="hint">${list.length} card${list.length === 1 ? "" : "s"} shown. Click cards to pick them for selling. Cards in your squad aren't sold.</p>
-    <div class="ut-grid">${list.map(([c, n]) => utCard(c, {count: n, sel: UT.sel.has(c[0]), attr: `data-pick="${esc(c[0])}"`})).join("") || `<div class="empty">No cards here yet. Open some packs in the Store.</div>`}</div>`;
+    <p class="hint">${list.length} card${list.length === 1 ? "" : "s"} shown. Click cards to pick them for selling. Each pick sells one copy. Cards in your saved squad can't be sold.</p>
+    <div class="ut-grid">${list.map(([c, n]) => `<div class="ut-cell${locked(c[0]) ? " locked" : ""}">${utCard(c, {w: 150, count: n, sel: UT.sel.has(c[0]), attr: locked(c[0]) ? "" : `data-pick="${esc(c[0])}"`})}<small>${locked(c[0]) ? "In your squad" : `<span class="coin"></span> ${coins(utVal(c))}`}</small></div>`).join("") || `<div class="empty">No cards here yet. Open some packs in the Store.</div>`}</div>`;
 }
-// chemistry: club, nation and league links inside the XI (out of position = no chemistry)
-function utChem(shape, slots) {
-  const cs = slots.map(id => id ? UT.pool.byId[id] : null), cnt = (i) => { const m = {}; cs.forEach((c, j) => { if (c && posOk(c, shape[j])) { const v = c[i] || "?"; m[v] = (m[v] || 0) + 1; } }); return m; };
-  const club = cnt(5), nat = cnt(6), lg = cnt(7), step = (n, a) => n >= a[2] ? 3 : n >= a[1] ? 2 : n >= a[0] ? 1 : 0;
-  const per = cs.map((c, j) => !c ? 0 : !posOk(c, shape[j]) ? 0 : c[8] === "icon" ? 3 : Math.min(3, step(club[c[5]], [2, 5, 8]) + step(nat[c[6] || "?"], [2, 5, 8]) + (c[7] ? step(lg[c[7]], [3, 5, 8]) : 0)));
-  const ovrs = cs.map(c => c ? c[3] : 0), avg = ovrs.reduce((a, b) => a + b, 0) / 11, rating = Math.round(avg + ovrs.reduce((t, o) => t + Math.max(0, o - avg), 0) / 11);
-  return {per, total: per.reduce((a, b) => a + b, 0), rating: cs.some(Boolean) ? rating : 0};
+// ---- FUT-style chemistry: links between neighbouring positions, 0-10 per player, 0-100 for the team
+const CH_Y = {GK: 90, CB: 73, RB: 70, LB: 70, RWB: 60, LWB: 60, CDM: 57, CM: 44, RM: 41, LM: 41, CAM: 30, RW: 20, LW: 20, CF: 19, ST: 9};
+const CH_X = {LB: 13, LWB: 10, LM: 12, LW: 15, RB: 87, RWB: 90, RM: 88, RW: 85};
+function chSlots(shape) {
+  const n = {}, seen = {}, spread = {1: [50], 2: [63, 37], 3: [74, 50, 26], 4: [80, 60, 40, 20]};
+  shape.forEach(s => n[s] = (n[s] || 0) + 1);
+  return shape.map(s => { const k = seen[s] = (seen[s] || 0) + 1; return [CH_X[s] ?? (spread[n[s]] || spread[1])[k - 1] ?? 50, CH_Y[s] ?? 50]; });
 }
-const posOk = (c, pos) => { if (!c) return false; const p = D.players.find(x => x.id === c[1]); return c[4] === pos || (p && altsOf(p).includes(pos)); };
+function chGraph(shape) {
+  const xy = chSlots(shape), E = new Set();
+  xy.forEach((a, i) => xy.map((b, j) => [Math.hypot(a[0] - b[0], (a[1] - b[1]) * 1.1), j]).filter(([, j]) => j !== i).sort((p, q) => p[0] - q[0]).slice(0, 3)
+    .forEach(([d, j]) => { if (d < 42) E.add(i < j ? i + "-" + j : j + "-" + i); }));
+  return [...E].map(e => e.split("-").map(Number));
+}
+// card: [id, pid, name, ovr, pos, club, nation, league, version, tier, rare, alts]
+function chLink(a, b) {
+  if (!a || !b) return 0;
+  if (a[8] === "icon" || b[8] === "icon") return a[6] && a[6] === b[6] ? 2 : 1;
+  const club = a[5] && a[5] === b[5] && a[5] !== "Free Agent", lg = a[7] && a[7] === b[7], nat = a[6] && a[6] === b[6];
+  return club || (lg && nat) ? 2 : lg || nat ? 1 : 0;          // 2 green, 1 yellow, 0 red
+}
+function chPos(c, pos) { return !c ? 0 : c[4] === pos ? 2 : (c[11] || []).includes(pos) ? 1 : 0; }  // 2 natural, 1 alt, 0 out
+function chCalc(shape, cards) {
+  const G = chGraph(shape), nb = shape.map(() => []);
+  const links = G.map(([i, j]) => { const q = chLink(cards[i], cards[j]); nb[i].push(q); nb[j].push(q); return [i, j, cards[i] && cards[j] ? q : -1]; });
+  const per = shape.map((pos, i) => { const c = cards[i]; if (!c) return 0; const p = chPos(c, pos); const avg = nb[i].length ? nb[i].reduce((a, b) => a + b, 0) / (2 * nb[i].length) : 0;
+    const v = Math.round((p === 2 ? 4 : p === 1 ? 3 : 0) + avg * 6 + (c[8] === "icon" ? 1 : 0)); return p ? Math.min(10, v) : Math.min(3, v); });
+  const ovrs = cards.map(c => c ? c[3] : 0), avg = ovrs.reduce((a, b) => a + b, 0) / 11;
+  return {per, links, total: Math.min(100, per.reduce((a, b) => a + b, 0)), rating: cards.some(Boolean) ? Math.round(avg + ovrs.reduce((t, o) => t + Math.max(0, o - avg), 0) / 11) : 0};
+}
+
+const utCards = slots => slots.map(id => id ? UT.pool.byId[id] || null : null);
+const posOk = (c, pos) => chPos(c, pos) > 0;
+function utBest(shape, mine) {     // fill each spot only with players who can play it (natural first), best rated first
+  const byP = {}; mine.forEach(c => { if (!byP[c[1]] || byP[c[1]][3] < c[3]) byP[c[1]] = c; });
+  const cards = Object.values(byP), pairs = [];
+  shape.forEach((pos, i) => cards.forEach(c => { const f = chPos(c, pos); if (f) pairs.push([c[3] + (f === 2 ? 3 : 0), i, c]); }));
+  pairs.sort((a, b) => b[0] - a[0]);
+  const slots = shape.map(() => null), used = new Set();
+  for (const [, i, c] of pairs) if (!slots[i] && !used.has(c[1])) { slots[i] = c[0]; used.add(c[1]); }
+  // second pass: swap in players from the same club/league/nation if it raises team chemistry without losing much rating
+  for (let round = 0; round < 2; round++) shape.forEach((pos, i) => {
+    let best = chCalc(shape, utCards(slots)).total * 1 + 0;
+    for (const c of cards) { if (used.has(c[1]) || !chPos(c, pos)) continue; const cur = slots[i] ? UT.pool.byId[slots[i]] : null; if (cur && c[3] < cur[3] - 4) continue;
+      const trial = slots.slice(); trial[i] = c[0]; const t = chCalc(shape, utCards(trial)).total; if (t > best + 6) { if (cur) used.delete(cur[1]); slots[i] = c[0]; used.add(c[1]); best = t; } }
+  });
+  return slots;
+}
 function utSquad() {
   const F = D.meta?.formations || {};
   if (!UT.squad) UT.squad = UT.st.squad && F[UT.st.squad.form] ? {form: UT.st.squad.form, slots: [...UT.st.squad.slots]} : {form: "4-3-3", slots: Array(11).fill(null)};
-  const shape = F[UT.squad.form] || F["4-3-3"], xy = slotXY(shape), ch = utChem(shape, UT.squad.slots);
-  const pitch = shape.map((pos, i) => { const c = UT.squad.slots[i] ? UT.pool.byId[UT.squad.slots[i]] : null; return `<button type="button" class="ut-slot${UT.slot === i ? " sel" : ""}" data-slot="${i}" style="left:${xy[i][0]}%;top:${xy[i][1]}%">${c ? utCard(c, {small: true}) + `<span class="ut-chem c${ch.per[i]}" title="Chemistry">${"◆".repeat(ch.per[i]) || "◇"}</span>` : `<span class="ut-empty">+<small>${pos}</small></span>`}</button>`; }).join("");
+  const shape = F[UT.squad.form] || F["4-3-3"], xy = slotXY(shape), cs = utCards(UT.squad.slots), ch = chCalc(shape, cs);
+  const lines = ch.links.map(([i, j, q]) => `<line x1="${xy[i][0]}" y1="${xy[i][1]}" x2="${xy[j][0]}" y2="${xy[j][1]}" class="lk q${q}"/>`).join("");
+  const pitch = shape.map((pos, i) => { const c = cs[i]; const f = chPos(c, pos);
+    return `<button type="button" class="ut-slot${UT.slot === i ? " sel" : ""}" data-slot="${i}" style="left:${xy[i][0]}%;top:${xy[i][1]}%">${c ? utCard(c, {w: 84}) + `<span class="ut-chem c${ch.per[i] >= 7 ? "hi" : ch.per[i] >= 4 ? "mid" : "lo"}" title="Chemistry ${ch.per[i]}/10${f === 0 ? " · out of position" : ""}">${ch.per[i]}</span>${f === 0 ? `<span class="ut-oop">${pos}</span>` : ""}` : `<span class="ut-empty">+<small>${pos}</small></span>`}</button>`; }).join("");
   let picker = "";
   if (UT.slot != null) {
     const pos = shape[UT.slot], used = new Set(UT.squad.slots.filter(Boolean).map(id => id.split("|")[0]));
     const mine = Object.keys(UT.st.col || {}).map(id => UT.pool.byId[id]).filter(Boolean).filter(c => !used.has(c[1]) || UT.squad.slots[UT.slot] === c[0]);
-    const fit = mine.filter(c => posOk(c, pos)).sort((a, b) => b[3] - a[3]), other = mine.filter(c => !posOk(c, pos)).sort((a, b) => b[3] - a[3]).slice(0, 24);
-    picker = `<div class="card ut-picker"><h3><span>Pick a ${pos}</span>${UT.squad.slots[UT.slot] ? `<button class="opt" id="ut-clear">Remove</button>` : ""}</h3>
-      ${fit.length ? `<div class="ut-grid sm">${fit.map(c => utCard(c, {small: true, attr: `data-put="${esc(c[0])}"`})).join("")}</div>` : `<p class="hint">You don't own a ${pos} yet.</p>`}
-      ${other.length ? `<h4>Out of position (no chemistry)</h4><div class="ut-grid sm">${other.map(c => utCard(c, {small: true, attr: `data-put="${esc(c[0])}"`})).join("")}</div>` : ""}</div>`;
+    const nat = mine.filter(c => chPos(c, pos) === 2).sort((a, b) => b[3] - a[3]), alt = mine.filter(c => chPos(c, pos) === 1).sort((a, b) => b[3] - a[3]);
+    const other = mine.filter(c => !chPos(c, pos)).sort((a, b) => b[3] - a[3]).slice(0, 18);
+    const grid = l => `<div class="ut-grid sm">${l.map(c => utCard(c, {w: 96, attr: `data-put="${esc(c[0])}"`})).join("")}</div>`;
+    picker = `<div class="card ut-picker"><h3><span>${pos} · ${esc(POS_NAMES[pos] || "")}</span>${UT.squad.slots[UT.slot] ? `<button class="opt" id="ut-clear">Remove</button>` : ""}</h3>
+      ${nat.length ? `<h4>Natural ${pos}</h4>${grid(nat)}` : `<p class="hint">You don't own a natural ${pos} yet.</p>`}
+      ${alt.length ? `<h4>Can also play ${pos}</h4>${grid(alt)}` : ""}
+      ${other.length ? `<details><summary>Out of position (chemistry capped at 3)</summary>${grid(other)}</details>` : ""}</div>`;
   }
   return `<div class="ut-squad"><div><div class="ut-sqbar"><select id="ut-form">${Object.keys(F).map(f => `<option ${f === UT.squad.form ? "selected" : ""}>${esc(f)}</option>`).join("")}</select>
-      <span class="ut-meter"><small>Rating</small><b>${ch.rating || "–"}</b></span><span class="ut-meter"><small>Chemistry</small><b>${ch.total}<i>/33</i></b></span>
+      <span class="ut-meter"><small>Rating</small><b>${ch.rating || "–"}</b></span><span class="ut-meter chem"><small>Chemistry</small><b>${ch.total}<i>/100</i></b><span class="bar"><i style="width:${ch.total}%"></i></span></span>
       <button class="opt" id="ut-auto">Best squad</button><button class="btn" id="ut-save">Save squad</button><span class="status" id="ut-sst"></span></div>
-    <div class="fpitch ut-pitch"><i class="box top"></i><i class="box bot"></i><i class="six top"></i><i class="six bot"></i>${pitch}</div>
-    <p class="hint">Chemistry comes from teammates who share a club, nation or league, and only counts in a player's own position. Icons always have full chemistry.</p></div>${picker}</div>`;
+    <div class="fpitch ut-pitch"><i class="box top"></i><i class="box bot"></i><i class="six top"></i><i class="six bot"></i><svg class="ut-links" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${pitch}</div>
+    <p class="hint">Like FUT: the lines are chemistry links. <b class="lk-g">Green</b> means same club, or same league and nation. <b class="lk-y">Yellow</b> means same league or same nation. <b class="lk-r">Red</b> means no link. Each player's chemistry (0 to 10) comes from his links plus playing in his own position. Out of position caps him at 3. Chemistry lifts your players in squad battles.</p></div>${picker}</div>`;
 }
 function utObj() {
   const w = UT.st.week || {list: [], prog: {}, done: []}, rec = UT.st.rec || {W: 0, D: 0, L: 0};
@@ -1415,7 +1468,7 @@ function utMatch(r) {
 function utTypes() {
   const n = {}; UT.pool.cards.forEach(c => n[c[8]] = (n[c[8]] || 0) + 1);
   const ex = v => UT.pool.cards.filter(c => c[8] === v).sort((a, b) => b[3] - a[3])[0];
-  return `<div class="ut-types">${Object.entries(UT.pool.versions).map(([k, [l, d]]) => `<div class="card ut-type">${utCard(ex(k) || UT.pool.cards[0], {small: true})}<div><b>${esc(l)}</b><p>${esc(d)}</p><small>${n[k] || 0} cards</small></div></div>`).join("")}</div>
+  return `<div class="ut-types">${Object.entries(UT.pool.versions).map(([k, [l, d]]) => `<div class="card ut-type">${utCard(ex(k) || UT.pool.cards[0], {w: 110})}<div><b>${esc(l)}</b><p>${esc(d)}</p><small>${n[k] || 0} cards</small></div></div>`).join("")}</div>
     <div class="card"><h3>Quick sell values</h3><p class="hint">Bronze 60–380 · Silver 300–790 · Gold from 1,000, climbing fast past 85. Rares are worth 1.5×, special cards 3×.</p></div>`;
 }
 function utOpenAnim(ids, name) {
@@ -1424,7 +1477,7 @@ function utOpenAnim(ids, name) {
   m.hidden = false;
   if (walkout && !UT._skipWalk) return utWalkout(best, () => { UT._skipWalk = true; utOpenAnim(ids, name); UT._skipWalk = false; });
   m.innerHTML = `<div class="ut-open${walkout ? " walkout" : ""}"><div class="ut-open-in"><b class="ut-open-t">${esc(name)}</b>
-    <div class="ut-reveal">${cards.map((c, i) => `<div class="ut-flip" style="--d:${i * 140 + (walkout && i === 0 ? 900 : 0)}ms">${utCard(c, {count: 0})}${UT.st.col[c[0]] > 1 ? `<span class="ut-dupe">Duplicate</span>` : `<span class="ut-new">New</span>`}</div>`).join("")}</div>
+    <div class="ut-reveal">${cards.map((c, i) => `<div class="ut-flip" style="--d:${i * 140 + (walkout && i === 0 ? 900 : 0)}ms">${utCard(c, {w: 150})}${UT.st.col[c[0]] > 1 ? `<span class="ut-dupe">Duplicate</span>` : `<span class="ut-new">New</span>`}</div>`).join("")}</div>
     <p><button class="btn" id="ut-done">Done</button></p></div></div>`;
   $("#ut-done").onclick = () => { m.hidden = true; m.innerHTML = ""; utRender(); };
 }
@@ -1436,7 +1489,7 @@ function utWalkout(c, done) {
     () => `<div class="wk-big">${c[6] ? flagImg(c[6]).replace('class="flag"', 'class="flag wk-flag"') : "🌍"}</div><small>${esc(natName(c[6] || ""))}</small>`,
     () => `<div class="wk-big wk-pos">${esc(c[4])}</div><small>${esc(POS_NAMES[c[4]] || "")}</small>`,
     () => `<div class="wk-big">${crest(c[5]).replace('class="crest', 'class="crest wk-crest')}</div><small>${esc(c[5])}</small>`,
-    () => `<div class="wk-card">${utCard(c)}</div><b class="wk-name">${esc(c[2])}</b>${c[9] === "special" ? `<small>${esc((UT.pool.versions[c[8]] || [""])[0])}</small>` : ""}`];
+    () => `<div class="wk-card">${utCard(c, {w: 260})}</div><b class="wk-name">${esc(c[2])}</b>${c[9] === "special" ? `<small>${esc((UT.pool.versions[c[8]] || [""])[0])}</small>` : ""}`];
   let i = 0, t;
   const next = () => { if (!$("#wk-st")) return; if (i >= steps.length) { t = setTimeout(done, 1800); return; } stage.innerHTML = steps[i++](); stage.classList.remove("in"); void stage.offsetWidth; stage.classList.add("in"); t = setTimeout(next, i === steps.length ? 600 : 1300); };
   $("#wk-skip").onclick = () => { clearTimeout(t); done(); };
@@ -1457,17 +1510,12 @@ async function bindUt() {
   fl("#utq", "q"); fl("#utt", "tier"); fl("#utv", "ver"); fl("#utp", "pos");
   document.querySelectorAll("[data-pick]").forEach(c => c.onclick = () => { const id = c.dataset.pick; UT.sel.has(id) ? UT.sel.delete(id) : UT.sel.add(id); utRender(); });
   const sd = $("#ut-selldupes"); if (sd) sd.onclick = async () => { const ids = Object.entries(UT.st.col).flatMap(([id, n]) => Array(Math.max(0, n - 1)).fill(id)); try { const r = await utAct({action: "sell", cards: ids}); UT.sel.clear(); utRender(); alertBox(`Sold ${r.sold} duplicates for ${coins(r.got)} coins.`); } catch (e) { alertBox(e.message); } };
-  const ss = $("#ut-sellsel"); if (ss) ss.onclick = async () => { try { const r = await utAct({action: "sell", cards: [...UT.sel]}); UT.sel.clear(); utRender(); alertBox(`Sold ${r.sold} card${r.sold === 1 ? "" : "s"} for ${coins(r.got)} coins.`); } catch (e) { alertBox(e.message); } };
+  const ss = $("#ut-sellsel"); if (ss) ss.onclick = async () => { const want = UT.sel.size; ss.disabled = true; try { const r = await utAct({action: "sell", cards: [...UT.sel]}); UT.sel.clear(); utRender(); alertBox(`Sold ${r.sold} card${r.sold === 1 ? "" : "s"} for ${coins(r.got)} coins.` + (r.sold < want ? ` ${want - r.sold} kept (in your squad).` : "")); } catch (e) { alertBox(e.message); ss.disabled = false; } };
   document.querySelectorAll("[data-slot]").forEach(b => b.onclick = () => { UT.slot = UT.slot === +b.dataset.slot ? null : +b.dataset.slot; utRender(); });
   document.querySelectorAll("[data-put]").forEach(c => c.onclick = () => { UT.squad.slots[UT.slot] = c.dataset.put; UT.slot = null; utRender(); });
   const cl = $("#ut-clear"); if (cl) cl.onclick = () => { UT.squad.slots[UT.slot] = null; UT.slot = null; utRender(); };
   const fm = $("#ut-form"); if (fm) fm.onchange = () => { UT.squad.form = fm.value; utRender(); };
-  const au = $("#ut-auto"); if (au) au.onclick = () => {
-    const shape = D.meta.formations[UT.squad.form], mine = Object.keys(UT.st.col).map(id => UT.pool.byId[id]).filter(Boolean);
-    const byP = {}; mine.forEach(c => { if (!byP[c[1]] || byP[c[1]][3] < c[3]) byP[c[1]] = c; });
-    const ps = Object.values(byP).map(c => ({...(D.players.find(x => x.id === c[1]) || {name: c[2], pos: c[4]}), ovr: c[3], _c: c}));
-    UT.squad.slots = pickXi(ps, shape).map(([, s_]) => s_ ? s_[0]._c[0] : null); utRender();
-  };
+  const au = $("#ut-auto"); if (au) au.onclick = () => { const shape = D.meta.formations[UT.squad.form]; UT.squad.slots = utBest(shape, Object.keys(UT.st.col).map(id => UT.pool.byId[id]).filter(Boolean)); utRender(); };
   const sv = $("#ut-save"); if (sv) sv.onclick = async () => { try { await utAct({action: "squad", form: UT.squad.form, slots: UT.squad.slots}); UT.opps = null; $("#ut-sst").textContent = "Saved."; } catch (e) { $("#ut-sst").textContent = e.message; } };
 }
 function alertBox(t) { let b = $("#toast"); if (!b) { b = document.createElement("div"); b.id = "toast"; document.body.append(b); } b.textContent = t; b.className = "show"; clearTimeout(b._t); b._t = setTimeout(() => b.className = "", 3200); }
