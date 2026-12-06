@@ -1440,7 +1440,11 @@ V.ut = () => {
   if (!UT.pool || !UT.st) return head + `<div class="card" id="ut-load"><p class="hint">Opening your club…</p></div>`;
   const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["cups", "Tournaments"], ["mg", "Mini-games"], ["duels", "Duels"], ["social", "Managers"], ["evo", "Evolutions"], ["sbc", "SBCs"], ["tu", "Trade up"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"], ...(UT.st && UT.st.admin ? [["adm", "Admin"]] : [])].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
   const owned = Object.values(UT.st.col || {}).reduce((t, n) => t + n, 0);
-  return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins"><span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
+  return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins">${UT.st.prestige ? `<span class="ut-prestige" title="Prestige level ${UT.st.prestige}">⭐ P${UT.st.prestige}</span> ` : ""}<span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
+    ${UT.st.canPrestige && !UT.prestigeHide ? `<div class="card ut-complete"><div><h2>🌌 You've completed SSA Ultimate Team</h2>
+      <p>You beat The Final Stage${UT.st.completed > 1 ? ` (${UT.st.completed} times now)` : ""}. You can keep playing with everything you have, or <b>Prestige</b>: start again from nothing with Prestige ${(UT.st.prestige || 0) + 1}.</p>
+      <p class="hint">Prestige resets your coins, cards, squad, cups, objectives and Evolutions. Your G.O.A.T cards go back into the game for others to find. You keep your prestige level and its perks: ${coins(50000 * ((UT.st.prestige || 0) + 1))} extra starting coins and ${Math.min(5, (UT.st.prestige || 0) + 1)} Elite Mega${(UT.st.prestige || 0) ? "s" : ""}, more each level. Your star shows next to your name.</p></div>
+      <p class="sim-btns"><button class="btn" id="ut-prestige">⭐ Prestige</button> <button class="opt" id="ut-keepplay">Keep playing</button></p></div>` : ""}
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>🎁 ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
     <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "sbc" ? utSbc() : UT.tab === "tu" ? utTu() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : utTypes()}</div>
     <div id="ut-modal" hidden></div>`;
@@ -2106,6 +2110,11 @@ async function bindUt() {
   if ($("#ut-load")) { try { await utLoad(); utRender(); } catch (e) { $("#ut-load").innerHTML = `<p class="hint">Ultimate Team isn't switched on yet: ${esc(e.message)}. The Worker needs the latest update.</p>`; } return; }
   document.querySelectorAll("[data-ut]").forEach(a => a.onclick = e => { e.preventDefault(); UT.tab = a.dataset.ut; UT.slot = null; utRender(); });
   const ack = $("#ut-ack"); if (ack) ack.onclick = async () => { await utAct({action: "ack"}); utRender(); };
+  if ($("#ut-keepplay")) $("#ut-keepplay").onclick = () => { UT.prestigeHide = true; utRender(); };
+  if ($("#ut-prestige")) $("#ut-prestige").onclick = async () => {
+    if (!confirm("Prestige? Your coins, cards, squad and progress all reset. This can't be undone.")) return;
+    if (prompt('Type PRESTIGE to confirm') !== "PRESTIGE") return;
+    try { const r = await utAct({action: "prestige"}); SFX.fanfare && SFX.fanfare(); UT.tab = "store"; alertBox(`⭐ Prestige ${r.prestige}! A fresh start: open your Starter pack.`); utRender(); } catch (e) { alertBox(e.message); } };
   document.querySelectorAll("[data-openown]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.openown, owned: true}); utOpenAnim(r.cards, r.mystery ? `Mystery pack → ${r.mystery}` : utPackName(b.dataset.openown), r.pick, r.luck); } catch (e) { alertBox(e.message); b.disabled = false; } });
   if ($("#mk-save")) {
     const rd = () => { const f = UT.mk; ["player", "ver", "ovr", "pos", "type_name", "desc", "c1", "c2", "tx", "rarity", "partner", "fname"].forEach(k => { const el = $("#mk-" + k); if (el) f[k] = el.value; });
@@ -2687,10 +2696,10 @@ function utCups() {
   const last = c && c.over ? `<p class="hint">Last tournament: ${esc((cur || {}).name || "")} · ${c.champion ? "🏆 Champions!" : `out in the ${UT_RNAMES[Math.max(0, c.res.length - 1)]}`} · +${coins(c.prize || 0)}</p>` : "";
   return `<p class="hint">Knockout cups: four rounds from the Round of 16 to the final, each opponent stronger than the last. Draws go to penalties. You keep prize money for every round you reach. Trophies won: <b>${UT.st.cupsWon || 0}</b>.</p>
     ${active}${last}
-    <div class="ut-cups">${cups.map(x => { const lock = x.need && !((UT.st.cupWon || {})[x.need] > 0) && !UT.st.admin, top = typeof x.opp[3] === "string" ? Math.max(...Object.values(x.at || {[x.opp[3]]: x.goatAt || 100})) : x.opp[3], low = typeof x.opp[0] === "string" ? (x.at || {})[x.opp[0]] || 100 : x.opp[0];
-      return `<div class="card ut-cup cup-${x.k}${["pantheon", "olympus", "eternity"].includes(x.k) ? " cup-boss" : ""}${lock ? " locked" : ""}"><div class="cup-art">${{pantheon: "🏛️", olympus: "⚡", eternity: "♾️", cwc: "🌍"}[x.k] || "🏆"}<small>${esc(x.name)}</small></div>
+    <div class="ut-cups">${cups.map(x => { const needs = [].concat(x.need || []).filter(n => !((UT.st.cupWon || {})[n] > 0)), lock = needs.length > 0 && !UT.st.admin, top = typeof x.opp[3] === "string" ? Math.max(...Object.values(x.at || {[x.opp[3]]: x.goatAt || 100})) : x.opp[3], low = typeof x.opp[0] === "string" ? (x.at || {})[x.opp[0]] || 100 : x.opp[0];
+      return `<div class="card ut-cup cup-${x.k}${["pantheon", "olympus", "eternity", "final"].includes(x.k) ? " cup-boss" : ""}${lock ? " locked" : ""}"><div class="cup-art">${{pantheon: "🏛️", olympus: "⚡", eternity: "♾️", cwc: "🌍", final: "🌌"}[x.k] || "🏆"}<small>${esc(x.name)}</small></div>
       <p>${esc(x.desc)}</p><small>Opponents rated ${low} to ${top}${x.minRating ? ` · your squad must be ${x.minRating}+` : ""} · winner ${coins(x.win)}${x.pack ? ` + ${esc(utPackName(x.pack))}` : ""} · final ${coins(x.prize[3])}</small>
-      ${lock ? `<p class="cup-lock">🔒 Win the ${esc((cups.find(y => y.k === x.need) || {}).name || x.need)} to unlock</p>` : ""}
+      ${lock ? `<p class="cup-lock">🔒 Win ${needs.map(n => esc((cups.find(y => y.k === n) || {}).name || n)).join(", ")} to unlock</p>` : ""}
       <button class="btn" data-cup="${x.k}" ${(c && !c.over) || lock ? "disabled" : ""}>${x.fee ? `Enter · <span class="coin"></span> ${coins(x.fee)}` : `Enter free${x.daily ? ` (${Math.max(0, x.daily - (plays[x.k] || 0))} left today)` : ""}`}</button></div>`; }).join("")}</div>`;
 }
 function bindCups() {
@@ -2746,7 +2755,7 @@ function utMiniPitch(sq) {
 }
 function utManagerCard(m, open) {
   const rec = m.rec || {}, best = (m.best || []).map(id => UT.pool.byId[id]).filter(Boolean);
-  return `<div class="card ut-mgr${m.me ? " me" : ""}"><div class="ut-mgr-top"><b>${esc(m.name)}${m.me ? " (you)" : ""}</b>
+  return `<div class="card ut-mgr${m.me ? " me" : ""}"><div class="ut-mgr-top"><b>${m.prestige ? `<span class="ut-prestige" title="Prestige ${m.prestige}">⭐ P${m.prestige}</span> ` : ""}${esc(m.name)}${m.me ? " (you)" : ""}${m.completed ? ` <span class="ut-done" title="Completed SSA Ultimate Team">🌌</span>` : ""}</b>
       <span class="ut-mgr-stats"><span><span class="coin"></span> ${coins(m.coins)}</span><span>${m.cards} cards</span><span>${m.specials} special</span>${m.rating ? `<span>Rated ${m.rating} · chem ${m.chem}</span>` : ""}<span>${rec.W || 0}W ${rec.D || 0}D ${rec.L || 0}L</span>${(m.goats || []).length ? `<span class="ut-goatbadge">♛ ${m.goats.length} G.O.A.T</span>` : ""}</span></div>
     ${open && m.squad ? utMiniPitch(m.squad) : `<div class="ut-mgr-best">${best.map(c => utCard(c, {w: 74})).join("") || `<p class="hint">No cards yet.</p>`}</div>`}
     <div class="ut-mgr-btns">${!open ? `<button class="opt" data-mgr="${esc(m.id)}">${m.squad ? "See squad" : "See cards"}</button>` : ""}${!m.me && m.squad && D.api && location.hash.startsWith("#/ut") ? `<button class="opt" data-duelwith="${esc(m.id)}">⚔️ Duel</button>` : ""}${!m.me && m.squad && D.api && location.hash.startsWith("#/ut") ? `<button class="btn" data-battle="user:${esc(m.id)}">Play their squad</button>` : ""}<a class="opt" href="#/user/${encodeURIComponent(m.id)}">Profile</a>${isAdmin() ? `<button class="opt ut-reset1" data-utreset="${esc(m.id)}" data-utname="${esc(m.name)}">Reset account</button>` : ""}</div></div>`;

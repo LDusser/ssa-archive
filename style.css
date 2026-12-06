@@ -1640,3 +1640,7 @@ body.uv-open{overflow:hidden}
 .ut-cup.cup-boss{background:linear-gradient(160deg,#1a1205,#050505);color:#fef3c7;box-shadow:0 0 0 2px #d4af37}.ut-cup.cup-boss p,.ut-cup.cup-boss small{color:#e7d8b0}
 .ut-cup.cup-olympus{box-shadow:0 0 0 2px #93c5fd;background:linear-gradient(160deg,#0b1a3a,#020617)}.ut-cup.cup-eternity{box-shadow:0 0 0 2px #c084fc;background:radial-gradient(circle at 70% 0%,rgba(168,85,247,.35),transparent 55%),linear-gradient(160deg,#0b0420,#000)}
 .ut-cup.cup-cwc{box-shadow:0 0 0 2px #22c55e}
+.ut-prestige{display:inline-block;padding:1px 8px;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#fde68a);color:#3b2400;font-weight:900;font-size:.85em}
+.ut-complete{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:20px 22px;background:radial-gradient(circle at 80% 0%,rgba(168,85,247,.35),transparent 55%),linear-gradient(160deg,#0b0420,#000);color:#f5f3ff;box-shadow:0 0 0 2px #a855f7}
+.ut-complete h2{margin:0 0 6px;font-family:var(--disp)}.ut-complete .hint{color:#c4b5fd}
+.ut-cup.cup-final{box-shadow:0 0 0 2px #f0abfc;background:radial-gradient(circle at 50% 0%,rgba(240,171,252,.35),transparent 55%),linear-gradient(160deg,#12001f,#000)}
