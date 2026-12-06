@@ -1175,6 +1175,40 @@ function tacticsForm(c, sq, nation) {
    <div class="card"><h3>Set pieces${nation ? "" : " and captain"}</h3><div class="fgrid">${nation ? "" : who("captain", "Captain")}${who("penalties", "Penalty taker")}${who("free_kicks", "Free kicks")}${who("corners", "Corners")}</div>
     <label class="fld" style="margin-top:12px">Notes for the bot and the commentary<textarea name="tac_notes" rows="2" maxlength="500" placeholder="e.g. full-backs overlap, target the far post on corners">${esc(t.notes || "")}</textarea></label></div>`;
 }
+/* ---------------- formation maker: custom shapes, roles and individual instructions (site club manager + Ultimate Team) ---------------- */
+const RMETA = () => (D.meta && D.meta.roles) || (typeof UT !== "undefined" && UT.st && UT.st.roles) || null;
+const ROLE_POS = ["GK", "RB", "RWB", "CB", "LB", "LWB", "CDM", "CM", "CAM", "RM", "LM", "RW", "LW", "CF", "ST"];
+const rolesFor = pos => { const R = RMETA(); return R ? (R.roles[R.group[pos] || "CM"] || []).map(x => x[0]) : []; };
+const ROLE_TIP = {shot: "shoots more", assist: "creates more", drb: "dribbles more", def: "tackles more", int: "reads the game more", block: "blocks more", foul: "fouls more"};
+function roleTip(name) { const R = RMETA(); if (!R) return ""; const w = (Object.values(R.roles).flat().find(x => x[0] === name) || R.inst[name] && [name, R.inst[name]] || [, {}])[1] || {};
+  return Object.entries(w).map(([k, v]) => `${v > 1 ? "+" : "−"}${Math.round(Math.abs(v - 1) * 100)}% ${(ROLE_TIP[k] || k).replace("more", v > 1 ? "more" : "less").replace(/^(\w+) less/, "$1 less")}`).join(", "); }
+// st: {shape, roles, inst, editing, fname, custom}; names: player names per slot
+function fmPanel(st, names) {
+  const R = RMETA(); if (!R) return "";
+  const ed = !!st.editing;
+  return `<div class="fm-panel"><div class="fm-head"><b>${ed ? "Formation maker" : "Roles and instructions"}</b>
+      ${ed ? `<label class="fm-name">Name <input data-fname value="${esc(st.fname || "")}" maxlength="30" placeholder="My formation"></label>` : ""}
+      <button type="button" class="opt sm" data-fedit>${ed ? "Done editing shape" : "✎ Edit formation shape"}</button></div>
+    ${ed ? `<p class="hint">Pick a position for every slot. The keeper stays in slot 1. Save to keep it as one of your formations.</p>` : `<p class="hint">Give each player a role and an instruction. They change who takes the shots, makes the chances and wins the ball in sims.</p>`}
+    <div class="fm-rows">${st.shape.map((pos, i) => { const rs = rolesFor(pos), r = (st.roles || [])[i] || "", ins = (st.inst || [])[i] || "";
+      return `<div class="fm-row"><span class="fm-n">${i + 1}</span>
+        ${ed && i > 0 ? `<select data-fpos="${i}" aria-label="Position for slot ${i + 1}">${ROLE_POS.filter(p => p !== "GK").map(p => `<option ${p === pos ? "selected" : ""}>${p}</option>`).join("")}</select>` : `<span class="fm-pos">${esc(pos)}</span>`}
+        <span class="fm-pl">${esc(names[i] || "Empty")}</span>
+        <select data-frole="${i}" aria-label="Role for slot ${i + 1}" title="${esc(roleTip(r))}"><option value="">Role: default</option>${rs.map(x => `<option ${x === r ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+        <select data-finst="${i}" aria-label="Instruction for slot ${i + 1}" title="${esc(roleTip(ins))}"><option value="">No instruction</option>${Object.keys(R.inst).map(x => `<option ${x === ins ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>`; }).join("")}</div></div>`;
+}
+// wires a container's formation-maker controls to a state object; redraw() re-renders
+function fmBind(box, st, redraw) {
+  if (!box) return;
+  box.addEventListener("change", e => {
+    const t = e.target;
+    if (t.dataset.fpos != null) { const i = +t.dataset.fpos; st.shape = st.shape.slice(); st.shape[i] = t.value; if (st.roles && !rolesFor(t.value).includes(st.roles[i])) st.roles[i] = ""; st.custom = true; redraw(); }
+    else if (t.dataset.frole != null) { (st.roles ||= Array(11).fill(""))[+t.dataset.frole] = t.value; redraw(); }
+    else if (t.dataset.finst != null) { (st.inst ||= Array(11).fill(""))[+t.dataset.finst] = t.value; redraw(); }
+  });
+  box.addEventListener("input", e => { if (e.target.dataset.fname != null) { st.fname = e.target.value; const h = box.querySelector("[name='lu.fname']"); if (h) h.value = st.fname; } });
+  box.addEventListener("click", e => { if (e.target.closest("[data-fedit]")) { st.editing = !st.editing; if (st.editing) { st.custom = true; st.fname ||= "My formation"; } redraw(); } });
+}
 const SLOT_Y = {GK: 89, CB: 73, RB: 70, LB: 70, RWB: 60, LWB: 60, CDM: 57, CM: 44, RM: 41, LM: 41, CAM: 30, RW: 20, LW: 20, CF: 19, ST: 9};
 const SLOT_X = {LB: 13, LWB: 10, LM: 12, LW: 15, RB: 87, RWB: 90, RM: 88, RW: 85};
 function slotXY(shape) {
@@ -1205,12 +1239,15 @@ function luInit(c, sq) {
   const F = D.meta?.formations || {}, lu = c.lineup || {};
   LU.c = c; LU.sel = null; LU.q = "";
   LU.squad = sq ? [...sq] : D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired).sort((a, b) => b.ovr - a.ovr);
-  LU.form = lu.formation && F[lu.formation] ? lu.formation : null;
-  if (LU.form && lu.players) { const by = {}; LU.squad.forEach(p => by[norm(p.name)] = p); const used = new Set(); LU.xi = F[LU.form].map((_, i) => { const p = by[norm(lu.players[i] || "")]; if (p && !used.has(p.name)) { used.add(p.name); return p; } return null; }); }
-  else { const [xi, f] = currentXi(c, LU.squad); LU.form = f || Object.keys(F)[0]; LU.xi = (F[LU.form] || []).map((_, i) => xi[i] && xi[i][1] ? xi[i][1][0] : null); }
+  LU.forms = c.forms || {}; LU.roles = [...(lu.roles || [])]; LU.inst = [...(lu.inst || [])]; LU.editing = false;
+  LU.form = lu.formation && (F[lu.formation] || lu.shape) ? lu.formation : null;
+  LU.custom = !!(LU.form && !F[LU.form]); LU.fname = LU.custom ? LU.form : "";
+  LU.shape = LU.form ? (lu.shape || F[LU.form]).slice() : null;
+  if (LU.form && lu.players) { const by = {}; LU.squad.forEach(p => by[norm(p.name)] = p); const used = new Set(); LU.xi = LU.shape.map((_, i) => { const p = by[norm(lu.players[i] || "")]; if (p && !used.has(p.name)) { used.add(p.name); return p; } return null; }); }
+  else { const [xi, f] = currentXi(c, LU.squad); LU.form = f || Object.keys(F)[0]; LU.shape = (F[LU.form] || []).slice(); LU.xi = LU.shape.map((_, i) => xi[i] && xi[i][1] ? xi[i][1][0] : null); }
 }
 function luEditor() {
-  const F = D.meta?.formations || {}, shape = F[LU.form] || [], names = Object.keys(F);
+  const F = D.meta?.formations || {}, shape = LU.shape || F[LU.form] || [], names = Object.keys(F), mine = Object.keys(LU.forms || {}).filter(k => !F[k]);
   const inXi = new Set(LU.xi.filter(Boolean).map(p => p.name));
   const selPos = LU.sel != null ? shape[LU.sel] : null;
   const roleR = p => { const r = fitJ(p, selPos)[0]; return r != null ? r : p.ovr - 12; };
@@ -1220,7 +1257,7 @@ function luEditor() {
     return `<button type="button" class="bp" data-name="${esc(p.name)}" draggable="true"><span class="pc-face sm${p.img ? " img" : ""}" ${p.img ? `style="background-image:url('${esc(p.img)}')"` : ""}>${p.img ? "" : esc(p.name.split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span><span class="bp-n">${esc(p.name)}<small>${esc(p.pos)}${altsOf(p).length ? " · " + altsOf(p).join(" ") : ""}</small></span><b class="${selPos ? (m === "✅" ? "nat" : m === "🔁" ? "alt" : m === "↪️" ? "near" : "off") : ""}">${v}</b></button>`; };
   return `<div class="lu-bar">
       <button type="button" class="lu-arrow" data-step="-1" aria-label="Previous formation">‹</button>
-      <select name="lu.formation" id="luform" aria-label="Formation">${names.map(f => `<option ${f === LU.form ? "selected" : ""}>${esc(f)}</option>`).join("")}</select>
+      <select name="lu.formation" id="luform" aria-label="Formation">${names.map(f => `<option ${f === LU.form && !LU.custom ? "selected" : ""}>${esc(f)}</option>`).join("")}${mine.length || LU.custom ? `<optgroup label="Your formations">${[...new Set([...mine, ...(LU.custom ? [LU.form] : [])])].map(f => `<option ${f === LU.form && LU.custom ? "selected" : ""}>${esc(f)}</option>`).join("")}</optgroup>` : ""}<option value="__new">＋ New custom formation…</option></select>
       <button type="button" class="lu-arrow" data-step="1" aria-label="Next formation">›</button>
       <span class="lu-rate">Team rating <b>${luRating(shape, LU.xi).toFixed(1)}</b></span>
       <span class="lu-acts"><button type="button" class="ghost" data-act="auto">Best XI</button><button type="button" class="ghost" data-act="clear">Clear</button></span>
@@ -1235,6 +1272,9 @@ function luEditor() {
       </aside>
     </div>
     ${shape.map((_, i) => `<input type="hidden" name="lu.${i}" value="${esc(LU.xi[i] ? LU.xi[i].name : "")}">`).join("")}
+    <input type="hidden" name="lu.shape" value="${esc(JSON.stringify(shape))}"><input type="hidden" name="lu.roles" value="${esc(JSON.stringify(LU.roles || []))}"><input type="hidden" name="lu.inst" value="${esc(JSON.stringify(LU.inst || []))}">
+    <input type="hidden" name="lu.custom" value="${LU.custom ? 1 : ""}"><input type="hidden" name="lu.fname" value="${esc(LU.fname || "")}">
+    ${fmPanel({shape, roles: LU.roles, inst: LU.inst, editing: LU.editing, fname: LU.fname}, shape.map((_, i) => LU.xi[i] ? LU.xi[i].name : ""))}
     <p class="lu-key"><span class="k nat"></span>Natural position <span class="k alt"></span>Alt position <span class="k near"></span>Close <span class="k off"></span>Out of position <span class="k npc"></span>NPC</p>`;
 }
 function bindLu(form) {
@@ -1242,26 +1282,32 @@ function bindLu(form) {
   const F = D.meta?.formations || {};
   const draw = LU.redraw = (focusQ) => { w.innerHTML = luEditor(); if (focusQ) { const q = $("#luq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } };
   const setForm = f => {   // keep the players, moving each to the most similar slot in the new shape
-    const old = LU.xi.filter(Boolean), shape = F[f];
+    if (f === "__new") { LU.custom = true; LU.editing = true; LU.fname = "My formation"; LU.form = LU.fname; draw(); return; }
+    const old = LU.xi.filter(Boolean), shape = (F[f] || (LU.forms || {})[f]).slice();
     const xi = pickXi(old, shape).map(([, s_]) => s_ ? s_[0] : null);
-    LU.form = f; LU.xi = xi; LU.sel = null; draw();
+    LU.custom = !F[f]; LU.fname = LU.custom ? f : ""; LU.editing = false;
+    LU.form = f; LU.shape = shape; LU.xi = xi; LU.roles = []; LU.inst = []; LU.sel = null; draw();
   };
+  if (w._fm) return; w._fm = 1;
+  const fst = {get shape() { return LU.shape; }, set shape(v) { LU.shape = v; }, get roles() { return LU.roles; }, set roles(v) { LU.roles = v; }, get inst() { return LU.inst; }, set inst(v) { LU.inst = v; },
+    get editing() { return LU.editing; }, set editing(v) { LU.editing = v; }, get fname() { return LU.fname; }, set fname(v) { LU.fname = v; LU.form = v || LU.form; }, get custom() { return LU.custom; }, set custom(v) { LU.custom = v; }};
+  fmBind(w, fst, () => draw());
   const put = (i, p) => { const j = LU.xi.findIndex(x => x && p && x.name === p.name); if (j >= 0) LU.xi[j] = LU.xi[i]; LU.xi[i] = p; };
   const byName = n => LU.squad.find(p => p.name === n);
   w.onclick = e => {
     const st = e.target.closest("[data-step]"), act = e.target.closest("[data-act]"), card = e.target.closest(".pc"), bp = e.target.closest(".bp");
-    if (st) { const ks = Object.keys(F), k = (ks.indexOf(LU.form) + +st.dataset.step + ks.length) % ks.length; setForm(ks[k]); return; }
+    if (st) { const ks = [...Object.keys(F), ...Object.keys(LU.forms || {}).filter(k => !F[k])], k = (Math.max(0, ks.indexOf(LU.form)) + +st.dataset.step + ks.length) % ks.length; setForm(ks[k]); return; }
     if (act) {
       const a = act.dataset.act;
-      if (a === "auto") { LU.xi = pickXi(LU.squad, F[LU.form]).map(([, s_]) => s_ ? s_[0] : null); LU.sel = null; }
+      if (a === "auto") { LU.xi = pickXi(LU.squad, LU.shape).map(([, s_]) => s_ ? s_[0] : null); LU.sel = null; }
       if (a === "clear") { LU.xi = LU.xi.map(() => null); LU.sel = null; }
       if (a === "out" && LU.sel != null) LU.xi[LU.sel] = null;
       draw(); return;
     }
     if (card) { const i = +card.dataset.slot; if (LU.sel == null) LU.sel = i; else if (LU.sel === i) LU.sel = null; else { [LU.xi[LU.sel], LU.xi[i]] = [LU.xi[i], LU.xi[LU.sel]]; LU.sel = null; } draw(); return; }
-    if (bp) { const p = byName(bp.dataset.name); let i = LU.sel; if (i == null) { i = LU.xi.findIndex(x => !x); if (i < 0) { const sh = F[LU.form]; i = sh.map((pos, k) => [fitJ(p, pos)[0] ?? -1, k]).sort((a, b) => b[0] - a[0])[0][1]; } } put(i, p); LU.sel = null; draw(); }
+    if (bp) { const p = byName(bp.dataset.name); let i = LU.sel; if (i == null) { i = LU.xi.findIndex(x => !x); if (i < 0) { const sh = LU.shape; i = sh.map((pos, k) => [fitJ(p, pos)[0] ?? -1, k]).sort((a, b) => b[0] - a[0])[0][1]; } } put(i, p); LU.sel = null; draw(); }
   };
-  w.onchange = e => { if (e.target.id === "luform") setForm(e.target.value); };
+  w.addEventListener("change", e => { if (e.target.id === "luform") setForm(e.target.value); });
   w.oninput = e => { if (e.target.id === "luq") { LU.q = e.target.value; draw(true); } };
   // drag and drop: card ↔ card swaps, reserve → card brings him in, card → reserves takes him off
   w.ondragstart = e => { const c = e.target.closest(".pc,.bp"); if (!c) return; e.dataTransfer.setData("text/plain", c.dataset.slot != null ? "s:" + c.dataset.slot : "p:" + c.dataset.name); e.dataTransfer.effectAllowed = "move"; c.classList.add("drag"); };
@@ -1354,7 +1400,9 @@ function bindEdit() {
       if (JSON.stringify(v) === JSON.stringify(orig[k])) continue;
       if (k === "attrs" || k === "sub") { const d = {}; for (const [a, x] of Object.entries(v)) if (x !== orig[k][a]) d[a] = x; changes[k] = d; }
       else if (k === "dev_curve") { if (v && (now.regen_dev === "custom")) changes.dev_curve = JSON.parse(v); }
-      else if (k === "lu") { const shape = (D.meta?.formations || {})[v.formation] || []; changes.lineup = {formation: v.formation, players: shape.map((_, i) => v[String(i)] || "")}; }
+      else if (k === "lu") { let shape = []; try { shape = JSON.parse(v.shape || "[]"); } catch (e) {} if (!shape.length) shape = (D.meta?.formations || {})[v.formation] || [];
+        const js = x => { try { return JSON.parse(x || "[]"); } catch (e) { return []; } };
+        changes.lineup = {formation: v.custom ? (v.fname || "Custom") : v.formation, shape, players: shape.map((_, i) => v[String(i)] || ""), roles: js(v.roles), inst: js(v.inst)}; }
       else if (k.startsWith("tac_")) { (changes.tactics ||= {})[k.slice(4)] = v; }
       else if (k === "traits" || k === "playstyles") { const p = D.players.find(x => x.id === form.dataset.id); const known = k === "traits" ? Object.values(D.meta?.traits || {}).flat() : Object.keys(D.meta?.playstyles || {}); changes[k] = [...v, ...(p ? p[k].filter(t => !known.includes(t)) : [])]; }
       else changes[k] = v;
@@ -1646,15 +1694,40 @@ const UT_NAV = [
   ["Collect", [["store", "Store", "🛒"], ["club", "My club", "🗂️"], ["types", "Card types", "🃏"], ["make", "Card creator", "🎨"]]],
   ["Build", [["squad", "Squad", "⚽"], ["evo", "Evolutions", "🧬"], ["sbc", "SBCs", "🧩"], ["tu", "Trade up", "🔁"]]],
   ["Play", [["battles", "Squad battles", "⚔️"], ["cups", "Tournaments", "🏆"], ["duels", "Duels", "🤝"], ["mg", "Mini-games", "🎲"]]],
-  ["Club", [["obj", "Progress", "📈"], ["social", "Managers", "👥"]]]];
+  ["Club", [["obj", "Progress", "📈"], ["identity", "Club identity", "🛡️"], ["social", "Managers", "👥"]]]];
+// ---- club identity: badge and kit drawn from the manager's colours
+function utBadge(cl, sz = 64) { cl = cl || {}; const c1 = cl.c1 || "#d8b45a", c2 = cl.c2 || "#11141b", t = cl.badge || (cl.short || (cl.name || "FC").split(/\s+/).map(w => w[0]).join("")).slice(0, 3);
+  return `<span class="utb" style="--b1:${esc(c1)};--b2:${esc(c2)};--sz:${sz}px"><i>${esc(t)}</i></span>`; }
+function utKit(cl, sz = 90) { cl = cl || {}; const a = cl.c1 || "#d8b45a", b = cl.c2 || "#11141b", k = cl.kit || "plain", id = "k" + Math.random().toString(36).slice(2, 7);
+  const pat = {stripes: `<pattern id="${id}" width="16" height="10" patternUnits="userSpaceOnUse"><rect width="8" height="10" fill="${b}"/></pattern>`, hoops: `<pattern id="${id}" width="10" height="18" patternUnits="userSpaceOnUse"><rect width="10" height="9" fill="${b}"/></pattern>`}[k] || "";
+  const over = k === "stripes" || k === "hoops" ? `<path d="M30 8 L18 14 L4 34 L16 42 L22 34 L22 92 L78 92 L78 34 L84 42 L96 34 L82 14 L70 8 Q50 20 30 8Z" fill="url(#${id})"/>`
+    : k === "halves" ? `<path d="M50 14 L50 92 L78 92 L78 34 L84 42 L96 34 L82 14 L70 8 Q60 15 50 14Z" fill="${b}"/>`
+    : k === "sash" ? `<path d="M26 10 L36 10 L78 80 L78 92 L70 92 L22 22Z" fill="${b}"/>`
+    : k === "chevron" ? `<path d="M22 40 L50 62 L78 40 L78 52 L50 74 L22 52Z" fill="${b}"/>` : "";
+  return `<svg class="utkit" viewBox="0 0 100 100" width="${sz}" height="${sz}" aria-hidden="true"><defs>${pat}</defs><path d="M30 8 L18 14 L4 34 L16 42 L22 34 L22 92 L78 92 L78 34 L84 42 L96 34 L82 14 L70 8 Q50 20 30 8Z" fill="${a}"/>${over}<path d="M30 8 Q50 20 70 8" stroke="${b}" stroke-width="4" fill="none"/><path d="M30 8 L18 14 L4 34 L16 42 L22 34 L22 92 L78 92 L78 34 L84 42 L96 34 L82 14 L70 8 Q50 20 30 8Z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/></svg>`; }
+function utIdentity() {
+  const cl = UT.idf ||= {...(UT.st.club || {}), name: (UT.st.club || {}).name || ((me() || {}).name || "My") + " FC", c1: (UT.st.club || {}).c1 || "#d8b45a", c2: (UT.st.club || {}).c2 || "#11141b", kit: (UT.st.club || {}).kit || "plain"};
+  const kits = [["plain", "Plain"], ["stripes", "Stripes"], ["hoops", "Hoops"], ["halves", "Halves"], ["sash", "Sash"], ["chevron", "Chevron"]];
+  return `<div class="utid"><div class="card utid-form"><h3>Club identity</h3><p class="hint">Your club's name, badge, colours and kit show at the top of Ultimate Team, in matches and on the Managers page.</p>
+      <div class="fgrid"><label class="fld">Club name<input id="id-name" maxlength="32" value="${esc(cl.name || "")}"></label>
+        <label class="fld">Short name<input id="id-short" maxlength="4" value="${esc(cl.short || "")}" placeholder="e.g. SFC"></label>
+        <label class="fld">Badge text or emoji<input id="id-badge" maxlength="4" value="${esc(cl.badge || "")}" placeholder="🦁 or SFC"></label>
+        <label class="fld">Stadium<input id="id-stadium" maxlength="40" value="${esc(cl.stadium || "")}" placeholder="e.g. The Forge"></label>
+        <label class="fld">Primary colour<input type="color" id="id-c1" value="${esc(cl.c1)}"></label><label class="fld">Secondary colour<input type="color" id="id-c2" value="${esc(cl.c2)}"></label>
+        <label class="fld" style="grid-column:1/-1">Motto<input id="id-motto" maxlength="60" value="${esc(cl.motto || "")}" placeholder="A line under your club name"></label></div>
+      <div class="utid-kits">${kits.map(([k, l]) => `<button type="button" class="utid-kit${cl.kit === k ? " on" : ""}" data-kit="${k}">${utKit({...cl, kit: k}, 54)}<small>${l}</small></button>`).join("")}</div>
+      <p><button class="btn" id="id-save">Save club identity</button> <span class="status" id="id-st"></span></p></div>
+    <div class="card utid-prev" style="--b1:${esc(cl.c1)};--b2:${esc(cl.c2)}"><div class="utid-banner">${utBadge(cl, 96)}<div><h2>${esc(cl.name || "")}</h2>${cl.motto ? `<p>${esc(cl.motto)}</p>` : ""}${cl.stadium ? `<small>🏟️ ${esc(cl.stadium)}</small>` : ""}</div></div>
+      <div class="utid-kitbig">${utKit(cl, 170)}</div></div></div>`;
+}
 const utLv = () => (UT.st && UT.st.lv) || {lvl: 1, into: 0, need: 200, xp: 0};
 function utHero() {
   const L = utLv(), st = UT.st, owned = Object.values(st.col || {}).reduce((t, n) => t + n, 0), max = st.maxLvl || 50;
   const next = (st.lvlTrack || []).find(x => x.lvl > L.lvl && x.unlocks.length);
   const pct = L.need ? Math.min(100, L.into / L.need * 100) : 100, rec = st.rec || {W: 0, D: 0, L: 0};
   return `<header class="utx-hero">
-    <div class="utx-id"><div class="utx-ring" style="--p:${pct}"><b>${L.lvl}</b><small>LEVEL</small></div>
-      <div><h1>${esc((me() || {}).name || "My")} FC</h1>
+    <div class="utx-id">${st.club ? utBadge(st.club, 74) : ""}<div class="utx-ring" style="--p:${pct}"><b>${L.lvl}</b><small>LEVEL</small></div>
+      <div><h1>${esc((st.club && st.club.name) || ((me() || {}).name || "My") + " FC")}</h1>
         <p class="utx-xp"><span class="utx-bar"><i style="width:${pct}%"></i></span>${L.lvl >= max ? "Max level" : `${coins(L.into)} / ${coins(L.need)} XP`}${st.xpMult > 1 ? ` <em>×${+st.xpMult.toFixed(2)} XP</em>` : ""}</p>
         <p class="utx-next">${L.lvl >= max ? "Every pack and cup is open to you." : next ? `Level ${next.lvl} unlocks <b>${esc(next.unlocks.slice(0, 3).join(", "))}</b>` : `Next level: <b>${coins((st.lvlTrack || [])[L.lvl - 1]?.coins || 0)}</b> coins`}</p></div></div>
     <div class="utx-stats">
@@ -1678,7 +1751,7 @@ V.ut = () => {
       <p class="hint">Rebirth resets your coins, cards, squad, club level, cups, objectives and Evolutions. Your G.O.A.T cards go back into the game for others to find. You keep your Rebirth level and its perks: ${coins(50000 * p1)} extra starting coins, ${Math.min(5, p1)} Elite Mega${p1 > 1 ? "s" : ""}, ${p1} Reborn pack${p1 > 1 ? "s" : ""}, +${50 * p1}% XP, and the Rebirth-only packs, Reborn and Ascended cards and The Afterlife cup.</p></div>
       <p class="sim-btns"><button class="btn" id="ut-prestige">✦ Be reborn</button> <button class="opt" id="ut-keepplay">Keep playing</button></p></div>` : ""}
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>${/^Club level/.test(m.text) ? "⬆️" : "🎁"} ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
-    <div id="ut-body" class="utx-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utProgress() : UT.tab === "evo" ? utEvo() : UT.tab === "sbc" ? utSbc() : UT.tab === "tu" ? utTu() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : utTypes()}</div>
+    <div id="ut-body" class="utx-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utProgress() : UT.tab === "evo" ? utEvo() : UT.tab === "sbc" ? utSbc() : UT.tab === "tu" ? utTu() : UT.tab === "cups" ? utCups() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "adm" && UT.st.admin ? utAdmin() : UT.tab === "make" ? utMake() : UT.tab === "identity" ? utIdentity() : utTypes()}</div>
     <div id="ut-modal" hidden></div></div>`;
 };
 // ---- Progress: the club level track (rewards and unlocks), then objectives
@@ -1853,7 +1926,7 @@ const utCards = slots => slots.map(id => id ? utC(id) : null);
 const posOk = (c, pos) => chPos(c, pos) > 0;
 // would this card help my saved XI? best change in squad rating over the slots he can play (same maths as the server's luck meter)
 function utUse(c) {
-  const sq = UT.st && UT.st.squad, shape = sq && (D.meta.formations || {})[sq.form];
+  const sq = UT.st && UT.st.squad, shape = sq && utShape(sq);
   if (!c || !sq || !shape || (sq.slots || []).filter(Boolean).length < 11) return null;
   if (sq.slots.includes(c[0])) return {own: 1, g: 0};
   const base = chCalc(shape, utCards(sq.slots)), same = sq.slots.findIndex(id => id && UT.pool.byId[id] && UT.pool.byId[id][1] === c[1]);
@@ -1925,7 +1998,7 @@ function utAutoBuild(shape, mine, mode) {
 }
 function utAuto(mode) {
   const F = D.meta.formations, mine = Object.keys(UT.st.col).map(utC).filter(Boolean);
-  const run = (form, list, m) => { const shape = F[form], sl = utAutoBuild(shape, list, m), ch = chCalc(shape, utCards(sl)); return {form, slots: sl, ch, full: sl.filter(Boolean).length, sc: sl.filter(Boolean).length * 1000 + ch.rating * 10 + ch.total * 1.2}; };
+  const run = (form, list, m) => { const shape = form === UT.squad.form ? utShape(UT.squad) : F[form], sl = utAutoBuild(shape, list, m), ch = chCalc(shape, utCards(sl)); return {form, slots: sl, ch, full: sl.filter(Boolean).length, sc: sl.filter(Boolean).length * 1000 + ch.rating * 10 + ch.total * 1.2}; };
   let res;
   if (mode === "form") res = Object.keys(F).map(f => run(f, mine, "balanced")).sort((a, b) => b.sc - a.sc)[0];
   else if (mode === "league" || mode === "nation" || mode === "club") {
@@ -1934,16 +2007,17 @@ function utAuto(mode) {
     const cands = Object.entries(groups).filter(([, l]) => new Set(l.map(c => c[1])).size >= (mode === "club" ? 5 : 11));
     if (!cands.length) return {err: mode === "club" ? "You don't have 5 players from any one club yet." : `You don't have 11 players from one ${mode} yet.`};
     res = cands.map(([v, l]) => { let r = run(UT.squad.form, l, "chem");
-      if (mode === "club" && r.full < 11) { const shape = F[UT.squad.form], used = new Set(r.slots.filter(Boolean).map(id => id.split("|")[0]));
+      if (mode === "club" && r.full < 11) { const shape = utShape(UT.squad), used = new Set(r.slots.filter(Boolean).map(id => id.split("|")[0]));
         const rest = mine.filter(c => !used.has(c[1])), fill = utAutoBuild(shape, rest, "balanced"); r.slots = r.slots.map((id, i) => id || fill[i]); r.ch = chCalc(shape, utCards(r.slots)); r.full = 11; }
       r.sc = r.full * 1000 + r.ch.rating * 10 + r.ch.total * 1.2; r.label = v; return r; }).sort((a, b) => b.sc - a.sc)[0];
   } else res = run(UT.squad.form, mine, mode);
   return res;
 }
+const utShape = sq => { const F = D.meta?.formations || {}; return (sq && (sq.shape || F[sq.form] || ((UT.st && UT.st.forms) || {})[sq.form])) || F["4-3-3"]; };
 function utSquad() {
   const F = D.meta?.formations || {};
-  if (!UT.squad) UT.squad = UT.st.squad && F[UT.st.squad.form] ? {form: UT.st.squad.form, slots: [...UT.st.squad.slots]} : {form: "4-3-3", slots: Array(11).fill(null)};
-  const shape = F[UT.squad.form] || F["4-3-3"], xy = slotXY(shape), cs = utCards(UT.squad.slots), ch = chCalc(shape, cs);
+  if (!UT.squad) { const s0 = UT.st.squad; UT.squad = s0 && (F[s0.form] || s0.shape) ? {form: s0.form, slots: [...s0.slots], shape: s0.shape ? [...s0.shape] : null, roles: [...(s0.roles || [])], inst: [...(s0.inst || [])], custom: !F[s0.form], fname: !F[s0.form] ? s0.form : ""} : {form: "4-3-3", slots: Array(11).fill(null), roles: [], inst: []}; }
+  const shape = utShape(UT.squad), xy = slotXY(shape), cs = utCards(UT.squad.slots), ch = chCalc(shape, cs), mineF = Object.keys(UT.st.forms || {}).filter(k => !F[k]);
   const lines = ch.links.map(([i, j, q]) => `<line x1="${xy[i][0]}" y1="${xy[i][1]}" x2="${xy[j][0]}" y2="${xy[j][1]}" class="lk q${q}"/>`).join("");
   const pitch = shape.map((pos, i) => { const c = cs[i]; const f = chPos(c, pos);
     return `<button type="button" class="ut-slot${UT.slot === i ? " sel" : ""}" data-slot="${i}" style="left:${xy[i][0]}%;top:${xy[i][1]}%">${c ? utCard(c, {w: 84}) + `<span class="ut-chem c${ch.per[i] >= 7 ? "hi" : ch.per[i] >= 4 ? "mid" : "lo"}" title="Chemistry ${ch.per[i]}/10${f === 0 ? " · out of position" : ""}">${ch.per[i]}</span>${f === 0 ? `<span class="ut-oop">${pos}</span>` : ""}` : `<span class="ut-empty">+<small>${pos}</small></span>`}</button>`; }).join("");
@@ -1959,11 +2033,12 @@ function utSquad() {
       ${alt.length ? `<h4>Can also play ${pos}</h4>${grid(alt)}` : ""}
       ${other.length ? `<details><summary>Out of position (chemistry capped at 3)</summary>${grid(other)}</details>` : ""}</div>`;
   }
-  return `<div class="ut-squad"><div><div class="ut-sqbar"><select id="ut-form">${Object.keys(F).map(f => `<option ${f === UT.squad.form ? "selected" : ""}>${esc(f)}</option>`).join("")}</select>
+  return `<div class="ut-squad"><div><div class="ut-sqbar"><select id="ut-form">${Object.keys(F).map(f => `<option ${f === UT.squad.form && !UT.squad.custom ? "selected" : ""}>${esc(f)}</option>`).join("")}${mineF.length || UT.squad.custom ? `<optgroup label="Your formations">${[...new Set([...mineF, ...(UT.squad.custom ? [UT.squad.form] : [])])].map(f => `<option ${f === UT.squad.form && UT.squad.custom ? "selected" : ""}>${esc(f)}</option>`).join("")}</optgroup>` : ""}<option value="__new">＋ New custom formation…</option></select>
       <span class="ut-meter"><small>Rating</small><b>${ch.rating || "–"}</b></span><span class="ut-meter chem"><small>Chemistry</small><b>${ch.total}<i>/100</i></b><span class="bar"><i style="width:${ch.total}%"></i></span></span>
       <button class="btn" id="ut-save">Save squad</button><span class="status" id="ut-sst"></span></div>
     <div class="ut-autos"><small>Best squad</small>${UT_AUTO.map(([k, l, d]) => `<button class="opt${UT.autoMode === k ? " on" : ""}" data-auto="${k}" title="${esc(d)}">${l}</button>`).join("")}${UT.autoNote ? `<span class="ut-autonote">${UT.autoNote}</span>` : ""}</div>
     <div class="fpitch ut-pitch"><i class="box top"></i><i class="box bot"></i><i class="six top"></i><i class="six bot"></i><svg class="ut-links" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${pitch}</div>
+    <div id="ut-fm">${fmPanel({shape, roles: UT.squad.roles, inst: UT.squad.inst, editing: UT.squad.editing, fname: UT.squad.fname}, shape.map((_, i) => { const c = cs[i]; return c ? c[2] : ""; }))}</div>
     <p class="hint">Like FUT: the lines are chemistry links. <b class="lk-g">Green</b> means same club, or same league and nation. <b class="lk-y">Yellow</b> means same league or same nation. <b class="lk-r">Red</b> means no link. Each player's chemistry (0 to 10) comes from his links plus playing in his own position. Out of position caps him at 3. Chemistry lifts your players in squad battles.</p></div>${picker}</div>`;
 }
 function utObj() {
@@ -1990,7 +2065,7 @@ function utObj() {
 function utBattles() {
   if (!UT.opps) return `<div class="card" id="ut-opps"><p class="hint">Finding opponents…</p></div>`;
   const sq = UT.st.squad && UT.st.squad.slots.filter(Boolean).length === 11, O = UT.opps;
-  try { const shp = (D.meta.formations || {})[UT.st.squad.form]; UT.squadRating = sq && shp ? chCalc(shp, utCards(UT.st.squad.slots)).rating : 0; } catch (e) { UT.squadRating = 0; }
+  try { const shp = utShape(UT.st.squad); UT.squadRating = sq && shp ? chCalc(shp, utCards(UT.st.squad.slots)).rating : 0; } catch (e) { UT.squadRating = 0; }
   // an older Worker doesn't send ladderWon: then nothing is locked here (the Worker decides)
   const won = UT.st.ladderWon || [], lockedStep = o => Array.isArray(UT.st.ladderWon) && o.kind === "ladder" && +o.id.slice(7) > 0 && !won.includes(+o.id.slice(7));
   const row = o => lockedStep(o) ? `<div class="ut-opp locked"><div><b>🔒 ${esc(o.name)}</b><small>Beat ${esc((O.ladder[+o.id.slice(7) - 1] || {}).name || "the step before")} to unlock</small></div><span class="ut-meter"><small>Rating</small><b>${o.rating}</b></span><button class="btn" disabled>Locked</button></div>` : `<div class="ut-opp"><div><b>${o.kind === "ladder" && won.includes(+o.id.slice(7) + 1) ? "✅ " : ""}${esc(o.name)}</b><small>${esc(o.note || (o.kind === "club" ? "SSA club, their real XI" : "Another manager's squad"))}</small></div><span class="ut-meter"><small>Rating</small><b>${o.rating}</b>${gapPay(o.rating) ? `<span class="ut-upset" title="Upset bonus if you win">🔥 +${coins(gapPay(o.rating))}</span>` : ""}</span><button class="btn" data-battle="${esc(o.id)}" ${sq ? "" : "disabled"}>Play</button></div>`;
@@ -2419,6 +2494,13 @@ async function bindUt() {
     M_ut_make_bind(rd);
   }
   bindUtSocial(); bindDuels(); bindUtAdmin(); bindCups(); bindSbc(); bindTu();
+  if ($("#id-save")) {
+    const rd = () => { const f = UT.idf; ["name", "short", "badge", "stadium", "c1", "c2", "motto"].forEach(k => { const el = $("#id-" + k); if (el) f[k] = el.value; }); };
+    document.querySelectorAll("#id-c1,#id-c2").forEach(el => el.onchange = () => { rd(); utRender(); });
+    document.querySelectorAll("[data-kit]").forEach(b => b.onclick = () => { rd(); UT.idf.kit = b.dataset.kit; utRender(); });
+    ["name", "short", "badge", "motto", "stadium"].forEach(k => { const el = $("#id-" + k); if (el) el.oninput = () => { rd(); const pv = $(".utid-prev"); if (pv) { const cl = UT.idf; pv.querySelector(".utid-banner").innerHTML = `${utBadge(cl, 96)}<div><h2>${esc(cl.name || "")}</h2>${cl.motto ? `<p>${esc(cl.motto)}</p>` : ""}${cl.stadium ? `<small>🏟️ ${esc(cl.stadium)}</small>` : ""}</div>`; } }; });
+    $("#id-save").onclick = async () => { rd(); try { await utAct({action: "club_set", club: UT.idf}); UT.idf = null; SFX.click && SFX.click(); alertBox("Club identity saved."); utRender(); } catch (e) { alertBox(e.message); } };
+  }
   document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { UT.typeSel = b.dataset.type; utRender(); scrollTo(0, 0); });
   if ($("#ut-typeback")) $("#ut-typeback").onclick = () => { UT.typeSel = null; utRender(); };
   document.querySelectorAll("[data-evotrack]").forEach(b => b.onclick = () => { UT.evoTrack = UT.evoTrack === b.dataset.evotrack ? null : b.dataset.evotrack; utRender(); });
@@ -2445,12 +2527,17 @@ async function bindUt() {
     const pk = $(".ut-picker"); if (pk && innerWidth < 860) pk.scrollIntoView({behavior: "smooth", block: "start"}); });
   document.querySelectorAll("[data-put]").forEach(c => c.onclick = () => { UT.squad.slots[UT.slot] = c.dataset.put; UT.slot = null; utRender(); });
   const cl = $("#ut-clear"); if (cl) cl.onclick = () => { UT.squad.slots[UT.slot] = null; UT.slot = null; utRender(); };
-  const fm = $("#ut-form"); if (fm) fm.onchange = () => { UT.squad.form = fm.value; utRender(); };
+  const fm = $("#ut-form"); if (fm) fm.onchange = () => { const v = fm.value, F = D.meta.formations;
+    if (v === "__new") { UT.squad.shape = [...utShape(UT.squad)]; UT.squad.custom = true; UT.squad.editing = true; UT.squad.fname = "My formation"; UT.squad.form = UT.squad.fname; }
+    else { UT.squad.form = v; UT.squad.custom = !F[v]; UT.squad.shape = F[v] ? null : [...(UT.st.forms || {})[v]]; UT.squad.fname = UT.squad.custom ? v : ""; UT.squad.editing = false; UT.squad.roles = []; UT.squad.inst = []; }
+    utRender(); };
+  if ($("#ut-fm")) { const q = UT.squad; fmBind($("#ut-fm"), {get shape() { return utShape(q); }, set shape(v) { q.shape = v; }, get roles() { return q.roles; }, set roles(v) { q.roles = v; }, get inst() { return q.inst; }, set inst(v) { q.inst = v; },
+    get editing() { return q.editing; }, set editing(v) { q.editing = v; if (v && !q.shape) q.shape = [...utShape(q)]; }, get fname() { return q.fname; }, set fname(v) { q.fname = v; q.form = v || q.form; }, get custom() { return q.custom; }, set custom(v) { q.custom = v; }}, () => utRender()); }
   document.querySelectorAll("[data-auto]").forEach(b => b.onclick = () => { const m = b.dataset.auto, r = utAuto(m), nm = (UT_AUTO.find(x => x[0] === m) || [])[1];
     if (r.err) { alertBox(r.err); return; }
-    UT.squad = {form: r.form, slots: r.slots}; UT.autoMode = m; UT.slot = null;
+    UT.squad = {...UT.squad, form: r.form, slots: r.slots, ...(m === "form" ? {shape: null, custom: false, roles: [], inst: []} : {})}; UT.autoMode = m; UT.slot = null;
     UT.autoNote = `${esc(nm)}${r.label ? ` (${esc(r.label)})` : ""}: rated <b>${r.ch.rating}</b>, chemistry <b>${r.ch.total}</b>${m === "form" ? ` in ${esc(r.form)}` : ""}. Save it to keep it.`; SFX.click && SFX.click(); utRender(); });
-  const sv = $("#ut-save"); if (sv) sv.onclick = async () => { try { await utAct({action: "squad", form: UT.squad.form, slots: UT.squad.slots}); UT.opps = null; $("#ut-sst").textContent = "Saved."; } catch (e) { $("#ut-sst").textContent = e.message; } };
+  const sv = $("#ut-save"); if (sv) sv.onclick = async () => { try { await utAct({action: "squad", form: UT.squad.custom ? (UT.squad.fname || "Custom") : UT.squad.form, shape: UT.squad.custom ? utShape(UT.squad) : undefined, slots: UT.squad.slots, roles: UT.squad.roles || [], inst: UT.squad.inst || []}); UT.opps = null; $("#ut-sst").textContent = "Saved."; } catch (e) { $("#ut-sst").textContent = e.message; } };
 }
 function alertBox(t) { let b = $("#toast"); if (!b) { b = document.createElement("div"); b.id = "toast"; document.body.append(b); } b.textContent = t; b.className = "show"; clearTimeout(b._t); b._t = setTimeout(() => b.className = "", 3200); }
 
@@ -3254,13 +3341,13 @@ async function userUt(id) {
 }
 /* ---------------- Ultimate Team: Managers (see everyone's club) ---------------- */
 function utMiniPitch(sq) {
-  const shape = (D.meta.formations || {})[sq.form]; if (!shape) return "";
+  const shape = utShape(sq); if (!shape) return "";
   const xy = slotXY(shape);
   return `<div class="ut-minipitch">${sq.slots.map((id, i) => { const c = UT.pool.byId[id]; return c ? `<span style="left:${xy[i][0]}%;top:${xy[i][1]}%">${utCard(c, {w: 58})}</span>` : ""; }).join("")}</div>`;
 }
 function utManagerCard(m, open) {
   const rec = m.rec || {}, best = (m.best || []).map(id => UT.pool.byId[id]).filter(Boolean);
-  return `<div class="card ut-mgr${m.me ? " me" : ""}"><div class="ut-mgr-top"><b>${m.lvl ? `<span class="ut-lvl" title="Club level ${m.lvl}">${m.lvl}</span> ` : ""}${m.prestige ? `<span class="ut-prestige" title="Rebirth ${m.prestige}">✦ ${m.prestige}</span> ` : ""}${esc(m.name)}${m.me ? " (you)" : ""}${m.completed ? ` <span class="ut-done" title="Completed SSA Ultimate Team">🌌</span>` : ""}</b>
+  return `<div class="card ut-mgr${m.me ? " me" : ""}"><div class="ut-mgr-top"><b>${m.club ? utBadge(m.club, 30) + " " : ""}${m.lvl ? `<span class="ut-lvl" title="Club level ${m.lvl}">${m.lvl}</span> ` : ""}${m.club && m.club.name ? `${esc(m.club.name)} · ` : ""}${m.prestige ? `<span class="ut-prestige" title="Rebirth ${m.prestige}">✦ ${m.prestige}</span> ` : ""}${esc(m.name)}${m.me ? " (you)" : ""}${m.completed ? ` <span class="ut-done" title="Completed SSA Ultimate Team">🌌</span>` : ""}</b>
       <span class="ut-mgr-stats"><span><span class="coin"></span> ${coins(m.coins)}</span><span>${m.cards} cards</span><span>${m.specials} special</span>${m.rating ? `<span>Rated ${m.rating} · chem ${m.chem}</span>` : ""}<span>${rec.W || 0}W ${rec.D || 0}D ${rec.L || 0}L</span>${(m.goats || []).length ? `<span class="ut-goatbadge">♛ ${m.goats.length} G.O.A.T</span>` : ""}</span></div>
     ${open && m.squad ? utMiniPitch(m.squad) : `<div class="ut-mgr-best">${best.map(c => utCard(c, {w: 74})).join("") || `<p class="hint">No cards yet.</p>`}</div>`}
     <div class="ut-mgr-btns">${!open ? `<button class="opt" data-mgr="${esc(m.id)}">${m.squad ? "See squad" : "See cards"}</button>` : ""}${!m.me && m.squad && D.api && location.hash.startsWith("#/ut") ? `<button class="opt" data-duelwith="${esc(m.id)}">⚔️ Duel</button>` : ""}${!m.me && m.squad && D.api && location.hash.startsWith("#/ut") ? `<button class="btn" data-battle="user:${esc(m.id)}">Play their squad</button>` : ""}<a class="opt" href="#/user/${encodeURIComponent(m.id)}">Profile</a>${isAdmin() ? `<button class="opt ut-reset1" data-utreset="${esc(m.id)}" data-utname="${esc(m.name)}">Reset account</button>` : ""}</div></div>`;

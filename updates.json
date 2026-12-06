@@ -1418,5 +1418,31 @@
     "New clubs start with 5,000 coins"
    ]
   ]
+ },
+ {
+  "v": "14.1.0",
+  "title": "Formation maker and club identity",
+  "items": [
+   [
+    "new",
+    "Formation maker: build your own formation in the club manager (lineup editor) and in Ultimate Team. Pick any position for each of the 10 outfield slots, name it, and it's saved as one of your formations"
+   ],
+   [
+    "new",
+    "Player roles: every slot can have a role (Poacher, False 9, Inside Forward, Regista, Ball-Playing Defender, Wing-Back, Sweeper Keeper and more)"
+   ],
+   [
+    "new",
+    "Individual instructions per player: Stay back, Get forward, Cut inside, Stay wide, Press high, Shoot on sight, Mark tightly, Free role, Hold position"
+   ],
+   [
+    "new",
+    "Roles and instructions change the match sims: who takes the shots, makes the chances, wins the ball and gives away fouls. They work in RP sims, site sims and Ultimate Team battles"
+   ],
+   [
+    "new",
+    "Ultimate Team club identity: your club's name, short name, badge (text or emoji), colours, kit pattern, stadium and motto. It shows at the top of Ultimate Team, in your matches and on the Managers page"
+   ]
+  ]
  }
 ]
