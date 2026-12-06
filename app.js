@@ -1393,7 +1393,7 @@ function utCard(c, o = {}) {
   const cls = c[9] === "special" ? `v-${c[8]}` : `t-${c[9]}${c[10] ? " rare" : ""}`, ver = c[9] === "special" ? (UT.pool.versions[c[8]] || [""])[0] : "";
   const k2 = UT_2K.has(c[8]) ? (UT_GEM.has(c[8]) ? " k2 k2g" : " k2") : "";
   const cv = c[9] === "special" && UT.pool.versions[c[8]], cst = cv && cv[2] ? `;--c1:${cv[2]};--c2:${cv[3] || cv[2]};--c3:#05050a;--tx:${cv[4] || "#fff"};--line:rgba(255,255,255,.4);--pat:radial-gradient(circle at 50% 28%,rgba(255,255,255,.35),transparent 50%),repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 3px,transparent 3px 12px)` : "";
-  return `<div class="fut ${cls}${k2}${o.sel ? " picked" : ""}" style="--w:${o.w || 150}px${cst}" ${o.attr || ""} title="${esc(c[2])}${ver ? " · " + esc(ver) : ""} · ${esc(c[5])}">
+  return `<div class="fut ${cls}${k2}${o.sel ? " picked" : ""}" style="--w:${o.w || 150}px${cst}" ${o.attr || ""} title="${esc(c[2])}${ver ? " · " + esc(fu ? fu.name : ver) : ""}${fu && fu.why ? " · " + esc(fu.why) : ""} · ${esc(c[5])}">
     <div class="fut-bg"></div>
     <div class="fut-side"><b>${c[3]}</b><i>${esc(c[4])}</i>${fu && fu.pos2 && fu.pos2 !== c[4] ? `<i class="fus-p2">+${esc(fu.pos2)}</i>` : ""}${c[6] ? `<span class="fut-flag">${flagImg(c[6])}</span>` : ""}<span class="fut-crest">${crest(c[5] === "Free Agent" ? "" : c[5])}</span></div>
     ${p2 ? `<div class="fut-face fus-face"><i style="background-image:url('${esc(p0.img || NOFACE)}')"></i><i style="background-image:url('${esc(p2.img || NOFACE)}')"></i></div>` : `<div class="fut-face${face ? " img" : ""}" ${face}>${face ? "" : `<span>${esc(c[2].split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span>`}</div>`}
@@ -1728,7 +1728,7 @@ function utTypeDetail(k) {
   const own = id => (UT.st && UT.st.col && UT.st.col[id]) || 0, owned = cards.filter(c => own(c[0])).length;
   const odds = k === "goat" ? "Less than 0.0000001% on every card from every pack. Each G.O.A.T card exists exactly once: whoever packs one owns the only copy, and it can never drop again." :
     k === "base" ? "The normal cards in every pack." : `${utRarityLabel(k)}. ${UT.st && UT.st.rarity && UT.st.rarity[k] != null ? `When a pack draws a special card, this one turns up ${UT.st.rarity[k] >= 1 ? "as often as a common promo" : `${+(UT.st.rarity[k] * 100).toPrecision(2)}% as often as a common promo`}.` : ""}`;
-  const extra = {shapeshifters: "He plays one position only: one he has never played before. No secondary positions at all.", icon: "Icons link to anyone: green with the same nation, yellow with everyone else.", fusion: "Plays both players' positions as natural positions, and links chemistry through both players' clubs, leagues and nations.", goat: "Links green with every player in your squad and gets +1 chemistry. It can't be quick sold.", evo: "Evolution cards can go on the Evolution card track: five levels of +1."}[k];
+  const extra = {shapeshifters: "He plays one position only: one he has never played before. No secondary positions at all.", icon: "Icons link to anyone: green with the same nation, yellow with everyone else.", fusion: "Each Fusion pairs two players so one covers the other's weakness: a striker who can't defend gets a defender's tackling, a player who doesn't track back gets a Hard Worker's engine. The card takes the better of the two for every stat, plays both positions as natural ones, and links chemistry through both players' clubs, leagues and nations.", goat: "Links green with every player in your squad and gets +1 chemistry. It can't be quick sold.", evo: "Evolution cards can go on the Evolution card track: five levels of +1."}[k];
   return `<p><button class="opt" id="ut-typeback">← All card types</button></p>
     <div class="card ut-tdetail"><div class="ut-tdetail-card">${utCard(cards[0] || UT.pool.cards[0], {w: 170})}</div><div>
       <h2>${esc(label)}</h2><p>${esc(desc)}</p>${extra ? `<p><b>${esc(extra)}</b></p>` : ""}
@@ -1737,7 +1737,7 @@ function utTypeDetail(k) {
       <p class="hint">${esc(odds)}</p>
       ${packs.length ? `<p class="hint">Found in: ${packs.slice(0, 12).map(p => esc(p.name)).join(", ")}${packs.length > 12 ? ` and ${packs.length - 12} more` : ""}.</p>` : ""}</div></div>
     <h2 class="sec">${cards.length} ${cards.length === 1 ? "card" : "cards"}</h2>
-    <div class="ut-grid">${cards.map(c => `<div class="ut-cell${own(c[0]) ? " owned" : ""}">${utCard(c, {w: 130})}<small>${own(c[0]) ? `✓ You own ${own(c[0]) > 1 ? own(c[0]) + "×" : "it"}` : c[12] === 0 ? "No longer in packs" : esc(c[5])}</small></div>`).join("")}</div>`;
+    <div class="ut-grid">${cards.map(c => `<div class="ut-cell${own(c[0]) ? " owned" : ""}">${utCard(c, {w: 130})}<small>${utFus(c) && utFus(c).why ? `<b class="fus-why">${esc(utFus(c).name)}</b> ${esc(utFus(c).why)}<br>` : ""}${own(c[0]) ? `✓ You own ${own(c[0]) > 1 ? own(c[0]) + "×" : "it"}` : c[12] === 0 ? "No longer in packs" : esc(c[5])}</small></div>`).join("")}</div>`;
 }
 function utOpenAnim(ids, name, pick) {
   const m = $("#ut-modal"), cards = ids.map(id => UT.pool.byId[id]).filter(Boolean);
