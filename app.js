@@ -2281,7 +2281,7 @@ const CUP_ICON = {ucl: "⭐", uel: "🟠", uecl: "🟢", super: "🏆"};
 function cupTable(c, L) {
   const rows = Object.fromEntries(c.groups[L].map(t => [t, {t, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0}]));
   for (const f of c.fixtures) { if (f.group !== L || !f.score) continue;
-    for (const [t, gf, ga] of [[f.home, f.score[0], f.score[1]], [f.away, f.score[1], f.score[0]]]) { const x = rows[t]; x.P++; x.GF += gf; x.GA += ga; x[gf > ga ? "W" : gf === ga ? "D" : "L"]++; } }
+    for (const [t, gf, ga] of [[f.home, f.score[0], f.score[1]], [f.away, f.score[1], f.score[0]]]) { const x = rows[t]; if (!x) continue; x.P++; x.GF += gf; x.GA += ga; x[gf > ga ? "W" : gf === ga ? "D" : "L"]++; } }
   return Object.values(rows).sort((a, b) => (3 * b.W + b.D) - (3 * a.W + a.D) || (b.GF - b.GA) - (a.GF - a.GA) || b.GF - a.GF);
 }
 V.cups = (k) => {
