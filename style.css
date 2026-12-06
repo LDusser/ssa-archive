@@ -1470,3 +1470,13 @@ select option,select optgroup{background:#fff;color:#141821}
 .um-pay{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.um-pay span{background:var(--bg);border-radius:99px;padding:4px 12px;font-size:13px}
 .ut-meter .ut-upset{display:block;margin-top:3px}
 .ut-opp.locked{opacity:.55}
+/* duels + luck meter */
+.duel-new label,.duel-tac label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px;margin:6px 0}
+.duel-new select,.duel-new input,.duel-tac select{font:inherit;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit}
+.duel-tac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.duel-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.duel-row:last-child{border:0}
+.duel-row small{display:block;color:var(--mute)}.duel-row .duel-tac{flex-basis:100%}
+.ut-luck{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;margin:10px 0}.ut-luck small{display:block;color:var(--mute);max-width:640px}
+.ut-luckbar{position:relative;width:220px;height:16px;border-radius:99px;background:var(--line);overflow:hidden}.ut-luckbar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444)}
+.ut-luckbar span{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:800}
+@media (max-width:640px){.duel-tac{grid-template-columns:1fr}}

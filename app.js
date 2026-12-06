@@ -1412,11 +1412,11 @@ V.ut = () => {
   if (!D.api) return head + `<div class="empty card">Ultimate Team needs the login backend.</div>`;
   if (!u) return head + `<div class="empty card"><p>Log in with Discord to get your starting coins and first packs.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a></div>`;
   if (!UT.pool || !UT.st) return head + `<div class="card" id="ut-load"><p class="hint">Opening your club…</p></div>`;
-  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["mg", "Mini-games"], ["social", "Managers"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"]].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
+  const tabs = [["store", "Store"], ["club", "My club"], ["squad", "Squad"], ["battles", "Squad battles"], ["mg", "Mini-games"], ["duels", "Duels"], ["social", "Managers"], ["evo", "Evolutions"], ["obj", "Objectives"], ["types", "Card types"], ["make", "Card creator"]].map(([k, l]) => `<a href="#" data-ut="${k}" class="${UT.tab === k ? "on" : ""}">${l}</a>`).join("");
   const owned = Object.values(UT.st.col || {}).reduce((t, n) => t + n, 0);
   return head + `<div class="ut-bar"><div class="chips">${tabs}</div><div class="ut-coins"><span class="coin"></span><b>${coins(UT.st.coins)}</b> coins · ${owned} cards</div></div>
     ${(UT.st.inbox || []).length ? `<div class="card ut-inbox"><div>${UT.st.inbox.slice(0, 6).map(m => `<p>🎁 ${esc(m.text)}${m.coins ? ` <b>${m.coins > 0 ? "+" : "−"}${coins(Math.abs(m.coins))}</b>` : ""}${m.pack ? ` <b>+1 ${esc(utPackName(m.pack))}</b>` : ""}</p>`).join("")}</div><button class="opt" id="ut-ack">Got it</button></div>` : ""}
-    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "make" ? utMake() : utTypes()}</div>
+    <div id="ut-body">${UT.tab === "store" ? utStore() : UT.tab === "club" ? utClub() : UT.tab === "squad" ? utSquad() : UT.tab === "battles" ? utBattles() : UT.tab === "obj" ? utObj() : UT.tab === "evo" ? utEvo() : UT.tab === "duels" ? utDuels() : UT.tab === "mg" ? utMgList() : UT.tab === "social" ? utSocial() : UT.tab === "make" ? utMake() : utTypes()}</div>
     <div id="ut-modal" hidden></div>`;
 };
 const pkArt = (p, big) => `<div class="pk-art${p.light ? " light" : ""} pk-c-${esc(p.cat)}" style="--k1:${p.col[0]};--k2:${p.col[1]}"><em>${esc(p.cat === "2K" ? "MyTEAM" : p.cat)}</em><span>${big}</span><small>${p.pick ? "pick" : p.n === 1 ? "card" : "cards"}</small></div>`;
@@ -1434,6 +1434,8 @@ function utStore() {
     return `<div class="ut-pack mini">${pkArt(p, n + "×")}<div class="pk-info"><b>${esc(p.name)}</b></div><button class="btn" data-openown="${k}">Open</button></div>`; }).join("")}</div>` : ""}
   ${UT.st.streak > 1 ? `<p class="hint">🔥 ${UT.st.streak}-day streak: your daily pack gives +${coins(750 * Math.min(UT.st.streak - 1, 6))} extra coins. Miss two days and it resets.</p>` : ""}
   ${daily ? `<div class="ut-packs ut-daily">${tile(daily)}</div>` : ""}
+  ${UT.st.pityMax ? `<div class="card ut-luck"><div><b>🍀 Luck meter</b><small>${UT.st.pity ? `${UT.st.pity} dry pack${UT.st.pity > 1 ? "s" : ""} in a row: special cards are ${Math.round(UT.st.pity * 20)}% more likely in your next pack.` : "Every pack without a special card or an 86+ makes the next one luckier."} At ${UT.st.pityMax}, a special rated 85+ is guaranteed. Counts packs from 2,500 coins and the daily pack.</small></div>
+    <div class="ut-luckbar"><i style="width:${Math.min(100, (UT.st.pity || 0) / UT.st.pityMax * 100)}%"></i><span>${UT.st.pity || 0}/${UT.st.pityMax}</span></div></div>` : ""}
   <h2 class="sec">Store</h2>
   <div class="chips ut-pcats">${cats.map(c => `<button class="opt${c === UT.pcat ? " on" : ""}" data-pcat="${esc(c)}">${esc(c === "2K" ? "2K MyTEAM" : c === "Picks" ? "Player picks" : c)} <small>${all.filter(p => p.cat === c).length}</small></button>`).join("")}</div>
   <div class="ut-packs">${all.filter(p => p.cat === UT.pcat).map(tile).join("")}</div>
@@ -1882,7 +1884,7 @@ async function bindUt() {
       if ($("#mk-packable")) { f.packable = $("#mk-packable").checked; f.give = $("#mk-give").checked; } };
     M_ut_make_bind(rd);
   }
-  bindUtSocial();
+  bindUtSocial(); bindDuels();
   document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { UT.typeSel = b.dataset.type; utRender(); scrollTo(0, 0); });
   if ($("#ut-typeback")) $("#ut-typeback").onclick = () => { UT.typeSel = null; utRender(); };
   document.querySelectorAll("[data-evotrack]").forEach(b => b.onclick = () => { UT.evoTrack = UT.evoTrack === b.dataset.evotrack ? null : b.dataset.evotrack; utRender(); });
@@ -2093,6 +2095,48 @@ function mgShow(v, moved) {
   const again = M.querySelector("[data-mgagain]"); if (again) again.onclick = () => mgStart(again.dataset.mgagain);
   $("#mg-close").onclick = () => { M.hidden = true; M.innerHTML = ""; utRender(); };
 }
+
+/* ---------------- duels: manager v manager with tactics and a coin stake ---------------- */
+const DUEL_TAC = {ment: [["defensive", "Defensive"], ["balanced", "Balanced"], ["attacking", "Attacking"], ["allout", "All-out attack"]],
+  press: [["low", "Sit deep"], ["mid", "Mid block"], ["high", "High press"]], style: [["mixed", "Mixed"], ["possession", "Possession"], ["counter", "Counter-attack"], ["direct", "Direct"]]};
+const tacSel = (pre, t = {}) => Object.entries(DUEL_TAC).map(([k, opts]) => `<label>${{ment: "Mentality", press: "Pressing", style: "Style"}[k]}<select id="${pre}-${k}">${opts.map(([v, l]) => `<option value="${v}"${(t[k] || {ment: "balanced", press: "mid", style: "mixed"}[k]) === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`).join("");
+const tacRead = pre => Object.fromEntries(Object.keys(DUEL_TAC).map(k => [k, ($("#" + pre + "-" + k) || {}).value]));
+const tacTxt = t => t ? [DUEL_TAC.ment.find(x => x[0] === t.ment), DUEL_TAC.press.find(x => x[0] === t.press), DUEL_TAC.style.find(x => x[0] === t.style)].map(x => x ? x[1] : "").filter(Boolean).join(" · ") : "";
+function utDuels() {
+  const me_ = me(), D_ = UT.duels;
+  if (!D_) { setTimeout(async () => { try { const r = await utAct({action: "duels"}); UT.duels = r.duels; if (!UT.social) { const s2 = await api("/ut", {method: "POST", body: JSON.stringify({action: "social"})}); UT.social = s2.managers; } utRender(); } catch (e) { UT.duels = []; utRender(); } }, 0); return `<p class="hint">Loading duels…</p>`; }
+  const others = (UT.social || []).filter(m => !m.me && m.squad), rec = UT.st.duelRec || {W: 0, D: 0, L: 0}, uid = me_ && me_.id;
+  const incoming = D_.filter(d => d.status === "pending" && d.to === uid), outgoing = D_.filter(d => d.status === "pending" && d.from === uid), past = D_.filter(d => d.status !== "pending");
+  const who = d => d.from === uid ? d.toName : d.fromName;
+  const resTxt = d => { if (d.status !== "done") return {declined: "Declined", cancelled: "Cancelled", expired: "Expired", void: "Called off"}[d.status] || d.status;
+    const mine = d.from === uid ? 0 : 1; return d.res === -1 ? "Draw" : d.res === mine ? "Won" : "Lost"; };
+  return `<p class="hint">Challenge another manager. You both pick tactics in secret, the stake goes in the pot and the winner takes it all, plus 2,000. A draw gives both stakes back plus 500 each. Your duel record: ${rec.W}W ${rec.D}D ${rec.L}L.</p>
+    <div class="grid g2"><div class="card duel-new"><h3>New challenge</h3>
+      ${others.length ? `<label>Opponent<select id="duel-to">${others.map(m => `<option value="${esc(m.id)}"${UT.duelTo === m.id ? " selected" : ""}>${esc(m.name)} · rated ${m.rating}</option>`).join("")}</select></label>
+      <label>Stake (coins, you have ${coins(UT.st.coins)})<input type="number" id="duel-stake" min="0" max="${UT.st.coins}" step="100" value="${Math.min(1000, UT.st.coins)}"></label>
+      <div class="duel-tac">${tacSel("dt")}</div><p><button class="btn" id="duel-send">⚔️ Send challenge</button></p>` : `<p class="hint">Nobody else has saved a full squad yet.</p>`}
+      <p class="hint">Tactics matter: attacking beats defensive sides but leaves gaps, counter-attacks punish attacking teams, a high press disrupts possession but tires late, possession unlocks deep defences.</p></div>
+    <div class="card"><h3>Waiting for you</h3>${incoming.map(d => `<div class="duel-row"><div><b>${esc(d.fromName)}</b> challenged you<small>${d.stake ? `Stake ${coins(d.stake)} each` : "No stake"} · ${new Date(d.t).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}</small></div>
+      <div class="duel-tac">${tacSel("da-" + d.id)}</div><p><button class="btn" data-duelyes="${esc(d.id)}">Accept${d.stake ? ` (${coins(d.stake)})` : ""}</button> <button class="opt" data-duelno="${esc(d.id)}">Decline</button></p></div>`).join("") || `<p class="hint">No challenges right now.</p>`}
+      ${outgoing.length ? `<h3>You sent</h3>${outgoing.map(d => `<div class="duel-row"><div><b>${esc(d.toName)}</b><small>${d.stake ? `Stake ${coins(d.stake)}` : "No stake"} · ${esc(tacTxt(d.tacA))}</small></div><button class="opt" data-duelcancel="${esc(d.id)}">Cancel</button></div>`).join("")}` : ""}</div></div>
+    <div class="card"><h3>Past duels</h3>${past.map(d => `<div class="duel-row"><div><b>${resTxt(d)}</b> vs ${esc(who(d))}${d.score ? ` · ${d.from === uid ? d.score[0] + "–" + d.score[1] : d.score[1] + "–" + d.score[0]}` : ""}<small>${d.stake ? `Stake ${coins(d.stake)}` : "No stake"}${d.tacA && d.tacB ? ` · you: ${esc(tacTxt(d.from === uid ? d.tacA : d.tacB))} · them: ${esc(tacTxt(d.from === uid ? d.tacB : d.tacA))}` : ""}</small></div>${d.match ? `<button class="opt" data-duelwatch="${esc(d.id)}">▶ Watch</button>` : ""}</div>`).join("") || `<p class="hint">No duels yet.</p>`}</div>`;
+}
+function duelWatch(d) {
+  const uid = (me() || {}).id, mine = d.from === uid ? 0 : 1;
+  const m = mine === 0 ? d.match : {...d.match, home: d.match.away, away: d.match.home, score: [d.match.score[1], d.match.score[0]], stats: [d.match.stats[1], d.match.stats[0]], events: d.match.events.map(e => ({...e, s: 1 - e.s}))};
+  const res = d.res === -1 ? "D" : d.res === mine ? "W" : "L", pot = d.stake * 2;
+  utMatch({match: m, result: res, paid: true, coins: res === "W" ? pot + 2000 : res === "D" ? d.stake + 500 : 300});
+}
+function bindDuels() {
+  const sd = $("#duel-send"); if (sd) sd.onclick = async () => { sd.disabled = true;
+    try { const r = await utAct({action: "duel_send", to: $("#duel-to").value, stake: +$("#duel-stake").value || 0, tac: tacRead("dt")}); UT.duels = r.duels; alertBox("Challenge sent."); utRender(); } catch (e) { alertBox(e.message); sd.disabled = false; } };
+  document.querySelectorAll("[data-duelyes]").forEach(b => b.onclick = async () => { b.disabled = true;
+    try { const r = await utAct({action: "duel_answer", id: b.dataset.duelyes, accept: true, tac: tacRead("da-" + b.dataset.duelyes)}); UT.duels = r.duels; duelWatch(r.duel); } catch (e) { alertBox(e.message); b.disabled = false; } });
+  document.querySelectorAll("[data-duelno]").forEach(b => b.onclick = async () => { try { const r = await utAct({action: "duel_answer", id: b.dataset.duelno, accept: false}); UT.duels = r.duels; utRender(); } catch (e) { alertBox(e.message); } });
+  document.querySelectorAll("[data-duelcancel]").forEach(b => b.onclick = async () => { try { const r = await utAct({action: "duel_cancel", id: b.dataset.duelcancel}); UT.duels = r.duels; utRender(); } catch (e) { alertBox(e.message); } });
+  document.querySelectorAll("[data-duelwatch]").forEach(b => b.onclick = () => { const d = (UT.duels || []).find(x => x.id === b.dataset.duelwatch); if (d) duelWatch(d); });
+  document.querySelectorAll("[data-duelwith]").forEach(b => b.onclick = () => { UT.duelTo = b.dataset.duelwith; UT.tab = "duels"; UT.duels = null; utRender(); });
+}
 /* ---------------- Users: everyone in the RP with their OCs, clubs and national teams ---------------- */
 const ADMIN_ID = "333560511885213697";
 const isAdmin = () => { const u = me(); return !!u && u.id === ADMIN_ID; };
@@ -2144,7 +2188,7 @@ function utManagerCard(m, open) {
   return `<div class="card ut-mgr${m.me ? " me" : ""}"><div class="ut-mgr-top"><b>${esc(m.name)}${m.me ? " (you)" : ""}</b>
       <span class="ut-mgr-stats"><span><span class="coin"></span> ${coins(m.coins)}</span><span>${m.cards} cards</span><span>${m.specials} special</span>${m.rating ? `<span>Rated ${m.rating} · chem ${m.chem}</span>` : ""}<span>${rec.W || 0}W ${rec.D || 0}D ${rec.L || 0}L</span>${(m.goats || []).length ? `<span class="ut-goatbadge">♛ ${m.goats.length} G.O.A.T</span>` : ""}</span></div>
     ${open && m.squad ? utMiniPitch(m.squad) : `<div class="ut-mgr-best">${best.map(c => utCard(c, {w: 74})).join("") || `<p class="hint">No cards yet.</p>`}</div>`}
-    <div class="ut-mgr-btns">${!open ? `<button class="opt" data-mgr="${esc(m.id)}">${m.squad ? "See squad" : "See cards"}</button>` : ""}${!m.me && m.squad && D.api && location.hash.startsWith("#/ut") ? `<button class="btn" data-battle="user:${esc(m.id)}">Play their squad</button>` : ""}<a class="opt" href="#/user/${encodeURIComponent(m.id)}">Profile</a>${isAdmin() ? `<button class="opt ut-reset1" data-utreset="${esc(m.id)}" data-utname="${esc(m.name)}">Reset account</button>` : ""}</div></div>`;
+    <div class="ut-mgr-btns">${!open ? `<button class="opt" data-mgr="${esc(m.id)}">${m.squad ? "See squad" : "See cards"}</button>` : ""}${!m.me && m.squad && D.api && location.hash.startsWith("#/ut") ? `<button class="opt" data-duelwith="${esc(m.id)}">⚔️ Duel</button>` : ""}${!m.me && m.squad && D.api && location.hash.startsWith("#/ut") ? `<button class="btn" data-battle="user:${esc(m.id)}">Play their squad</button>` : ""}<a class="opt" href="#/user/${encodeURIComponent(m.id)}">Profile</a>${isAdmin() ? `<button class="opt ut-reset1" data-utreset="${esc(m.id)}" data-utname="${esc(m.name)}">Reset account</button>` : ""}</div></div>`;
 }
 function utSocial() {
   if (!UT.social) { setTimeout(async () => { try { const r = await api("/ut", {method: "POST", body: JSON.stringify({action: "social"})}); UT.social = r.managers; utRender(); } catch (e) { UT.social = []; } }, 0); return `<p class="hint">Loading managers…</p>`; }
