@@ -1282,6 +1282,7 @@ const UT_STAT_KEYS = [["pace", "PAC"], ["shooting", "SHO"], ["passing", "PAS"], 
 const UT_GK_KEYS = [["diving", "DIV"], ["handling", "HAN"], ["kicking", "KIC"], ["reflexes", "REF"], ["speed", "SPD"], ["positioning", "POS"]];
 const UT_2K = new Set(["emerald", "sapphire", "ruby", "amethyst", "diamond", "pinkdiamond", "galaxy", "darkmatter", "evo", "glitched", "invincible"]);
 const UT_GEM = new Set(["emerald", "sapphire", "ruby", "amethyst", "diamond", "pinkdiamond", "galaxy", "darkmatter", "invincible"]);
+const NOFACE = "noface.svg";
 function utCard(c, o = {}) {
   if (!c) return "";
   const p = D.players.find(x => x.id === c[1]) || {}, boost = c[3] - (p.ovr || c[3]);
@@ -1966,6 +1967,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") document.que
 $("#burger").onclick = () => { const o = $("#nav").classList.toggle("open"); $("#burger").setAttribute("aria-expanded", o); };
 window.addEventListener("hashchange", route);
 fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
+  (d.players || []).forEach(p => { if (!p.img) { p.img = NOFACE; p.noface = true; } });   // placeholder silhouette for anyone without a picture
   D = d; idx();
   $("#season-line").textContent = `Season ${d.season} · ${d.game_date}`;
   $("#built").textContent = "Last updated " + new Date(d.built * 1000).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"});

@@ -1317,3 +1317,6 @@ main{padding:32px 24px 56px}
 .ut-tfacts dt{font-size:12px;color:var(--mute)}.ut-tfacts dd{margin:0;font-weight:800;font-size:18px}
 .ut-cell.owned small{color:#16a34a;font-weight:700}
 @media (max-width:640px){.ut-tdetail{flex-direction:column;align-items:center}.ut-tfacts{grid-template-columns:1fr 1fr}}
+/* no-picture placeholder: keep the silhouette's shoulders at the bottom */
+[style*="noface.svg"]{background-position:center bottom!important;background-size:cover!important}
+.fut-face[style*="noface.svg"]{-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent);opacity:.9}
