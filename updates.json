@@ -1368,5 +1368,55 @@
     "Tottenham players had their league games counted several times over (e.g. 102+ apps in 30 games); their 29/30 stats are back to normal"
    ]
   ]
+ },
+ {
+  "v": "14.0.0",
+  "title": "Ultimate Team overhaul",
+  "items": [
+   [
+    "new",
+    "A new look for Ultimate Team: dark premium design, your club header with level, XP, coins and record, and the tabs grouped into Collect, Build, Play and Club"
+   ],
+   [
+    "new",
+    "Club levels: everything you do earns XP (battles, goals, cups, SBCs, Evolutions, trade-ups, objectives, packs). Every level pays coins, bigger levels a pack, and levels unlock store packs and tournaments. Existing clubs start at a level that matches what they've already done"
+   ],
+   [
+    "new",
+    "Progress tab: the level track with every reward and unlock, how to earn XP, and your daily, weekly and milestone objectives"
+   ],
+   [
+    "new",
+    "A cleaner Pack Store: 22 packs on shelves (Everyday, Promos and picks, Big packs, Elite, Rebirth), plus two packs that rotate every Monday. Packs you earn still open from Your packs"
+   ],
+   [
+    "new",
+    "Rebirth (the old Prestige): +50% XP per rebirth, Reborn packs on rebirth, and Rebirth-only packs, cards and a cup"
+   ],
+   [
+    "new",
+    "Rebirth-only cards: Reborn (the top 60, boosted) and Ascended (the top 12, rated 99). They drop only from Rebirth packs"
+   ],
+   [
+    "new",
+    "Rebirth-only cup: The Afterlife"
+   ],
+   [
+    "new",
+    "New card types: Showtime, Next Gen, Cornerstones, Road to the Final and Ballon d'Or"
+   ],
+   [
+    "new",
+    "Cards look more unique: every special type has its own emblem, and rarer types shimmer, glow or pulse"
+   ],
+   [
+    "new",
+    "Best squad has modes: Balanced, Best OVR, Max chemistry, Naturals only, Best league XI, Best nation XI, Best club XI and Best formation"
+   ],
+   [
+    "change",
+    "New clubs start with 5,000 coins"
+   ]
+  ]
  }
 ]
