@@ -88,7 +88,7 @@ function md(t) {
 function playerTable(list, opts = {}) {
   const cols = opts.cols || ["ovr", "name", "pos", "club", "nation", "age", "value"];
   const H = {ovr: ["OVR", "n"], name: ["Player", ""], pos: ["Pos", ""], club: ["Club", ""], nation: ["Nation", ""], age: ["Age", "n"], value: ["Value", "n"]};
-  const cell = (p, c) => c === "ovr" ? `<td>${ovr(p.ovr)}</td>` : c === "name" ? `<td>${pLink(p.name)}${p.retired ? ' <span class="tag">retired</span>' : ""}${p.for_sale ? ' <span class="tag red">for sale</span>' : ""}</td>`
+  const cell = (p, c) => c === "ovr" ? `<td>${ovr(p.ovr)}</td>` : c === "name" ? `<td>${pLink(p.name)} ${hpTag(p, true)}${p.retired ? ' <span class="tag">retired</span>' : ""}${p.for_sale ? ' <span class="tag red">for sale</span>' : ""}</td>`
     : c === "pos" ? `<td class="mono">${esc(p.pos || "")}</td>` : c === "club" ? `<td>${cLink(p.club)}</td>` : c === "nation" ? `<td>${natHtml(p.nation)}</td>`
     : c === "age" ? `<td class="n">${p.age ?? "—"}</td>` : `<td class="n">${money(p.value)}</td>`;
   return `<div class="scroll"><table class="tbl"><thead><tr>${cols.map(c => `<th class="${H[c][1]} ${opts.sortable ? "sort" : ""} ${opts.sortKey === c ? "sorted" : ""}" data-k="${c}">${H[c][0]}</th>`).join("")}</tr></thead>
@@ -625,6 +625,30 @@ function drawPlayers() {
   $("#plist").querySelectorAll("th.sort").forEach(th => th.onclick = () => { const kk = th.dataset.k; PS.dir = PS.sort === kk ? -PS.dir : (["name", "club", "nation", "pos"].includes(kk) ? 1 : -1); PS.sort = kk; drawPlayers(); });
 }
 
+// fitness: status, match condition and injuries (from the bot's injury system, as of the last site update)
+const HP_ICON = {fit: "🟢", doubtful: "🟡", out: "🔴", returning: "🟠"};
+const hpDate = t => new Date(t * 1000).toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"});
+function hpTag(p, small) {
+  const h = p.hp; if (!h) return "";
+  const left = h.inj && h.inj.until ? Math.max(0, h.inj.until * 1000 - Date.now()) : 0, out = h.s === "out" && left > 0;
+  if (h.s === "fit" && h.c >= 75) return small ? "" : `<span class="tag hp-fit">🟢 Fit · ${h.c}% condition</span>`;
+  const icon = out ? (h.inj && /serious|severe/.test(h.inj.tier) ? "⚫" : "🔴") : HP_ICON[h.s] || "🟢";
+  const txt = out ? `${h.inj.name || "Injured"} · back ${hpDate(h.inj.until)}` : h.s === "fit" || (h.s === "out" && !left) ? `Tired · ${h.c}% condition` : `${h.l} · ${h.c}% condition`;
+  return small ? `<span class="hp-mini" title="${esc(txt)}">${icon}</span>` : `<span class="tag hp-${out ? "out" : h.s}">${icon} ${esc(txt)}</span>`;
+}
+function hpCard(p) {
+  const h = p.hp; if (!h) return "";
+  const inj = h.inj, left = inj && inj.until ? Math.max(0, inj.until * 1000 - Date.now()) : 0;
+  const cc = h.c >= 85 ? "#16a34a" : h.c >= 70 ? "#65a30d" : h.c >= 55 ? "#ca8a04" : "#dc2626";
+  return `<div class="card hp-card"><h3>Condition</h3>
+    <div class="hp-row"><span>Match fitness</span><span class="bar"><i style="width:${h.c}%;background:${cc}"></i></span><b class="mono">${h.c}%</b></div>
+    <p>${hpTag(p)}</p>
+    ${inj && left ? `<p><b>${esc(inj.name || "Injury")}</b>${inj.area ? ` (${esc(inj.area)})` : ""}${inj.tier ? ` · ${esc(inj.tier)}` : ""}<br><small class="mute">${inj.src ? `Picked up in ${esc(inj.src)}` : ""}${inj.cause ? ` · ${esc(inj.cause)}` : ""}</small><br>
+      Expected back <b>${hpDate(inj.until)}</b> · ${Math.ceil(left / 864e5)} day${Math.ceil(left / 864e5) === 1 ? "" : "s"} to go</p>` : ""}
+    ${h.risk ? `<p class="hint">Injury risk: ${h.risk >= 1.5 ? "high" : h.risk >= 1.15 ? "above average" : h.risk <= .85 ? "low" : "average"} (×${(+h.risk).toFixed(2)})</p>` : ""}
+    ${(h.hist || []).length ? `<details><summary>Injury history (${h.hist.length})</summary><ul class="hp-hist">${h.hist.slice().reverse().map(i => `<li><b>${esc(i.name || "Injury")}</b> · ${i.since ? hpDate(i.since) : ""}${i.until ? ` to ${hpDate(i.until)}` : ""}${i.src ? `<br><small class="mute">${esc(i.src)}</small>` : ""}</li>`).join("")}</ul></details>` : ""}
+    <p class="hint">As of the last site update.</p></div>`;
+}
 V.player = (id) => {
   const p = D.players.find(x => x.id === decodeURIComponent(id));
   if (!p) return `<div class="empty">Player not found.</div>`;
@@ -638,7 +662,7 @@ V.player = (id) => {
   return `<div class="phead">${sticker(p)}
     <div><h1 class="page">${esc(p.name)}</h1><div class="meta">${meta}. Valued at <b>${money(p.value)}</b>${p.pot ? `, potential ${p.pot}` : ""}.</div>
     ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}${claimBtn("player", p.id, p.name, p.o)}
-    <div style="margin-top:10px">${(p.alt || []).length ? `<span class="tag blue">Also plays ${(p.alt || []).map(esc).join(", ")}</span>` : ""}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${(() => { const v = (D.meta?.dev || {})[p.dev || p.dev_auto]; return v && (p.dev || p.dev_auto !== "standard") ? `<span class="tag" title="${esc(v[2])}">${v[1]} ${esc(v[0])}</span>` : ""; })()}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}${p.regen ? `<span class="tag">Regen of ${esc(p.regen)}</span>` : ""}</div></div></div>
+    <div style="margin-top:10px">${hpTag(p)}${(p.alt || []).length ? `<span class="tag blue">Also plays ${(p.alt || []).map(esc).join(", ")}</span>` : ""}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${(() => { const v = (D.meta?.dev || {})[p.dev || p.dev_auto]; return v && (p.dev || p.dev_auto !== "standard") ? `<span class="tag" title="${esc(v[2])}">${v[1]} ${esc(v[0])}</span>` : ""; })()}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}${p.regen ? `<span class="tag">Regen of ${esc(p.regen)}</span>` : ""}</div></div></div>
   ${p.farewell ? `<p class="farewell">“${esc(p.farewell)}”</p>` : ""}
   ${p.retired ? "" : transferBox(p)}
   <div class="grid g2" style="margin-top:16px">
@@ -647,6 +671,7 @@ V.player = (id) => {
       ${sub.length ? `<div class="subgroups">${["pace", "shooting", "passing", "dribbling", "defending", "physical", "mental"].map(cat => { const ks = Object.entries(SUB_INFO).filter(([, x]) => x[2] === cat); const have = ks.filter(([k]) => (p.sub || {})[k] != null);
         return have.length ? `<div class="subgroup"><h4>${cat === "mental" ? "Mental" : ATTR_INFO[cat][0]}</h4>${ks.map(([k, [l]]) => { const v = (p.sub || {})[k]; return `<div class="${v == null ? "unset" : ""}"><span>${esc(l)}</span><b class="mono">${v ?? "–"}</b></div>`; }).join("")}</div>` : ""; }).join("")}</div>` : ""}`}</div>
     <div>
+      ${hpCard(p) ? hpCard(p) + `<div style="height:16px"></div>` : ""}
       ${p.personality ? `<div class="card"><h3>Personality</h3><p class="quote">${esc(p.personality)}</p></div>` : ""}
       <div class="card" style="margin-top:${p.personality ? 16 : 0}px"><h3>Traits and playstyles</h3>${p.traits.map(t => `<span class="tag">${esc(t)}</span>`).join("") || '<span class="mute">—</span>'}<div style="margin-top:6px">${p.playstyles.map(t => `<span class="tag blue">${esc(t)}</span>`).join("")}</div></div>
       ${stats.length ? `<div class="card" style="margin-top:16px"><h3>Season stats</h3><table class="tbl"><thead><tr><th>Season</th><th class="n">Apps</th><th class="n">G</th><th class="n">A</th>${p.pos === "GK" ? '<th class="n">CS</th>' : ""}<th class="n">Rtg</th></tr></thead><tbody>${stats.map(([s, r]) => `<tr><td>${esc(s)} <small class="mute">${esc(r.club || "")}</small></td><td class="n">${r.apps}</td><td class="n">${r.goals}</td><td class="n">${r.assists}</td>${p.pos === "GK" ? `<td class="n">${r.cs}</td>` : ""}<td class="n">${r.rating != null ? r.rating.toFixed(2) : "—"}</td></tr>`).join("")}</tbody></table></div>` : ""}

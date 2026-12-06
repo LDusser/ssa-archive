@@ -1114,5 +1114,23 @@
     "The site no longer crashes when a played group game involves a club that was later moved out of the group"
    ]
   ]
+ },
+ {
+  "v": "13.1.0",
+  "title": "Player condition",
+  "items": [
+   [
+    "new",
+    "Player pages show a Condition card: match fitness, injured / doubtful / lacking sharpness, the injury, where it happened and the expected return date, injury risk and injury history"
+   ],
+   [
+    "new",
+    "Squad lists show a small 🔴 / 🟡 / 🟠 / ⚫ next to anyone injured, doubtful, short of sharpness or out long-term"
+   ],
+   [
+    "fix",
+    "Injured players listed in a site sim no longer get a rating for a game they didn't play"
+   ]
+  ]
  }
 ]
