@@ -1004,5 +1004,19 @@
     "Milestone: do 3 trade-ups for 20,000 coins"
    ]
   ]
+ },
+ {
+  "v": "12.0.1",
+  "title": "G.O.A.T Cup rebalance",
+  "items": [
+   [
+    "improved",
+    "G.O.A.T Cup: earlier rounds are against 88, 92 and 95 rated sides, and the G.O.A.T Squad plays the final at 97. A 98 squad now wins it roughly 1 in 3 times instead of 1 in 12"
+   ],
+   [
+    "improved",
+    "G.O.A.T Cup prize money for each round is higher: 20,000 / 60,000 / 150,000 / 300,000, and still 1,000,000 plus a Galaxy Opal drop for winning"
+   ]
+  ]
  }
 ]
