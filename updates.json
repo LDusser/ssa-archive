@@ -732,5 +732,31 @@
     "Seung-Wol Nachtbrandt's Premier League numbers corrected to 4 goals and 7 assists"
    ]
   ]
+ },
+ {
+  "v": "10.1.0",
+  "title": "Squad fit & cup editing",
+  "items": [
+   [
+    "new",
+    "Every card you pull is judged against your saved XI: Upgrade (with how much it lifts your team rating), Small upgrade, Squad depth, Not needed, or No slot in your formation"
+   ],
+   [
+    "new",
+    "The same verdict shows under every card in My club, so you can see what's worth keeping and what to sell"
+   ],
+   [
+    "improved",
+    "Luck meter: packs where nothing helps your XI fill it 1.6× faster; packs with an upgrade fill it at 0.6×. The pack screen shows how much it moved and why"
+   ],
+   [
+    "new",
+    "Staff can edit any cup or European competition: swap clubs between groups, change the clubs in any fixture, and set or clear results"
+   ],
+   [
+    "improved",
+    "Changing a result redraws any later round that hasn't been played yet, so the bracket always follows the results"
+   ]
+  ]
  }
 ]

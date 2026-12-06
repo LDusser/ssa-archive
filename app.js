@@ -1458,7 +1458,7 @@ function utStore() {
   ${daily ? `<div class="ut-packs ut-daily">${tile(daily)}</div>` : ""}
   ${(() => { const pm = UT.st.pityMax || 30, pv = UT.st.pity || 0, ok = UT.st.pityMax != null;
     return `<div class="card ut-luck"><div><b>🍀 Luck meter</b><small>${!ok ? "Turns on once the newest Worker is live." : pv ? `Every card in your next pack has a ${+(pv * .2).toFixed(1)}% extra chance to be a jackpot.` : "Every pack without a jackpot fills the meter."}
-      A jackpot is any card rated 95+ or a very rare special (Very rare, Epic, Legendary or Mythic in Card types). Bigger packs fill it faster (Bronze +0.3, daily and 2,500 packs +1, up to +4). When it's full, a jackpot is guaranteed. Pulling one resets it.</small></div>
+      A jackpot is any card rated 95+ or a very rare special (Very rare, Epic, Legendary or Mythic in Card types). Bigger packs fill it faster (Bronze +0.3, daily and 2,500 packs +1, up to +4). Packs with nothing that helps your saved XI fill it 1.6× faster; packs with an upgrade fill it at 0.6×. When it's full, a jackpot is guaranteed. Pulling one resets it.</small></div>
       <div class="ut-luckbar"><i style="width:${Math.min(100, pv / pm * 100)}%"></i><span>${pv}/${pm}</span></div></div>`; })()}
   <h2 class="sec">Store</h2>
   <div class="chips ut-pcats">${cats.map(c => `<button class="opt${c === UT.pcat ? " on" : ""}" data-pcat="${esc(c)}">${esc(c === "2K" ? "2K MyTEAM" : c === "Picks" ? "Player picks" : c)} <small>${all.filter(p => p.cat === c).length}</small></button>`).join("")}</div>
@@ -1483,7 +1483,7 @@ function utClub() {
     <select id="utp"><option value="">Every position</option>${Object.keys(POS_NAMES).map(k => `<option ${UT.f.pos === k ? "selected" : ""}>${k}</option>`).join("")}</select>
     <span class="ut-acts">${dupes.length ? `<button class="opt" id="ut-selldupes">Quick sell duplicates (${dupes.reduce((t, [, n]) => t + n - 1, 0)})</button>` : ""}${UT.sel.size ? `<button class="btn" id="ut-sellsel">Sell ${UT.sel.size} for ${coins(selVal)}</button>` : ""}</span></div>
     <p class="hint">${list.length} card${list.length === 1 ? "" : "s"} shown. Click cards to pick them for selling. Each pick sells one copy. Cards in your saved squad can't be sold.</p>
-    <div class="ut-grid">${list.map(([c, n]) => `<div class="ut-cell${locked(c[0]) ? " locked" : ""}">${utCard(c, {w: 150, count: n, sel: UT.sel.has(c[0]), attr: locked(c[0]) ? "" : `data-pick="${esc(c[0])}"`})}<small>${c[8] === "goat" ? (UT.st.goatTest > 0 ? "Test copy · sells for 0" : "1 of 1 · can't be sold") : locked(c[0]) ? "In your squad" : `<span class="coin"></span> ${coins(utVal(c))}`}</small></div>`).join("") || `<div class="empty">No cards here yet. Open some packs in the Store.</div>`}</div>`;
+    <div class="ut-grid">${list.map(([c, n]) => `<div class="ut-cell${locked(c[0]) ? " locked" : ""}">${utCard(c, {w: 150, count: n, sel: UT.sel.has(c[0]), attr: locked(c[0]) ? "" : `data-pick="${esc(c[0])}"`})}<small>${c[8] === "goat" ? (UT.st.goatTest > 0 ? "Test copy · sells for 0" : "1 of 1 · can't be sold") : locked(c[0]) ? "In your squad" : `<span class="coin"></span> ${coins(utVal(c))}`}${locked(c[0]) ? "" : utUseTag(utUse(c))}</small></div>`).join("") || `<div class="empty">No cards here yet. Open some packs in the Store.</div>`}</div>`;
 }
 // ---- FUT-style chemistry: links between neighbouring positions, 0-10 per player, 0-100 for the team
 const CH_Y = {GK: 90, CB: 73, RB: 70, LB: 70, RWB: 60, LWB: 60, CDM: 57, CM: 44, RM: 41, LM: 41, CAM: 30, RW: 20, LW: 20, CF: 19, ST: 9};
@@ -1525,6 +1525,32 @@ function chCalc(shape, cards) {
 
 const utCards = slots => slots.map(id => id ? utC(id) : null);
 const posOk = (c, pos) => chPos(c, pos) > 0;
+// would this card help my saved XI? best change in squad rating over the slots he can play (same maths as the server's luck meter)
+function utUse(c) {
+  const sq = UT.st && UT.st.squad, shape = sq && (D.meta.formations || {})[sq.form];
+  if (!c || !sq || !shape || (sq.slots || []).filter(Boolean).length < 11) return null;
+  if (sq.slots.includes(c[0])) return {own: 1, g: 0};
+  const base = chCalc(shape, utCards(sq.slots)), same = sq.slots.findIndex(id => id && UT.pool.byId[id] && UT.pool.byId[id][1] === c[1]);
+  let best = null;
+  shape.forEach((pos, i) => {
+    if (same >= 0 && i !== same) return;
+    if (!posOk(c, pos)) return;
+    const t = sq.slots.slice(); t[i] = c[0];
+    const r = chCalc(shape, utCards(t)), cur = UT.pool.byId[sq.slots[i]];
+    const d = {g: Math.round((r.rating - base.rating) * 10) / 10, pos, over: cur ? cur[2] : "", od: cur ? c[3] - cur[3] : 0, ch: r.total - base.total};
+    if (!best || d.g > best.g || d.g === best.g && d.od > best.od) best = d;
+  });
+  return best || {none: 1, g: -99, pos: c[4]};
+}
+function utUseTag(u) {
+  if (!u) return "";
+  if (u.own) return `<span class="ut-use own">In your XI</span>`;
+  if (u.none) return `<span class="ut-use no" title="Your ${esc(UT.st.squad.form)} has no ${esc(u.pos)} slot">No slot in your ${esc(UT.st.squad.form)}</span>`;
+  if (u.g >= 1 || u.g > 0 && u.od >= 3) return `<span class="ut-use up" title="Replaces ${esc(u.over)} at ${esc(u.pos)}">▲ Upgrade: +${u.g} team rating at ${esc(u.pos)}</span>`;
+  if (u.g > 0 || u.od > 0) return `<span class="ut-use mild" title="Replaces ${esc(u.over)} at ${esc(u.pos)}">Small upgrade at ${esc(u.pos)}${u.ch < 0 ? " (costs chemistry)" : ""}</span>`;
+  if (u.od >= -3) return `<span class="ut-use depth" title="Close to ${esc(u.over)} at ${esc(u.pos)}">Squad depth at ${esc(u.pos)}</span>`;
+  return `<span class="ut-use no" title="${esc(u.over)} is better at ${esc(u.pos)}">Not needed · sell or use for evos</span>`;
+}
 function utBest(shape, mine) {     // fill each spot only with players who can play it (natural first), best rated first
   const byP = {}; mine.forEach(c => { if (!byP[c[1]] || byP[c[1]][3] < c[3]) byP[c[1]] = c; });
   const cards = Object.values(byP), pairs = [];
@@ -1783,15 +1809,16 @@ function utTypeDetail(k) {
     <h2 class="sec">${cards.length} ${cards.length === 1 ? "card" : "cards"}</h2>
     <div class="ut-grid">${cards.map(c => `<div class="ut-cell${own(c[0]) ? " owned" : ""}">${utCard(c, {w: 130})}<small>${utFus(c) && utFus(c).why ? `<b class="fus-why">${esc(utFus(c).name)}</b> ${esc(utFus(c).why)}<br>` : ""}${own(c[0]) ? `✓ You own ${own(c[0]) > 1 ? own(c[0]) + "×" : "it"}` : c[12] === 0 ? "No longer in packs" : esc(c[5])}</small></div>`).join("")}</div>`;
 }
-function utOpenAnim(ids, name, pick) {
+function utOpenAnim(ids, name, pick, luck) {
   const m = $("#ut-modal"), cards = ids.map(id => UT.pool.byId[id]).filter(Boolean);
   const best = cards[0], walkout = best && (best[9] === "special" || best[3] >= 86);
   m.hidden = false;
-  if (walkout && !UT._skipWalk) return utWalkout(best, () => { UT._skipWalk = true; utOpenAnim(ids, name, pick); UT._skipWalk = false; });
+  if (walkout && !UT._skipWalk) return utWalkout(best, () => { UT._skipWalk = true; utOpenAnim(ids, name, pick, luck); UT._skipWalk = false; });
   const chosen = new Set();
   m.innerHTML = `<div class="ut-open${walkout ? " walkout" : ""}${pick ? " picking" : ""}"><div class="ut-open-in"><b class="ut-open-t">${esc(name)}</b>
     ${pick ? `<p class="ut-pickhint">Tap ${pick === 1 ? "the card you want to keep" : `${pick} cards to keep`}. The rest are gone.</p>` : ""}
-    <div class="ut-reveal">${cards.map((c, i) => `<div class="ut-flip" style="--d:${i * 140 + (walkout && i === 0 ? 900 : 0)}ms" ${pick ? `data-keep="${esc(c[0])}"` : ""}>${utCard(c, {w: 150})}${pick ? `<span class="ut-new">${utVal(c).toLocaleString("en-GB")} QS</span>` : UT.st.col[c[0]] > 1 ? `<span class="ut-dupe">Duplicate</span>` : `<span class="ut-new">New</span>`}</div>`).join("")}</div>
+    <div class="ut-reveal">${cards.map((c, i) => `<div class="ut-flip" style="--d:${i * 140 + (walkout && i === 0 ? 900 : 0)}ms" ${pick ? `data-keep="${esc(c[0])}"` : ""}>${utCard(c, {w: 150})}${pick ? `<span class="ut-new">${utVal(c).toLocaleString("en-GB")} QS</span>` : UT.st.col[c[0]] > 1 ? `<span class="ut-dupe">Duplicate</span>` : `<span class="ut-new">New</span>`}${utUseTag(utUse(c))}</div>`).join("")}</div>
+    ${luck ? `<p class="ut-lucknote">🍀 Luck meter +${luck.add}${luck.useful ? " · slower, because this pack had an upgrade for your XI" : " · faster, because nothing here helps your XI"}</p>` : ""}
     <p>${pick ? `<button class="btn" id="ut-keep" disabled>Keep</button> <button class="opt" id="ut-later">Decide later</button>` : `<button class="btn" id="ut-done">Done</button>`}</p></div></div>`;
   SFX.pack(cards.length);
   const close = () => { m.hidden = true; m.innerHTML = ""; utRender(); };
@@ -1903,7 +1930,7 @@ async function bindUt() {
   if ($("#ut-load")) { try { await utLoad(); utRender(); } catch (e) { $("#ut-load").innerHTML = `<p class="hint">Ultimate Team isn't switched on yet: ${esc(e.message)}. The Worker needs the latest update.</p>`; } return; }
   document.querySelectorAll("[data-ut]").forEach(a => a.onclick = e => { e.preventDefault(); UT.tab = a.dataset.ut; UT.slot = null; utRender(); });
   const ack = $("#ut-ack"); if (ack) ack.onclick = async () => { await utAct({action: "ack"}); utRender(); };
-  document.querySelectorAll("[data-openown]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.openown, owned: true}); utOpenAnim(r.cards, utPackName(b.dataset.openown), r.pick); } catch (e) { alertBox(e.message); b.disabled = false; } });
+  document.querySelectorAll("[data-openown]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.openown, owned: true}); utOpenAnim(r.cards, utPackName(b.dataset.openown), r.pick, r.luck); } catch (e) { alertBox(e.message); b.disabled = false; } });
   if ($("#mk-save")) {
     const rd = () => { const f = UT.mk; ["player", "ver", "ovr", "pos", "type_name", "desc", "c1", "c2", "tx", "rarity", "partner", "fname"].forEach(k => { const el = $("#mk-" + k); if (el) f[k] = el.value; });
       if ($("#mk-packable")) { f.packable = $("#mk-packable").checked; f.give = $("#mk-give").checked; } };
@@ -1923,7 +1950,7 @@ async function bindUt() {
   if ($("#ut-opps")) { try { const r = await utAct({action: "opps"}); UT.opps = r; UT.st.battles = r.today; utRender(); } catch (e) { $("#ut-opps").innerHTML = `<p class="hint">${esc(e.message)}</p>`; } }
   document.querySelectorAll("[data-battle]").forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await utAct({action: "battle", opp: b.dataset.battle}); utMatch(r); } catch (e) { alertBox(e.message); b.disabled = false; } });
   document.querySelectorAll("[data-open]").forEach(b => b.onclick = async () => {
-    b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.open}); if (r.streakBonus) alertBox(`🔥 Streak bonus: +${coins(r.streakBonus)} coins`); utOpenAnim(r.cards, utPackName(b.dataset.open), r.pick); } catch (e) { alertBox(e.message); b.disabled = false; }
+    b.disabled = true; try { const r = await utAct({action: "open", pack: b.dataset.open}); if (r.streakBonus) alertBox(`🔥 Streak bonus: +${coins(r.streakBonus)} coins`); utOpenAnim(r.cards, utPackName(b.dataset.open), r.pick, r.luck); } catch (e) { alertBox(e.message); b.disabled = false; }
   });
   const fl = (id, k) => { const el = $(id); if (el) el[el.tagName === "INPUT" ? "oninput" : "onchange"] = () => { UT.f[k] = el.value; const pos = el.selectionStart; utRender(); if (el.tagName === "INPUT") { const n = $(id); n.focus(); n.setSelectionRange(pos, pos); } }; };
   fl("#utq", "q"); fl("#utt", "tier"); fl("#utv", "ver"); fl("#utp", "pos");
@@ -2062,7 +2089,7 @@ function bindSim() {
 }
 
 /* ---------------- Cups & Europe: UCL, UEL, UECL, Super Cup and the domestic cups, played by the real engine ---------------- */
-let CUPK = "";
+let CUPK = "", CUPEDIT = false;
 const CUP_ICON = {ucl: "⭐", uel: "🟠", uecl: "🟢", super: "🏆"};
 function cupTable(c, L) {
   const rows = Object.fromEntries(c.groups[L].map(t => [t, {t, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0}]));
@@ -2077,7 +2104,8 @@ V.cups = (k) => {
   const c = cs[CUPK];
   const ctrl = staff ? `<div class="card sim-staff"><h3>Run the competitions</h3><p class="hint">Every match is played by Kairo's real engine, with full replays, ratings and form, like /match. Knockout games go to extra time and penalties.</p>
     <p class="sim-btns">${keys.length ? `<button class="btn" data-cupop="play" data-cupk="all">▶ Play the next round of every competition</button>${c && !c.champion ? `<button class="btn" data-cupop="play" data-cupk="${esc(CUPK)}">▶ Next round: ${esc(c.name)}</button>` : ""}` : ""}
-      <button class="opt" data-cupop="draw" data-cupk="${keys.length && keys.some(x => !cs[x].champion) ? "force" : ""}">${keys.length ? "Redraw from scratch" : "Draw this season's competitions"}</button></p>
+      <button class="opt" data-cupop="draw" data-cupk="${keys.length && keys.some(x => !cs[x].champion) ? "force" : ""}">${keys.length ? "Redraw from scratch" : "Draw this season's competitions"}</button>
+      ${c ? `<button class="opt${CUPEDIT ? " on" : ""}" id="cup-edit">✏️ ${CUPEDIT ? "Close editing" : `Edit ${esc(c.name)}`}</button>` : ""}</p>
     <p class="hint" id="cup-st">${SIMWAIT ? "Kairo is playing the games. Results show up here in a minute or two…" : ""}</p></div>` : "";
   if (!c) return `<h1 class="page">Cups & Europe</h1><p class="lead">The Champions League, Europa League, Conference League, Super Cup and every domestic cup.</p>${ctrl}<div class="empty">No competitions drawn yet${staff ? "" : ". Staff start them from this page"}.</div>`;
   const fxRow = f => `<a class="cup-fx${f.mid ? "" : " nolink"}" ${f.mid ? `href="#/sim/${esc(f.mid)}"` : ""}><span class="h">${esc(f.home)}</span><b>${f.score ? `${f.score[0]}–${f.score[1]}` : "v"}</b><span class="a">${esc(f.away)}</span>${f.pens ? `<small>${f.pens[0]}–${f.pens[1]} pens</small>` : f.aet ? `<small>aet</small>` : ""}${f.mid ? `<i>▶</i>` : ""}</a>`;
@@ -2092,9 +2120,54 @@ V.cups = (k) => {
     <div class="chips ut-pcats">${keys.map(x => `<a class="opt${x === CUPK ? " on" : ""}" href="#/cups/${encodeURIComponent(x)}">${CUP_ICON[x] || "🏆"} ${esc(cs[x].name)}${cs[x].champion ? " ✓" : ""}</a>`).join("")}</div>
     ${ctrl}
     <div class="card cup-head"><h2>${CUP_ICON[CUPK] || "🏆"} ${esc(c.name)}</h2><p>${c.champion ? `Champions: <b>${cLink(c.champion)}</b>` : `${c.teams.length} teams · next: ${esc((c.fixtures.find(f => !f.score) || {}).stage || "the next round")}`}</p></div>
-    ${bracket}${groups}${mds}`;
+    ${staff && CUPEDIT ? cupEditor(c) : bracket + groups + mds}`;
 };
+function cupEditor(c) {
+  const names = D.clubs.map(x => x.name).sort((a, b) => a.localeCompare(b));
+  const sel = (v, attr) => `<select ${attr}>${names.map(n => `<option${n === v ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
+  const ko = f => !!(f.ko || c.kind === "cup" || c.kind === "super");
+  const stages = [...new Set(c.fixtures.map(f => f.stage))];
+  return `<div class="card cup-edit"><h3>Edit ${esc(c.name)}</h3>
+    <p class="hint">Change any club or result, then save. Kairo applies it within a minute or two.
+    ${c.groups ? "Swapping a club in a group moves his slot: games not played yet switch to the new club, results already played stay. " : ""}
+    Leave both score boxes empty to mark a game as not played. Changing a result redraws any later round that hasn't been played yet. Knockout draws need a penalty score.</p>
+    ${c.groups ? `<h4>Groups</h4><div class="cup-eg">${Object.keys(c.groups).map(L => `<div><b>Group ${L}</b>${c.groups[L].map((t, i) => sel(t, `data-eg="${L}" data-ei="${i}"`)).join("")}</div>`).join("")}</div>` : ""}
+    ${stages.map(st => `<h4>${esc(st.replace("League Phase MD", "Matchday "))}</h4>${c.fixtures.map((f, i) => f.stage !== st ? "" : `<div class="cup-ef" data-fi="${i}">
+      ${sel(f.home, `data-side="home"`)}<input type="number" min="0" max="20" data-sc="0" value="${f.score ? f.score[0] : ""}" placeholder="–"><span>:</span><input type="number" min="0" max="20" data-sc="1" value="${f.score ? f.score[1] : ""}" placeholder="–">${sel(f.away, `data-side="away"`)}
+      ${ko(f) ? `<small>pens</small><input type="number" min="0" max="30" data-pn="0" value="${f.pens ? f.pens[0] : ""}"><span>:</span><input type="number" min="0" max="30" data-pn="1" value="${f.pens ? f.pens[1] : ""}">` : ""}</div>`).join("")}`).join("")}
+    <p class="sim-btns"><button class="btn" id="cup-save">Save changes</button> <button class="opt" id="cup-cancel">Cancel</button> <span class="hint" id="cup-est"></span></p></div>`;
+}
 function bindCupsPage() {
+  if ($("#cup-edit")) $("#cup-edit").onclick = () => { CUPEDIT = !CUPEDIT; route(); };
+  if ($("#cup-cancel")) $("#cup-cancel").onclick = () => { CUPEDIT = false; route(); };
+  if ($("#cup-save")) $("#cup-save").onclick = async () => {
+    const c = D.cups.comps[CUPK], st = $("#cup-est"), ed = {};
+    try {
+      if (c.groups) {
+        const g = {}; document.querySelectorAll("[data-eg]").forEach(x => { (g[x.dataset.eg] ||= [])[+x.dataset.ei] = x.value; });
+        const all = Object.values(g).flat(); if (new Set(all).size !== all.length) throw new Error("A club is in two groups.");
+        if (Object.keys(g).some(L => g[L].join("|") !== c.groups[L].join("|"))) ed.groups = g;
+      }
+      const fx = [];
+      document.querySelectorAll("[data-fi]").forEach(row => {
+        const i = +row.dataset.fi, f = c.fixtures[i], v = q => row.querySelector(q), x = {i};
+        const h = v('[data-side="home"]').value, a = v('[data-side="away"]').value;
+        if (h === a) throw new Error(`${h} can't play himself.`);
+        if (h !== f.home) x.home = h; if (a !== f.away) x.away = a;
+        const s0 = v('[data-sc="0"]').value, s1 = v('[data-sc="1"]').value;
+        if ((s0 === "") !== (s1 === "")) throw new Error(`Fill in both scores for ${h} v ${a}, or leave both empty.`);
+        const sc = s0 === "" ? null : [+s0, +s1], p0 = v('[data-pn="0"]'), p1 = v('[data-pn="1"]');
+        const pn = p0 && p0.value !== "" && p1.value !== "" ? [+p0.value, +p1.value] : null;
+        if (JSON.stringify(sc) !== JSON.stringify(f.score || null) || (sc && JSON.stringify(pn) !== JSON.stringify(f.pens || null))) { x.score = sc; if (pn) x.pens = pn; }
+        if (Object.keys(x).length > 1) fx.push(x);
+      });
+      if (fx.length) ed.fixtures = fx;
+      if (!ed.groups && !ed.fixtures) throw new Error("Nothing changed.");
+      $("#cup-save").disabled = true; st.textContent = "Sending…";
+      await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "cups", label: `Edit ${c.name}`, changes: {_sim: {type: "cups", op: "edit", comp: CUPK, edit: ed}}})});
+      CUPEDIT = false; SIMWAIT = Date.now(); route(); const s2 = $("#cup-st"); if (s2) { s2.textContent = "Saved. Kairo applies it in a minute or two…"; simWatch(s2); }
+    } catch (e) { st.textContent = e.message; $("#cup-save").disabled = false; }
+  };
   document.querySelectorAll("[data-cupop]").forEach(b => b.onclick = async () => {
     const op = b.dataset.cupop, ck = b.dataset.cupk, st = $("#cup-st");
     if (op === "draw" && ck === "force" && !confirm("Redraw every competition from scratch? Results so far in this season's cups are thrown away.")) return;
