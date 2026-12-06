@@ -1576,5 +1576,15 @@
     "Every other card type is capped at 99 per stat again (G.O.A.T cards still go past it)"
    ]
   ]
+ },
+ {
+  "v": "14.4.1",
+  "title": "Locked cups are locked for everyone",
+  "items": [
+   [
+    "fix",
+    "The top cups are properly locked for every manager, staff included: The Final Stage needs The Pantheon, Mount Olympus and The Eternity Cup, each boss cup needs the one before it, and club level and Rebirth locks apply too. Locked cups show everything you still need"
+   ]
+  ]
  }
 ]
