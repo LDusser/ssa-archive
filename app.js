@@ -449,6 +449,59 @@ V.clubs = () => {
   }).join("")}</div>`).join("")}`;
 };
 
+
+// ---- detailed club page: form from every finished match on record (RP'd /match games and site sims), splits, leaders, fixtures
+function clubMatches(name) {
+  const out = [];
+  for (const m of D.matches || []) {
+    const home = norm(m.home) === norm(name), away = norm(m.away) === norm(name); if (!home && !away) continue;
+    const gf = (m.score || {})[home ? "home" : "away"] ?? 0, ga = (m.score || {})[home ? "away" : "home"] ?? 0;
+    out.push({m, home, them: home ? m.away : m.home, gf, ga, res: gf > ga ? "W" : gf < ga ? "L" : "D", comp: pfComp(m.comp), stage: (m.comp || "").slice(pfComp(m.comp).length).trim(), t: m.t, site: !!m.site});
+  }
+  return out.sort((a, b) => (b.t || 0) - (a.t || 0));
+}
+function clubExtra(c, squad) {
+  const ms = clubMatches(c.name), last = ms.slice(0, 10), tbl = D.tables[c.league] || [], row = tbl.find(r => norm(r.team) === norm(c.name));
+  const sorted = tbl.slice().sort((a, b) => b.PTS - a.PTS || b.GD - a.GD || b.GF - a.GF), pos = row ? sorted.indexOf(row) + 1 : 0;
+  const pts = last.slice(0, 5).reduce((t, x) => t + (x.res === "W" ? 3 : x.res === "D" ? 1 : 0), 0);
+  const val = squad.reduce((t, p) => t + (p.value || 0), 0), avgAge = squad.filter(p => p.age).length ? squad.reduce((t, p) => t + (p.age || 0), 0) / squad.filter(p => p.age).length : 0;
+  const tile = (l, v, sub) => `<div class="pf-tile"><small>${l}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ""}</div>`;
+  const split = f => { const L = ms.filter(f); return {P: L.length, W: L.filter(x => x.res === "W").length, D: L.filter(x => x.res === "D").length, L: L.filter(x => x.res === "L").length, GF: L.reduce((t, x) => t + x.gf, 0), GA: L.reduce((t, x) => t + x.ga, 0), CS: L.filter(x => x.ga === 0).length}; };
+  const H = split(x => x.home), A = split(x => !x.home), T = split(() => true);
+  const byComp = {}; ms.forEach(x => { const k = byComp[x.comp] ||= {P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0}; k.P++; k[x.res]++; k.GF += x.gf; k.GA += x.ga; });
+  // leaders: league season stats + everything in simmed matches
+  const season = Object.keys(D.stats || {}).slice(-1)[0], srows = (D.stats[season] || []).filter(r => norm(r.club) === norm(c.name));
+  const sim = {}; ms.forEach(x => (x.m.rt || []).forEach(([n, side, r, g, a]) => { if ((side === "home") !== x.home || /^NPC/.test(n)) return; const p = sim[n] ||= {name: n, apps: 0, g: 0, a: 0, rs: 0, motm: 0}; p.apps++; p.g += g || 0; p.a += a || 0; p.rs += r || 0; if (x.m.motm === n) p.motm++; }));
+  const SL = Object.values(sim), lead = (title, list, v) => `<div class="cup-stat"><h4>${title}</h4><ol>${list.map(x => `<li><span>${pLink(x.name)}</span><b>${v(x)}</b></li>`).join("") || "<li class=hint>None yet</li>"}</ol></div>`;
+  const inj = squad.filter(p => p.hp && p.hp.s !== "fit"), fx = [];
+  for (const [k, cp] of Object.entries((D.cups || {}).comps || {})) for (const f of cp.fixtures || []) if (!f.score && (norm(f.home) === norm(c.name) || norm(f.away) === norm(c.name))) fx.push({cup: cp.name, k, ...f});
+  const chip = x => `<a class="form-chip res-${x.res}" href="${x.m.id && (x.m.plays || []).length ? `#/sim/${esc(x.m.id)}` : "#/results"}" title="${esc(`${x.home ? "" : "@ "}${x.them} ${x.gf}–${x.ga} · ${x.comp}${x.stage ? " " + x.stage : ""}`)}">${x.res}</a>`;
+  return `<div class="pf-tiles">${pos ? tile("League", `${pos}${["st", "nd", "rd"][pos - 1] || "th"}`, `${row.PTS} pts · ${row.W}-${row.D}-${row.L} · GD ${row.GD > 0 ? "+" : ""}${row.GD}`) : tile("League", esc(c.league || "–"))}
+    ${tile("Form (last 5)", last.length ? `${pts} pts` : "–", last.length ? last.slice(0, 5).map(x => x.res).join(" ") : "no games yet")}
+    ${tile("All games on record", T.P, T.P ? `${T.W}-${T.D}-${T.L} · ${T.GF} scored, ${T.GA} conceded` : "")}${tile("Clean sheets", T.CS, T.P ? `${Math.round(T.CS / T.P * 100)}% of games` : "")}
+    ${tile("Squad", `${squad.length} players`, `avg rating ${squad.length ? Math.round(squad.reduce((t, p) => t + (p.ovr || 0), 0) / squad.length) : "–"} · avg age ${avgAge ? avgAge.toFixed(1) : "–"}`)}${tile("Squad value", money(val), c.budget ? `${money(c.budget)} to spend` : "")}
+    ${tile("Fitness", inj.length ? `${inj.length} unavailable` : "All fit", inj.slice(0, 3).map(p => p.name.split(" ").slice(-1)[0]).join(", "))}</div>
+  <div class="card" style="margin-top:16px"><h3>Form <small class="mute">newest first · RP'd and simmed games</small></h3>
+    ${last.length ? `<div class="form-row">${last.map(chip).join("")}</div>
+    <div class="scroll"><table class="tbl pf-log"><tbody>${ms.slice(0, CLUBLOG).map(x => `<tr><td class="mute">${x.t ? new Date(x.t * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short"}) : ""}</td><td>${esc(x.comp)}${x.stage ? ` <small class="mute">${esc(x.stage)}</small>` : ""}</td><td>${x.home ? "vs" : "@"} ${cLink(x.them)}</td>
+      <td class="n"><span class="res res-${x.res}">${x.res}</span> ${x.gf}–${x.ga}</td><td class="mute">${x.m.motm && !/^NPC/.test(x.m.motm) ? `⭐ ${esc(x.m.motm)}` : ""}</td><td class="mute">${x.site ? "sim" : "RP"}</td><td>${x.m.id && (x.m.plays || []).length ? `<a href="#/sim/${esc(x.m.id)}">▶</a>` : ""}</td></tr>`).join("")}</tbody></table></div>
+    ${ms.length > CLUBLOG ? `<p><button class="opt" id="cl-more">Show all ${ms.length}</button></p>` : ""}` : `<p class="hint">No finished matches on record yet.</p>`}</div>
+  <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Home and away</h3><table class="tbl"><thead><tr><th></th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GF</th><th class="n">GA</th><th class="n">CS</th></tr></thead><tbody>
+      ${[["Home", H], ["Away", A], ["Total", T]].map(([l, x]) => `<tr><td><b>${l}</b></td><td class="n">${x.P}</td><td class="n">${x.W}</td><td class="n">${x.D}</td><td class="n">${x.L}</td><td class="n">${x.GF}</td><td class="n">${x.GA}</td><td class="n">${x.CS}</td></tr>`).join("")}</tbody></table>
+      <h3 style="margin-top:16px">By competition</h3><table class="tbl"><thead><tr><th>Competition</th><th class="n">P</th><th class="n">W-D-L</th><th class="n">GF</th><th class="n">GA</th></tr></thead><tbody>
+      ${row ? `<tr><td>${esc(c.league)} <small class="mute">table</small></td><td class="n">${row.P}</td><td class="n">${row.W}-${row.D}-${row.L}</td><td class="n">${row.GF}</td><td class="n">${row.GA}</td></tr>` : ""}
+      ${Object.entries(byComp).sort((a, b) => b[1].P - a[1].P).map(([k, x]) => `<tr><td>${esc(k)}</td><td class="n">${x.P}</td><td class="n">${x.W}-${x.D}-${x.L}</td><td class="n">${x.GF}</td><td class="n">${x.GA}</td></tr>`).join("")}</tbody></table></div>
+    <div class="card"><h3>Leaders</h3><div class="cl-leaders">
+      ${lead(`League goals <small class="mute">${esc(season || "")}</small>`, srows.filter(r => r.goals).sort((a, b) => b.goals - a.goals).slice(0, 5), x => x.goals)}
+      ${lead("League assists", srows.filter(r => r.assists).sort((a, b) => b.assists - a.assists).slice(0, 5), x => x.assists)}
+      ${lead("Goals in simmed games", SL.filter(x => x.g).sort((a, b) => b.g - a.g).slice(0, 5), x => x.g)}
+      ${lead("Best average rating <small class=mute>simmed, 2+ games</small>", SL.filter(x => x.apps >= 2).sort((a, b) => b.rs / b.apps - a.rs / a.apps).slice(0, 5), x => (x.rs / x.apps).toFixed(2))}
+      ${lead("Player of the match", SL.filter(x => x.motm).sort((a, b) => b.motm - a.motm).slice(0, 5), x => x.motm)}</div></div></div>
+  ${fx.length || inj.length ? `<div class="grid g2" style="margin-top:16px">${fx.length ? `<div class="card"><h3>Coming up</h3>${fx.slice(0, 8).map(f => `<p><a href="#/cups/${esc(f.k)}">${esc(f.cup)}</a> · ${esc(f.stage.replace("League Phase MD", "Matchday "))}<br>${norm(f.home) === norm(c.name) ? "vs" : "@"} ${cLink(norm(f.home) === norm(c.name) ? f.away : f.home)}</p>`).join("")}</div>` : "<div></div>"}
+    ${inj.length ? `<div class="card"><h3>Unavailable or doubtful</h3>${inj.map(p => `<p>${pLink(p.name)} ${hpTag(p)}</p>`).join("")}</div>` : ""}</div>` : ""}`;
+}
+let CLUBLOG = 10;
+document.addEventListener("click", e => { if (e.target && e.target.id === "cl-more") { CLUBLOG = 999; route(); } });
 V.club = (id) => {
   const c = D.clubs.find(x => x.id === decodeURIComponent(id));
   if (!c) return `<div class="empty">Club not found.</div>`;
@@ -462,7 +515,8 @@ V.club = (id) => {
   ${c.about ? `<p class="about">${md(c.about)}</p>` : ""}
   ${Object.keys(c.tactics || {}).length ? `<div class="tacsum">${["mentality", "press", "tempo", "width", "style"].filter(k => c.tactics[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === c.tactics[k])?.[1] || c.tactics[k])}</span>`).join("")}${["captain", "penalties", "free_kicks", "corners"].filter(k => c.tactics[k]).map(k => `<span class="tag">${{captain: "Captain", penalties: "Penalties", free_kicks: "Free kicks", corners: "Corners"}[k]}: ${esc(c.tactics[k])}</span>`).join("")}</div>` : ""}
   <p class="sub">${row >= 0 ? `<b>${row + 1}${["st", "nd", "rd"][row] || "th"}</b> in the ${esc(c.league)}. ` : c.league ? esc(c.league) + ". " : ""}${c.manager ? `Managed by <b>${esc(c.manager)}</b>. ` : ""}${squad.length} players with an average rating of ${avg || "—"}${c.budget ? `, and ${money(c.budget)} to spend` : ""}.</p>
-  <div class="grid g2">
+  ${clubExtra(c, squad)}
+  <div class="grid g2" style="margin-top:16px">
    <div class="card"><h3>Squad</h3>${playerTable(squad, {cols: ["ovr", "name", "pos", "nation", "age", "value"]})}</div>
    <div>${c.lineup && c.lineup.players ? (() => { const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired), [xi, f] = currentXi(c, sq), shape = xi.map(x => x[0]), ps = xi.map(x => x[1] ? x[1][0] : null); return `<div class="card"><h3><span>Lineup</span><span class="mono">${esc(f || "")} · ${luRating(shape, ps).toFixed(1)}</span></h3>${pitchView(shape, ps, false)}</div>`; })() : ""}
     <div class="card" style="margin-top:16px"><h3>Trophy cabinet</h3>${tro.length ? tro.map(trophyRow).join("") : '<div class="empty">No trophies on record yet.</div>'}</div>

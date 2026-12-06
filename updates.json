@@ -1164,5 +1164,27 @@
     "Rating trend over his last 20 games, and a match log of every game with a full report: date, competition and round, opponent, result, goals, assists, rating, and a ▶ link to watch it"
    ]
   ]
+ },
+ {
+  "v": "13.4.0",
+  "title": "Detailed club pages",
+  "items": [
+   [
+    "new",
+    "Club pages open with an at-a-glance strip: league position and record, points from the last 5, every game on record, clean sheets, squad size, average rating and age, squad value and who's unavailable"
+   ],
+   [
+    "new",
+    "Form: the last 10 results as W / D / L chips, and a results list of every RP'd and simmed game with competition and round, score, Player of the match and a ▶ replay link"
+   ],
+   [
+    "new",
+    "Home and away splits, results by competition, and club leaders: league goals and assists, goals in simmed games, best average rating and Player of the match awards"
+   ],
+   [
+    "new",
+    "Coming up: the club's next cup and European fixtures, plus everyone injured or doubtful"
+   ]
+  ]
  }
 ]
