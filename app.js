@@ -1434,9 +1434,9 @@ function utStore() {
     return `<div class="ut-pack mini">${pkArt(p, n + "×")}<div class="pk-info"><b>${esc(p.name)}</b></div><button class="btn" data-openown="${k}">Open</button></div>`; }).join("")}</div>` : ""}
   ${UT.st.streak > 1 ? `<p class="hint">🔥 ${UT.st.streak}-day streak: your daily pack gives +${coins(750 * Math.min(UT.st.streak - 1, 6))} extra coins. Miss two days and it resets.</p>` : ""}
   ${daily ? `<div class="ut-packs ut-daily">${tile(daily)}</div>` : ""}
-  ${(() => { const pm = UT.st.pityMax || 12, pv = UT.st.pity || 0, ok = UT.st.pityMax != null;
-    return `<div class="card ut-luck"><div><b>🍀 Luck meter</b><small>${!ok ? "Turns on once the newest Worker is live." : pv ? `${pv} dry: special cards are ${Math.round(pv * 20)}% more likely in your next pack.` : "Every pack without a special card or an 86+ fills the meter and makes the next pack luckier."}
-      Bigger packs fill it faster (Bronze +0.3, daily and 2,500 packs +1, 10,000+ packs +4). At ${pm}, a special rated 85+ is guaranteed.</small></div>
+  ${(() => { const pm = UT.st.pityMax || 30, pv = UT.st.pity || 0, ok = UT.st.pityMax != null;
+    return `<div class="card ut-luck"><div><b>🍀 Luck meter</b><small>${!ok ? "Turns on once the newest Worker is live." : pv ? `Every card in your next pack has a ${+(pv * .2).toFixed(1)}% extra chance to be a jackpot.` : "Every pack without a jackpot fills the meter."}
+      A jackpot is any card rated 95+ or a very rare special (Very rare, Epic, Legendary or Mythic in Card types). Bigger packs fill it faster (Bronze +0.3, daily and 2,500 packs +1, up to +4). When it's full, a jackpot is guaranteed. Pulling one resets it.</small></div>
       <div class="ut-luckbar"><i style="width:${Math.min(100, pv / pm * 100)}%"></i><span>${pv}/${pm}</span></div></div>`; })()}
   <h2 class="sec">Store</h2>
   <div class="chips ut-pcats">${cats.map(c => `<button class="opt${c === UT.pcat ? " on" : ""}" data-pcat="${esc(c)}">${esc(c === "2K" ? "2K MyTEAM" : c === "Picks" ? "Player picks" : c)} <small>${all.filter(p => p.cat === c).length}</small></button>`).join("")}</div>
