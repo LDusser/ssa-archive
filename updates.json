@@ -1340,6 +1340,14 @@
    [
     "new",
     "Sir James Connor's card shows his title, full career and accomplishments"
+   ],
+   [
+    "fix",
+    "All cabinets count multiple wins: site total, Most decorated clubs, club pages, player honours and Head to Head"
+   ],
+   [
+    "new",
+    "Trophy entries show ×count and the manager who won it"
    ]
   ]
  }

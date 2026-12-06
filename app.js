@@ -402,7 +402,7 @@ V.home = () => {
   return `<section class="hero"><div class="cover">
     <div class="season"><span>Season</span>${esc(D.season)}</div>
     <p>Every footballer, club, table, trophy and transfer from the SSA FC roleplay. ${gd ? `In the story it's ${esc(gd)}.` : ""}</p>
-    <div class="facts"><span class="chip ${D.window_open ? "go" : "stop"}">Transfer window ${D.window_open ? "open" : "closed"}</span><span class="chip">${D.players.filter(p => !p.retired).length} players</span><span class="chip">${D.clubs.filter(c => c.league).length} clubs</span><span class="chip">${D.cabinet.length} trophies</span></div>
+    <div class="facts"><span class="chip ${D.window_open ? "go" : "stop"}">Transfer window ${D.window_open ? "open" : "closed"}</span><span class="chip">${D.players.filter(p => !p.retired).length} players</span><span class="chip">${D.clubs.filter(c => c.league).length} clubs</span><span class="chip">${cwSum(D.cabinet)} trophies</span></div>
     <div class="strip">${top.map(sticker).join("")}</div>
   </div></section>
   ${favClub()}
@@ -519,7 +519,7 @@ V.club = (id) => {
   <div class="grid g2" style="margin-top:16px">
    <div class="card"><h3>Squad</h3>${playerTable(squad, {cols: ["ovr", "name", "pos", "nation", "age", "value"]})}</div>
    <div>${c.lineup && c.lineup.players ? (() => { const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired), [xi, f] = currentXi(c, sq), shape = xi.map(x => x[0]), ps = xi.map(x => x[1] ? x[1][0] : null); return `<div class="card"><h3><span>Lineup</span><span class="mono">${esc(f || "")} · ${luRating(shape, ps).toFixed(1)}</span></h3>${pitchView(shape, ps, false)}</div>`; })() : ""}
-    <div class="card" style="margin-top:16px"><h3>Trophy cabinet</h3>${tro.length ? tro.map(trophyRow).join("") : '<div class="empty">No trophies on record yet.</div>'}</div>
+    <div class="card" style="margin-top:16px"><h3><span>Trophy cabinet</span>${tro.length ? `<span class="mono">${cwSum(tro)}</span>` : ""}</h3>${tro.length ? tro.map(trophyRow).join("") : '<div class="empty">No trophies on record yet.</div>'}</div>
     <div class="card" style="margin-top:16px"><h3>Transfers</h3>${transferRows([...tin.map(t => ({...t, dir: "in"})), ...tout.map(t => ({...t, dir: "out"}))].sort((a, b) => b.t - a.t))}</div>
    </div></div>`;
 };
@@ -540,7 +540,8 @@ function pitch(lu) {
   }
   return `<div class="pitch">${out}</div>`;
 }
-const trophyRow = e => `<div class="trophy"><span class="yr">${esc(e.season)}</span><span><b>${esc(e.trophy)}</b><small>${e.kind === "team" || !e.kind ? cLink(e.club || e.nation) : (e.players || []).map(pLink).join(", ")}${e.note ? " · " + esc(e.note) : ""}</small></span></div>`;
+const cw = e => Math.max(1, +e.count || 1), cwSum = a => a.reduce((s, e) => s + cw(e), 0);
+const trophyRow = e => `<div class="trophy"><span class="yr">${esc(e.season)}</span><span><b>${esc(e.trophy)}${cw(e) > 1 ? ` <span class="tro-x">×${cw(e)}</span>` : ""}</b><small>${e.kind === "team" || !e.kind ? cLink(e.club || e.nation) : (e.players || []).map(pLink).join(", ")}${e.manager ? " · manager " + esc(String(e.manager).replace(/\s*\(tier[^)]*\)\s*$/i, "")) : ""}${e.note ? " · " + esc(e.note) : ""}</small></span></div>`;
 function transferRows(list) {
   if (!list.length) return '<div class="empty">No transfers on record.</div>';
   return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
@@ -810,7 +811,7 @@ V.player = (id) => {
       <div class="card" style="margin-top:${p.personality ? 16 : 0}px"><h3>Traits and playstyles</h3>${p.traits.map(t => `<span class="tag">${esc(t)}</span>`).join("") || '<span class="mute">—</span>'}<div style="margin-top:6px">${p.playstyles.map(t => `<span class="tag blue">${esc(t)}</span>`).join("")}</div></div>
       ${stats.length ? `<div class="card" style="margin-top:16px"><h3>Season stats</h3><table class="tbl"><thead><tr><th>Season</th><th class="n">Apps</th><th class="n">G</th><th class="n">A</th>${p.pos === "GK" ? '<th class="n">CS</th>' : ""}<th class="n">Rtg</th></tr></thead><tbody>${stats.map(([s, r]) => `<tr><td>${esc(s)} <small class="mute">${esc(r.club || "")}</small></td><td class="n">${r.apps}</td><td class="n">${r.goals}</td><td class="n">${r.assists}</td>${p.pos === "GK" ? `<td class="n">${r.cs}</td>` : ""}<td class="n">${r.rating != null ? r.rating.toFixed(2) : "—"}</td></tr>`).join("")}</tbody></table></div>` : ""}
       ${p.form.length ? `<div class="card" style="margin-top:16px"><h3>Recent form</h3><table class="tbl"><tbody>${p.form.slice().reverse().map(f => `<tr><td>${esc(f.m)}</td><td class="n">${f.g ? "⚽".repeat(Math.min(f.g, 5)) : ""}${f.a ? " 🅰️" + (f.a > 1 ? "×" + f.a : "") : ""}</td><td class="n pts">${f.r}</td></tr>`).join("")}</tbody></table></div>` : ""}
-      ${tro.length ? `<div class="card" style="margin-top:16px"><h3>Honours</h3>${tro.map(trophyRow).join("")}</div>` : ""}
+      ${tro.length ? `<div class="card" style="margin-top:16px"><h3><span>Honours</span><span class="mono">${cwSum(tro)}</span></h3>${tro.map(trophyRow).join("")}</div>` : ""}
       ${tr.length ? `<div class="card" style="margin-top:16px"><h3>Transfer history</h3>${transferRows(tr)}</div>` : ""}
     </div></div>`;
 };
@@ -882,9 +883,9 @@ V.trophies = (tab) => {
   const by = {};
   for (const e of D.cabinet) (by[e.season] ||= []).push(e);
   const seasons = Object.keys(by).sort().reverse();
-  const count = {}; D.cabinet.filter(e => e.club && (e.kind === "team" || !e.kind)).forEach(e => count[e.club] = (count[e.club] || 0) + 1);
+  const count = {}; D.cabinet.filter(e => e.club && (e.kind === "team" || !e.kind)).forEach(e => count[e.club] = (count[e.club] || 0) + cw(e));
   const most = Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  return `<h1 class="page">Trophy cabinet</h1><p class="sub">${D.cabinet.length} honours on record.</p>${tabs}
+  return `<h1 class="page">Trophy cabinet</h1><p class="sub">${cwSum(D.cabinet)} honours on record.</p>${tabs}
   <div class="grid g2"><div>${seasons.map(s => `<h2 class="sec">${esc(s)}</h2><div class="card">${by[s].map(trophyRow).join("")}</div>`).join("")}</div>
   <div><h2 class="sec">Most decorated clubs</h2><div class="card"><table class="tbl"><tbody>${most.map(([c, n], i) => `<tr><td class="pos">${i + 1}</td><td>${crest(c)}${cLink(c)}</td><td class="n pts">${n}</td></tr>`).join("")}</tbody></table></div></div></div>`;
 };
@@ -2715,7 +2716,7 @@ V.h2h = () => {
       const gk = pa.pos === "GK" && pb.pos === "GK", keys = gk ? [["diving", "DIV"], ["handling", "HAN"], ["kicking", "KIC"], ["reflexes", "REF"], ["speed", "SPD"], ["positioning", "POS"]] : [["pace", "PAC"], ["shooting", "SHO"], ["passing", "PAS"], ["dribbling", "DRI"], ["defending", "DEF"], ["physical", "PHY"]];
       const season = Object.keys(D.stats || {}).slice(-1)[0], st = p => (D.stats[season] || []).find(r => norm(r.name) === norm(p.name)) || {};
       const sim = p => { const L = pMatches(p); return {n: L.length, r: L.length ? L.reduce((t, x) => t + x.r, 0) / L.length : null, g: L.reduce((t, x) => t + x.g, 0), a: L.reduce((t, x) => t + x.a, 0), motm: L.filter(x => x.motm).length}; };
-      const sa = st(pa), sb = st(pb), ma = sim(pa), mb = sim(pb), tro = p => D.cabinet.filter(e => (e.players || []).some(n => norm(n) === norm(p.name))).length;
+      const sa = st(pa), sb = st(pb), ma = sim(pa), mb = sim(pb), tro = p => cwSum(D.cabinet.filter(e => (e.players || []).some(n => norm(n) === norm(p.name))));
       const subs = Object.keys(SUB_INFO).filter(k => (pa.sub || {})[k] != null || (pb.sub || {})[k] != null);
       let wa = 0, wb = 0; keys.forEach(([k]) => { const x = (pa.attrs || {})[k] || 0, y = (pb.attrs || {})[k] || 0; if (x > y) wa++; else if (y > x) wb++; });
       const areas = gk ? [["Shot stopping", ["diving", "reflexes"]], ["Handling", ["handling", "positioning"]], ["Distribution", ["kicking", "speed"]]] : [["Attacking", ["shooting", "dribbling", "pace"]], ["Creating", ["passing", "dribbling"]], ["Defending", ["defending", "physical"]]];
@@ -2755,7 +2756,7 @@ V.h2h = () => {
         <div class="grid g2"><div class="card"><h3>Overview</h3>
           ${M === "clubs" ? h2hRow("League position", ta.pos, tb.pos, {lower: 1}) + h2hRow("Points", ta.PTS, tb.PTS, {bar: 1}) + h2hRow("Goal difference", ta.GD, tb.GD) + h2hRow("Goals scored", ta.GF, tb.GF, {bar: 1}) + h2hRow("Goals conceded", ta.GA, tb.GA, {lower: 1}) : ""}
           ${h2hRow("Form (last 5)", fa.length ? `${pts(fa)} pts` : null, fb.length ? `${pts(fb)} pts` : null)}${h2hRow("Squad size", qa.length, qb.length)}${h2hRow("Average rating", (qa.reduce((t, p) => t + p.ovr, 0) / (qa.length || 1)).toFixed(1), (qb.reduce((t, p) => t + p.ovr, 0) / (qb.length || 1)).toFixed(1), {bar: 1, max: 99})}
-          ${h2hRow("Best XI rating", avg(xa).toFixed(1), avg(xb).toFixed(1), {bar: 1, max: 99})}${h2hRow("Squad value", val(qa), val(qb), {fmt: money, bar: 1})}${M === "clubs" ? h2hRow("Budget", ca.budget, cb.budget, {fmt: money}) + h2hRow("Trophies", D.cabinet.filter(e => norm(e.club) === norm(A)).length, D.cabinet.filter(e => norm(e.club) === norm(B)).length) : ""}
+          ${h2hRow("Best XI rating", avg(xa).toFixed(1), avg(xb).toFixed(1), {bar: 1, max: 99})}${h2hRow("Squad value", val(qa), val(qb), {fmt: money, bar: 1})}${M === "clubs" ? h2hRow("Budget", ca.budget, cb.budget, {fmt: money}) + h2hRow("Trophies", cwSum(D.cabinet.filter(e => norm(e.club) === norm(A))), cwSum(D.cabinet.filter(e => norm(e.club) === norm(B)))) : ""}
           ${h2hRow("Best player", top(qa) ? pLink(top(qa).name) + ` ${top(qa).ovr}` : "", top(qb) ? pLink(top(qb).name) + ` ${top(qb).ovr}` : "")}
           ${h2hRow("Unavailable", qa.filter(p => p.hp && p.hp.s === "out").length, qb.filter(p => p.hp && p.hp.s === "out").length, {lower: 1})}</div>
           ${h2hMeet(A, B)}</div>

@@ -1711,3 +1711,4 @@ body.uv-open{overflow:hidden}
 .cab-career div{display:flex;justify-content:space-between;gap:8px;font-size:.88em}
 .cab-career span{opacity:.75;text-align:right}
 .cab-bio ul{margin:6px 0 0 18px;padding:0;font-size:.86em;line-height:1.45}
+.tro-x{color:var(--gold,#c9a227);font-weight:800;margin-left:4px}
