@@ -1432,7 +1432,7 @@ function utStore() {
   ${UT.st.pick ? `<div class="card ut-welcome">🎯 You still have a <b>${esc(UT.st.pick.name)}</b> to finish. <button class="btn" id="ut-finpick">Choose your player</button></div>` : ""}
   ${Object.keys(UT.st.packs || {}).length ? `<h2 class="sec">Your packs</h2><div class="ut-owned">${Object.entries(UT.st.packs).map(([k, n]) => { const p = all.find(x => x.k === k) || {k, name: k, cat: "", col: ["#555", "#222"], n: 0};
     return `<div class="ut-pack mini">${pkArt(p, n + "×")}<div class="pk-info"><b>${esc(p.name)}</b></div><button class="btn" data-openown="${k}">Open</button></div>`; }).join("")}</div>` : ""}
-  ${UT.st.streak > 1 ? `<p class="hint">🔥 ${UT.st.streak}-day streak: your daily pack gives +${coins(250 * Math.min(UT.st.streak - 1, 6))} extra coins. Miss two days and it resets.</p>` : ""}
+  ${UT.st.streak > 1 ? `<p class="hint">🔥 ${UT.st.streak}-day streak: your daily pack gives +${coins(750 * Math.min(UT.st.streak - 1, 6))} extra coins. Miss two days and it resets.</p>` : ""}
   ${daily ? `<div class="ut-packs ut-daily">${tile(daily)}</div>` : ""}
   <h2 class="sec">Store</h2>
   <div class="chips ut-pcats">${cats.map(c => `<button class="opt${c === UT.pcat ? " on" : ""}" data-pcat="${esc(c)}">${esc(c === "2K" ? "2K MyTEAM" : c === "Picks" ? "Player picks" : c)} <small>${all.filter(p => p.cat === c).length}</small></button>`).join("")}</div>
@@ -1540,32 +1540,39 @@ function utSquad() {
     <p class="hint">Like FUT: the lines are chemistry links. <b class="lk-g">Green</b> means same club, or same league and nation. <b class="lk-y">Yellow</b> means same league or same nation. <b class="lk-r">Red</b> means no link. Each player's chemistry (0 to 10) comes from his links plus playing in his own position. Out of position caps him at 3. Chemistry lifts your players in squad battles.</p></div>${picker}</div>`;
 }
 function utObj() {
-  const w = UT.st.week || {list: [], prog: {}, done: []}, rec = UT.st.rec || {W: 0, D: 0, L: 0};
-  const rw = r => r.coins ? `<span class="coin"></span> ${coins(r.coins)}` : `📦 ${esc(utPackName(r.pack))}`;
-  return `<div class="grid g2"><div class="card"><h3><span>This week's objectives</span><span class="mono">${esc(w.k || "")}</span></h3>
-    ${w.list.map(o => { const v = Math.min(o.need, w.prog[o.id] || 0), done = w.done.includes(o.id); return `<div class="ut-ob${done ? " done" : ""}"><div><b>${done ? "✅ " : ""}${esc(o.text)}</b><small>${rw(o.rw)}</small></div><div class="bar"><i style="width:${v / o.need * 100}%"></i></div><span class="mono">${v}/${o.need}</span></div>`; }).join("")}
-    <p class="hint">Rewards land automatically when you finish one. New objectives every Monday.</p></div>
-    <div class="card"><h3>Other ways to earn</h3><ul class="ut-earn">
-      <li><b>Daily pack</b>: free every 20 hours with 1,500 coins, plus up to 1,500 more for a login streak.</li>
-      <li><b>Squad battles</b>: up to 10 paid games a day. Wins pay more against stronger teams.</li>
-      <li><b>Your OCs in the RP</b>: coins when your OC plays, scores, assists or keeps a clean sheet, in sims and in /match games.</li>
-      <li><b>Team of the Week</b>: +2,000 coins when your OC makes it, +5,000 for Team of the Season.</li>
-      <li><b>Quick selling</b> cards you don't need.</li>
-      <li><b>Gifts from staff</b> for events.</li></ul>
-      <p class="hint">Battle record: ${rec.W}W ${rec.D}D ${rec.L}L · ${UT.st.opened || 0} packs opened</p></div></div>`;
+  const w = UT.st.week || {list: [], prog: {}, done: []}, dy = UT.st.day || {list: [], prog: {}, done: []}, ms = UT.st.ms || {list: [], life: {}, done: []}, rec = UT.st.rec || {W: 0, D: 0, L: 0};
+  const rw = r => [r.coins ? `<span class="coin"></span> ${coins(r.coins)}` : "", r.pack ? `📦 ${esc(utPackName(r.pack))}` : ""].filter(Boolean).join(" + ");
+  const ob = (o, prog, done, allDone) => { const v = Math.min(o.need, o.key === "all" ? dy.done.filter(x => x !== "all").length : prog[o.key] || 0), d = done.includes(o.id);
+    return `<div class="ut-ob${d ? " done" : ""}"><div><b>${d ? "✅ " : ""}${esc(o.text)}</b><small>${rw(o.rw)}</small></div><div class="bar"><i style="width:${v / o.need * 100}%"></i></div><span class="ut-obn">${v}/${o.need}</span></div>`; };
+  const left = (() => { const t = new Date(), m = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + 1)); const h = (m - t) / 3600e3; return `${Math.floor(h)}h ${Math.floor(h % 1 * 60)}m`; })();
+  const msOpen = ms.list.filter(o => !ms.done.includes(o.id)), msDone = ms.list.filter(o => ms.done.includes(o.id));
+  return `<div class="grid g2"><div class="card"><h3><span>Today</span><span class="mono">new in ${left}</span></h3>${dy.list.map(o => ob(o, dy.prog, dy.done)).join("")}</div>
+    <div class="card"><h3><span>This week</span><span class="mono">${esc(w.k || "")}</span></h3>${w.list.map(o => ob(o, w.prog, w.done)).join("")}<p class="hint">New weekly objectives every Monday.</p></div></div>
+    <div class="card"><h3><span>Milestones</span><span class="mono">${msDone.length} of ${ms.list.length}</span></h3><p class="hint">Once ever. They count everything you've done since your club started.</p>
+      <div class="ut-msgrid">${msOpen.map(o => ob(o, ms.life, ms.done)).join("")}${msDone.map(o => ob(o, ms.life, ms.done)).join("")}</div></div>
+    <div class="card"><h3>Every way to earn</h3><ul class="ut-earn">
+      <li><b>Squad battles</b>: no limit. A win pays 1,000 plus 70 for every rating point the opponent has over 60, +100 per goal and +300 for a clean sheet. <b>Upsets pay big</b>: beat a team rated higher than yours and you get a bonus that grows fast with the gap (5 higher: +6,750 · 10 higher: +21,000 · 15 higher: +42,750). Draws with a much stronger team pay part of it.</li>
+      <li><b>Ladder</b>: a one-off bonus the first time you beat each step, up to 60,000 for Ultimate.</li>
+      <li><b>Mini-games</b>: up to 2,250 for a perfect shootout, 2,000 for 5 of 5 in Guess the player, and more the longer your Higher or lower streak.</li>
+      <li><b>Daily pack</b>: 3,000 coins every 20 hours, plus up to 4,500 more for a login streak.</li>
+      <li><b>Daily, weekly and milestone objectives</b> above.</li>
+      <li><b>Your OCs in the RP</b>: coins when your OC plays, scores, assists or keeps a clean sheet, in sims and /match games. Team of the Week +2,000, Team of the Season +5,000.</li>
+      <li><b>Quick selling</b> cards you don't need.</li></ul>
+      <p class="hint">Battle record: ${rec.W}W ${rec.D}D ${rec.L}L · ${UT.st.opened || 0} packs opened</p></div>`;
 }
 function utBattles() {
   if (!UT.opps) return `<div class="card" id="ut-opps"><p class="hint">Finding opponents…</p></div>`;
   const sq = UT.st.squad && UT.st.squad.slots.filter(Boolean).length === 11, O = UT.opps;
-  const row = o => `<div class="ut-opp"><div><b>${esc(o.name)}</b><small>${esc(o.note || (o.kind === "club" ? "SSA club, their real XI" : "Another manager's squad"))}</small></div><span class="ut-meter"><small>Rating</small><b>${o.rating}</b></span><button class="btn" data-battle="${esc(o.id)}" ${sq ? "" : "disabled"}>Play</button></div>`;
+  try { const shp = (D.meta.formations || {})[UT.st.squad.form]; UT.squadRating = sq && shp ? chCalc(shp, utCards(UT.st.squad.slots)).rating : 0; } catch (e) { UT.squadRating = 0; }
+  const row = o => `<div class="ut-opp"><div><b>${esc(o.name)}</b><small>${esc(o.note || (o.kind === "club" ? "SSA club, their real XI" : "Another manager's squad"))}</small></div><span class="ut-meter"><small>Rating</small><b>${o.rating}</b>${gapPay(o.rating) ? `<span class="ut-upset" title="Upset bonus if you win">🔥 +${coins(gapPay(o.rating))}</span>` : ""}</span><button class="btn" data-battle="${esc(o.id)}" ${sq ? "" : "disabled"}>Play</button></div>`;
   const groups = [["ladder", "Ladder", "Eight steps from Sunday League to Ultimate", O.ladder], ["clubs", "SSA clubs", "Each club's real XI", (O.clubs || []).map(o => ({...o, note: "SSA club, their real XI"}))],
     ["nations", "National teams", "The best XI from each country", O.nations], ["leagues", "League all-stars", "The best of each league", O.leagues],
     ["promos", "Promo XIs", "Teams made only of one card type", O.promos], ["users", "Managers", "Other people's saved squads", (O.users || []).map(o => ({...o, note: "Another manager's squad"}))]].filter(g => g[3]);
   if (!groups.some(g => g[0] === UT.oppTab)) UT.oppTab = "ladder";
   const cur = groups.find(g => g[0] === UT.oppTab) || groups[0];
-  const win = r => 500 + Math.max(0, r - 70) * 45;
+  const gapPay = r => { const g = (r || 0) - (UT.squadRating || 99); return g > 0 ? Math.round(g * g * 150 + g * 600) : 0; };
   return `${sq ? "" : `<div class="card ut-welcome">Save a full squad of 11 in the Squad tab to play battles.</div>`}
-    <p class="hint">No daily limit. A win pays 500 coins plus more the stronger the opponent (a 90-rated team pays ${coins(win(90))}), a draw 250 and a loss 100.</p>
+    <p class="hint">No daily limit. A win pays 1,000 plus more the stronger the opponent, +100 per goal, +300 for a clean sheet. <b>Beat a team rated higher than you for a big upset bonus.</b> Your squad: <b>${UT.squadRating || "?"}</b> rated.</p>
     <div class="chips ut-pcats">${groups.map(([k, l, , list]) => `<button class="opt${k === cur[0] ? " on" : ""}" data-opptab="${k}">${l} <small>${(list || []).length}</small></button>`).join("")}</div>
     <div class="card"><h3>${cur[1]}</h3><p class="hint">${cur[2]}</p><div class="ut-opps">${(cur[3] || []).map(row).join("") || `<p class="hint">Nobody here yet.</p>`}</div></div>`;
 }
@@ -1637,6 +1644,7 @@ function utMatch(r) {
       <div class="um-stats2">${st("Possession", m.stats[0].poss, m.stats[1].poss)}${st("Shots", m.stats[0].sh, m.stats[1].sh)}${st("On target", m.stats[0].sot, m.stats[1].sot)}</div>
       <div class="um-rts"><div><h4>${esc(m.home.name)}</h4><ul>${rows(m.home)}</ul></div><div><h4>${esc(m.away.name)}</h4><ul>${rows(m.away)}</ul></div></div>
       <p class="um-motm">⭐ Man of the match: <b>${esc(m.motm)}</b></p>
+      ${r.pay ? `<p class="um-pay">${[["Result", r.pay.base], ["Goals", r.pay.goals], ["Clean sheet", r.pay.cs], ["🔥 Upset bonus", r.pay.upset], ["🪜 Ladder first win", r.ladderBonus]].filter(x => x[1]).map(([l, v]) => `<span>${l} <b>+${coins(v)}</b></span>`).join("")}</p>` : ""}
       ${(r.evoUps || []).map(u => `<p class="um-evo">🧬 <b>${esc(u.name)}</b> reached Evolution level ${u.lvl}: now <b>${u.ovr}</b>${u.done ? ". Evolution complete!" : ""}</p>`).join("")}
       <div class="um-btns"><button class="btn" id="um-done">Done</button></div>`;
     $("#um-done").onclick = () => { M.hidden = true; M.innerHTML = ""; if (r.site) { if (r.onDone) r.onDone(); } else utRender(); };

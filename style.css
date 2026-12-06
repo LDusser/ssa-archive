@@ -1464,3 +1464,8 @@ select option,select optgroup{background:#fff;color:#141821}
 .sim-m small{color:var(--mute)}.sim-row{display:flex;align-items:center;gap:8px}.sim-row b{flex:1}.sim-row em{font-style:normal;font-family:var(--disp);font-weight:900;font-size:22px}
 .sim-row .crest{width:24px!important;height:26px!important;margin:0!important}.sim-play{color:var(--blue);font-weight:700;font-size:13px}
 @media (max-width:760px){.sim-fx{grid-template-columns:1fr auto 1fr}.sim-fx input{grid-column:span 3}}
+.ut-ob{position:relative}.ut-obn{position:absolute;right:0;top:2px;font-size:12px;color:var(--mute);font-weight:700}
+.ut-msgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:4px 18px}
+.ut-upset{font-size:12px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:99px;padding:3px 9px;white-space:nowrap}
+.um-pay{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.um-pay span{background:var(--bg);border-radius:99px;padding:4px 12px;font-size:13px}
+.ut-meter .ut-upset{display:block;margin-top:3px}
