@@ -1435,35 +1435,60 @@ function utBattles() {
 }
 function utMatch(r) {
   const m = r.match, M = $("#ut-modal"); M.hidden = false;
-  M.innerHTML = `<div class="ut-match"><div class="um-board"><span class="um-team">${esc(m.home.name)}</span><span class="um-score" id="um-sc">0 – 0</span><span class="um-team">${esc(m.away.name)}</span></div>
+  // players on a horizontal pitch: home attacks to the right, away to the left
+  const place = (t, home) => { const xy = slotXY(t.players.map(p => p.pos)); return t.players.map((p, i) => { const depth = (100 - xy[i][1]) / 100, lat = xy[i][0]; return {p, home, bx: home ? 4 + depth * 42 : 96 - depth * 42, by: 8 + lat * .84}; }); };
+  const H = place(m.home, true), A = place(m.away, false), all = [...H, ...A];
+  const dot = (d, i) => `<span class="um-p ${d.home ? "h" : "a"}" id="ump${i}" style="left:${d.bx}%;top:${d.by}%" title="${esc(d.p.name)}"><i>${esc(d.p.pos)}</i><b>${esc(d.p.name.split(/\s+/).slice(-1)[0])}</b></span>`;
+  const pitchSvg = `<svg class="um-lines" viewBox="0 0 100 60" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="58" /><line x1="50" y1="1" x2="50" y2="59"/><circle cx="50" cy="30" r="8"/><rect x="1" y="16" width="15" height="28"/><rect x="84" y="16" width="15" height="28"/><rect x="1" y="24" width="5" height="12"/><rect x="94" y="24" width="5" height="12"/><circle cx="50" cy="30" r=".6" class="f"/></svg>`;
+  M.innerHTML = `<div class="ut-match"><div class="um-board"><span class="um-team h">${esc(m.home.name)}<small>${m.home.rating} rated</small></span><span class="um-score" id="um-sc">0 – 0</span><span class="um-team a">${esc(m.away.name)}<small>${m.away.rating} rated</small></span></div>
     <div class="um-clock"><span id="um-min">0'</span><div class="bar"><i id="um-bar" style="width:0"></i></div><span class="um-speed"><button data-sp="1" class="on">1×</button><button data-sp="3">3×</button><button data-sp="99">Skip</button></span></div>
-    <div class="fpitch um-pitch"><i class="box top"></i><i class="box bot"></i><span class="um-ball" id="um-ball"></span></div>
-    <div class="um-feed" id="um-feed"></div><div id="um-end"></div></div>`;
-  let min = 0, sp = 1, sc = [0, 0], i = 0;
+    <div class="um-pitch2" id="um-pitch">${pitchSvg}${all.map(dot).join("")}<span class="um-ball" id="um-ball"></span><div class="um-goal" id="um-goal">GOAL!</div></div>
+    <div class="um-feed" id="um-feed"><p class="ev-info"><span>0'</span> Kick-off. ${esc(m.home.name)} get us under way.</p></div><div id="um-end"></div></div>`;
+  let min = 0, sp = 1, sc = [0, 0], i = 0, poss = Math.random() < .5 ? 0 : 1, carrier = null;
   M.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { sp = +b.dataset.sp; M.querySelectorAll("[data-sp]").forEach(x => x.classList.toggle("on", x === b)); });
   const ball = $("#um-ball"), feed = $("#um-feed"), side = s => s === 0 ? m.home.name : m.away.name;
-  const line = e => e.t === "goal" ? `⚽ <b>GOAL!</b> ${esc(e.who)}${e.ast ? ` <span class="mute">(${esc(e.ast)})</span>` : ""} · ${esc(side(e.s))}` : e.t === "save" ? `🧤 ${esc(e.gk)} saves from ${esc(e.who)}` : e.t === "miss" ? `🎯 ${esc(e.who)} shoots wide` : `🟨 ${esc(e.who)} is booked`;
+  const setBall = (x, y) => { ball.style.left = x + "%"; ball.style.top = y + "%"; };
+  // the shape slides up and down the pitch with possession
+  const shift = s => all.forEach((d, k) => { const el = $("#ump" + k); if (!el) return; const push = (d.home ? 1 : -1) * ((d.home ? s === 0 : s === 1) ? 9 : -5); const j = () => (Math.random() - .5) * 4;
+    el.style.left = Math.max(2, Math.min(98, d.bx + (d.p.pos === "GK" ? 0 : push) + j())) + "%"; el.style.top = Math.max(4, Math.min(96, d.by + j())) + "%"; });
+  const toPlayer = d => { const k = all.indexOf(d), el = $("#ump" + k); if (el) setBall(parseFloat(el.style.left), parseFloat(el.style.top)); carrier = d; };
+  const team = s => s === 0 ? H : A, find = (s, name) => team(s).find(d => d.p.name === name);
+  const FLAVOUR = ["keep it patiently at the back", "work it down the left", "switch play to the right", "look for a way through the middle", "win a free kick in midfield", "go long, but it's cleared", "press high and win it back", "string a few passes together"];
+  const line = e => e.t === "goal" ? `⚽ <b>GOAL!</b> ${esc(e.who)} scores for ${esc(side(e.s))}${e.ast ? `, set up by ${esc(e.ast)}` : ""}.` : e.t === "save" ? `🧤 ${esc(e.who)} shoots, and ${esc(e.gk)} saves.` : e.t === "miss" ? `🎯 ${esc(e.who)} goes for goal, just wide.` : `🟨 ${esc(e.who)} is booked.`;
   const tick = () => {
     if (!$("#um-min")) return;
     min += 1; $("#um-min").textContent = Math.min(90, min) + "'"; $("#um-bar").style.width = Math.min(100, min / 90 * 100) + "%";
-    ball.style.left = (50 + (Math.random() - .5) * 60) + "%"; ball.style.top = (50 + (Math.random() - .5) * 50) + "%";
+    if (min === 46) feed.insertAdjacentHTML("afterbegin", `<p class="ev-info"><span>HT</span> Half time: ${sc[0]} – ${sc[1]}.</p>`);
+    if (Math.random() < .35) poss = Math.random() < (m.stats[0].poss / 100) ? 0 : 1;
+    shift(poss);
+    const pool = team(poss).filter(d => d.p.pos !== "GK"); toPlayer(pool[Math.floor(Math.random() * pool.length)]);
+    let had = false;
     while (i < m.events.length && m.events[i].min <= min) {
-      const e = m.events[i++];
-      if (e.t === "goal") { sc[e.s]++; $("#um-sc").textContent = `${sc[0]} – ${sc[1]}`; $("#um-sc").classList.remove("flash"); void $("#um-sc").offsetWidth; $("#um-sc").classList.add("flash"); }
-      ball.style.top = e.s === 0 ? "12%" : "88%"; ball.style.left = "50%";
+      const e = m.events[i++]; had = true; poss = e.s; shift(e.s);
+      const shooter = find(e.s, e.who);
+      if (e.t === "goal" || e.t === "save" || e.t === "miss") setBall(e.s === 0 ? 97 : 3, 44 + Math.random() * 12); else if (shooter) toPlayer(shooter);
+      if (e.t === "goal") { sc[e.s]++; $("#um-sc").textContent = `${sc[0]} – ${sc[1]}`; $("#um-sc").classList.remove("flash"); void $("#um-sc").offsetWidth; $("#um-sc").classList.add("flash");
+        const g = $("#um-goal"); g.textContent = `GOAL! ${e.who.split(/\s+/).slice(-1)[0]}`; g.classList.remove("show"); void g.offsetWidth; g.classList.add("show"); }
       feed.insertAdjacentHTML("afterbegin", `<p class="ev-${e.t}"><span>${e.min}'</span> ${line(e)}</p>`);
     }
+    if (!had && sp < 99 && Math.random() < .12 && carrier) feed.insertAdjacentHTML("afterbegin", `<p class="ev-info"><span>${min}'</span> ${esc(side(poss))} ${FLAVOUR[Math.floor(Math.random() * FLAVOUR.length)]}.</p>`);
     if (min >= 90) return end();
-    setTimeout(tick, sp >= 99 ? 0 : 180 / sp);
+    setTimeout(tick, sp >= 99 ? 0 : 260 / sp);
   };
   const end = () => {
-    const pt = t => `<table class="tbl um-rt"><tbody>${t.players.slice().sort((a, b) => b.r - a.r).map(p => `<tr><td class="mono">${esc(p.pos)}</td><td>${esc(p.name)}${p.name === m.motm ? " ⭐" : ""}</td><td class="n"><b>${p.r.toFixed(1)}</b></td></tr>`).join("")}</tbody></table>`;
-    $("#um-end").innerHTML = `<div class="um-ft"><b>Full time · ${r.result === "W" ? "You win!" : r.result === "D" ? "A draw" : "You lose"}</b><span>${r.paid ? `+${coins(r.coins)} coins` : "No coins: you've played 10 paid games today"}</span></div>
-      <div class="um-stats">${[["Possession", m.stats[0].poss + "%", m.stats[1].poss + "%"], ["Shots", m.stats[0].sh, m.stats[1].sh], ["On target", m.stats[0].sot, m.stats[1].sot]].map(([l, a, b]) => `<div><b>${a}</b><span>${l}</span><b>${b}</b></div>`).join("")}</div>
-      <p class="hint">⭐ Man of the match: ${esc(m.motm)}</p><div class="grid g2">${pt(m.home)}${pt(m.away)}</div><p><button class="btn" id="um-done">Done</button></p>`;
+    const res = r.result === "W" ? ["You win", "win"] : r.result === "D" ? ["A draw", "draw"] : ["You lose", "loss"];
+    const rows = t => t.players.slice().sort((a, b) => b.r - a.r).map(p => `<li class="${p.name === m.motm ? "is-motm" : ""}"><span class="mono">${esc(p.pos)}</span><b>${esc(p.name)}</b><em class="rt r${p.r >= 8 ? "h" : p.r >= 7 ? "m" : p.r >= 6 ? "n" : "l"}">${p.r.toFixed(1)}</em></li>`).join("");
+    const st = (l, a, b) => { const t = (+a || 0) + (+b || 0) || 1; return `<div class="um-st"><b>${a}</b><div><small>${l}</small><span class="um-split"><i style="width:${(+a || 0) / t * 100}%"></i></span></div><b>${b}</b></div>`; };
+    $("#um-end").innerHTML = `<div class="um-ft ${res[1]}"><div><small>Full time</small><b>${res[0]}</b></div><span>${r.paid ? `<span class="coin"></span> +${coins(r.coins)}` : "No coins: 10 paid games played today"}</span></div>
+      <div class="um-stats2">${st("Possession", m.stats[0].poss, m.stats[1].poss)}${st("Shots", m.stats[0].sh, m.stats[1].sh)}${st("On target", m.stats[0].sot, m.stats[1].sot)}</div>
+      <div class="um-rts"><div><h4>${esc(m.home.name)}</h4><ul>${rows(m.home)}</ul></div><div><h4>${esc(m.away.name)}</h4><ul>${rows(m.away)}</ul></div></div>
+      <p class="um-motm">⭐ Man of the match: <b>${esc(m.motm)}</b></p>
+      <div class="um-btns"><button class="btn" id="um-done">Done</button></div>`;
     $("#um-done").onclick = () => { M.hidden = true; M.innerHTML = ""; utRender(); };
+    $("#um-end").scrollIntoView({behavior: "smooth", block: "start"});
   };
-  setTimeout(tick, 300);
+  shift(0); setBall(50, 50);
+  setTimeout(tick, 500);
 }
 function utTypes() {
   const n = {}; UT.pool.cards.forEach(c => n[c[8]] = (n[c[8]] || 0) + 1);
@@ -1511,7 +1536,8 @@ async function bindUt() {
   document.querySelectorAll("[data-pick]").forEach(c => c.onclick = () => { const id = c.dataset.pick; UT.sel.has(id) ? UT.sel.delete(id) : UT.sel.add(id); utRender(); });
   const sd = $("#ut-selldupes"); if (sd) sd.onclick = async () => { const ids = Object.entries(UT.st.col).flatMap(([id, n]) => Array(Math.max(0, n - 1)).fill(id)); try { const r = await utAct({action: "sell", cards: ids}); UT.sel.clear(); utRender(); alertBox(`Sold ${r.sold} duplicates for ${coins(r.got)} coins.`); } catch (e) { alertBox(e.message); } };
   const ss = $("#ut-sellsel"); if (ss) ss.onclick = async () => { const want = UT.sel.size; ss.disabled = true; try { const r = await utAct({action: "sell", cards: [...UT.sel]}); UT.sel.clear(); utRender(); alertBox(`Sold ${r.sold} card${r.sold === 1 ? "" : "s"} for ${coins(r.got)} coins.` + (r.sold < want ? ` ${want - r.sold} kept (in your squad).` : "")); } catch (e) { alertBox(e.message); ss.disabled = false; } };
-  document.querySelectorAll("[data-slot]").forEach(b => b.onclick = () => { UT.slot = UT.slot === +b.dataset.slot ? null : +b.dataset.slot; utRender(); });
+  document.querySelectorAll("[data-slot]").forEach(b => b.onclick = () => { UT.slot = UT.slot === +b.dataset.slot ? null : +b.dataset.slot; utRender();
+    const pk = $(".ut-picker"); if (pk && innerWidth < 860) pk.scrollIntoView({behavior: "smooth", block: "start"}); });
   document.querySelectorAll("[data-put]").forEach(c => c.onclick = () => { UT.squad.slots[UT.slot] = c.dataset.put; UT.slot = null; utRender(); });
   const cl = $("#ut-clear"); if (cl) cl.onclick = () => { UT.squad.slots[UT.slot] = null; UT.slot = null; utRender(); };
   const fm = $("#ut-form"); if (fm) fm.onchange = () => { UT.squad.form = fm.value; utRender(); };
