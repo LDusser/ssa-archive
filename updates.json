@@ -1306,5 +1306,23 @@
     "Best XIs pick the strongest eleven properly: everyone goes where he's best, no strikers at full-back"
    ]
   ]
+ },
+ {
+  "v": "13.10.0",
+  "title": "Player and manager cabinets",
+  "items": [
+   [
+    "new",
+    "Trophy cabinet has three tabs: Clubs, Players and Managers"
+   ],
+   [
+    "new",
+    "Players: every honour each player has, team trophies he was named in plus individual awards, grouped by trophy with the seasons, ranked by most decorated"
+   ],
+   [
+    "new",
+    "Managers: every trophy each manager has lifted, including pre-RP honours"
+   ]
+  ]
  }
 ]

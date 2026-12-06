@@ -839,13 +839,39 @@ V.transfers = () => {
   <div class="card"><h3>All moves</h3>${transferRows(list)}</div></div>`;
 };
 
-V.trophies = () => {
+// player and manager cabinets: every honour each person has, grouped by trophy
+function cabinetOf(kind) {
+  const out = {};
+  const clean = n => String(n || "").replace(/\s*\(tier[^)]*\)\s*$/i, "").trim();
+  for (const e of D.cabinet) {
+    const names = kind === "players" ? (e.players || []) : e.manager ? [e.manager] : [];
+    for (const raw of names) {
+      const n = clean(raw); if (!n) continue;
+      const k = norm(n), o = out[k] ||= {names: {}, items: [], team: 0, ind: 0, seasons: new Set()};
+      o.names[n] = (o.names[n] || 0) + 1; o.items.push(e); o.seasons.add(e.season); e.kind === "individual" ? o.ind++ : o.team++;
+    }
+  }
+  return Object.values(out).map(o => ({...o, name: Object.entries(o.names).sort((a, b) => b[1] - a[1])[0][0]})).sort((a, b) => b.items.length - a.items.length || b.ind - a.ind || a.name.localeCompare(b.name));
+}
+function cabinetCards(list, kind) {
+  const link = n => { if (kind === "players") { const p = findP(n); return p ? pLink(p.name) : esc(n); } return esc(n); };
+  return `<div class="cab-grid">${list.map((o, i) => { const g = {}; o.items.forEach(e => (g[e.trophy] ||= []).push(e));
+    return `<div class="card cab-card${i < 3 ? " top" + (i + 1) : ""}"><div class="cab-h"><span class="cab-rank">${i + 1}</span><div><b>${link(o.name)}</b><small>${o.items.length} honour${o.items.length === 1 ? "" : "s"}${o.ind ? ` · ${o.ind} individual` : ""} · ${o.seasons.size} season${o.seasons.size === 1 ? "" : "s"}</small></div>${kind === "players" && findP(o.name) ? sticker(findP(o.name)).replace('class="stk', 'class="stk cab-stk') : ""}</div>
+      <div class="cab-items">${Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([t, es]) => `<span class="cab-tro ${es[0].kind === "individual" ? "ind" : ""}" title="${esc(es.map(e => `${e.season}${e.club ? " · " + e.club : ""}`).join("\n"))}">${/ballon|golden|best|award|player of|boot|glove|boy/i.test(t) ? "🏅" : "🏆"} ${esc(t)}${es.length > 1 ? ` <b>×${es.length}</b>` : ""}<small>${es.map(e => esc(e.season)).join(", ")}</small></span>`).join("")}</div></div>`; }).join("") || `<div class="empty">Nothing on record yet.</div>`}</div>`;
+}
+V.trophies = (tab) => {
+  const T = tab || "clubs";
+  const tabs = `<div class="chips">${[["clubs", "🏟️ Clubs"], ["players", "⭐ Players"], ["managers", "🧑‍💼 Managers"]].map(([k, l]) => `<a class="opt${T === k ? " on" : ""}" href="#/trophies/${k}">${l}</a>`).join("")}</div>`;
+  if (T === "players" || T === "managers") {
+    const L = cabinetOf(T);
+    return `<h1 class="page">Trophy cabinet</h1><p class="sub">${T === "players" ? `${L.length} players have won something. Team trophies count for every player named in the win, plus every individual award.` : `${L.length} managers have lifted a trophy.`}</p>${tabs}${cabinetCards(L, T)}`;
+  }
   const by = {};
   for (const e of D.cabinet) (by[e.season] ||= []).push(e);
   const seasons = Object.keys(by).sort().reverse();
   const count = {}; D.cabinet.filter(e => e.club && (e.kind === "team" || !e.kind)).forEach(e => count[e.club] = (count[e.club] || 0) + 1);
   const most = Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  return `<h1 class="page">Trophy cabinet</h1><p class="sub">${D.cabinet.length} honours on record.</p>
+  return `<h1 class="page">Trophy cabinet</h1><p class="sub">${D.cabinet.length} honours on record.</p>${tabs}
   <div class="grid g2"><div>${seasons.map(s => `<h2 class="sec">${esc(s)}</h2><div class="card">${by[s].map(trophyRow).join("")}</div>`).join("")}</div>
   <div><h2 class="sec">Most decorated clubs</h2><div class="card"><table class="tbl"><tbody>${most.map(([c, n], i) => `<tr><td class="pos">${i + 1}</td><td>${crest(c)}${cLink(c)}</td><td class="n pts">${n}</td></tr>`).join("")}</tbody></table></div></div></div>`;
 };
