@@ -1650,5 +1650,15 @@
     "Cap Breakers: a new card type for players who've already reached or passed their potential. +4 rating, and their stats can go past 99"
    ]
   ]
+ },
+ {
+  "v": "14.6.1",
+  "title": "Rebirth gives one pack",
+  "items": [
+   [
+    "change",
+    "A rebirth now gives only the Rebirth Gift pack. The Elite Megas and Reborn packs it used to give are gone; Reborn packs are still in the Rebirth store and as SBC rewards"
+   ]
+  ]
  }
 ]
