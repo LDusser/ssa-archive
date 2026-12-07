@@ -1686,5 +1686,19 @@
     "The main site menu fits on phones: two columns that stay inside the screen, with long names like Team of the Week no longer cut off"
    ]
   ]
+ },
+ {
+  "v": "14.7.0",
+  "title": "New 2K card design",
+  "items": [
+   [
+    "change",
+    "2K-style cards (Emerald up to Dark Matter, Evolution, Glitched, Invincible) now use full-art portraits inside a crystal frame in the card's colour, with the rating in a gem badge at the top left, the card type at the top right, and a dark nameplate with first name, surname, position and club badge"
+   ],
+   [
+    "change",
+    "Gem cards glow in their colour. Stats moved off the 2K card face; they're still in each card's Details"
+   ]
+  ]
  }
 ]

@@ -2087,3 +2087,48 @@ body.uv-open{overflow:hidden}
   .ngmenu a b{font-size:15px!important;line-height:1.2;overflow-wrap:anywhere}
   .nav-right{flex-wrap:wrap;gap:6px 10px;min-width:0}
 }
+
+/* ===== 2K cards v3: full-art portrait, crystal frame, gem rating badge, dark nameplate (v14.7.0) ===== */
+.fut.k2{--oct:polygon(10% 0,90% 0,100% 7%,100% 93%,90% 100%,10% 100%,0 93%,0 7%);--in:polygon(9% 0,91% 0,100% 6%,100% 94%,91% 100%,9% 100%,0 94%,0 6%)}
+.fut.k2 .fut-bg,.fut.k2.k2g .fut-bg,.fut.k2 .fut-sheen{clip-path:var(--oct)}
+.fut.k2 .fut-bg,.fut.k2.k2g .fut-bg{box-shadow:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.6),transparent 22%,rgba(255,255,255,.3) 48%,transparent 66%,rgba(255,255,255,.45) 100%),
+    repeating-conic-gradient(from 20deg at 28% 36%,rgba(255,255,255,.34) 0 11deg,rgba(0,0,0,.22) 11deg 27deg,rgba(255,255,255,.08) 27deg 44deg),
+    repeating-conic-gradient(from 75deg at 74% 72%,rgba(255,255,255,.26) 0 14deg,rgba(0,0,0,.2) 14deg 31deg),
+    linear-gradient(160deg,var(--c1),var(--c2) 55%,var(--c1))}
+.fut.k2:not(.k2g) .fut-bg{background:linear-gradient(135deg,rgba(255,255,255,.5),transparent 30%,rgba(255,255,255,.25) 55%,transparent 75%),linear-gradient(160deg,#cfd4dc,#6f7684 55%,#c3c9d2)}
+.fut.k2 .fut-bg::before{opacity:.45}
+/* the picture panel inside the frame */
+.fut.k2 .fut-bg::after,.fut.k2.k2g .fut-bg::after{display:block;content:"";position:absolute;inset:4.2% 5.2%;border:0;clip-path:var(--in);
+  background:radial-gradient(60% 45% at 50% 35%,color-mix(in srgb,var(--acc) 55%,transparent),transparent 70%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 7cqw),linear-gradient(180deg,color-mix(in srgb,var(--c2) 45%,#0b0b12),#0b0b12)}
+.fut.k2 .fut-face,.fut.k2.k2g .fut-face{left:5.2%;right:5.2%;top:4.2%;bottom:18%;width:auto;height:auto;border-radius:0;clip-path:polygon(9% 0,91% 0,100% 7%,100% 100%,0 100%,0 7%);
+  background-color:transparent;background-position:center 15%;background-size:cover;-webkit-mask-image:none;mask-image:none}
+.fut.k2 .fut-face span,.fut.k2.k2g .fut-face span{opacity:.3;color:#fff;font-size:30cqw}
+/* gem badge with the rating, top left */
+.fut.k2 .fut-side,.fut.k2.k2g .fut-side{position:static}
+.fut.k2 .fut-side b,.fut.k2.k2g .fut-side b{position:absolute;left:1.5%;top:1%;z-index:5;width:29cqw;height:29cqw;display:grid;place-items:center;
+  clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:linear-gradient(150deg,#fff,var(--acc) 45%,color-mix(in srgb,var(--acc) 40%,#000));
+  color:#fff;font-size:15cqw;font-weight:900;font-style:italic;letter-spacing:-.4cqw;line-height:1;text-shadow:0 .5cqw 0 rgba(0,0,0,.45)}
+.fut.k2 .fut-side b::before{content:"";position:absolute;inset:2.2cqw;z-index:-1;clip-path:inherit;background:linear-gradient(160deg,#2a2550,#13112a)}
+/* position bottom left and club badge bottom right, on the nameplate */
+.fut.k2 .fut-side > i:first-of-type,.fut.k2.k2g .fut-side > i:first-of-type{position:absolute;left:8.5%;top:87.8%;z-index:6;margin:0;font-style:normal;font-weight:800;font-size:4.6cqw;color:#fff;letter-spacing:.2cqw}
+.fut.k2 .fut-side .fus-p2{display:none}
+.fut.k2 .fut-crest,.fut.k2.k2g .fut-crest{display:block;position:absolute;right:9%;top:85.5%;z-index:6}
+.fut.k2 .fut-crest .crest{width:10cqw!important;height:11cqw!important}
+/* type name, top right */
+.fut.k2 .fut-ver,.fut.k2.k2g .fut-ver{display:block;left:auto;right:9%;top:6%;transform:none;max-width:50%;text-align:right;white-space:normal;background:none;padding:0;
+  font-size:4.2cqw;font-weight:900;font-style:italic;letter-spacing:.2cqw;line-height:1.05;color:#fff;text-shadow:0 .4cqw 1cqw rgba(0,0,0,.8),0 0 2cqw var(--acc)}
+/* dark nameplate */
+.fut.k2 .fut-name,.fut.k2.k2g .fut-name{left:5.2%;right:5.2%;top:auto;bottom:4.2%;height:16%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  padding:0 17cqw;box-sizing:border-box;border:0;border-top:.6cqw solid var(--acc);text-align:center;font-family:var(--body);font-weight:900;font-size:var(--nf,9cqw);white-space:nowrap;overflow:hidden;letter-spacing:.2cqw;
+  line-height:1.05;text-transform:uppercase;color:#fff;clip-path:polygon(0 0,100% 0,100% 62%,91% 100%,9% 100%,0 62%);
+  background:radial-gradient(120% 140% at 50% 0,rgba(255,255,255,.1),transparent 60%),repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 2px,transparent 2px 4px),linear-gradient(#26262c,#0b0b0f)}
+.fut.k2 .fut-name::before{content:attr(data-first);display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:4.4cqw;letter-spacing:.3cqw;opacity:.85}
+.fut.k2 .fut-name[data-first=""]::before{display:none}
+.fut.k2 .fut-bar,.fut.k2 .fut-stats,.fut.k2.k2g .fut-stats,.fut.k2 .fut-club,.fut.k2.k2g .fut-club,.fut.k2 .fut-emb,.fut.k2 .fut-flag{display:none}
+/* gem tiers glow like the real thing */
+.fut.k2.k2g{filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)) drop-shadow(0 0 2.5cqw color-mix(in srgb,var(--acc) 70%,transparent))}
+/* small cards on the pitch */
+.fut.k2[style*="--w:84px"] .fut-ver,.fut.k2[style*="--w:96px"] .fut-ver,.fut.k2[style*="--w:84px"] .fut-name::before,.fut.k2[style*="--w:96px"] .fut-name::before{display:none}
+.fut.k2[style*="--w:84px"] .fut-name,.fut.k2[style*="--w:96px"] .fut-name{font-size:calc(var(--nf,9cqw) * 1.15);padding:0 15cqw}

@@ -1689,7 +1689,7 @@ function utCard(c, o = {}) {
     <div class="fut-side"><b>${c[3]}</b><i>${esc(c[4])}</i>${fu && fu.pos2 && fu.pos2 !== c[4] ? `<i class="fus-p2">+${esc(fu.pos2)}</i>` : ""}${c[6] ? `<span class="fut-flag">${flagImg(c[6])}</span>` : ""}<span class="fut-crest">${crest(c[5] === "Free Agent" ? "" : c[5])}</span></div>
     ${p2 ? `<div class="fut-face fus-face"><i style="background-image:url('${esc(p0.img || NOFACE)}')"></i><i style="background-image:url('${esc(p2.img || NOFACE)}')"></i></div>` : `<div class="fut-face${face ? " img" : ""}" ${face}>${face ? "" : `<span>${esc(c[2].split(/\s+/).map(w => w[0]).slice(0, 2).join(""))}</span>`}</div>`}
     ${ver ? `<div class="fut-ver">${esc(fu ? fu.name : ex && ex.l && c[8] === "totw" ? "TOTW · " + ex.l : ver)}</div>` : ""}${ex && ex.live && ex.live.up ? `<div class="fut-live" title="Live upgrade: ${esc(ex.live.why)}">▲${ex.live.up}</div>` : ""}
-    <div class="fut-name">${esc(fu ? c[2] : c[2].split(/\s+/).slice(-1)[0])}</div>
+    <div class="fut-name" style="--nf:${Math.min(9, 68 / Math.max(1, (fu ? c[2] : c[2].split(/\s+/).slice(-1)[0]).length)).toFixed(2)}cqw"${fu ? "" : ` data-first="${esc(c[2].split(/\s+/).slice(0, -1).join(" "))}"`}>${esc(fu ? c[2] : c[2].split(/\s+/).slice(-1)[0])}</div>
     <div class="fut-bar"><i style="width:${Math.max(8, Math.min(100, (c[3] - 40) / 59 * 100))}%"></i></div>
     <div class="fut-stats"><div>${keys.slice(0, 3).map(stat).join("")}</div><div>${keys.slice(3).map(stat).join("")}</div></div>
     <div class="fut-club">${esc(c[5])}</div>
