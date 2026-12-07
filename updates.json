@@ -1680,6 +1680,10 @@
    [
     "fix",
     "Tournament, Squad Battles, store deal, roles and match screens fit on phones"
+   ],
+   [
+    "fix",
+    "The main site menu fits on phones: two columns that stay inside the screen, with long names like Team of the Week no longer cut off"
    ]
   ]
  }
