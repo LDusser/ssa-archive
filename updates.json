@@ -1660,5 +1660,27 @@
     "A rebirth now gives only the Rebirth Gift pack. The Elite Megas and Reborn packs it used to give are gone; Reborn packs are still in the Rebirth store and as SBC rewards"
    ]
   ]
+ },
+ {
+  "v": "14.6.2",
+  "title": "Ultimate Team on phones",
+  "items": [
+   [
+    "fix",
+    "The Ultimate Team header no longer runs off the side of the screen on phones: the badge, level and name sit on one row, with coins, cards, record and rebirth below"
+   ],
+   [
+    "change",
+    "On phones the Ultimate Team menu is a grid of tiles, so every tab is visible without scrolling sideways"
+   ],
+   [
+    "fix",
+    "Card lists, pack openings and the trade-up and SBC pickers show two cards a row on phones, and the New, Duplicate and Details labels no longer overlap"
+   ],
+   [
+    "fix",
+    "Tournament, Squad Battles, store deal, roles and match screens fit on phones"
+   ]
+  ]
  }
 ]
