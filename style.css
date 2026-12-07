@@ -2132,3 +2132,99 @@ body.uv-open{overflow:hidden}
 /* small cards on the pitch */
 .fut.k2[style*="--w:84px"] .fut-ver,.fut.k2[style*="--w:96px"] .fut-ver,.fut.k2[style*="--w:84px"] .fut-name::before,.fut.k2[style*="--w:96px"] .fut-name::before{display:none}
 .fut.k2[style*="--w:84px"] .fut-name,.fut.k2[style*="--w:96px"] .fut-name{font-size:calc(var(--nf,9cqw) * 1.15);padding:0 15cqw}
+
+/* ===== per-type 2K layouts (v14.8.0) ===== */
+/* --- Galaxy Opal: starfield frame, name running up the left edge, stat bar along the bottom --- */
+.fut.k2.k2g.v-galaxy{--oct:polygon(5% 0,100% 0,100% 95%,95% 100%,0 100%,0 5%);--acc:#5eead4;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)) drop-shadow(0 0 3cqw rgba(94,234,212,.7))}
+.fut.k2.k2g.v-galaxy .fut-bg{background:radial-gradient(rgba(255,255,255,.9) .3cqw,transparent .5cqw) 0 0/9cqw 11cqw,radial-gradient(rgba(255,255,255,.55) .25cqw,transparent .45cqw) 4cqw 6cqw/13cqw 9cqw,
+  radial-gradient(55% 35% at 12% 18%,rgba(217,70,239,.75),transparent),radial-gradient(50% 40% at 88% 78%,rgba(37,99,235,.8),transparent),radial-gradient(40% 30% at 75% 12%,rgba(168,85,247,.7),transparent),
+  radial-gradient(45% 35% at 20% 80%,rgba(14,165,233,.7),transparent),linear-gradient(160deg,#1e1b4b,#3b0764 50%,#0c4a6e)}
+.fut.k2.k2g.v-galaxy .fut-bg::after{inset:4% 4% 17% 15%;clip-path:none;background:radial-gradient(70% 30% at 50% 100%,rgba(217,70,239,.6),transparent),linear-gradient(#170d2b,#0b0716)}
+.fut.k2.k2g.v-galaxy .fut-face{left:15%;right:4%;top:4%;bottom:17%;clip-path:none;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.fut.k2.k2g.v-galaxy .fut-name{left:13.5cqw;right:auto;top:auto;bottom:20%;width:105cqw;height:10cqw;transform-origin:0 100%;transform:rotate(-90deg);flex-direction:row;justify-content:flex-start;gap:1.6cqw;
+  padding:0;background:none;border:0;clip-path:none;font-size:6.6cqw;letter-spacing:.3cqw;text-shadow:0 0 1.5cqw rgba(0,0,0,.9)}
+.fut.k2.k2g.v-galaxy .fut-name::before{font-size:inherit;font-weight:900;opacity:1}
+.fut.k2.k2g.v-galaxy .fut-ver{display:none}
+.fut.k2.v-galaxy .fut-side > i:first-of-type,.fut.k2.v-darkmatter .fut-flag{display:flex;flex-direction:column;align-items:center;justify-content:center;position:absolute;top:85%;height:11%;left:4%;width:18%;
+  background:linear-gradient(#2e1065,#1e1b4b);box-shadow:inset 0 0 0 .5cqw rgba(165,180,252,.55);font-size:6cqw;font-weight:900;color:#fff}
+.fut.k2.v-galaxy .fut-side > i:first-of-type::before{content:"POS";font-size:3.4cqw;font-weight:700;opacity:.75}
+.fut.k2.k2g.v-galaxy .fut-side b,.fut.k2.k2g.v-darkmatter .fut-side b{left:24%;top:85%;width:41%;height:11%;clip-path:none;background:linear-gradient(#141238,#0b0a24);
+  box-shadow:inset 0 0 0 .5cqw #a78bfa,0 0 2cqw rgba(167,139,250,.5);font-style:normal;font-size:11cqw;letter-spacing:.4cqw;color:#e0e7ff;text-shadow:0 0 2cqw #818cf8}
+.fut.k2.v-galaxy .fut-side b::before,.fut.k2.v-darkmatter .fut-side b::before{display:none}
+.fut.k2.v-galaxy .fut-emb,.fut.k2.v-darkmatter .fut-emb{display:block;position:absolute;left:66.5%;right:auto;top:84%;width:7.5%;height:13%;border-radius:99px;font-size:0;
+  background:linear-gradient(180deg,#f0abfc,#7c3aed 50%,#22d3ee);box-shadow:inset 0 0 0 .5cqw rgba(255,255,255,.6),0 0 2.5cqw #c084fc}
+.fut.k2.v-galaxy .fut-crest,.fut.k2.v-darkmatter .fut-crest{left:76%;right:auto;top:85%;width:20%;height:11%;display:grid;place-items:center;background:linear-gradient(#2e1065,#1e1b4b);box-shadow:inset 0 0 0 .5cqw rgba(165,180,252,.55)}
+.fut.k2.v-galaxy .fut-crest::before,.fut.k2.v-darkmatter .fut-crest::before{content:"★";position:absolute;top:.6cqw;left:1.5cqw;font-size:4cqw;color:#fbbf24}
+.fut.k2.v-galaxy .fut-crest .crest,.fut.k2.v-darkmatter .fut-crest .crest{width:8cqw!important;height:9cqw!important}
+
+/* --- Dark Matter: dark nebula frame, pink name bar, stat bar below --- */
+.fut.k2.k2g.v-darkmatter{--oct:polygon(6% 0,94% 0,100% 4%,100% 96%,94% 100%,6% 100%,0 96%,0 4%);--acc:#e879f9;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4)) drop-shadow(0 0 2.5cqw rgba(232,121,249,.55))}
+.fut.k2.k2g.v-darkmatter .fut-bg{background:radial-gradient(rgba(255,255,255,.8) .25cqw,transparent .45cqw) 0 0/10cqw 12cqw,radial-gradient(40% 30% at 10% 15%,rgba(236,72,153,.8),transparent),radial-gradient(35% 30% at 92% 30%,rgba(59,130,246,.85),transparent),
+  radial-gradient(40% 25% at 85% 90%,rgba(236,72,153,.7),transparent),radial-gradient(35% 30% at 8% 70%,rgba(99,102,241,.8),transparent),linear-gradient(160deg,#0b0a1f,#1a0b2e 60%,#05050f)}
+.fut.k2.k2g.v-darkmatter .fut-bg::after{inset:4% 5% 28% 5%;clip-path:none;box-shadow:inset 0 0 0 .5cqw rgba(216,180,254,.7);background:radial-gradient(60% 40% at 50% 40%,rgba(124,58,237,.45),transparent),#0a0818}
+.fut.k2.k2g.v-darkmatter .fut-face{left:5%;right:5%;top:4%;bottom:28%;clip-path:none}
+.fut.k2.k2g.v-darkmatter .fut-name{left:5%;right:5%;top:72.5%;bottom:auto;height:8.5%;flex-direction:row;gap:1.6cqw;padding:0 4cqw 0 16cqw;clip-path:none;border:0;
+  background:linear-gradient(90deg,#be185d,#7c3aed 55%,#db2777);font-size:min(var(--nf,7cqw),6.6cqw)}
+.fut.k2.k2g.v-darkmatter .fut-name::before{font-size:inherit;font-weight:900;opacity:1}
+.fut.k2.k2g.v-darkmatter .fut-side > i:first-of-type{left:8%;top:73.8%;font-style:italic;font-weight:900;font-size:6.5cqw;color:#fde68a;text-shadow:0 .4cqw 0 rgba(0,0,0,.6)}
+.fut.k2.k2g.v-darkmatter .fut-ver{display:none}
+.fut.k2.v-darkmatter .fut-flag{top:83%;height:12%}
+.fut.k2.v-darkmatter .fut-flag .flag,.fut.k2.v-darkmatter .fut-flag img{width:10cqw;height:auto}
+.fut.k2.k2g.v-darkmatter .fut-side b{top:83%;height:12%}
+.fut.k2.v-darkmatter .fut-emb{top:82%}
+.fut.k2.v-darkmatter .fut-crest{top:83%;height:12%}
+
+/* --- Evolution: hex badge with a pennant, green grunge frame, position box on the nameplate --- */
+.fut.k2.v-evo{--acc:#22c55e;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)) drop-shadow(0 0 2.5cqw rgba(34,197,94,.65))}
+.fut.k2.v-evo .fut-bg{background:repeating-conic-gradient(from 10deg at 30% 40%,rgba(0,0,0,.25) 0 9deg,transparent 9deg 22deg),radial-gradient(60% 40% at 20% 10%,#4ade80,transparent),radial-gradient(50% 40% at 90% 90%,#4ade80,transparent),linear-gradient(160deg,#14532d,#16a34a 40%,#052e16)}
+.fut.k2.v-evo .fut-bg::after{background:repeating-radial-gradient(circle at 50% 45%,rgba(255,255,255,.07) 0 .5cqw,transparent .5cqw 5cqw),linear-gradient(#3a3d44,#1b1d22)}
+.fut.k2.v-evo .fut-side b{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);width:26cqw;height:29cqw;left:3%;top:1%;background:linear-gradient(160deg,#bbf7d0,#22c55e 50%,#14532d);font-style:normal;font-size:13cqw}
+.fut.k2.v-evo .fut-side b::before{inset:2cqw;background:#121417}
+.fut.k2.v-evo .fut-side::after{content:"";position:absolute;left:13cqw;top:21.5%;width:5.5cqw;height:20%;z-index:4;background:linear-gradient(#22c55e,#15803d);clip-path:polygon(0 0,100% 0,100% 100%,50% 88%,0 100%)}
+.fut.k2.v-evo .fut-ver{font-style:normal;text-shadow:0 .4cqw 1cqw rgba(0,0,0,.9)}
+.fut.k2.v-evo .fut-name{background:linear-gradient(#4b5058,#1f2227);border-top-color:#22c55e}
+.fut.k2.v-evo .fut-side > i:first-of-type{left:8%;top:85.2%;padding:1.4cqw 1.8cqw;background:rgba(96,165,250,.35);box-shadow:inset 0 0 0 .4cqw rgba(191,219,254,.6)}
+
+/* --- Invincible: full-bleed art, huge rating, the type written down the right side, name boxes bottom right --- */
+.fut.k2.k2g.v-invincible{--oct:polygon(0 0,100% 0,100% 100%,0 100%);--acc:#c084fc}
+.fut.k2.k2g.v-invincible .fut-bg::after{inset:0 0 0 4.5%;clip-path:none;background:repeating-radial-gradient(circle at 0 0,rgba(0,0,0,.25) 0 2cqw,transparent 2cqw 4cqw) 0 0/8cqw 8cqw,linear-gradient(160deg,#9d174d,#4c1d95 60%,#1e1b2e)}
+.fut.k2.k2g.v-invincible .fut-face{left:4.5%;right:0;top:0;bottom:0;clip-path:none}
+.fut.k2.v-invincible .fut-bar{display:block;position:absolute;left:4.5%;right:0;top:62%;bottom:0;height:auto;z-index:2;border-radius:0;background:linear-gradient(transparent,rgba(12,10,18,.92) 55%)}
+.fut.k2.v-invincible .fut-bar i{display:none}
+.fut.k2.k2g.v-invincible .fut-side b{left:7%;top:1%;width:auto;height:auto;clip-path:none;background:none;font-style:normal;font-family:var(--disp);font-size:27cqw;letter-spacing:-.8cqw;text-shadow:0 .8cqw 2cqw rgba(0,0,0,.7)}
+.fut.k2.v-invincible .fut-side b::before{display:none}
+.fut.k2.k2g.v-invincible .fut-side > i:first-of-type{left:8%;top:22%;padding:1cqw 3cqw;background:rgba(40,40,52,.9);font-size:5.4cqw}
+.fut.k2.k2g.v-invincible .fut-ver{right:2.5%;top:9%;max-width:none;writing-mode:vertical-rl;font-family:Georgia,serif;font-style:normal;font-size:6cqw;letter-spacing:.8cqw;text-shadow:0 0 1cqw #000,0 0 2.5cqw var(--acc)}
+.fut.k2.k2g.v-invincible .fut-name{left:auto;right:4%;bottom:3.5%;top:auto;height:auto;display:block;padding:.8cqw 3cqw;clip-path:none;border:0;background:rgba(40,40,52,.95);font-size:min(var(--nf,10cqw),10cqw);text-align:right}
+.fut.k2.k2g.v-invincible .fut-name::before{position:absolute;right:0;bottom:calc(100% + 1cqw);padding:.6cqw 3cqw;background:rgba(40,40,52,.95);font-size:6.5cqw;font-weight:800;opacity:1;white-space:nowrap}
+.fut.k2.k2g.v-invincible .fut-crest{right:5%;top:64%}
+.fut.k2.k2g.v-invincible{filter:drop-shadow(0 6px 10px rgba(0,0,0,.4)) drop-shadow(0 0 2cqw rgba(192,132,252,.6))}
+
+/* --- Glitched: neon double frame, colour-split art that jitters, position pill, red nameplate --- */
+.fut.k2.v-glitched{--oct:polygon(9% 0,100% 0,100% 91%,91% 100%,0 100%,0 9%);--acc:#38bdf8;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4)) drop-shadow(0 0 2cqw rgba(244,114,182,.6))}
+.fut.k2.v-glitched .fut-bg{background:linear-gradient(90deg,#f472b6,#38bdf8 50%,#f472b6)}
+.fut.k2.v-glitched .fut-bg::after{inset:2.2% 2.8%;clip-path:var(--oct);background:linear-gradient(#0d0f1a,#06070c);box-shadow:inset 0 0 0 .7cqw #0b0b12,inset 0 0 0 1.2cqw #38bdf8}
+.fut.k2.v-glitched .fut-face{left:4%;right:4%;top:3%;bottom:4%;clip-path:var(--oct);overflow:hidden;animation:k2jit 3.2s steps(1) infinite}
+.fut.k2.v-glitched .fut-face::before,.fut.k2.v-glitched .fut-face::after{content:"";position:absolute;inset:0;background:inherit;mix-blend-mode:screen;opacity:.55;pointer-events:none}
+.fut.k2.v-glitched .fut-face::before{filter:sepia(1) saturate(8) hue-rotate(280deg);transform:translateX(-1.4cqw);animation:k2slice 2.4s steps(1) infinite}
+.fut.k2.v-glitched .fut-face::after{filter:sepia(1) saturate(8) hue-rotate(150deg);transform:translateX(1.4cqw);animation:k2slice 2.4s steps(1) .3s infinite reverse}
+.fut.k2.v-glitched .fut-bar{display:block;position:absolute;inset:3% 4% 4%;height:auto;z-index:3;border-radius:0;pointer-events:none;clip-path:var(--oct);background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 .4cqw,transparent .4cqw 1.4cqw)}
+.fut.k2.v-glitched .fut-bar i{display:none}
+.fut.k2.v-glitched .fut-side b{width:22cqw;height:22cqw;left:5%;top:3.5%;background:linear-gradient(135deg,#f472b6,#38bdf8);font-size:11cqw;text-shadow:-.8cqw 0 #ff00c8,.8cqw 0 #00ff9c;animation:glitch 2.2s steps(2) infinite}
+.fut.k2.v-glitched .fut-side b::before{inset:1.4cqw;background:#0b0b12}
+.fut.k2.v-glitched .fut-ver{top:7%;right:8%;max-width:40%;font-style:italic;color:#f9a8d4;text-shadow:-.5cqw 0 #ff00c8,.5cqw 0 #00e5ff;animation:glitch 2.6s steps(2) infinite}
+.fut.k2.v-glitched .fut-side > i:first-of-type{left:22%;right:auto;top:71.5%;width:56%;height:8%;display:flex;align-items:center;padding-left:9cqw;box-sizing:border-box;font-size:6cqw;
+  background:linear-gradient(#1e3a8a,#2563eb);box-shadow:inset 0 0 0 .5cqw #93c5fd;clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%)}
+.fut.k2.v-glitched .fut-side > i:first-of-type::after{content:"";position:absolute;left:50%;top:18%;bottom:18%;width:.4cqw;background:#bfdbfe}
+.fut.k2.v-glitched .fut-crest{right:auto;left:55%;top:72.3%}
+.fut.k2.v-glitched .fut-crest .crest{width:8cqw!important;height:9cqw!important}
+.fut.k2.v-glitched .fut-name{left:4%;right:4%;bottom:4%;height:15%;clip-path:polygon(0 0,100% 0,100% 40%,91% 100%,9% 100%,0 40%);border-top:0;
+  background:repeating-linear-gradient(178deg,rgba(0,0,0,.18) 0 .6cqw,transparent .6cqw 2.2cqw),linear-gradient(#991b1b,#450a0a);text-shadow:-.6cqw 0 #ff00c8,.6cqw 0 #00ff9c;animation:glitch 2.2s steps(2) infinite}
+.fut.k2.v-glitched .fut-name::before{letter-spacing:1.4cqw;font-weight:800}
+@keyframes k2jit{0%,86%,100%{transform:none;filter:none}88%{transform:translateX(1.2cqw) skewX(-3deg);filter:hue-rotate(40deg)}90%{transform:translateX(-1.5cqw)}92%{transform:none;filter:contrast(1.4)}}
+@keyframes k2slice{0%{clip-path:inset(10% 0 78% 0)}25%{clip-path:inset(45% 0 40% 0)}50%{clip-path:inset(70% 0 12% 0)}75%{clip-path:inset(25% 0 60% 0)}100%{clip-path:inset(0 0 100% 0)}}
+@media (prefers-reduced-motion:reduce){.fut.k2.v-glitched .fut-face,.fut.k2.v-glitched .fut-face::before,.fut.k2.v-glitched .fut-face::after,.fut.k2.v-glitched .fut-name,.fut.k2.v-glitched .fut-side b,.fut.k2.v-glitched .fut-ver{animation:none}}
+.fut.k2.k2g.v-galaxy .fut-bg{animation:none}
+.fut.k2.v-glitched .fut-name[data-first=""]{justify-content:center}
+.fut.k2.k2g.v-invincible .fut-name{z-index:7}.fut.k2.k2g.v-invincible .fut-crest{z-index:7}
+.fut.k2.v-evo .fut-side::after{background:linear-gradient(#dcfce7,#4ade80 40%,#15803d);box-shadow:0 0 1.5cqw rgba(0,0,0,.6);filter:drop-shadow(0 0 .6cqw #000)}

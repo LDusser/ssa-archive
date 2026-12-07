@@ -1700,5 +1700,31 @@
     "Gem cards glow in their colour. Stats moved off the 2K card face; they're still in each card's Details"
    ]
   ]
+ },
+ {
+  "v": "14.8.0",
+  "title": "Five 2K card types get their own design",
+  "items": [
+   [
+    "change",
+    "Galaxy Opal: a starfield frame with the name running up the left edge, and a bar along the bottom with position, rating and club"
+   ],
+   [
+    "change",
+    "Dark Matter: a dark nebula frame with a pink name bar and the same stat bar underneath"
+   ],
+   [
+    "change",
+    "Evolution: a green frame, a hexagon rating badge with a pennant, and a position box on the nameplate"
+   ],
+   [
+    "change",
+    "Invincible: the picture fills the whole card, with a huge rating, the card type written down the right side and the name in boxes at the bottom right"
+   ],
+   [
+    "change",
+    "Glitched: a neon pink and blue double frame, a position pill and a red nameplate. The glitch effects are back: the picture splits into colours, jitters and shows scanlines"
+   ]
+  ]
  }
 ]
