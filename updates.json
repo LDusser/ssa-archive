@@ -1943,7 +1943,7 @@
  },
  {
   "v": "15.3.2",
-  "title": "More shirt fonts",
+  "title": "More shirt fonts and sponsors",
   "items": [
    [
     "new",
@@ -1952,6 +1952,10 @@
    [
     "fixed",
     "Shirt numbers use the font's own numbers"
+   ],
+   [
+    "new",
+    "Shirt sponsors with logos: Wani, Voltra Energy, Novair and Halden Bank, drawn in the kit's name-and-number colour"
    ]
   ]
  }

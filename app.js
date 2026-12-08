@@ -3990,6 +3990,16 @@ function matchKits(home, away) {
   let ak = A.home; if (dist(H.home.c1, ak.c1) < 140) ak = dist(H.home.c1, A.away.c1) >= 140 || !A.third ? A.away : A.third;
   return [H.home, ak];
 }
+// shirt sponsors with their own logos (Wani is real; the others are made up for SSA)
+const SPONSORS = {
+  wani: {name: "Wani", sub: "", draw: (c, id) => `<defs><mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="12" height="13.6"><image href="sponsor-wani.png" width="12" height="13.6"/></mask></defs><rect width="12" height="13.6" fill="${c}" mask="url(#${id}m)"/><text x="15" y="11" font-family="'Big Shoulders Display',Impact,sans-serif" font-weight="900" font-size="12.5" letter-spacing="1.2" fill="${c}">WANI</text>`, w: 58, h: 14},
+  voltra: {name: "Voltra Energy", draw: c => `<path d="M7 0 L13.5 3.75 L13.5 11.25 L7 15 L0.5 11.25 L0.5 3.75Z" fill="none" stroke="${c}" stroke-width="1.6"/><path d="M8 2.6 L4 8.4 L6.8 8.4 L5.8 12.6 L10 6.6 L7.2 6.6Z" fill="${c}"/><text x="17" y="11.6" font-family="'Big Shoulders Display',Impact,sans-serif" font-style="italic" font-weight="900" font-size="12.5" letter-spacing=".4" fill="${c}">VOLTRA</text>`, w: 74, h: 15},
+  novair: {name: "Novair", draw: c => `<path d="M0 10 C6 9 11 4 22 1 C16 5 12 9 9 13 C7 11 4 10.4 0 10Z" fill="${c}"/><path d="M10 13.6 C14 10 19 8 25 7.4 C20 9.6 16.6 12 14.6 14.6Z" fill="${c}" opacity=".7"/><text x="27" y="12" font-family="'Big Shoulders Display',Impact,sans-serif" font-weight="800" font-size="11.5" letter-spacing="2" fill="${c}">NOVAIR</text>`, w: 86, h: 15},
+  halden: {name: "Halden Bank", draw: c => `<path d="M0 5 L6 1 L12 5 L12 7.2 L6 3.2 L0 7.2Z M0 9.4 L6 5.4 L12 9.4 L12 11.6 L6 7.6 L0 11.6Z M0 13.8 L6 9.8 L12 13.8 L12 16 L6 12 L0 16Z" fill="${c}"/><text x="15.5" y="10.4" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="10.5" letter-spacing="1.4" fill="${c}">HALDEN</text><text x="15.8" y="16" font-family="Arial,sans-serif" font-weight="700" font-size="4.2" letter-spacing="2.4" fill="${c}">BANK</text>`, w: 68, h: 16}};
+function sponsorMark(key, color, cx, cy, maxW, id) {
+  const S = SPONSORS[key]; if (!S) return ""; const sc = Math.min(maxW / S.w, 1.6);
+  return `<g transform="translate(${cx - S.w * sc / 2} ${cy - S.h * sc / 2}) scale(${sc})">${S.draw(color, id)}</g>`;
+}
 let KITN = 0;
 function shirtSvg(k, o = {}) {
   k = k || {}; const id = "kt" + (KITN++), c1 = k.c1 || "#ddd", c2 = k.c2 || "#222", c3 = k.c3 || c2, sl = k.sleeves || c1, back = !!o.back, sz = o.size || 160;
@@ -4009,7 +4019,7 @@ function shirtSvg(k, o = {}) {
   const font = kitFont(k.font), name = String(o.name || "").toUpperCase().slice(0, 14), num = o.number != null && o.number !== "" ? String(o.number) : "";
   const txt = back ? `${name ? `<text x="60" y="40" text-anchor="middle" font-family="${esc(font)}" font-size="${name.length > 9 ? 9 : 11}" font-weight="${/Kit'|'Kit /.test(font) ? 400 : 700}" letter-spacing="1" fill="${k.num || c2}">${esc(name)}</text>` : ""}
       ${num ? `<text x="60" y="${name ? 92 : 86}" text-anchor="middle" font-family="${esc(font)}" font-size="${/Kit'|'Kit /.test(font) ? 50 : 46}" font-weight="${/Kit'|'Kit /.test(font) ? 400 : 800}" fill="${k.num || c2}" stroke="${kLum(k.num || c2) > .5 ? "rgba(0,0,0,.25)" : "rgba(255,255,255,.25)"}" stroke-width=".6">${esc(num)}</text>` : ""}`
-    : `${k.sponsor ? `<text x="60" y="66" text-anchor="middle" font-family="'Big Shoulders Display',Impact,sans-serif" font-size="${k.sponsor.length > 12 ? 9 : 13}" font-weight="900" letter-spacing=".5" fill="${k.num || c2}">${esc(k.sponsor.toUpperCase())}</text>` : ""}
+    : `${k.spon && SPONSORS[k.spon] ? sponsorMark(k.spon, k.num || c2, 60, 62, 46, id) : k.sponsor ? `<text x="60" y="66" text-anchor="middle" font-family="'Big Shoulders Display',Impact,sans-serif" font-size="${k.sponsor.length > 12 ? 9 : 13}" font-weight="900" letter-spacing=".5" fill="${k.num || c2}">${esc(k.sponsor.toUpperCase())}</text>` : ""}
       ${o.crest ? `<image href="${esc(o.crest)}" x="72" y="28" width="14" height="14"/>` : `<circle cx="79" cy="35" r="5" fill="${k.num || c2}" opacity=".85"/>`}${num && o.frontNum ? `<text x="41" y="40" text-anchor="middle" font-family="${esc(font)}" font-size="13" font-weight="${/Kit'|'Kit /.test(font) ? 400 : 800}" fill="${k.num || c2}">${esc(num)}</text>` : ""}`;
   return `<svg class="shirt" viewBox="0 0 120 124" width="${sz}" height="${sz * 124 / 120}" role="img" aria-label="${esc(o.label || "Shirt")}"><defs><clipPath id="${id}"><path d="${body}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
     <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".25" stop-color="#fff" stop-opacity=".08"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset=".8" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs>
@@ -4042,14 +4052,16 @@ function bindKitEditor(form) {
       <figure class="kit-full"><span style="background:${k.shorts}"></span><span style="background:${k.socks}"></span><figcaption>Shorts and socks</figcaption></figure>` : `<p class="hint">No third kit yet.</p>`;
     box.querySelector(".kit-form").innerHTML = !k ? `<button type="button" class="btn" data-kadd>Add a third kit</button>` : `
       <div class="kit-cols">${col("c1", "Main")}${col("c2", "Pattern")}${col("c3", "Trim")}${col("sleeves", "Sleeves")}${col("num", "Name and number")}${col("shorts", "Shorts")}${col("socks", "Socks")}</div>
-      <div class="kit-pats">${KIT_PATS.map(([p, l]) => `<button type="button" data-kp="${p}" class="${k.pattern === p ? "on" : ""}" title="${l}">${shirtSvg({...k, pattern: p, sponsor: ""}, {size: 46})}<small>${l}</small></button>`).join("")}</div>
+      <div class="kit-pats">${KIT_PATS.map(([p, l]) => `<button type="button" data-kp="${p}" class="${k.pattern === p ? "on" : ""}" title="${l}">${shirtSvg({...k, pattern: p, sponsor: "", spon: ""}, {size: 46})}<small>${l}</small></button>`).join("")}</div>
       <p class="kit-lab">Name and number font</p><div class="kit-fonts">${KIT_FONTS.map(([v, l, f]) => `<button type="button" data-kf="${v}" class="${k.font === v ? "on" : ""}"><span style="font-family:${esc(f)}">10</span><small>${l}</small></button>`).join("")}</div>
       <div class="fgrid"><label class="fld">Collar<select data-ks="collar">${[["crew", "Round"], ["v", "V-neck"], ["polo", "Polo"]].map(([v, l]) => `<option value="${v}"${k.collar === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
 
-        <label class="fld">Sponsor<input data-ks="sponsor" maxlength="24" value="${esc(k.sponsor || "")}" placeholder="Optional"></label></div>
+        <label class="fld">Sponsor text<input data-ks="sponsor" maxlength="24" value="${esc(k.sponsor || "")}" placeholder="Only if no sponsor logo"></label></div>
+      <p class="kit-lab">Sponsor</p><div class="kit-spons"><button type="button" data-ksp="" class="${k.spon ? "" : "on"}"><span class="ksp-none">None</span><small>No logo</small></button>${Object.entries(SPONSORS).map(([key, S]) => `<button type="button" data-ksp="${key}" class="${k.spon === key ? "on" : ""}"><svg viewBox="0 0 100 22" width="104" height="23">${sponsorMark(key, "currentColor", 50, 11, 94, "sp" + key)}</svg><small>${esc(S.name)}</small></button>`).join("")}</div>
       ${w === "third" ? `<button type="button" class="ghost sm" data-kdel>Remove the third kit</button>` : ""}<button type="button" class="ghost sm" data-kreset>Reset this kit</button>`;
     box.querySelectorAll("[data-kk]").forEach(i => i.oninput = () => { cur[w][i.dataset.kk] = i.value; save(); drawPrev(); });
     box.querySelectorAll("[data-kp]").forEach(b => b.onclick = () => { cur[w].pattern = b.dataset.kp; save(); draw(); });
+    box.querySelectorAll("[data-ksp]").forEach(b => b.onclick = () => { cur[w].spon = b.dataset.ksp; box.querySelectorAll("[data-ksp]").forEach(x => x.classList.toggle("on", x === b)); save(); drawPrev(); });
     box.querySelectorAll("[data-kf]").forEach(b => b.onclick = () => { cur[w].font = b.dataset.kf; box.querySelectorAll("[data-kf]").forEach(x => x.classList.toggle("on", x === b)); save(); drawPrev(); });
     box.querySelectorAll("[data-ks]").forEach(i => i.oninput = i.onchange = () => { cur[w][i.dataset.ks] = i.value; save(); drawPrev(); });
     const add = box.querySelector("[data-kadd]"); if (add) add.onclick = () => { cur.third = {...base.away, c1: "#1b1b1b", sleeves: "#1b1b1b", c2: base.home.c1, c3: base.home.c1, num: base.home.c1, shorts: "#1b1b1b", socks: "#1b1b1b"}; save(); draw(); };
