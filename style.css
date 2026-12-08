@@ -2664,3 +2664,6 @@ form.edit.nt-mode>*:not(.nt-only):not(.actions){display:none}
 .kit-spons button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:inherit;cursor:pointer}
 .kit-spons button.on{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 35%,transparent)}.kit-spons small{font-size:11px;color:var(--mute)}.ksp-none{height:26px;display:grid;place-items:center;font-weight:700;color:var(--mute)}
 .kit-spons.mk{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}.kit-lab small{font-weight:500}
+.kit-real{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border-radius:12px;border:1px dashed var(--line);background:color-mix(in srgb,var(--blue) 6%,transparent)}
+.kit-real>div:first-child{display:flex;flex-direction:column;flex:1;min-width:200px}.kit-real small{color:var(--mute);font-size:12px}
+.kit-real-row{display:flex;gap:4px}.kit-real-row .shirt{filter:none}

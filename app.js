@@ -3980,6 +3980,8 @@ const kLum = h => { h = toHex(h); const [r, g, b] = [1, 3, 5].map(i => parseInt(
 function kitsOf(team) {
   const c = clubByName[norm(team)], n = !c && D.nations && Object.keys(D.nations).find(k => norm(k) === norm(team)), saved = (c ? c.kits : n ? D.nations[n].kits : null) || {};
   const col = toHex(clubColor(team)), ink = kLum(col) > .6 ? "#111111" : "#ffffff";
+  const real = realKits(team);
+  if (real && !saved.home && !saved.away) return {home: {...real.home, ...(saved.home || {})}, away: {...real.away, ...(saved.away || {})}, ...(real.third || saved.third ? {third: {...(real.third || {}), ...(saved.third || {})}} : {})};
   return {home: {c1: col, c2: ink, c3: ink, num: ink, pattern: "plain", font: "classic", collar: "crew", sleeves: col, shorts: kLum(col) > .6 ? "#111111" : "#ffffff", socks: col, sponsor: "", ...(saved.home || {})},
     away: {c1: "#f4f4f4", c2: col, c3: col, num: col, pattern: "plain", font: "classic", collar: "v", sleeves: "#f4f4f4", shorts: "#f4f4f4", socks: "#f4f4f4", sponsor: "", ...(saved.away || {})},
     ...(saved.third ? {third: saved.third} : {})};
@@ -4016,6 +4018,125 @@ function makerMark(key, color, cx, cy, size, id) {   // small badge, top left of
   const S = SPONSORS[key]; if (!S) return ""; const sc = size / Math.max(S.mw, S.mh);
   return `<g transform="translate(${cx - S.mw * sc / 2} ${cy - S.mh * sc / 2}) scale(${sc})">${S.mark(color, id)}</g>`;
 }
+// real-life shirts redone for SSA: the colours and patterns teams are known for, with SSA sponsors and fonts
+// [main, pattern colour, pattern, trim, name/number, sleeves, shorts, socks, collar]
+const KP = (a, font, spon, maker) => { const [c1, c2, pattern, c3, num, sleeves, shorts, socks, collar] = a; return {c1, c2, pattern, c3, num, sleeves: sleeves || c1, shorts, socks, collar: collar || "crew", font, spon, maker, sponsor: ""}; };
+const KIT_REAL = {
+  "liverpool": ["Classic reds", [["#c8102e", "#c8102e", "plain", "#f6eb61", "#ffffff", 0, "#c8102e", "#c8102e"], ["#f2efe6", "#c8102e", "plain", "#c8102e", "#c8102e", 0, "#f2efe6", "#f2efe6", "v"], ["#1d2d44", "#00a398", "pinstripe", "#00a398", "#00a398", 0, "#1d2d44", "#1d2d44"]], "classic", "novair", "wani"],
+  "chelsea": ["Royal blue", [["#034694", "#034694", "plain", "#ffffff", "#ffffff", 0, "#034694", "#ffffff"], ["#f5f5f0", "#034694", "plain", "#034694", "#034694", 0, "#f5f5f0", "#f5f5f0", "v"], ["#1a1a1a", "#ee242c", "plain", "#ee242c", "#ee242c", 0, "#1a1a1a", "#1a1a1a"]], "chelsea", "orbitel", "wani"],
+  "manchester city": ["Sky blue", [["#6cabdd", "#6cabdd", "plain", "#1c2c5b", "#ffffff", 0, "#ffffff", "#6cabdd"], ["#1c2c5b", "#6cabdd", "pinstripe", "#6cabdd", "#6cabdd", 0, "#1c2c5b", "#1c2c5b", "v"], ["#e8e1cf", "#1c2c5b", "band", "#1c2c5b", "#1c2c5b", 0, "#e8e1cf", "#e8e1cf"]], "mancity", "aurelia", "wani"],
+  "tottenham": ["Lilywhites", [["#ffffff", "#ffffff", "plain", "#132257", "#132257", 0, "#132257", "#ffffff"], ["#132257", "#2a3f8f", "gradient", "#ffffff", "#ffffff", 0, "#132257", "#132257", "v"], ["#7bc4a4", "#132257", "plain", "#132257", "#132257", 0, "#7bc4a4", "#7bc4a4"]], "classic", "voltra", "wani"],
+  "tottenham hotspur": "tottenham",
+  "manchester united": ["Red Devils", [["#da291c", "#da291c", "plain", "#000000", "#ffffff", 0, "#ffffff", "#000000", "polo"], ["#ffffff", "#da291c", "band", "#000000", "#da291c", 0, "#ffffff", "#ffffff"], ["#1b1b1b", "#da291c", "pinstripe", "#da291c", "#da291c", 0, "#1b1b1b", "#1b1b1b", "v"]], "manutd16", "halden", "wani"],
+  "aston villa": ["Claret and blue", [["#670e36", "#670e36", "plain", "#95bfe5", "#ffffff", "#95bfe5", "#ffffff", "#670e36"], ["#f4f1ea", "#670e36", "plain", "#670e36", "#670e36", 0, "#f4f1ea", "#f4f1ea", "v"], ["#95bfe5", "#670e36", "plain", "#670e36", "#670e36", 0, "#95bfe5", "#95bfe5"]], "villa", "kaiju", "wani"],
+  "arsenal": ["Red and white sleeves", [["#ef0107", "#ef0107", "plain", "#063672", "#ffffff", "#ffffff", "#ffffff", "#ef0107"], ["#f3e9c6", "#063672", "plain", "#063672", "#063672", 0, "#063672", "#f3e9c6", "v"], ["#063672", "#9c824a", "plain", "#9c824a", "#9c824a", 0, "#063672", "#063672"]], "classic", "aurelia", "wani"],
+  "birmingham city": ["Royal blue", [["#1d3b8c", "#1d3b8c", "plain", "#ffffff", "#ffffff", 0, "#ffffff", "#1d3b8c"], ["#ffffff", "#1d3b8c", "band", "#1d3b8c", "#1d3b8c", 0, "#1d3b8c", "#ffffff"], ["#e53935", "#1d3b8c", "plain", "#1d3b8c", "#ffffff", 0, "#e53935", "#e53935"]], "classic", "orbitel", "wani"],
+  "newcastle united": ["Black and white stripes", [["#ffffff", "#241f20", "stripes", "#241f20", "#241f20", 0, "#241f20", "#241f20"], ["#4d7c5f", "#d3c38f", "plain", "#d3c38f", "#d3c38f", 0, "#4d7c5f", "#4d7c5f"], ["#1b2a4a", "#ffffff", "plain", "#ffffff", "#ffffff", 0, "#1b2a4a", "#1b2a4a"]], "classic", "voltra", "wani"],
+  "fc barcelona": ["Blaugrana", [["#a50044", "#004d98", "stripes", "#edbb00", "#edbb00", "#004d98", "#004d98", "#004d98"], ["#f2c94c", "#a50044", "plain", "#a50044", "#a50044", 0, "#f2c94c", "#f2c94c", "v"], ["#0b1f3a", "#a50044", "pinstripe", "#edbb00", "#edbb00", 0, "#0b1f3a", "#0b1f3a"]], "blaugrana", "orbitel", "wani"],
+  "barcelona": "fc barcelona",
+  "real madrid": ["Los Blancos", [["#ffffff", "#ffffff", "plain", "#febe10", "#1b1b4d", 0, "#ffffff", "#ffffff", "polo"], ["#1b1b4d", "#febe10", "plain", "#febe10", "#febe10", 0, "#1b1b4d", "#1b1b4d", "v"], ["#f39200", "#1b1b4d", "plain", "#1b1b4d", "#1b1b4d", 0, "#f39200", "#f39200"]], "laliga", "novair", "wani"],
+  "atletico madrid": ["Rojiblancos", [["#ffffff", "#cb3524", "stripes", "#272e61", "#272e61", "#cb3524", "#272e61", "#cb3524"], ["#272e61", "#cb3524", "plain", "#cb3524", "#ffffff", 0, "#272e61", "#272e61", "v"], ["#e8d9a8", "#cb3524", "plain", "#cb3524", "#272e61", 0, "#e8d9a8", "#e8d9a8"]], "laliga", "kaiju", "wani"],
+  "real sociedad": ["Txuri-urdin", [["#ffffff", "#0067b1", "stripes", "#0067b1", "#0067b1", 0, "#ffffff", "#ffffff", "polo"], ["#e4e44a", "#1b1b1b", "plain", "#1b1b1b", "#1b1b1b", 0, "#1b1b1b", "#e4e44a"]], "laliga", "halden", "wani"],
+  "sevilla": ["Los Nervionenses", [["#ffffff", "#ffffff", "plain", "#d7182a", "#d7182a", 0, "#ffffff", "#ffffff", "v"], ["#d7182a", "#d7182a", "plain", "#ffffff", "#ffffff", 0, "#d7182a", "#d7182a"]], "laliga", "voltra", "wani"],
+  "real betis": ["Verdiblancos", [["#ffffff", "#00954c", "stripes", "#00954c", "#00954c", 0, "#00954c", "#ffffff"], ["#1b1b1b", "#00954c", "plain", "#00954c", "#00954c", 0, "#1b1b1b", "#1b1b1b"]], "laliga", "aurelia", "wani"],
+  "villarreal": ["Yellow Submarine", [["#ffe667", "#ffe667", "plain", "#005187", "#005187", 0, "#ffe667", "#ffe667"], ["#005187", "#ffe667", "plain", "#ffe667", "#ffe667", 0, "#005187", "#005187"]], "laliga", "orbitel", "wani"],
+  "villareal": "villarreal",
+  "valencia": ["Los Che", [["#ffffff", "#ffffff", "plain", "#ee3524", "#1b1b1b", 0, "#1b1b1b", "#1b1b1b"], ["#1b1b1b", "#ee8707", "plain", "#ee8707", "#ee8707", 0, "#1b1b1b", "#1b1b1b"]], "laliga", "novair", "wani"],
+  "inter milan": ["Nerazzurri", [["#0068a8", "#1b1b1b", "stripes", "#1b1b1b", "#ffffff", 0, "#1b1b1b", "#1b1b1b"], ["#ffffff", "#0068a8", "sash", "#0068a8", "#0068a8", 0, "#ffffff", "#ffffff"], ["#e9e2c4", "#0068a8", "plain", "#0068a8", "#0068a8", 0, "#e9e2c4", "#e9e2c4"]], "milanucl", "halden", "wani"],
+  "ss napoli": ["Azzurri", [["#12a0d7", "#12a0d7", "plain", "#ffffff", "#ffffff", 0, "#ffffff", "#12a0d7"], ["#ffffff", "#12a0d7", "plain", "#12a0d7", "#12a0d7", 0, "#ffffff", "#ffffff", "v"], ["#123a63", "#12a0d7", "plain", "#12a0d7", "#12a0d7", 0, "#123a63", "#123a63"]], "classic", "voltra", "wani"],
+  "atalanta": ["La Dea", [["#1e71b8", "#1b1b1b", "stripes", "#1b1b1b", "#ffffff", 0, "#1b1b1b", "#1b1b1b"], ["#ffffff", "#1e71b8", "plain", "#1e71b8", "#1e71b8", 0, "#ffffff", "#ffffff"]], "classic", "kaiju", "wani"],
+  "as roma": ["Giallorossi", [["#8e1f2f", "#8e1f2f", "plain", "#f0bc42", "#f0bc42", 0, "#ffffff", "#1b1b1b"], ["#ffffff", "#8e1f2f", "plain", "#f0bc42", "#8e1f2f", 0, "#ffffff", "#ffffff", "v"], ["#e66a1f", "#8e1f2f", "plain", "#8e1f2f", "#8e1f2f", 0, "#e66a1f", "#e66a1f"]], "classic", "aurelia", "wani"],
+  "ac milan": ["Rossoneri", [["#fb090b", "#1b1b1b", "stripes", "#1b1b1b", "#ffffff", 0, "#ffffff", "#1b1b1b"], ["#ffffff", "#fb090b", "band", "#fb090b", "#fb090b", 0, "#ffffff", "#ffffff"], ["#1b1b1b", "#fb090b", "pinstripe", "#fb090b", "#fb090b", 0, "#1b1b1b", "#1b1b1b"]], "milan", "novair", "wani"],
+  "juventus": ["Bianconeri", [["#ffffff", "#1b1b1b", "stripes", "#1b1b1b", "#1b1b1b", 0, "#ffffff", "#ffffff", "polo"], ["#f2d16b", "#1b1b1b", "plain", "#1b1b1b", "#1b1b1b", 0, "#1b1b1b", "#f2d16b"], ["#1b1b1b", "#c9a227", "plain", "#c9a227", "#c9a227", 0, "#1b1b1b", "#1b1b1b"]], "classic", "aurelia", "wani"],
+  "fiorentina": ["La Viola", [["#592c82", "#592c82", "plain", "#ffffff", "#ffffff", 0, "#592c82", "#592c82"], ["#ffffff", "#592c82", "plain", "#592c82", "#592c82", 0, "#ffffff", "#ffffff"]], "classic", "orbitel", "wani"],
+  "florentina": "fiorentina",
+  "lecce": ["Giallorossi del Sud", [["#f7d417", "#d4021d", "stripes", "#1b1b1b", "#1b1b1b", 0, "#1b1b1b", "#d4021d"], ["#ffffff", "#d4021d", "plain", "#d4021d", "#d4021d", 0, "#ffffff", "#ffffff"]], "classic", "voltra", "wani"],
+  "borussia dortmund": ["Schwarzgelben", [["#fde100", "#fde100", "plain", "#1b1b1b", "#1b1b1b", "#fde100", "#1b1b1b", "#fde100"], ["#1b1b1b", "#fde100", "plain", "#fde100", "#fde100", 0, "#1b1b1b", "#1b1b1b", "v"], ["#5f6b74", "#fde100", "plain", "#fde100", "#fde100", 0, "#5f6b74", "#5f6b74"]], "germany", "kaiju", "wani"],
+  "bayern münchen": ["Die Roten", [["#dc052d", "#dc052d", "plain", "#ffffff", "#ffffff", 0, "#dc052d", "#dc052d", "polo"], ["#ffffff", "#0066b2", "band", "#0066b2", "#0066b2", 0, "#ffffff", "#ffffff"], ["#0b1f33", "#dc052d", "plain", "#dc052d", "#ffffff", 0, "#0b1f33", "#0b1f33"]], "germany", "orbitel", "wani"],
+  "1. fc köln": ["Die Geißböcke", [["#ffffff", "#ed1c24", "band", "#ed1c24", "#ed1c24", 0, "#ffffff", "#ffffff"], ["#ed1c24", "#ffffff", "plain", "#ffffff", "#ffffff", 0, "#ed1c24", "#ed1c24"]], "germany", "halden", "wani"],
+  "bayer leverkusen": ["Die Werkself", [["#1b1b1b", "#e32221", "sash", "#e32221", "#ffffff", 0, "#1b1b1b", "#1b1b1b"], ["#ffffff", "#e32221", "plain", "#e32221", "#e32221", 0, "#ffffff", "#ffffff"]], "germany", "voltra", "wani"],
+  "1. fc union berlin": ["Die Eisernen", [["#eb1923", "#eb1923", "plain", "#ffffff", "#ffffff", 0, "#ffffff", "#eb1923"], ["#ffffff", "#eb1923", "plain", "#eb1923", "#eb1923", 0, "#eb1923", "#ffffff"]], "germany", "novair", "wani"],
+  "mönchengladbach": ["Die Fohlen", [["#ffffff", "#1b1b1b", "chevron", "#00a650", "#1b1b1b", 0, "#ffffff", "#ffffff"], ["#1b1b1b", "#00a650", "plain", "#00a650", "#00a650", 0, "#1b1b1b", "#1b1b1b"]], "germany", "aurelia", "wani"],
+  "wolfsburg": ["Die Wölfe", [["#65b32e", "#65b32e", "plain", "#ffffff", "#ffffff", 0, "#ffffff", "#65b32e"], ["#ffffff", "#65b32e", "plain", "#65b32e", "#65b32e", 0, "#ffffff", "#ffffff"]], "germany", "aurelia", "wani"],
+  "rb leipzig": ["Die Roten Bullen", [["#ffffff", "#dd0741", "plain", "#dd0741", "#dd0741", 0, "#ffffff", "#ffffff"], ["#0c2043", "#dd0741", "plain", "#dd0741", "#dd0741", 0, "#0c2043", "#0c2043"]], "germany", "voltra", "wani"],
+  "vfb stuttgart": ["Die Roten", [["#ffffff", "#e32219", "band", "#e32219", "#e32219", 0, "#ffffff", "#ffffff"], ["#e32219", "#ffffff", "plain", "#ffffff", "#ffffff", 0, "#e32219", "#e32219"]], "germany", "halden", "wani"],
+  "psg": ["Hechter", [["#004170", "#da291c", "band", "#ffffff", "#ffffff", 0, "#004170", "#004170"], ["#ffffff", "#004170", "plain", "#da291c", "#004170", 0, "#ffffff", "#ffffff"], ["#1b1b1b", "#da291c", "plain", "#da291c", "#da291c", 0, "#1b1b1b", "#1b1b1b"]], "classic", "novair", "wani"],
+  "lens": ["Sang et Or", [["#fff200", "#ec1c24", "halves", "#ec1c24", "#1b1b1b", 0, "#1b1b1b", "#ec1c24"], ["#1b1b1b", "#fff200", "plain", "#fff200", "#fff200", 0, "#1b1b1b", "#1b1b1b"]], "classic", "kaiju", "wani"],
+  "nice": ["Les Aiglons", [["#c4122e", "#1b1b1b", "stripes", "#1b1b1b", "#ffffff", 0, "#1b1b1b", "#1b1b1b"], ["#ffffff", "#c4122e", "plain", "#c4122e", "#c4122e", 0, "#ffffff", "#ffffff"]], "classic", "aurelia", "wani"],
+  "as monaco": ["Diagonale", [["#ffffff", "#e7192d", "sash", "#e7192d", "#e7192d", 0, "#ffffff", "#ffffff"], ["#1b1b1b", "#e7192d", "plain", "#e7192d", "#e7192d", 0, "#1b1b1b", "#1b1b1b"]], "monaco", "halden", "wani"],
+  "marseille": ["Les Phocéens", [["#ffffff", "#2faee0", "band", "#2faee0", "#2faee0", 0, "#ffffff", "#ffffff", "v"], ["#2faee0", "#ffffff", "plain", "#ffffff", "#ffffff", 0, "#2faee0", "#2faee0"]], "classic", "orbitel", "wani"],
+  "lille": ["Les Dogues", [["#e01e13", "#e01e13", "plain", "#20325f", "#ffffff", 0, "#20325f", "#e01e13"], ["#ffffff", "#20325f", "plain", "#e01e13", "#20325f", 0, "#ffffff", "#ffffff"]], "classic", "voltra", "wani"],
+  "olympique": ["Les Gones", [["#ffffff", "#da0812", "chevron", "#14387f", "#14387f", 0, "#ffffff", "#ffffff"], ["#14387f", "#da0812", "plain", "#da0812", "#ffffff", 0, "#14387f", "#14387f"]], "classic", "novair", "wani"],
+  "rennais": ["Rouge et Noir", [["#e13327", "#1b1b1b", "quarters", "#1b1b1b", "#ffffff", 0, "#1b1b1b", "#1b1b1b"], ["#ffffff", "#e13327", "plain", "#e13327", "#e13327", 0, "#ffffff", "#ffffff"]], "classic", "kaiju", "wani"],
+  "galatasaray": ["Sarı-Kırmızı", [["#a90432", "#fdb912", "halves", "#fdb912", "#ffffff", 0, "#a90432", "#a90432"], ["#1b1b1b", "#fdb912", "plain", "#fdb912", "#fdb912", 0, "#1b1b1b", "#1b1b1b"], ["#fdb912", "#a90432", "plain", "#a90432", "#a90432", 0, "#fdb912", "#fdb912"]], "classic", "aurelia", "wani"],
+  "istanbul başakşehir": ["Turuncu-Lacivert", [["#f26522", "#f26522", "plain", "#132b51", "#132b51", 0, "#132b51", "#f26522"], ["#132b51", "#f26522", "plain", "#f26522", "#f26522", 0, "#132b51", "#132b51"]], "classic", "orbitel", "wani"],
+  "fenerbahçe": ["Sarı Kanaryalar", [["#ffed00", "#002d72", "stripes", "#002d72", "#002d72", 0, "#ffffff", "#ffed00"], ["#002d72", "#ffed00", "plain", "#ffed00", "#ffed00", 0, "#002d72", "#002d72"]], "classic", "halden", "wani"],
+  "trabzonspor": ["Bordo-Mavi", [["#7a1e30", "#58b5e0", "halves", "#58b5e0", "#ffffff", 0, "#7a1e30", "#7a1e30"], ["#ffffff", "#7a1e30", "plain", "#7a1e30", "#7a1e30", 0, "#ffffff", "#ffffff"]], "classic", "voltra", "wani"],
+  "konyaspor": ["Yeşil-Beyaz", [["#00843d", "#ffffff", "hoops", "#ffffff", "#ffffff", 0, "#ffffff", "#00843d"], ["#ffffff", "#00843d", "plain", "#00843d", "#00843d", 0, "#ffffff", "#ffffff"]], "classic", "kaiju", "wani"],
+  "beşiktaş": ["Kara Kartallar", [["#ffffff", "#1b1b1b", "plain", "#1b1b1b", "#1b1b1b", 0, "#ffffff", "#ffffff"], ["#1b1b1b", "#ffffff", "plain", "#ffffff", "#ffffff", 0, "#1b1b1b", "#1b1b1b"], ["#1b1b1b", "#ffffff", "stripes", "#ffffff", "#e30a17", 0, "#1b1b1b", "#1b1b1b"]], "classic", "novair", "wani"],
+  "adana demirspor": ["Mavi Şimşekler", [["#0b62ad", "#45b5e8", "stripes", "#ffffff", "#ffffff", 0, "#0b62ad", "#0b62ad"], ["#ffffff", "#0b62ad", "plain", "#0b62ad", "#0b62ad", 0, "#ffffff", "#ffffff"]], "classic", "voltra", "wani"],
+  "antalyaspor": ["Kırmızı-Beyaz", [["#e30a17", "#ffffff", "stripes", "#ffffff", "#ffffff", 0, "#ffffff", "#e30a17"], ["#ffffff", "#e30a17", "plain", "#e30a17", "#e30a17", 0, "#ffffff", "#ffffff"]], "classic", "orbitel", "wani"],
+  "ajax": ["De Godenzonen", [["#ffffff", "#d2122e", "band", "#d2122e", "#1b1b1b", 0, "#ffffff", "#ffffff"], ["#1b1b1b", "#d2122e", "plain", "#d2122e", "#d2122e", 0, "#1b1b1b", "#1b1b1b"]], "classic", "aurelia", "wani"],
+  "ss lazio": ["Biancocelesti", [["#87d8f7", "#87d8f7", "plain", "#ffffff", "#ffffff", 0, "#ffffff", "#87d8f7"], ["#1b1b1b", "#87d8f7", "plain", "#87d8f7", "#87d8f7", 0, "#1b1b1b", "#1b1b1b"]], "classic", "novair", "wani"],
+  "stoke city": ["The Potters", [["#ffffff", "#e03a3e", "stripes", "#e03a3e", "#e03a3e", 0, "#ffffff", "#ffffff"], ["#1b2a4a", "#e03a3e", "plain", "#e03a3e", "#ffffff", 0, "#1b2a4a", "#1b2a4a"]], "classic", "kaiju", "wani"],
+  "como 1907": ["I Lariani", [["#0d3f8c", "#0d3f8c", "plain", "#ffffff", "#ffffff", 0, "#0d3f8c", "#0d3f8c"], ["#ffffff", "#0d3f8c", "plain", "#0d3f8c", "#0d3f8c", 0, "#ffffff", "#ffffff"]], "classic", "aurelia", "wani"],
+  "deportivo coruna": ["Blanquiazul", [["#ffffff", "#0067b1", "stripes", "#0067b1", "#0067b1", 0, "#0067b1", "#0067b1"], ["#1b1b1b", "#0067b1", "plain", "#0067b1", "#ffffff", 0, "#1b1b1b", "#1b1b1b"]], "laliga", "halden", "wani"],
+  // national teams
+  "italy": ["Azzurri", [["#0a4ea2", "#0a4ea2", "plain", "#c9a227", "#ffffff", 0, "#ffffff", "#0a4ea2", "v"], ["#ffffff", "#0a4ea2", "plain", "#009246", "#0a4ea2", 0, "#ffffff", "#ffffff"]], "italy", "", "wani"],
+  "germany": ["Die Mannschaft", [["#ffffff", "#1b1b1b", "band", "#1b1b1b", "#1b1b1b", 0, "#1b1b1b", "#ffffff"], ["#d43584", "#4b2a8a", "gradient", "#ffffff", "#ffffff", 0, "#4b2a8a", "#d43584", "v"]], "germany", "", "wani"],
+  "england": ["Three Lions", [["#ffffff", "#ffffff", "plain", "#1a2a5c", "#1a2a5c", 0, "#1a2a5c", "#ffffff", "polo"], ["#c8102e", "#c8102e", "plain", "#1a2a5c", "#ffffff", 0, "#c8102e", "#c8102e"]], "england22", "", "wani"],
+  "spain": ["La Roja", [["#c60b1e", "#c60b1e", "plain", "#ffc400", "#ffc400", 0, "#1a2a5c", "#1a2a5c"], ["#f7f3e8", "#c60b1e", "plain", "#c60b1e", "#c60b1e", 0, "#f7f3e8", "#f7f3e8", "v"]], "espana", "", "wani"],
+  "brazil": ["Seleção", [["#ffdc02", "#ffdc02", "plain", "#009c3b", "#009c3b", 0, "#1b3fa0", "#ffffff"], ["#1b3fa0", "#1b3fa0", "plain", "#ffdc02", "#ffffff", 0, "#ffffff", "#1b3fa0", "v"]], "brasil", "", "wani"],
+  "argentina": ["Albiceleste", [["#ffffff", "#75aadb", "stripes", "#1b1b1b", "#1b1b1b", 0, "#1b1b1b", "#ffffff"], ["#2a2a6e", "#75aadb", "plain", "#75aadb", "#ffffff", 0, "#2a2a6e", "#2a2a6e"]], "classic", "", "wani"],
+  "france": ["Les Bleus", [["#1f2d56", "#1f2d56", "plain", "#c9a227", "#ffffff", 0, "#ffffff", "#ed2939", "polo"], ["#ffffff", "#1f2d56", "pinstripe", "#ed2939", "#1f2d56", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "netherlands": ["Oranje", [["#f36c21", "#f36c21", "plain", "#1b1b1b", "#1b1b1b", 0, "#1b1b1b", "#f36c21", "v"], ["#1b3fa0", "#f36c21", "plain", "#f36c21", "#f36c21", 0, "#1b3fa0", "#1b3fa0"]], "classic", "", "wani"],
+  "portugal": ["Seleção das Quinas", [["#c8102e", "#00663b", "plain", "#00663b", "#ffd700", "#00663b", "#00663b", "#c8102e", "polo"], ["#f4efe0", "#00663b", "plain", "#00663b", "#00663b", 0, "#f4efe0", "#f4efe0"]], "classic", "", "wani"],
+  "japan": ["Samurai Blue", [["#1b2b6d", "#3a5fcd", "pinstripe", "#ffffff", "#ffffff", 0, "#1b2b6d", "#1b2b6d"], ["#ffffff", "#bc002d", "plain", "#bc002d", "#1b2b6d", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "south korea": ["Taegeuk Warriors", [["#cd2e3a", "#cd2e3a", "plain", "#0047a0", "#ffffff", 0, "#1b1b1b", "#cd2e3a"], ["#1b1b1b", "#cd2e3a", "plain", "#cd2e3a", "#ffffff", 0, "#1b1b1b", "#1b1b1b", "v"]], "classic", "", "wani"],
+  "croatia": ["Vatreni", [["#ffffff", "#ff0000", "checks", "#171796", "#171796", 0, "#ffffff", "#171796"], ["#171796", "#ff0000", "plain", "#ff0000", "#ffffff", 0, "#171796", "#171796"]], "croatia", "", "wani"],
+  "belgium": ["Rode Duivels", [["#c8102e", "#c8102e", "plain", "#fdda24", "#fdda24", 0, "#c8102e", "#c8102e"], ["#f4efe0", "#c8102e", "plain", "#1b1b1b", "#c8102e", 0, "#f4efe0", "#f4efe0"]], "classic", "", "wani"],
+  "mexico": ["El Tri", [["#006847", "#006847", "plain", "#ce1126", "#ffffff", 0, "#ffffff", "#ce1126"], ["#ffffff", "#006847", "plain", "#ce1126", "#006847", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "usa": ["Stars and Stripes", [["#ffffff", "#ffffff", "plain", "#0a3161", "#0a3161", 0, "#0a3161", "#ffffff"], ["#0a3161", "#b31942", "stripes", "#ffffff", "#ffffff", 0, "#0a3161", "#0a3161"]], "classic", "", "wani"],
+  "southampton": ["The Saints", [["#d71920", "#ffffff", "stripes", "#1b1b1b", "#1b1b1b", 0, "#1b1b1b", "#ffffff"], ["#ffd200", "#1b2a4a", "plain", "#1b2a4a", "#1b2a4a", 0, "#1b2a4a", "#ffd200"]], "classic", "voltra", "wani"],
+  "everton": ["The Toffees", [["#003399", "#003399", "plain", "#ffffff", "#ffffff", 0, "#ffffff", "#ffffff"], ["#f4efe0", "#003399", "plain", "#003399", "#003399", 0, "#f4efe0", "#f4efe0", "v"]], "classic", "halden", "wani"],
+  "wales": ["Y Dreigiau", [["#c8102e", "#c8102e", "plain", "#00ab39", "#ffffff", 0, "#c8102e", "#c8102e"], ["#f4efe0", "#00ab39", "plain", "#00ab39", "#00ab39", 0, "#f4efe0", "#f4efe0"]], "classic", "", "wani"],
+  "norway": ["Løvene", [["#ba0c2f", "#ba0c2f", "plain", "#00205b", "#ffffff", 0, "#ffffff", "#00205b"], ["#ffffff", "#00205b", "plain", "#ba0c2f", "#00205b", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "indonesia": ["Garuda", [["#ce1126", "#ce1126", "plain", "#ffffff", "#ffffff", 0, "#ffffff", "#ce1126"], ["#ffffff", "#ce1126", "plain", "#ce1126", "#ce1126", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "czech republic": ["Národní tým", [["#d7141a", "#d7141a", "plain", "#11457e", "#ffffff", 0, "#ffffff", "#11457e"], ["#ffffff", "#11457e", "plain", "#d7141a", "#11457e", 0, "#11457e", "#ffffff"]], "classic", "", "wani"],
+  "denmark": ["De Rød-Hvide", [["#c8102e", "#c8102e", "plain", "#ffffff", "#ffffff", 0, "#ffffff", "#c8102e", "polo"], ["#ffffff", "#c8102e", "plain", "#c8102e", "#c8102e", 0, "#c8102e", "#ffffff"]], "denmark", "", "wani"],
+  "egypt": ["The Pharaohs", [["#ce1126", "#ce1126", "plain", "#c09300", "#ffffff", 0, "#ffffff", "#1b1b1b"], ["#ffffff", "#ce1126", "plain", "#c09300", "#ce1126", 0, "#1b1b1b", "#ffffff"]], "classic", "", "wani"],
+  "jamaica": ["Reggae Boyz", [["#fed100", "#009b3a", "plain", "#009b3a", "#1b1b1b", 0, "#1b1b1b", "#fed100", "v"], ["#1b1b1b", "#009b3a", "plain", "#fed100", "#fed100", 0, "#1b1b1b", "#1b1b1b"]], "classic", "", "wani"],
+  "uruguay": ["La Celeste", [["#7bafd4", "#7bafd4", "plain", "#1b1b1b", "#1b1b1b", 0, "#1b1b1b", "#1b1b1b", "polo"], ["#ffffff", "#7bafd4", "plain", "#7bafd4", "#1b1b1b", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "haiti": ["Les Grenadiers", [["#00209f", "#d21034", "band", "#d21034", "#ffffff", 0, "#00209f", "#00209f"], ["#ffffff", "#00209f", "plain", "#d21034", "#00209f", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "turkiye": ["Ay-Yıldızlılar", [["#e30a17", "#e30a17", "plain", "#ffffff", "#ffffff", 0, "#e30a17", "#e30a17"], ["#ffffff", "#e30a17", "plain", "#e30a17", "#e30a17", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "switzerland": ["La Nati", [["#d52b1e", "#d52b1e", "plain", "#ffffff", "#ffffff", 0, "#d52b1e", "#d52b1e"], ["#ffffff", "#d52b1e", "plain", "#d52b1e", "#d52b1e", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "ireland": ["The Boys in Green", [["#169b62", "#169b62", "plain", "#ff883e", "#ffffff", 0, "#ffffff", "#169b62", "polo"], ["#ffffff", "#169b62", "plain", "#169b62", "#169b62", 0, "#169b62", "#ffffff"]], "classic", "", "wani"],
+  "poland": ["Biało-czerwoni", [["#ffffff", "#ffffff", "plain", "#dc143c", "#dc143c", 0, "#dc143c", "#ffffff"], ["#dc143c", "#dc143c", "plain", "#ffffff", "#ffffff", 0, "#dc143c", "#dc143c"]], "classic", "", "wani"],
+  "canada": ["Les Rouges", [["#d80621", "#d80621", "plain", "#ffffff", "#ffffff", 0, "#d80621", "#d80621"], ["#ffffff", "#d80621", "plain", "#d80621", "#d80621", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "china": ["Team Dragon", [["#de2910", "#de2910", "plain", "#ffde00", "#ffde00", 0, "#de2910", "#de2910"], ["#ffffff", "#de2910", "plain", "#de2910", "#de2910", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "luxembourg": ["Red Lions", [["#ed2939", "#ed2939", "plain", "#00a1de", "#ffffff", 0, "#ed2939", "#ed2939"], ["#ffffff", "#00a1de", "plain", "#00a1de", "#00a1de", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "sweden": ["Blågult", [["#fecc02", "#fecc02", "plain", "#006aa7", "#006aa7", 0, "#006aa7", "#fecc02"], ["#006aa7", "#fecc02", "plain", "#fecc02", "#fecc02", 0, "#006aa7", "#006aa7"]], "classic", "", "wani"],
+  "greece": ["Galanolefki", [["#0d5eaf", "#0d5eaf", "plain", "#ffffff", "#ffffff", 0, "#0d5eaf", "#0d5eaf"], ["#ffffff", "#0d5eaf", "plain", "#0d5eaf", "#0d5eaf", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "russia": ["Sbornaya", [["#c8102e", "#c8102e", "plain", "#ffffff", "#ffffff", 0, "#c8102e", "#c8102e"], ["#ffffff", "#0039a6", "plain", "#0039a6", "#0039a6", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "morocco": ["Atlas Lions", [["#c1272d", "#c1272d", "plain", "#006233", "#ffffff", 0, "#006233", "#c1272d"], ["#ffffff", "#006233", "plain", "#c1272d", "#006233", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "scotland": ["Tartan Army", [["#0b2265", "#0b2265", "plain", "#ffffff", "#ffffff", 0, "#ffffff", "#0b2265"], ["#ffffff", "#7d1e3c", "plain", "#7d1e3c", "#0b2265", 0, "#0b2265", "#ffffff"]], "classic", "", "wani"],
+  "finland": ["Huuhkajat", [["#ffffff", "#002f6c", "plain", "#002f6c", "#002f6c", 0, "#002f6c", "#ffffff"], ["#002f6c", "#ffffff", "plain", "#ffffff", "#ffffff", 0, "#002f6c", "#002f6c"]], "classic", "", "wani"],
+  "australia": ["Socceroos", [["#ffcd00", "#ffcd00", "plain", "#00843d", "#00843d", 0, "#00843d", "#ffcd00"], ["#00843d", "#ffcd00", "plain", "#ffcd00", "#ffcd00", 0, "#00843d", "#00843d"]], "classic", "", "wani"],
+  "taiwan": ["Chinese Taipei", [["#1b3fa0", "#1b3fa0", "plain", "#ffffff", "#ffffff", 0, "#1b3fa0", "#1b3fa0"], ["#ffffff", "#c8102e", "plain", "#c8102e", "#1b3fa0", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "colombia": ["Los Cafeteros", [["#fcd116", "#fcd116", "plain", "#003893", "#003893", 0, "#003893", "#ce1126"], ["#1b2a4a", "#fcd116", "plain", "#fcd116", "#fcd116", 0, "#1b2a4a", "#1b2a4a"]], "classic", "", "wani"],
+  "somalia": ["Ocean Stars", [["#4189dd", "#4189dd", "plain", "#ffffff", "#ffffff", 0, "#4189dd", "#4189dd"], ["#ffffff", "#4189dd", "plain", "#4189dd", "#4189dd", 0, "#ffffff", "#ffffff"]], "classic", "", "wani"],
+  "cameroon": ["Indomitable Lions", [["#007a5e", "#007a5e", "plain", "#fcd116", "#fcd116", 0, "#ce1126", "#fcd116"], ["#fcd116", "#007a5e", "plain", "#007a5e", "#007a5e", 0, "#007a5e", "#fcd116"]], "classic", "", "wani"],
+  "israel": ["Blue and White", [["#ffffff", "#0038b8", "plain", "#0038b8", "#0038b8", 0, "#ffffff", "#ffffff"], ["#0038b8", "#ffffff", "plain", "#ffffff", "#ffffff", 0, "#0038b8", "#0038b8"]], "classic", "", "wani"],
+};
+let KIT_REAL_N = null;
+function realKits(team) {
+  KIT_REAL_N ||= Object.fromEntries(Object.entries(KIT_REAL).map(([k, v]) => [norm(k), typeof v === "string" ? norm(v) : v]));
+  let r = KIT_REAL_N[norm(team)]; if (typeof r === "string") r = KIT_REAL_N[r]; if (!r) return null;
+  const [label, ks, font, spon, maker] = r, o = {_label: label};
+  ["home", "away", "third"].forEach((w, i) => { if (ks[i]) o[w] = KP(ks[i], font, spon, maker); });
+  return o;
+}
+
 let KITN = 0;
 function shirtSvg(k, o = {}) {
   k = k || {}; const id = "kt" + (KITN++), c1 = k.c1 || "#ddd", c2 = k.c2 || "#222", c3 = k.c3 || c2, sl = k.sleeves || c1, back = !!o.back, sz = o.size || 160;
@@ -4051,6 +4172,7 @@ function kitEditor(team, kits, sample) {
   const K = {home: kitsOf(team).home, away: kitsOf(team).away, third: (kits && kits.third) || null, ...(kits || {})};
   return `<div class="card kited" data-team="${esc(team)}"><h3>Shirts</h3><p class="hint" style="margin:0 0 10px">Design the kits ${esc(team)} wear in sims and on the site. In a match the away side switches kits by itself if the colours clash.</p>
     <input type="hidden" name="kits" value="${esc(JSON.stringify(kits || {}))}">
+    ${(() => { const R = realKits(team); return R ? `<div class="kit-real"><div><b>Real-life shirts</b><small>${esc(R._label)}: ${esc(team)}'s real colours and patterns, redone with SSA sponsors and fonts</small></div><div class="kit-real-row">${["home", "away", "third"].filter(w => R[w]).map(w => shirtSvg(R[w], {size: 54})).join("")}</div><button type="button" class="btn sm" data-kreal>Use these</button></div>` : ""; })()}
     <div class="seg kit-tabs">${["home", "away", "third"].map((w, i) => `<button type="button" data-kw="${w}" class="${i ? "" : "on"}">${w[0].toUpperCase() + w.slice(1)}</button>`).join("")}</div>
     <div class="kit-body"><div class="kit-prev"></div><div class="kit-form"></div></div>
     <p class="hint">Preview name and number: <input class="kit-sn" value="${esc(sample.name || "")}" maxlength="14" style="width:140px"> <input class="kit-sno" type="number" min="1" max="99" value="${esc(sample.number || 10)}" style="width:70px"></p></div>`;
@@ -4091,6 +4213,7 @@ function bindKitEditor(form) {
   const drawPrev = () => { const k = cur[w]; if (!k) return; const f = box.querySelectorAll(".kit-prev svg"); const nm = box.querySelector(".kit-sn").value, no = box.querySelector(".kit-sno").value;
     if (f[0]) f[0].outerHTML = shirtSvg(k, {size: 170, crest: (clubByName[norm(team)] || {}).logo || ""}); const f2 = box.querySelectorAll(".kit-prev svg")[1]; if (f2) f2.outerHTML = shirtSvg(k, {back: true, name: nm, number: no, size: 170});
     const ss = box.querySelectorAll(".kit-full span"); if (ss[0]) { ss[0].style.background = k.shorts; ss[1].style.background = k.socks; } };
+  const kr = box.querySelector("[data-kreal]"); if (kr) kr.onclick = () => { const R = realKits(team); cur.home = {...R.home}; cur.away = {...R.away}; cur.third = R.third ? {...R.third} : null; save(); draw(); kr.textContent = "Applied. Save to keep them"; };
   box.querySelectorAll("[data-kw]").forEach(b => b.onclick = () => { w = b.dataset.kw; box.querySelectorAll("[data-kw]").forEach(x => x.classList.toggle("on", x === b)); draw(); });
   box.querySelector(".kit-sn").oninput = box.querySelector(".kit-sno").oninput = drawPrev;
   draw();
