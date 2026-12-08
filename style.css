@@ -2831,3 +2831,4 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .aw-t i{font-style:normal;font-size:12.5px;font-weight:700;margin-top:2px}
 .aw.big{grid-column:span 2;padding:18px}.aw.big .aw-face{flex-basis:92px;height:92px;border-radius:20px}.aw.big .aw-t b{font-size:24px}.aw.big .aw-t em{font-size:15px}
 @media (max-width:640px){.aw.big{grid-column:auto}}
+.lgt-shell{margin-left:8px;font-size:11px;font-weight:700;color:var(--mute);padding:2px 8px;border-radius:99px;border:1px dashed var(--line)}.lgt-shell a{color:var(--blue);text-decoration:none}

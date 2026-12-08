@@ -2005,10 +2005,6 @@
    ],
    [
     "new",
-    "Every league filled to its real size with the actual clubs as empty clubs nobody runs yet. They're listed under each table, and staff can bring one into SSA with one click from Add a club"
-   ],
-   [
-    "new",
     "Real logos for the Champions League, Europa League, Conference League and every domestic cup, plus a new header for each competition and stat boards with crests"
    ],
    [
@@ -2030,6 +2026,10 @@
    [
     "improved",
     "The international overall updates live as you move his international stats"
+   ],
+   [
+    "new",
+    "Every league is filled to its real size with the actual clubs, all in the table: clubs nobody runs yet get a record that sits below the SSA clubs and keeps pace with the gameweek, plus their real crests. Staff can bring any of them into SSA from the table or from Add a club"
    ]
   ]
  }
