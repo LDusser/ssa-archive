@@ -1036,7 +1036,7 @@ V.edit = (kind, id) => {
           <label class="fld">Favourite formation<select name="formation"><option value="">None</option>${F.map(x => `<option${pf.formation === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
           ${fld("motto", "Motto or famous quote", pf.motto, {max: 160, ph: "You will never win against 11 by yourself."})}</div>
         ${fld("philosophy", "How their teams play", pf.philosophy, {area: 1, rows: 4, max: 900, ph: "Press high, attack wide, nobody plays alone…"})}
-        <fieldset class="mg-traits"><legend>Traits <small>(up to 8)</small></legend>${MGR_TRAITS.map(t => `<label class="chk"><input type="checkbox" name="traits" value="${esc(t)}"${(pf.traits || []).includes(t) ? " checked" : ""}>${esc(t)}</label>`).join("")}</fieldset>
+        <fieldset class="mg-traits"><legend>Traits <small>(up to 8)</small></legend>${MGR_TRAITS.map(t => `<label class="chk"><input type="checkbox" name="mtraits" value="${esc(t)}"${(pf.traits || []).includes(t) ? " checked" : ""}>${esc(t)}</label>`).join("")}</fieldset>
         <div class="mg-g2">${fld("favs", "Trusted players", pf.favs, {area: 1, rows: 2, max: 300, ph: "Players he always picks"})}${fld("rivals", "Rivalries", pf.rivals, {area: 1, rows: 2, max: 300, ph: "Managers or clubs he clashes with"})}</div></section>
       <section class="card" id="mge-attr"><h3>Attributes</h3><p class="hint" style="margin-top:0">Shown on their page. The rating is what counts in sims, and Motivation helps a team chasing a game late on.</p>
         <div class="mg-g2"><div><h4>Key attributes</h4>${MGR_ATTRS.map(at).join("")}</div>${MGR_DETAIL.map(([g, L]) => `<div><h4>${g}</h4>${L.map(at).join("")}</div>`).join("")}</div></section>
@@ -1447,7 +1447,7 @@ function bindEdit() {
     box.addEventListener("click", e => { const b = e.target.closest("[data-crm]"); if (b) { b.closest(".mg-crow").remove(); sync(); } });
     box.addEventListener("input", sync);
     document.querySelectorAll("[data-jump]").forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.jump)?.scrollIntoView({behavior: "smooth", block: "start"}); });
-    form.querySelectorAll("input[name=traits]").forEach(c => c.addEventListener("change", () => { if (form.querySelectorAll("input[name=traits]:checked").length > 8) c.checked = false; }));
+    form.querySelectorAll("input[name=mtraits]").forEach(c => c.addEventListener("change", () => { if (form.querySelectorAll("input[name=mtraits]:checked").length > 8) c.checked = false; }));
   }
   bindLu(form);
   if (form.dataset.id.startsWith("nation:")) {
