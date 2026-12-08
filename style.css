@@ -3278,3 +3278,9 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .mt-lu li.mt-potm{background:color-mix(in srgb,#f5b301 14%,transparent)}
 .mt-bars i{box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 :root{--sans:var(--body,system-ui,sans-serif)}
+/* player stats tables: both teams' columns line up */
+.mt-pst,.um-pst{table-layout:fixed;width:100%;min-width:760px}
+.mt-pst th:first-child,.mt-pst td:first-child,.um-pst th:first-child,.um-pst td:first-child{width:26%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt-pst th:not(:first-child),.mt-pst td:not(:first-child),.um-pst th:not(:first-child),.um-pst td:not(:first-child){text-align:center!important;padding-left:4px;padding-right:4px}
+.mt-pst th:nth-child(7),.mt-pst td:nth-child(7),.um-pst th:nth-child(7),.um-pst td:nth-child(7){width:9%}
+.mt-pst th:first-child,.um-pst th:first-child{color:inherit;font-weight:800}

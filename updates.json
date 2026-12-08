@@ -2328,6 +2328,10 @@
    [
     "fix",
     "Small labels on the newer pages (tags, buttons, chips, stats labels) were showing in the wrong size or font. They now use the site font at the size they were meant to"
+   ],
+   [
+    "fix",
+    "Player stats tables on match pages and in the full-time screen: both teams' columns now line up, with the numbers centred under each heading"
    ]
   ]
  }
