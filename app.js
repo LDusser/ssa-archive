@@ -231,14 +231,14 @@ function transferBox(p) {
   const managed = u ? D.clubs.filter(c => c.m === u.id && norm(c.name) !== norm(p.club)) : [];
   const def = managed[0] || D.clubs.find(c => norm(c.name) === norm(SET.club) && norm(c.name) !== norm(p.club)) || null;
   const opts = D.clubs.filter(c => ACTIVE(c) && norm(c.name) !== norm(p.club)).sort((a, b) => a.name.localeCompare(b.name));
-  const big = Math.max(p.value || 0, p.price || 0) >= (D.meta?.auction_min || 7e7) && p.club !== "Free Agent";
   return `<div class="grid g2" style="margin-top:16px">
    <div class="card"><h3>Would he fit?</h3><select id="fitclub" class="selbig"><option value="">Pick a club…</option>${opts.map(c => `<option value="${esc(c.id)}" ${def && def.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select><div id="fitout" style="margin-top:12px"></div><p><a class="btn" href="#/fit/${encodeURIComponent(p.id)}/best">Best fit</a> <a class="btn" id="fitfull" href="#/fit/${encodeURIComponent(p.id)}${def ? "/" + encodeURIComponent(def.id) : ""}">Full fit report</a></p></div>
-   ${D.api && u && mine.length ? `<div class="card"><h3>Make an offer</h3>${p.loan ? `<p class="hint">He's on loan, so offers for him go through Discord.</p>` : big ? `<p class="hint">He's worth over ${money(D.meta?.auction_min || 7e7)}, so he goes to an open auction. Start it with <code>/transfer offer</code> in Discord.</p>` :
+   ${D.api && u && mine.length ? `<div class="card"><h3>Make an offer</h3>${p.loan ? `<p class="hint">He's on loan, so offers for him go through Discord.</p>` :
      `<form id="offer" class="edit" style="gap:12px">${!D.window_open && !isStaff(u) ? `<p class="hint">The transfer window is closed right now.</p>` : ""}
       <label class="fld">Your club<select name="club">${mine.map(c => `<option value="${esc(c.name)}">${esc(c.name)} · ${money(c.budget)} to spend</option>`).join("")}</select></label>
       <label class="fld">Fee in €<input name="fee" type="number" min="0" step="500000" value="${p.price || p.value || 0}"><small>${p.price ? `Asking price ${money(p.price)}. ` : ""}Value ${money(p.value)}. Way below value gets marked as a lowball.</small></label>
       <label class="fld">Weekly wage in € (optional)<input name="wage" type="number" min="0" step="1000" value=""></label>
+      <p class="hint" style="margin:0">Everyone involved has to agree in #transfer-window, and SSA staff can veto any deal.</p>
       <div class="actions" style="position:static"><button class="btn" type="submit">Send offer</button><span class="status" role="status"></span></div>
       <p class="hint">It's posted in #transfer-window with the usual buttons. His club and his owner accept or turn it down there.</p></form>`}</div>` : ""}
   </div>`;

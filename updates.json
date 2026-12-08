@@ -2086,5 +2086,19 @@
     "25 recommendations at a time with Show more, and each one says how gettable he is"
    ]
   ]
+ },
+ {
+  "v": "15.8.2",
+  "title": "No more auctions, staff veto instead",
+  "items": [
+   [
+    "changed",
+    "Big-money players no longer go to an open auction: you can make an offer for anyone straight from the website or with /transfer offer, like any other deal"
+   ],
+   [
+    "new",
+    "Every deal post in #transfer-window has a 🛡️ Veto button that SSA staff can use to stop a deal"
+   ]
+  ]
  }
 ]
