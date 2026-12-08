@@ -2822,14 +2822,22 @@ function alertBox(t) { let b = $("#toast"); if (!b) { b = document.createElement
 
 /* ---------------- claims: "this is mine", approved by staff ---------------- */
 function claimBtn(kind, id, label, owner) {
-  const u = me(); if (!D.api || !u || (owner && owner === u.id)) return "";
+  const u = me(); if (!D.api || !u) return "";
+  if (owner && owner === u.id) return `<span class="claimbox unclaimbox" data-ckind="${kind}" data-cid="${esc(id)}" data-clabel="${esc(label)}"><button type="button" class="btn ghostbtn unclaim">Unclaim</button><span class="status" role="status"></span></span>`;
   const pend = (D.claims || []).some(c => c.id === id && c.user.id === u.id);
   if (pend) return `<span class="tag claim-pend" title="Waiting for staff">🙋 Claim pending</span>`;
   return `<span class="claimbox" data-ckind="${kind}" data-cid="${esc(id)}" data-clabel="${esc(label)}"><button type="button" class="btn ghostbtn claim-open">🙋 Claim</button>
     <span class="claim-form" hidden><textarea rows="2" maxlength="300" placeholder="${owner ? "This is registered to someone else. Say why it's yours" : "Anything staff should know? (optional)"}"></textarea><button type="button" class="btn claim-send">Send claim</button><span class="status" role="status"></span></span></span>`;
 }
 function bindClaims() {
-  document.querySelectorAll(".claimbox").forEach(box => {
+  document.querySelectorAll(".unclaimbox").forEach(box => box.querySelector(".unclaim").onclick = async () => {
+    if (!confirm(`Unclaim ${box.dataset.clabel}? It won't be yours any more and anyone can claim it.`)) return;
+    const st = box.querySelector(".status"), b = box.querySelector(".unclaim"); b.disabled = true; st.textContent = "Sending…";
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: box.dataset.ckind, id: box.dataset.cid, label: `Unclaim: ${box.dataset.clabel}`, changes: {_unclaim: true}})});
+      st.textContent = "Sent. Kairo lets go of it within a minute or two."; }
+    catch (err) { st.textContent = err.message; b.disabled = false; }
+  });
+  document.querySelectorAll(".claimbox:not(.unclaimbox)").forEach(box => {
     box.querySelector(".claim-open").onclick = () => { const f = box.querySelector(".claim-form"); f.hidden = !f.hidden; if (!f.hidden) f.querySelector("textarea").focus(); };
     box.querySelector(".claim-send").onclick = async () => {
       const st = box.querySelector(".status"), b = box.querySelector(".claim-send"); b.disabled = true; st.textContent = "Sending…";
@@ -3780,7 +3788,7 @@ function managersAll() {
     if (at) m.club = at.name; else if (m.club && clubByName[norm(m.club)] && clubByName[norm(m.club)].manager) m.club = "";
     const c = m.club && clubByName[norm(m.club)]; if (c) { m.clubId = c.id; m.owner ||= c.m || ""; }
     const x = (D.mgrx || {})[m.id] || Object.values(D.mgrx || {}).find(v => sameMgr(v.name, m.name));       // edits made on the site win
-    if (x) { m.prof = x; if (x.ovr) m.ovr = x.ovr; if (x.tier) m.tier = x.tier; if (x.name) m.shown = x.name; if (x.owner) { m.owner = String(x.owner); m.ownSet = true; } } }
+    if (x) { m.prof = x; if (x.ovr) m.ovr = x.ovr; if (x.tier) m.tier = x.tier; if (x.name) m.shown = x.name; if (x.owner === "none") { m.owner = ""; m.ownSet = true; } else if (x.owner) { m.owner = String(x.owner); m.ownSet = true; } } }
   list.sort((a, b) => (b.ovr || 0) - (a.ovr || 0) || a.name.localeCompare(b.name));
   MGRS = {built: D.built, list}; return list;
 }
@@ -3998,8 +4006,8 @@ V.profile = (sub) => {
         <span class="mg-r">${m.ovr ? `<b>${m.ovr}</b><small>${m.tier ? "Tier " + esc(m.tier) : "rating"}</small>` : `<small class="mute">unrated</small>`}</span></a>`; }).join("")}</div>
       <p class="hint" style="margin-top:8px">Open a manager and press <b>✏️ Edit</b> to change his picture, bio, attributes, career and more.</p>` : ""; })()}
   ${clubs.length || nts.length ? `<h2 class="sec">Teams you run</h2><div class="grid g2">${clubs.map(c => { const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired); const [xi] = currentXi(c, sq);
-      return `<div class="card prof-club"><h3><span>${crest(c.name)} ${esc(c.name)}</span><span class="mono">${esc(c.league || "")}</span></h3><p class="hint">${sq.length} players · team rating ${xi.length ? xiScore(xi).toFixed(1) : "–"} · ${money(c.budget)} to spend</p><p><a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Lineup and tactics</a> <a class="ghostlink" href="#/club/${encodeURIComponent(c.id)}">Club page</a></p></div>`; }).join("")}
-    ${nts.map(n => `<div class="card prof-club"><h3><span>${flagImg(n)} ${esc(n)}</span><span class="mono">national team</span></h3><p class="hint">${D.nations[n].squad.length} called up</p><p><a class="btn" href="#/edit/nation/${encodeURIComponent(n)}">Manage squad</a> <a class="ghostlink" href="#/nations/${encodeURIComponent(n)}">Team page</a></p></div>`).join("")}</div>` : ""}
+      return `<div class="card prof-club"><h3><span>${crest(c.name)} ${esc(c.name)}</span><span class="mono">${esc(c.league || "")}</span></h3><p class="hint">${sq.length} players · team rating ${xi.length ? xiScore(xi).toFixed(1) : "–"} · ${money(c.budget)} to spend</p><p><a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Lineup and tactics</a> <a class="ghostlink" href="#/club/${encodeURIComponent(c.id)}">Club page</a> ${claimBtn("club", c.id, c.name, c.m)}</p></div>`; }).join("")}
+    ${nts.map(n => `<div class="card prof-club"><h3><span>${flagImg(n)} ${esc(n)}</span><span class="mono">national team</span></h3><p class="hint">${D.nations[n].squad.length} called up</p><p><a class="btn" href="#/edit/nation/${encodeURIComponent(n)}">Manage squad</a> <a class="ghostlink" href="#/nations/${encodeURIComponent(n)}">Team page</a> ${claimBtn("club", "nation:" + n, n, D.nations[n].m)}</p></div>`).join("")}</div>` : ""}
   ${act.length ? `<h2 class="sec">Best fit for all your OCs</h2>
   <div class="card"><div class="bulk-bar"><div class="chips" id="bk-who">${[["all", "All my OCs"], ["fa", "Free agents"], ["club", "At clubs"]].map(([k, l]) => `<a href="#" data-who="${k}" class="${PROF.who === k ? "on" : ""}">${l}</a>`).join("")}</div>
     <div class="chips" id="bk-sort">${[["overall", "Best overall"], ["indiv", "Individual success"], ["team", "Team success"], ["impact", "Biggest impact"], ["afford", "Can afford"]].map(([k, l]) => `<a href="#" data-bs2="${k}" class="${PROF.sort === k ? "on" : ""}">${l}</a>`).join("")}</div>

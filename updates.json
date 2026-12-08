@@ -1874,5 +1874,15 @@
     "Club crests in the title races are all the same size"
    ]
   ]
+ },
+ {
+  "v": "15.2.2",
+  "title": "Unclaim",
+  "items": [
+   [
+    "new",
+    "Unclaim anything you own (OCs, clubs, national teams and managers) from its page or your profile. It becomes claimable again"
+   ]
+  ]
  }
 ]
