@@ -260,7 +260,8 @@ function bestFits(p) {
     const role = starts ? (f.v[1] === "Starts" ? 1 : .85) : .55;
     const team = ((f.sa - 70) * 4 + (lgSize > 1 ? (1 - (lgRank - 1) / (lgSize - 1)) * 30 : 15)) * role;
     const impact = f.sa - f.sb;
-    const overall = indiv * .35 + team * .55 + impact * 6 + (afford ? 0 : -15);
+    const need = starts && !f.replaced ? 12 : starts && f.replaced && r - f.replaced[1] >= 5 ? 6 : 0;     // fills a hole (an NPC slot) or is a clear upgrade
+    const overall = indiv * .45 + team * .3 + impact * 9 + need + (afford ? 0 : -15);
     return {c, f, starts, pos, r, mark, rank, depthN: depth.length, fresh, lgRank, lgSize, afford, indiv, team, impact, overall};
   });
 }
@@ -397,29 +398,64 @@ function fitPage(pid, cid) {
 const V = {};
 V.fit = fitPage;
 V.home = () => {
-  const [ss, rows] = latestStats();
-  const top = D.players.filter(p => !p.retired).sort((a, b) => b.ovr - a.ovr).slice(0, 10);
-  const tr = [...D.transfers].sort((a, b) => b.t - a.t).slice(0, 6);
-  const gd = D.game_date ? new Date(D.game_date + "T12:00:00").toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"}) : "";
-  return `<section class="hero"><div class="cover">
-    <div class="season"><span>Season</span>${esc(D.season)}</div>
-    <p>Every footballer, club, table, trophy and transfer from the SSA FC roleplay. ${gd ? `In the story it's ${esc(gd)}.` : ""}</p>
-    <div class="facts"><span class="chip ${D.window_open ? "go" : "stop"}">Transfer window ${D.window_open ? "open" : "closed"}</span><span class="chip">${D.players.filter(p => !p.retired).length} players</span><span class="chip">${D.clubs.filter(c => c.league).length} clubs</span><span class="chip">${cwSum(D.cabinet)} trophies</span></div>
-    <div class="strip">${top.map(sticker).join("")}</div>
-  </div></section>
-  ${favClub()}
+  const [ss, rows] = latestStats(), u = me();
+  const gd = D.game_date ? new Date(D.game_date + "T12:00:00") : null;
+  const md = Math.max(0, ...Object.values(D.tables || {}).flat().map(r => r.P || 0));
+  const act = D.players.filter(p => !p.retired);
+  // what's next: unplayed fixtures of the current round in every competition
+  const C = (D.cups && D.cups.comps) || {}, next = [];
+  for (const [k, c] of Object.entries(C)) { const pend = (c.fixtures || []).filter(f => !f.score); if (!pend.length) continue;
+    const st = pend[0].stage; pend.filter(f => f.stage === st).slice(0, 2).forEach(f => next.push({k, comp: c.name, f})); }
+  const fx = x => `<a class="hb-fx" href="#/cups/${esc(x.k)}"><small>${esc(x.comp)} · ${esc(x.f.stage)}${x.f.leg ? ` · leg ${x.f.leg}` : ""}</small>
+    <span class="hb-t">${crest(x.f.home)}<b>${esc(x.f.home)}</b></span><em>vs</em><span class="hb-t a"><b>${esc(x.f.away)}</b>${crest(x.f.away)}</span></a>`;
+  const last = D.matches.slice(-8).reverse();
+  const chip = m => `<a class="hb-res" href="#/results" title="${esc(m.comp)}">${crest(m.home)}<b>${m.score.home}–${m.score.away}</b>${crest(m.away)}</a>`;
+  // title races: leader, gaps and a points bar
+  const race = l => { const R = (D.tables[l] || []).slice(0, 5); if (!R.length) return ""; const top = R[0].PTS || 1;
+    return `<article class="rc" style="--clubc:${clubColor(R[0].team)}"><header><h3>${esc(l)}</h3><a href="#/leagues/${slug(l)}">Table</a></header>
+      <div class="rc-lead">${crest(R[0].team)}<div><small>Leaders</small><b>${cLink(R[0].team)}</b><span>${R[0].PTS} pts · ${R[0].P} played · GD ${R[0].GD > 0 ? "+" : ""}${R[0].GD}</span></div></div>
+      <ol class="rc-list" start="2">${R.slice(1).map((r, i) => `<li><span class="rc-n">${i + 2}</span>${crest(r.team)}<span class="rc-t">${cLink(r.team)}</span><span class="rc-bar"><i style="width:${Math.max(8, r.PTS / top * 100)}%;background:${clubColor(r.team)}"></i></span><span class="rc-g">${r.PTS - top}</span></li>`).join("")}</ol></article>`; };
+  // cups: where each competition stands
+  const cupTile = ([k, c]) => { const pend = (c.fixtures || []).filter(f => !f.score), done = (c.fixtures || []).filter(f => f.score);
+    const status = c.champion && c.champion !== "None" ? `<b class="cp-win">🏆 ${esc(c.champion)}</b>` : pend.length ? `<b>${esc(pend[0].stage)}</b><small>${pend.filter(f => f.stage === pend[0].stage).length} to play</small>` : done.length ? `<b>${esc(done[done.length - 1].stage)}</b><small>played</small>` : `<small>Not drawn yet</small>`;
+    return `<a class="cp" href="#/cups/${esc(k)}"><span class="cp-n">${esc(c.name)}</span>${status}</a>`; };
+  // season leaders
+  const lead = (key, title, fmt = v => v, filt = r => true) => { const L = (rows || []).filter(r => r[key] && filt(r)).sort((a, b) => b[key] - a[key] || a.apps - b.apps).slice(0, 5);
+    return `<article class="ld"><h3>${title}</h3><ol>${L.map((r, i) => `<li class="${i ? "" : "top"}"><span class="ld-n">${i + 1}</span><span class="ld-p">${pLink(r.name)}<small>${esc(r.club || "")}</small></span><b>${fmt(r[key])}</b></li>`).join("") || `<li class="mute">No games yet</li>`}</ol></article>`; };
+  const news = (D.news || []).slice().sort((a, b) => b.t - a.t).slice(0, 3), tr = [...D.transfers].sort((a, b) => b.t - a.t).slice(0, 6);
+  return `<section class="hb">
+    <div class="hb-main"><div class="hb-kick"><span>Season ${esc(D.season)}</span>${md ? `<span>Matchday ${md}</span>` : ""}<span class="chip ${D.window_open ? "go" : "stop"}">Transfer window ${D.window_open ? "open" : "closed"}</span></div>
+      <h1 class="hb-date">${gd ? `<small>${gd.toLocaleDateString("en-GB", {weekday: "long"})}</small>${gd.toLocaleDateString("en-GB", {day: "numeric", month: "long"})} <span>${gd.getFullYear()}</span>` : "SSA FC"}</h1>
+      <p class="hb-sub">The archive of the SSA FC roleplay: every footballer, club, manager, table, trophy and transfer.</p>
+      <div class="hb-counts"><a href="#/players"><b>${act.length}</b>footballers</a><a href="#/clubs"><b>${D.clubs.filter(c => c.league).length}</b>clubs</a><a href="#/managers"><b>${managersAll().length}</b>managers</a><a href="#/results"><b>${D.matches.length}</b>matches simmed</a></div></div>
+    <aside class="hb-next"><h2>Next up</h2>${next.length ? next.slice(0, 4).map(fx).join("") : `<p class="hb-none">No fixtures waiting. The next round hasn't been drawn yet.</p>`}<a class="hb-all" href="#/cups">All competitions</a></aside>
+    ${last.length ? `<div class="hb-ticker"><span>Latest</span><div>${last.map(chip).join("")}</div></div>` : ""}
+  </section>
+  ${homeYou(u)}
+  <section class="hs"><header class="hs-h"><h2>Title races</h2><a href="#/leagues">All tables</a></header><div class="rc-grid">${LEAGUES.map(race).join("")}</div></section>
+  <section class="hs"><header class="hs-h"><h2>Europe and cups</h2><a href="#/cups">All competitions</a></header><div class="cp-grid">${Object.entries(C).map(cupTile).join("")}</div></section>
   ${overview()}
-  <h2 class="sec">League tables <a class="more" href="#/leagues">See full tables</a></h2>
-  <div class="grid g3">${LEAGUES.filter(l => D.tables[l]).map(l => `<div class="card"><h3><span>${l}</span><a href="#/leagues/${slug(l)}">Full table</a></h3>${leagueTable(D.tables[l].slice(0, 4), true)}</div>`).join("")}</div>
-
-  <div class="grid g2" style="margin-top:4px">
-   <div><h2 class="sec">Top scorers ${ss ? `<small>${esc(ss)}</small>` : ""} <a class="more" href="#/stats">All stats</a></h2>
-    <div class="card"><table class="tbl"><tbody>${leaders(rows, "goals", 6)}</tbody></table></div></div>
-   <div><h2 class="sec">Latest transfers <a class="more" href="#/transfers">All transfers</a></h2>
-    <div class="card"><table class="tbl"><tbody>${tr.map(t => `<tr><td>${pLink(t.player)}<br><small class="mute">${esc(t.from)} to ${esc(t.to)}</small></td><td class="n fee">${t.fee ? money(t.fee) : "Free"}</td></tr>`).join("")}</tbody></table></div></div>
-  </div>
-  ${D.matches.length ? `<h2 class="sec">Latest results <a class="more" href="#/results">All results</a></h2><div class="grid g2">${D.matches.slice(-2).reverse().map(matchCard).join("")}</div>` : ""}`;
+  <section class="hs"><header class="hs-h"><h2>Season leaders ${ss ? `<small>${esc(ss)}</small>` : ""}</h2><a href="#/stats">All stats</a></header>
+    <div class="ld-grid">${lead("goals", "Goals")}${lead("assists", "Assists")}${lead("rating", "Average rating", v => (+v).toFixed(2), r => r.apps >= 10)}${lead("cs", "Clean sheets")}</div></section>
+  <section class="hs hs-split"><div><header class="hs-h"><h2>News</h2><a href="#/news">All news</a></header>
+      <div class="nw">${news.map((n, i) => `<a class="nw-i${i ? "" : " big"}" href="#/news">${n.imgs && n.imgs[0] ? `<span class="nw-img" style="background-image:url('${esc(n.imgs[0])}')"></span>` : ""}<span class="nw-t"><small>${date(n.t)}${n.author ? " · " + esc(n.author) : ""}</small><b>${esc(n.title)}</b></span></a>`).join("") || `<p class="mute">No news yet.</p>`}</div></div>
+    <div><header class="hs-h"><h2>Transfers</h2><a href="#/transfers">All transfers</a></header>
+      <ul class="tf">${tr.map(t => `<li>${crest(t.to)}<span>${pLink(t.player)}<small>${esc(t.from)} → ${esc(t.to)}${t.loan ? " · loan" : ""}</small></span><b>${t.fee ? money(t.fee) : "Free"}</b></li>`).join("")}</ul></div></section>
+  ${D.matches.length ? `<section class="hs"><header class="hs-h"><h2>Latest results</h2><a href="#/results">All results</a></header><div class="grid g2">${D.matches.slice(-3).reverse().map(matchCard).join("")}</div></section>` : ""}`;
 };
+// "your corner": your club, your best OCs and your managers, or a nudge to log in
+function homeYou(u) {
+  if (!u) { const fav = favClub(); return fav || (D.api ? `<section class="yc yc-out"><div><b>Make this page yours</b><p>Log in with Discord to see your club, your OCs and your managers right here.</p></div><a class="btn" href="${esc(D.api)}/login">Log in with Discord</a></section>` : ""); }
+  const ocs = D.players.filter(p => p.o === u.id && !p.retired).sort((a, b) => b.ovr - a.ovr), clubs = D.clubs.filter(c => c.league && c.m === u.id), mm = managersAll().filter(m => m.owner === u.id);
+  if (!ocs.length && !clubs.length && !mm.length) return "";
+  const clubCard = c => { const R = D.tables[c.league] || [], i = R.findIndex(r => norm(r.team) === norm(c.name)), r = R[i], gap = r && R[0] ? R[0].PTS - r.PTS : null;
+    return `<a class="yc-club" href="#/club/${encodeURIComponent(c.id)}" style="--clubc:${clubColor(c.name)}">${crest(c.name)}<span><b>${esc(c.name)}</b><small>${r ? `${i + 1}${["st", "nd", "rd"][i] || "th"} in the ${esc(c.league)} · ${r.PTS} pts${gap ? ` · ${gap} behind` : i === 0 ? " · top" : ""}` : esc(c.league || "")}</small></span></a>`; };
+  return `<section class="yc"><header class="hs-h"><h2>Your corner</h2><a href="#/profile">Your profile</a></header>
+    <div class="yc-grid">${clubs.length ? `<div class="yc-box"><h3>Your clubs</h3>${clubs.slice(0, 3).map(clubCard).join("")}</div>` : ""}
+      ${ocs.length ? `<div class="yc-box"><h3>Your OCs <small>${ocs.length}</small></h3><div class="yc-ocs">${ocs.slice(0, 6).map(p => `<a href="#/player/${encodeURIComponent(p.id)}"><span class="yc-ov">${p.ovr}</span><b>${esc(p.name)}</b><small>${esc(p.pos)} · ${esc(p.club)}</small></a>`).join("")}</div></div>` : ""}
+      ${mm.length ? `<div class="yc-box"><h3>Your managers</h3>${mm.slice(0, 4).map(m => `<a class="yc-mg" href="#/manager/${encodeURIComponent(m.id)}">${mgrFace(m)}<span><b>${esc(m.shown || m.name)}</b><small>${esc(m.club || "No club")}${m.ovr ? ` · ${m.ovr}` : ""}</small></span></a>`).join("")}</div>` : ""}
+      <div class="yc-box yc-go"><h3>Jump to</h3><a href="#/ut">⚡ Ultimate Team</a>${clubs.length ? `<a href="#/edit/club/${encodeURIComponent(clubs[0].id)}">✏️ Edit ${esc(clubs[0].name)}</a>` : ""}<a href="#/transfers">💸 Transfer market</a><a href="#/profile">👤 Profile</a></div></div></section>`;
+}
 
 /* Home: who's on top right now: players, clubs, managers and national teams */
 let OVW = null;
@@ -3906,10 +3942,12 @@ function bulkRun() {
   if (!ps.length) { out.innerHTML = `<p class="hint">None of your OCs match that filter.</p>`; return; }
   const key = {overall: "overall", team: "team", indiv: "indiv", impact: "impact", afford: "overall"}[PROF.sort];
   out.innerHTML = `<div class="bulk" id="bk-list"></div><p class="hint" id="bk-prog">Checking 0 of ${ps.length}…</p>`;
-  let i = 0; const run = PROF.run = Symbol();
+  let i = 0; const run = PROF.run = Symbol(), used = {};
   const step = () => {
     if (PROF.run !== run || !$("#bk-list")) return;
-    const p = ps[i], rows = bestFits(p).filter(x => PROF.sort !== "afford" || x.afford).sort((a, b) => b[key] - a[key]).slice(0, 3);
+    const pen = x => (used[x.c.id] || 0) * (key === "overall" ? 15 : key === "team" ? 10 : 4);
+    const p = ps[i], rows = bestFits(p).filter(x => PROF.sort !== "afford" || x.afford).sort((a, b) => (b[key] - pen(b)) - (a[key] - pen(a))).slice(0, 3);
+    rows.forEach(x => used[x.c.id] = (used[x.c.id] || 0) + 1);
     const tag = x => x.starts ? (x.f.v[1] === "Starts" ? `<span class="vt first">Starts</span>` : `<span class="vt rotation">Rotation</span>`) : x.f.v[1] === "The Foden trap" ? `<span class="vt trap">Foden trap</span>` : `<span class="vt backup">Backup</span>`;
     $("#bk-list").insertAdjacentHTML("beforeend", `<div class="bulk-row"><div class="bulk-p">${sticker(p)}<div><b>${esc(p.name)}</b><small>${p.ovr} ${esc(p.pos)} · ${esc(p.club)}</small><a class="ghostlink" href="#/fit/${encodeURIComponent(p.id)}/best" style="margin:0">All clubs</a></div></div>
       <ol class="bulk-fits">${rows.map(x => `<li><a href="#/fit/${encodeURIComponent(p.id)}/${encodeURIComponent(x.c.id)}">${crest(x.c.name)}<span><b>${esc(x.c.name)}</b> ${tag(x)}<small>${x.starts ? `starts at ${x.pos} (${x.r})` : `${x.pos} ${x.r ?? ""}, #${x.rank} there`} · team ${x.f.sb.toFixed(1)} → ${x.f.sa.toFixed(1)}${x.afford ? "" : ` · <span class="neg">can't afford</span>`}</small></span></a></li>`).join("") || `<li class="hint">No club fits.</li>`}</ol></div>`);

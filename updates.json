@@ -1830,5 +1830,27 @@
     "Moving a manager to another club (staff) leaves his old club without one, and sims follow him to his new club"
    ]
   ]
+ },
+ {
+  "v": "15.2.0",
+  "title": "A new home page",
+  "items": [
+   [
+    "new",
+    "Redesigned home page: a matchday board with the in-story date, what's up next and the latest results"
+   ],
+   [
+    "new",
+    "Title races with the gap to the leader, Europe and cups at a glance, and season leaders"
+   ],
+   [
+    "new",
+    "Your corner on the home page shows your OCs, clubs and managers"
+   ],
+   [
+    "fix",
+    "Best fit no longer suggests the same clubs every time"
+   ]
+  ]
  }
 ]
