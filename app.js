@@ -428,7 +428,7 @@ function overview() {
     const act = D.players.filter(p => !p.retired);
     const clubs = D.clubs.filter(c => c.league).map(c => { const sq = act.filter(p => norm(p.club) === norm(c.name)); const [xi] = currentXi(c, sq); return {c, r: xi.length ? xiScore(xi) : 0, n: sq.length}; }).filter(x => x.n).sort((a, b) => b.r - a.r);
     OVW = {built: D.built, players: act.slice().sort((a, b) => b.ovr - a.ovr || (b.value || 0) - (a.value || 0)).slice(0, 5), clubs: clubs.slice(0, 5),
-      managers: (D.managers || []).slice().sort((a, b) => (b.ovr || 0) - (a.ovr || 0)).slice(0, 5),
+      managers: managersAll().filter(m => m.ovr).slice(0, 5),
       nations: Object.keys(D.nations || {}).filter(k => (D.nations[k].squad || []).length).map(k => { const named = ntSquad(k), [xi] = named.length ? currentXi({name: k, lineup: D.nations[k].lineup}, named) : [[]];
         return {k, r: xi.length ? xiScore(xi) : 0, n: D.nations[k].squad.length, mgr: D.nations[k].manager}; }).filter(x => x.r).sort((a, b) => b.r - a.r).slice(0, 5)};
   }
@@ -448,8 +448,9 @@ function overview() {
     sub: `${esc(p.pos || "")} · ${esc(p.club || "Free Agent")}`, val: p.ovr, lbl: "overall"}));
   const C = OVW.clubs.map(x => ({name: x.c.name, href: `#/club/${encodeURIComponent(x.c.id)}`, color: clubColor(x.c.name), art: crest(x.c.name), ico: crest(x.c.name),
     sub: `${esc(x.c.league || "")}${x.c.manager ? " · " + esc(x.c.manager) : ""}`, val: x.r.toFixed(1), lbl: "team rating"}));
-  const M = OVW.managers.map(m => ({name: m.name, href: `#/manager/${encodeURIComponent((managersAll().find(x => sameMgr(x.name, m.name)) || {id: slug(m.name)}).id)}`, color: clubColor(m.club),
-    art: `<span class="tp-pic mgr">${ini(m.name)}</span>`, ico: `<span class="tp-pic mgr">${ini(m.name)}</span>`, sub: `${esc(m.club || "No club")}${m.tier ? ` · Tier ${esc(m.tier)}` : ""}`, val: m.ovr ?? "–", lbl: "manager rating"}));
+  const M = OVW.managers.map(m => ({name: m.shown || m.name, href: `#/manager/${encodeURIComponent(m.id)}`, color: clubColor(m.club),
+    art: m.prof && m.prof.img ? `<span class="tp-pic img" style="background-image:url('${esc(m.prof.img)}')"></span>` : `<span class="tp-pic mgr">${ini(m.shown || m.name)}</span>`,
+    ico: m.prof && m.prof.img ? `<span class="tp-pic img" style="background-image:url('${esc(m.prof.img)}')"></span>` : `<span class="tp-pic mgr">${ini(m.shown || m.name)}</span>`, sub: `${esc(m.club || "No club")}${m.tier ? ` · Tier ${esc(m.tier)}` : ""}`, val: m.ovr ?? "–", lbl: "manager rating"}));
   const N = OVW.nations.map(x => ({name: x.k, href: `#/nations/${encodeURIComponent(x.k)}`, color: "var(--blue)", art: `<span class="tp-flag">${flagImg(x.k)}</span>`, ico: `<span class="tp-flag sm">${flagImg(x.k)}</span>`,
     sub: `${x.mgr ? esc(x.mgr) : "No manager"} · ${x.n} called up`, val: x.r.toFixed(1), lbl: "team rating"}));
   return `<section class="tops"><div class="tops-hd"><h2>Top of SSA</h2><span class="tops-live" title="Checks for new data every 30 seconds"><i></i>LIVE</span><p id="tops-when">Updated ${new Date(D.built * 1000).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"})}</p></div>
