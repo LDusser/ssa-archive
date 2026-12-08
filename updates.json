@@ -1751,6 +1751,10 @@
    ],
    [
     "new",
+    "Managers can be edited: picture, bio, nationality, age, coaching style and attributes by their player; rating and tier by staff"
+   ],
+   [
+    "new",
     "Managers now matter in sims: a manager rated above 80 gives their team slightly more chances, below 80 slightly fewer"
    ],
    [

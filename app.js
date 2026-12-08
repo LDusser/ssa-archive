@@ -986,6 +986,28 @@ V.edit = (kind, id) => {
   const u = me();
   if (!D.api) return `<div class="empty">Editing isn't switched on yet.</div>`;
   if (!u) return `<h1 class="page">Log in first</h1><p class="sub">Log in with Discord so the site knows which players and clubs are yours.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`;
+  if (kind === "manager") {
+    const m = managersAll().find(x => x.id === decodeURIComponent(id || ""));
+    if (!m) return `<div class="empty">No manager called that.</div>`;
+    if (!canMgr(m)) return `<div class="empty">Only ${esc(m.name)}'s player or SSA staff can edit this manager.</div>`;
+    const st = isStaff(u), A = mgrAttrs(m), pf = m.prof || {};
+    const at = ([k, l, d]) => `<div class="attr"><div class="attr-top"><div><b>${l}</b><small>${d}</small></div><output>${A[k]}</output></div><input type="range" min="1" max="99" name="attrs.${k}" value="${A[k]}" aria-label="${l}"><span class="tier">${tierWord(A[k])}</span></div>`;
+    return `<a class="back" href="#/manager/${encodeURIComponent(m.id)}">Back to ${esc(m.shown || m.name)}</a><h1 class="page">Edit ${esc(m.shown || m.name)}</h1>
+    <form class="edit" data-kind="club" data-id="manager:${esc(m.id)}" data-label="${esc(m.name)}">
+      <div class="grid g2">
+        <div class="card"><h3>Profile</h3>
+          <div class="mg-pic">${mgrFace(m, true)}<label class="fld">Picture<input type="file" accept="image/png,image/jpeg,image/webp"><small>A square picture works best.</small></label></div>
+          ${st ? `<label class="fld">Name<input name="name" value="${esc(m.shown || m.name)}" maxlength="60"></label>` : ""}
+          <div class="g2 grid" style="gap:10px">${st ? `<label class="fld">Manager rating<input name="ovr" type="number" min="40" max="99" value="${m.ovr || ""}"><small>Changes their effect on sims.</small></label>
+            <label class="fld">Tier<select name="tier">${["", "I", "II", "III", "IV"].map(t => `<option value="${t}"${(m.tier || "") === t ? " selected" : ""}>${t ? "Tier " + t : "No tier"}</option>`).join("")}</select></label>` : `<p class="hint">Rating ${m.ovr || "–"}${m.tier ? ` · Tier ${esc(m.tier)}` : ""}. Staff set the rating and tier.</p>`}
+            <label class="fld">Nationality<input name="nation" value="${esc(pf.nation || "")}" maxlength="40"></label>
+            <label class="fld">Age<input name="age" value="${esc(pf.age || "")}" maxlength="4"></label></div>
+          <label class="fld">Coaching style<input name="style" value="${esc(pf.style || "")}" maxlength="60" placeholder="e.g. Gegenpress obsessive"></label>
+          <label class="fld">Bio<textarea name="bio" rows="5" maxlength="900">${esc(pf.bio || "")}</textarea></label></div>
+        <div class="card"><h3>Attributes</h3><p class="hint" style="margin-top:0">Shown on their page. The rating above is what counts in sims.</p>${MGR_ATTRS.map(at).join("")}</div>
+      </div>
+      <div class="actions"><button class="btn" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
+  }
   if (kind === "nation") {
     const n = decodeURIComponent(id), nt = D.nations[n];
     if (!nt || !canNation(n)) return `<div class="empty">Only ${esc(n)}'s manager or SSA staff can manage this team.</div>`;
@@ -1433,7 +1455,7 @@ function bindEdit() {
   const fileIn = form.querySelector('input[type=file]');
   if (fileIn) fileIn.onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { form._img = await shrink(f); const prev = form.querySelector(".stk-face, .crest"); if (prev) { if (prev.classList.contains("crest")) prev.outerHTML = `<img class="crest logo" src="${form._img}" alt="">`; else { prev.style.backgroundImage = `url('${form._img}')`; prev.classList.add("has-img"); const i = prev.querySelector(".stk-ini"); if (i) i.remove(); } } }
+    try { form._img = await shrink(f); const prev = form.querySelector(".stk-face, .crest, .mg-av"); if (prev && prev.classList.contains("mg-av")) { prev.classList.add("img"); prev.style.backgroundImage = `url('${form._img}')`; } else if (prev) { if (prev.classList.contains("crest")) prev.outerHTML = `<img class="crest logo" src="${form._img}" alt="">`; else { prev.style.backgroundImage = `url('${form._img}')`; prev.classList.add("has-img"); const i = prev.querySelector(".stk-ini"); if (i) i.remove(); } } }
     catch (err) { form.querySelector(".status").textContent = err.message; }
   };
   form.onsubmit = async e => {
@@ -3631,7 +3653,9 @@ function managersAll() {
   for (const m of D.managers || []) add(m.name, {ovr: m.ovr, tier: m.tier, club: m.club});
   for (const c of D.clubs) if (c.manager) add(c.manager, {club: c.name, clubId: c.id, owner: c.m || ""});
   for (const [k, n] of Object.entries(D.nations || {})) if (n.manager) add(n.manager, {nations: [k], owner: n.m || ""});
-  for (const m of list) { const c = m.club && clubByName[norm(m.club)]; if (c) { m.clubId = c.id; m.owner ||= c.m || ""; } }
+  for (const m of list) { const c = m.club && clubByName[norm(m.club)]; if (c) { m.clubId = c.id; m.owner ||= c.m || ""; }
+    const x = (D.mgrx || {})[m.id] || Object.values(D.mgrx || {}).find(v => sameMgr(v.name, m.name));       // edits made on the site win
+    if (x) { m.prof = x; if (x.ovr) m.ovr = x.ovr; if (x.tier) m.tier = x.tier; if (x.name) m.shown = x.name; } }
   list.sort((a, b) => (b.ovr || 0) - (a.ovr || 0) || a.name.localeCompare(b.name));
   MGRS = {built: D.built, list}; return list;
 }
@@ -3639,6 +3663,10 @@ function managersAll() {
 const MGR_ATTRS = [["tac", "Tactics", "Reading games and setting the team up"], ["mot", "Motivation", "Getting more out of players, especially late on"], ["man", "Man-management", "Keeping the dressing room happy"],
   ["yth", "Youth development", "Bringing young players through"], ["dis", "Discipline", "Fewer silly fouls and cards"], ["adp", "Adaptability", "Changing things when the game turns"]];
 function mgrAttrs(m) {
+  if (m.prof && m.prof.attrs && Object.keys(m.prof.attrs).length) { const g = mgrAttrsGen(m); return {...g, ...m.prof.attrs}; }
+  return mgrAttrsGen(m);
+}
+function mgrAttrsGen(m) {
   const base = m.ovr || 70; let h = 2166136261; for (const ch of norm(m.name)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
   return Object.fromEntries(MGR_ATTRS.map(([k]) => [k, Math.max(40, Math.min(99, Math.round(base - 6 + r() * 12)))]));
@@ -3652,14 +3680,16 @@ function mgrRecord(m) {
   r.form = r.form.slice(-5); return r;
 }
 const mgrTrophies = m => (D.cabinet || []).filter(t => t.manager && sameMgr(t.manager, m.name));
+const canMgr = m => { const u = me(); return !!u && (isStaff(u) || (m.owner && m.owner === u.id)); };
+const mgrFace = (m, big) => m.prof && m.prof.img ? `<span class="mg-av${big ? " big" : ""} img" style="background-image:url('${esc(m.prof.img)}')"></span>` : `<span class="mg-av${big ? " big" : ""}">${mgrIni(m.shown || m.name)}</span>`;
 const mgrIni = n => esc((n || "?").split(/\s+/).filter(w => /^[A-Za-zÀ-ÿ]/.test(w)).map(w => w[0]).slice(0, 2).join("").toUpperCase());
 
 V.managers = () => {
   const L = managersAll();
   return `<h1 class="page">Managers</h1><p class="sub">${L.length} managers across SSA. Better managers give their side a small edge in match sims.</p>
     <div class="mg-grid">${L.map(m => { const c = m.club && clubByName[norm(m.club)];
-      return `<a class="mg-card" href="#/manager/${encodeURIComponent(m.id)}" style="--clubc:${clubColor(m.club)}"><span class="mg-av">${mgrIni(m.name)}</span>
-        <span class="mg-n"><b>${esc(m.name)}</b><small>${c ? crest(c.name) + " " + esc(c.name) : m.nations.length ? flagImg(m.nations[0]) + " " + esc(m.nations[0]) : "No club"}</small></span>
+      return `<a class="mg-card" href="#/manager/${encodeURIComponent(m.id)}" style="--clubc:${clubColor(m.club)}">${mgrFace(m)}
+        <span class="mg-n"><b>${esc(m.shown || m.name)}</b><small>${c ? crest(c.name) + " " + esc(c.name) : m.nations.length ? flagImg(m.nations[0]) + " " + esc(m.nations[0]) : "No club"}</small></span>
         <span class="mg-r">${m.ovr ? `<b>${m.ovr}</b><small>${m.tier ? "Tier " + esc(m.tier) : "rating"}</small>` : `<small class="mute">unrated</small>`}</span></a>`; }).join("")}</div>`;
 };
 V.manager = (id, tab = "overview") => {
@@ -3668,11 +3698,12 @@ V.manager = (id, tab = "overview") => {
   const c = m.club && clubByName[norm(m.club)], A = mgrAttrs(m), R = mgrRecord(m), T = mgrTrophies(m), own = m.owner && (D.users || {})[m.owner];
   const row = (D.tables[c?.league] || []), pos = c ? row.findIndex(r => norm(r.team) === norm(c.name)) : -1, t = (c && c.tactics) || {};
   const tabs = [["overview", "Overview"], ["record", "Record"], ["trophies", `Trophies${T.length ? ` (${T.length})` : ""}`]];
-  const head = `<section class="mg-hero" style="--clubc:${clubColor(m.club)}"><span class="mg-av big">${mgrIni(m.name)}</span>
-    <div class="mg-hi"><small>Manager${m.tier ? ` · Tier ${esc(m.tier)}` : ""}</small><h1>${esc(m.name)}</h1>
+  const pf = m.prof || {};
+  const head = `<section class="mg-hero" style="--clubc:${clubColor(m.club)}">${mgrFace(m, true)}
+    <div class="mg-hi"><small>Manager${m.tier ? ` · Tier ${esc(m.tier)}` : ""}${pf.nation ? ` · ${esc(pf.nation)}` : ""}${pf.age ? ` · ${esc(pf.age)}` : ""}</small><h1>${esc(m.shown || m.name)}</h1>
       <p>${c ? `${crest(c.name)} <a href="#/club/${encodeURIComponent(c.id)}">${esc(c.name)}</a> · ${esc(c.league || "")}${pos >= 0 ? ` · ${pos + 1}${["st", "nd", "rd"][pos] || "th"}` : ""}` : "Without a club"}${m.nations.length ? ` · ${m.nations.map(n => `${flagImg(n)} <a href="#/nations/${encodeURIComponent(n)}">${esc(n)}</a>`).join(", ")}` : ""}</p>
       ${own ? `<p class="mg-own">${own.avatar ? `<img src="${esc(own.avatar)}" alt="">` : ""}Played by ${esc(own.name)}</p>` : ""}</div>
-    <div class="mg-big">${m.ovr ? `<b>${m.ovr}</b><small>manager rating</small>` : `<small>No rating yet</small>`}</div></section>
+    <div class="mg-big">${m.ovr ? `<b>${m.ovr}</b><small>manager rating</small>` : `<small>No rating yet</small>`}${canMgr(m) ? `<a class="btn sm mg-edit" href="#/edit/manager/${encodeURIComponent(m.id)}">✏️ Edit</a>` : ""}</div></section>
     <nav class="chips mg-tabs">${tabs.map(([k, l]) => `<a class="${tab === k ? "on" : ""}" href="#/manager/${encodeURIComponent(m.id)}/${k}">${l}</a>`).join("")}</nav>`;
   if (tab === "record") return head + `<div class="fr-nums prof-nums"><div><b>${R.P}</b><small>games</small></div><div><b>${R.W}-${R.D}-${R.L}</b><small>won-drawn-lost</small></div>
       <div><b>${R.P ? Math.round(R.W / R.P * 100) : 0}%</b><small>win rate</small></div><div><b>${R.GF}:${R.GA}</b><small>goals</small></div></div>
@@ -3681,8 +3712,8 @@ V.manager = (id, tab = "overview") => {
     ${R.games.length ? `<div class="grid g2">${R.games.slice(-8).reverse().map(matchCard).join("")}</div>` : `<div class="empty card">No recorded games yet.</div>`}`;
   if (tab === "trophies") return head + (T.length ? `<div class="grid g3">${T.map(x => `<div class="card mg-tro"><span class="mg-cup">🏆</span><div><b>${esc(x.trophy)}</b><small>${esc(x.season)}${x.club ? " · " + esc(x.club) : ""}${x.nation ? " · " + esc(x.nation) : ""}</small>${x.note ? `<p>${esc(x.note)}</p>` : ""}</div></div>`).join("")}</div>` : `<div class="empty card">No trophies yet.</div>`);
   const boost = mgrBoost(m);
-  return head + `<div class="grid g2"><div class="card"><h3>Attributes</h3><div class="mg-attrs">${MGR_ATTRS.map(([k, l, d]) => `<div class="mg-at" title="${esc(d)}"><span>${l}</span><i><b style="width:${A[k]}%"></b></i><em>${A[k]}</em></div>`).join("")}</div>
-      <p class="hint">Built from the manager rating.</p></div>
+  return head + (pf.bio || pf.style ? `<div class="card mg-bio">${pf.style ? `<span class="tag blue">${esc(pf.style)}</span>` : ""}${pf.bio ? `<p>${esc(pf.bio).replace(/\n/g, "<br>")}</p>` : ""}</div>` : "") + `<div class="grid g2"><div class="card"><h3>Attributes</h3><div class="mg-attrs">${MGR_ATTRS.map(([k, l, d]) => `<div class="mg-at" title="${esc(d)}"><span>${l}</span><i><b style="width:${A[k]}%"></b></i><em>${A[k]}</em></div>`).join("")}</div>
+      <p class="hint">${pf.attrs && Object.keys(pf.attrs).length ? "Set on the site." : "Built from the manager rating until someone sets them."}</p></div>
     <div class="card"><h3>In match sims</h3><p class="mg-imp ${boost > 0 ? "up" : boost < 0 ? "down" : ""}"><b>${boost > 0 ? "+" : ""}${boost}%</b> chances for their team</p>
       <p class="hint">Managers rated above 80 give their side a small boost in every sim; below 80 a small drop.</p>
       ${Object.keys(t).length ? `<h3 style="margin-top:14px">How they set up</h3><div class="tacsum">${["mentality", "press", "tempo", "width", "style"].filter(k => t[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === t[k])?.[1] || t[k])}</span>`).join(" ")}</div>` : ""}

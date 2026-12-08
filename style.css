@@ -2345,3 +2345,8 @@ body.uv-open{overflow:hidden}
 .tp-big{align-items:flex-end}.tp-big b{font-size:50px}
 .tp-hn b{font-size:21px;-webkit-line-clamp:2;white-space:normal}
 .tp-hn small{margin-bottom:2px}
+
+.mg-av.img{background:#222 center/cover;color:transparent}
+.mg-edit{margin-top:10px;align-self:flex-end}
+.mg-bio{margin-bottom:14px}.mg-bio p{margin:8px 0 0;line-height:1.6}
+.mg-pic{display:flex;gap:16px;align-items:center;margin-bottom:10px}.mg-pic .mg-av.big{width:80px;height:80px;font-size:26px}
