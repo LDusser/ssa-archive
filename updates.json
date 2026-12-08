@@ -2253,7 +2253,11 @@
    ],
    [
     "new",
-    "Staff can pin up to 3 games from the Results page to choose which of the latest games Home shows when several were played together. Pins stop applying once newer games are played"
+    "Staff can pin up to 3 games from the Results page to choose which of the latest games Home shows when several were played together. Pins stop applying once newer games are played. Fixed: a pin now counts for any game from the last 12 hours of play"
+   ],
+   [
+    "new",
+    "Results overview: filter by competition (with logos) and by stage (league phase, knockouts, finals, league games, friendlies), or search a club. Tiles show games, goals, goals per game, the biggest win, the top scorer and the club with most wins for what's shown"
    ]
   ]
  }

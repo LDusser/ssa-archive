@@ -3143,3 +3143,13 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .st-v{text-align:center;font:800 14px var(--disp);padding:4px 0;border-radius:6px;background:rgba(255,255,255,.06);font-variant-numeric:tabular-nums}
 .st-v.hi{color:#d8ff3e;background:rgba(216,255,62,.12)}
 @media (max-width:600px){.st,.ft{height:460px}}
+.res-comps{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:thin}
+.res-comps button{display:flex;align-items:center;gap:7px;white-space:nowrap;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--sheet);color:inherit;font:700 13px var(--sans);cursor:pointer}
+.res-comps button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.res-comps button span{display:grid;place-items:center;width:20px;height:20px}.res-comps img{width:20px!important;height:20px!important;object-fit:contain;border-radius:5px;background:#fff;padding:1px}
+.res-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.res-filters input{flex:1 1 200px}
+.res-stage{flex-wrap:wrap}
+.res-ov{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.res-ov span{display:flex;flex-direction:column;justify-content:center;min-width:90px;padding:10px 14px;border-radius:14px;background:var(--sheet);border:1px solid var(--line)}
+.res-ov b{font:900 22px/1.1 var(--disp);display:flex;align-items:center;gap:6px}.res-ov .wide b{font-size:17px}.res-ov small{font-size:11.5px;color:var(--mute);font-weight:600;margin-top:3px}
+.res-ov .crest,.res-ov img.crest.logo{width:22px!important;height:22px!important;margin:0!important}

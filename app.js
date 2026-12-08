@@ -163,7 +163,7 @@ function latestGames(n) {
   const all = D.matches.slice().sort((a, b) => gameDay(b) - gameDay(a) || stageW(b.comp) - stageW(a.comp) || (b.t || 0) - (a.t || 0));
   if (!n) return all;
   // staff can pick which games of the latest sitting go on Home; picks from an older sitting are ignored once newer games are played
-  const top = all.length ? gameDay(all[0]) : 0, pins = (D.home_pins || []).map(id => all.find(m => m.id === id)).filter(m => m && gameDay(m) === top);
+  const newest = Math.max(0, ...all.map(m => m.t || 0)), pins = (D.home_pins || []).map(id => all.find(m => m.id === id)).filter(m => m && newest - (m.t || 0) < 43200);
   return [...pins, ...all.filter(m => !pins.includes(m))].slice(0, n);
 }
 // the stats look: date on top, crests either side of the score, then shots, on target and possession
@@ -1233,12 +1233,29 @@ V.stats = () => {
 };
 
 let RES_N = 24;
-V.results = () => { RES_N = 24; return `<header class="pl-hero"><div><h1 class="page">Results</h1><p class="sub">Every game simmed on the site or in the server, newest first.${isStaff(me()) ? " Staff: pin games to choose which of the latest ones go on Home." : ""}</p></div>
+const RF = {comp: "", stage: "", q: ""};
+const RES_COMPS = ["Champions League", "Europa League", "Conference League", ...LEAGUES, "FA Cup", "EFL Cup", "Copa del Rey", "Coppa Italia", "DFB-Pokal", "Coupe de France", "Türkiye Kupası"];
+const resComp = m => RES_COMPS.find(c => String(m.comp || "").toLowerCase().startsWith(c.toLowerCase())) || (/friendly/i.test(m.comp || "") ? "Friendlies" : "Other");
+const resStage = m => { const c = String(m.comp || ""), w = stageW(c); return w === 100 ? "final" : w >= 60 ? "ko" : /league phase|group/i.test(c) ? "lp" : LEAGUES.includes(resComp(m)) ? "league" : "other"; };
+const RES_STAGES = [["", "All stages"], ["lp", "League phase"], ["ko", "Knockouts"], ["final", "Finals"], ["league", "League games"], ["other", "Friendlies & others"]];
+function resFiltered() { const q = norm(RF.q); return latestGames(0).filter(m => (!RF.comp || resComp(m) === RF.comp) && (!RF.stage || resStage(m) === RF.stage || (RF.stage === "ko" && resStage(m) === "final")) && (!q || norm(m.home + " " + m.away).includes(q))); }
+V.results = () => { RES_N = 24; const comps = [...new Set(D.matches.map(resComp))].sort((a, b) => (RES_COMPS.indexOf(a) + 1 || 99) - (RES_COMPS.indexOf(b) + 1 || 99));
+  return `<header class="pl-hero"><div><h1 class="page">Results</h1><p class="sub">Every game simmed on the site or in the server, newest first.${isStaff(me()) ? " Staff: pin up to 3 games to choose which of the latest ones go on Home." : ""}</p></div>
   <span class="seg res-seg"><button type="button" data-rv="ft" class="${SET.resview !== "stats" ? "on" : ""}">Full-time</button><button type="button" data-rv="stats" class="${SET.resview === "stats" ? "on" : ""}">Stats</button></span></header>
+  <nav class="res-comps"><button type="button" data-c="" class="${RF.comp ? "" : "on"}">🌍 All</button>${comps.map(c => `<button type="button" data-c="${esc(c)}" class="${RF.comp === c ? "on" : ""}"><span>${c === "Friendlies" || c === "Other" ? "⚽" : ftCompLogo(c)}</span>${esc(c)}</button>`).join("")}</nav>
+  <div class="filters pl-filters res-filters"><input id="rf-q" placeholder="Search a club…" value="${esc(RF.q)}"><span class="seg res-stage">${RES_STAGES.map(([k, l]) => `<button type="button" data-s="${k}" class="${RF.stage === k ? "on" : ""}">${l}</button>`).join("")}</span></div>
+  <div class="res-ov" id="res-ov"></div>
   <p class="mute" id="res-note" aria-live="polite"></p><div class="ft-grid res-grid" id="res-list"></div><div class="pl-more" id="res-more"><button class="btn" type="button">Show more</button></div>`; };
 function drawResults() {
   const box = $("#res-list"); if (!box) return;
-  const all = latestGames(0), staff = isStaff(me()), pins = D.home_pins || [];
+  const all = resFiltered(), staff = isStaff(me()), pins = D.home_pins || [];
+  const goals = all.reduce((t, m) => t + m.score.home + m.score.away, 0), big = all.slice().sort((a, b) => Math.abs(b.score.home - b.score.away) - Math.abs(a.score.home - a.score.away) || (b.score.home + b.score.away) - (a.score.home + a.score.away))[0];
+  const sc = {}; all.forEach(m => m.events.forEach(e => { if (/goal/.test(e.t) && e.t !== "own_goal" && !/^NPC\b/.test(e.who || "")) sc[e.who] = (sc[e.who] || 0) + 1; }));
+  const topS = Object.entries(sc).sort((a, b) => b[1] - a[1])[0];
+  const ow = {}; all.forEach(m => { const w = m.score.home > m.score.away ? m.home : m.score.away > m.score.home ? m.away : null; if (w) ow[w] = (ow[w] || 0) + 1; }); const topW = Object.entries(ow).sort((a, b) => b[1] - a[1])[0];
+  $("#res-ov").innerHTML = all.length ? `<span><b>${all.length}</b><small>games</small></span><span><b>${goals}</b><small>goals</small></span><span><b>${(goals / all.length).toFixed(2)}</b><small>goals a game</small></span>
+    ${big ? `<span class="wide"><b>${crest(big.home)} ${big.score.home}–${big.score.away} ${crest(big.away)}</b><small>biggest win · ${esc(big.comp)}</small></span>` : ""}
+    ${topS ? `<span class="wide"><b>${esc(ftShort(topS[0]))} · ${topS[1]}</b><small>top scorer here</small></span>` : ""}${topW ? `<span class="wide"><b>${crest(topW[0])} ${topW[1]}</b><small>most wins · ${esc(topW[0])}</small></span>` : ""}` : "";
   box.innerHTML = all.slice(0, RES_N).map(m => `<div class="res-item">${resCard(m)}${staff && m.id ? `<button type="button" class="res-pin${pins.includes(m.id) ? " on" : ""}" data-id="${esc(m.id)}" title="Show this game on Home">📌 ${pins.includes(m.id) ? "On Home" : "Pin to Home"}</button>` : ""}</div>`).join("") || '<div class="empty">No matches yet.</div>';
   $("#res-more").hidden = RES_N >= all.length;
   box.querySelectorAll(".res-pin").forEach(b => b.onclick = async () => {
@@ -5013,6 +5030,9 @@ function route() {
   $("#nav").classList.remove("open"); $("#burger").setAttribute("aria-expanded", "false");
   if (page === "results") {
     drawResults();
+    document.querySelectorAll(".res-comps button").forEach(b => b.onclick = () => { RF.comp = b.dataset.c; RES_N = 24; document.querySelectorAll(".res-comps button").forEach(x => x.classList.toggle("on", x === b)); drawResults(); });
+    document.querySelectorAll(".res-stage button").forEach(b => b.onclick = () => { RF.stage = b.dataset.s; RES_N = 24; document.querySelectorAll(".res-stage button").forEach(x => x.classList.toggle("on", x === b)); drawResults(); });
+    $("#rf-q").oninput = e => { RF.q = e.target.value; RES_N = 24; drawResults(); };
     $("#res-more button").onclick = () => { RES_N += 24; drawResults(); };
     document.querySelectorAll(".res-seg button").forEach(b => b.onclick = () => { SET.resview = b.dataset.rv; saveSet(); document.querySelectorAll(".res-seg button").forEach(x => x.classList.toggle("on", x === b)); drawResults(); });
   }
