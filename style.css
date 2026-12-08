@@ -2807,3 +2807,27 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .cup-hero-k b{font:900 20px var(--disp)}.cup-hero-k small{font:600 11px var(--sans);letter-spacing:0;text-transform:none;opacity:.7}
 .cup-hero-k .champ{flex-direction:row;align-items:center;gap:10px;background:rgba(255,210,63,.16);border-color:rgba(255,210,63,.4)}.cup-hero-k .champ .crest,.cup-hero-k .champ img.crest.logo{width:30px;height:30px}.cup-hero-k .champ a{color:#fff}
 .chips.ut-pcats .opt{display:inline-flex;align-items:center;gap:6px}
+/* home: your clubs */
+.ycc-list{display:grid;gap:6px}
+.yc-club{display:grid!important;grid-template-columns:40px 1fr auto auto;gap:10px;align-items:center;padding:8px 10px!important;border:1px solid var(--line);background:linear-gradient(100deg,color-mix(in srgb,var(--clubc,#556) 20%,transparent),transparent 70%)!important;position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
+.yc-club::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--clubc)}
+.yc-club:hover{transform:translateX(3px);border-color:color-mix(in srgb,var(--clubc) 50%,var(--line))}
+.ycc-crest{display:grid;place-items:center}.ycc-crest .crest,.ycc-crest img.crest.logo{width:34px!important;height:34px!important}
+.ycc-t{display:flex;flex-direction:column;min-width:0}.ycc-t b{font:800 15px var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ycc-t small{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mute)}
+.ycc-t .lg-logo{width:13px;height:13px;padding:1px;border-radius:4px}.ycc-t .flag{width:16px}
+.ycc-pos{display:grid;place-items:center;grid-auto-flow:column;align-items:baseline;min-width:40px;padding:4px 8px;border-radius:9px;font:900 17px var(--disp);background:var(--line)}
+.ycc-pos small{font-size:10px;font-weight:700}.ycc-pos.top{background:#f5b301;color:#1a1200}.ycc-pos.ucl{background:color-mix(in srgb,#1fae55 25%,transparent);color:#1fae55}
+.ycc-pts{display:flex;flex-direction:column;align-items:flex-end;min-width:38px}.ycc-pts b{font:900 17px/1 var(--disp)}.ycc-pts small{font-size:11px;color:var(--mute);font-weight:700}
+.yc-box h3 small{font:700 12px var(--sans);color:var(--mute);margin-left:4px}
+/* team of the week: individual awards */
+.aw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.aw{--ac:#14a0ff;position:relative;display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;border:1px solid var(--line);text-decoration:none;color:inherit;overflow:hidden;
+  background:radial-gradient(90% 120% at 100% 0%,color-mix(in srgb,var(--ac) 22%,transparent),transparent 60%),var(--sheet);transition:transform .2s,border-color .2s}
+.aw:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ac) 55%,var(--line))}
+.aw-gold{--ac:#f5b301}.aw-cyan{--ac:#14d0ff}.aw-amber{--ac:#ff8a1f}.aw-violet{--ac:#9b5cff}.aw-green{--ac:#1fae55}.aw-blue{--ac:#4f7cff}
+.aw-face{flex:0 0 64px;height:64px;border-radius:16px;background:color-mix(in srgb,var(--tc) 50%,#222) center/cover;display:grid;place-items:center;font:900 20px var(--disp);color:#fff;box-shadow:0 0 0 2px var(--ac)}
+.aw-t{display:flex;flex-direction:column;min-width:0;gap:1px}.aw-t em{font:900 12px var(--disp);font-style:normal;letter-spacing:.12em;color:var(--ac)}.aw-t small{font-size:12px;color:var(--mute);font-weight:700}
+.aw-t b{font:800 17px/1.15 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.aw-t>span{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mute)}.aw-t .crest,.aw-t img.crest.logo{width:16px;height:16px}
+.aw-t i{font-style:normal;font-size:12.5px;font-weight:700;margin-top:2px}
+.aw.big{grid-column:span 2;padding:18px}.aw.big .aw-face{flex-basis:92px;height:92px;border-radius:20px}.aw.big .aw-t b{font-size:24px}.aw.big .aw-t em{font-size:15px}
+@media (max-width:640px){.aw.big{grid-column:auto}}

@@ -484,9 +484,10 @@ function homeYou(u) {
   const ocs = D.players.filter(p => p.o === u.id && !p.retired).sort((a, b) => b.ovr - a.ovr), clubs = D.clubs.filter(c => c.league && c.m === u.id), mm = managersAll().filter(m => m.owner === u.id);
   if (!ocs.length && !clubs.length && !mm.length) return "";
   const clubCard = c => { const R = D.tables[c.league] || [], i = R.findIndex(r => norm(r.team) === norm(c.name)), r = R[i], gap = r && R[0] ? R[0].PTS - r.PTS : null;
-    return `<a class="yc-club" href="#/club/${encodeURIComponent(c.id)}" style="--clubc:${clubColor(c.name)}">${crest(c.name)}<span><b>${esc(c.name)}</b><small>${r ? `${i + 1}${["st", "nd", "rd"][i] || "th"} in the ${esc(c.league)} · ${r.PTS} pts${gap ? ` · ${gap} behind` : i === 0 ? " · top" : ""}` : esc(c.league || "")}</small></span></a>`; };
+    return `<a class="yc-club" href="#/club/${encodeURIComponent(c.id)}" style="--clubc:${clubColor(c.name)}"><span class="ycc-crest">${crest(c.name)}</span><span class="ycc-t"><b>${esc(c.name)}</b><small>${lgFlag(c.league)} ${esc(c.league || "No league")}</small></span>
+      ${r ? `<span class="ycc-pos${i === 0 ? " top" : i < 4 ? " ucl" : ""}">${i + 1}<small>${["st", "nd", "rd"][i] || "th"}</small></span><span class="ycc-pts"><b>${r.PTS}</b><small>${gap ? `−${gap}` : "top"}</small></span>` : ""}</a>`; };
   return `<section class="yc"><header class="hs-h"><h2>Your corner</h2><a href="#/profile">Your profile</a></header>
-    <div class="yc-grid">${clubs.length ? `<div class="yc-box"><h3>Your clubs</h3>${clubs.slice(0, 3).map(clubCard).join("")}</div>` : ""}
+    <div class="yc-grid">${clubs.length ? `<div class="yc-box"><h3>Your clubs <small>${clubs.length}</small></h3><div class="ycc-list">${clubs.slice(0, 6).map(clubCard).join("")}</div>${clubs.length > 6 ? `<a class="yc-more" href="#/profile">See all ${clubs.length}</a>` : ""}</div>` : ""}
       ${ocs.length ? `<div class="yc-box"><h3>Your OCs <small>${ocs.length}</small></h3><div class="yc-ocs">${ocs.slice(0, 10).map(p => `<a href="#/player/${encodeURIComponent(p.id)}"><span class="yc-ov">${p.ovr}</span><b>${esc(p.name)}</b><small>${esc(p.pos)} · ${esc(p.club)}</small></a>`).join("")}</div>${ocs.length > 10 ? `<a class="yc-more" href="#/profile">See all ${ocs.length}</a>` : ""}</div>` : ""}
       ${mm.length ? `<div class="yc-box"><h3>Your managers</h3>${mm.slice(0, 4).map(m => `<a class="yc-mg" href="#/manager/${encodeURIComponent(m.id)}">${mgrFace(m)}<span><b>${esc(m.shown || m.name)}</b><small>${esc(m.club || "No club")}${m.ovr ? ` · ${m.ovr}` : ""}</small></span></a>`).join("")}</div>` : ""}
       <div class="yc-box yc-go"><h3>Jump to</h3><a href="#/ut">⚡ Ultimate Team</a>${clubs.length ? `<a href="#/edit/club/${encodeURIComponent(clubs[0].id)}">✏️ Edit ${esc(clubs[0].name)}</a>` : ""}<a href="#/transfers">💸 Transfer market</a><a href="#/profile">👤 Profile</a></div></div></section>`;
@@ -1810,6 +1811,25 @@ function totCandidates() {
   const list = Object.values(agg).filter(x => x.apps >= minApps).map(x => { const r = x.rs / x.apps; return {...x, r, score: r * 10 + 1.4 * (x.g + .6 * x.a) / x.apps + (x.p.pos === "GK" || ["CB", "LB", "RB"].includes(x.p.pos) ? 1.2 * x.cs / x.apps : 0)}; });
   return {list, label};
 }
+// individual awards for whatever the selection is: player of the week / season / tournament and the rest
+function totAwards(t) {
+  const {list} = totCandidates(); if (!list.length) return "";
+  const per = TOT.kind === "totw" ? "Week" : TOT.kind === "tots" ? "Season" : "Tournament", ab = TOT.kind === "totw" ? "POTW" : TOT.kind === "tots" ? "POTS" : "POTT";
+  const G = p => p.pos === "GK", DF = p => ["CB", "LB", "RB", "LWB", "RWB"].includes(p.pos), MF = p => ["CDM", "CM", "CAM", "LM", "RM"].includes(p.pos), FW = p => ["ST", "CF", "LW", "RW", "LF", "RF"].includes(p.pos);
+  const best = (f, k = "score") => list.filter(x => f(x)).sort((a, b) => (b[k] - a[k]) || (b.score - a.score))[0];
+  const A = [
+    [ab, `Player of the ${per}`, t.star || best(() => true), x => `${x.r.toFixed(2)} average · ${x.g}G ${x.a}A`, "gold"],
+    [TOT.kind === "tots" ? "YPOTS" : "YP", `Young Player of the ${per}`, best(x => x.p.age && x.p.age <= 21), x => `${x.p.age} years old · ${x.r.toFixed(2)} average`, "cyan"],
+    ["👟", "Golden Boot", best(x => x.g > 0, "g"), x => `${x.g} goal${x.g === 1 ? "" : "s"} in ${x.apps}`, "amber"],
+    ["🎯", "Playmaker", best(x => x.a > 0, "a"), x => `${x.a} assist${x.a === 1 ? "" : "s"} in ${x.apps}`, "violet"],
+    ["🧤", "Golden Glove", TOT.kind === "tots" ? best(x => G(x.p) && x.cs > 0, "cs") : best(x => G(x.p)), x => x.cs ? `${x.cs} clean sheet${x.cs === 1 ? "" : "s"}` : `${x.r.toFixed(2)} average`, "green"],
+    ["🛡️", `Defender of the ${per}`, best(x => DF(x.p)), x => `${x.r.toFixed(2)} average${x.cs ? ` · ${x.cs} clean sheets` : ""}`, "blue"],
+    ["⚙️", `Midfielder of the ${per}`, best(x => MF(x.p)), x => `${x.r.toFixed(2)} average · ${x.g}G ${x.a}A`, "blue"],
+    ["⚡", `Forward of the ${per}`, best(x => FW(x.p)), x => `${x.r.toFixed(2)} average · ${x.g}G ${x.a}A`, "blue"]].filter(a => a[2]);
+  return `<h2 class="sec">Individual awards <small class="tr-count">${esc(t.label || "")}</small></h2><div class="aw-grid">${A.map(([tag, title, x, line, tone], i) => `<a class="aw aw-${tone}${i === 0 ? " big" : ""}" href="#/player/${encodeURIComponent(x.p.id)}" style="--tc:${clubColor(x.club)}">
+    <span class="aw-face"${x.p.img ? ` style="background-image:url('${esc(x.p.img)}')"` : ""}>${x.p.img ? "" : esc(x.p.name.split(/\s+/).map(w => w[0]).join("").slice(0, 2))}</span>
+    <span class="aw-t"><em>${esc(tag)}</em><small>${esc(title)}</small><b>${esc(x.p.name)}</b><span>${crest(x.club)} ${esc(x.club)} · ${esc(x.p.pos)}</span><i>${esc(line(x))}</i></span></a>`).join("")}</div>`;
+}
 function totBuild() {
   const {list, label} = totCandidates(); if (list.length < 5) return {label, xi: null};
   const F = D.meta?.formations || {}, forms = ["4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "4-3-3 (attacking)", "3-4-3"].filter(f => F[f]);
@@ -1854,7 +1874,7 @@ V.tots = () => {
       <div class="tot-star">👑 <span>${TOT.kind === "totw" ? "Player of the week" : TOT.kind === "tots" ? "Player of the season" : "Player of the tournament"}</span><b>${esc(t.star.p.name)}</b><small>${t.star.r.toFixed(2)} average · ${esc(t.star.club)}</small></div></div>
       <div class="tot-pitch fpitch"><i class="box top"></i><i class="box bot"></i><i class="six top"></i><i class="six bot"></i>${t.xi.map(([pos, x], i) => x ? promoCard(x, TOT.kind, pos, t.rank.get(x.p.id), xy[i], x === t.star) : "").join("")}</div>
       <div class="tot-bench"><b>Bench</b><div>${t.bench.map(x => promoCard(x, TOT.kind, x.p.pos, 9, null, false)).join("")}</div></div></div>
-      <p><button class="btn" id="tot-copy" type="button">Copy for Discord</button> <span class="status" id="tot-st"></span></p>`;
+      <p><button class="btn" id="tot-copy" type="button">Copy for Discord</button> <span class="status" id="tot-st"></span></p>${totAwards(t)}`;
   })();
   return `<h1 class="page">${TOT_INFO[TOT.kind][0]}</h1><p class="sub">The best XI from any round, season or competition, picked from match ratings, goals, assists and clean sheets. Generate one whenever you like. Their cards get an in-form boost, like FIFA.</p>
     <div class="chips" id="tot-kinds">${kinds}</div><div class="card tot-ctl">${ctl}</div>${body}`;

@@ -2018,6 +2018,18 @@
    [
     "fixed",
     "Unclaim buttons are readable on coloured backgrounds"
+   ],
+   [
+    "new",
+    "Individual awards under Team of the Week, Season and Tournament: Player of the Week/Season/Tournament (POTW, POTS, POTT), Young Player, Golden Boot, Playmaker, Golden Glove and the best defender, midfielder and forward"
+   ],
+   [
+    "improved",
+    "Your clubs on the home page: position badge, points and gap to the top for up to six clubs"
+   ],
+   [
+    "improved",
+    "The international overall updates live as you move his international stats"
    ]
   ]
  }
