@@ -3153,3 +3153,19 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .res-ov span{display:flex;flex-direction:column;justify-content:center;min-width:90px;padding:10px 14px;border-radius:14px;background:var(--sheet);border:1px solid var(--line)}
 .res-ov b{font:900 22px/1.1 var(--disp);display:flex;align-items:center;gap:6px}.res-ov .wide b{font-size:17px}.res-ov small{font-size:11.5px;color:var(--mute);font-weight:600;margin-top:3px}
 .res-ov .crest,.res-ov img.crest.logo{width:22px!important;height:22px!important;margin:0!important}
+/* action shot framing */
+.ft-bg{transform:scale(var(--z,1))}.ft:hover .ft-bg,.st:hover .ft-bg{transform:scale(calc(var(--z,1) * 1.04))}
+.act-wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.act-crop{position:relative;width:220px;aspect-ratio:410/520;border-radius:14px;overflow:hidden;background:#0d0f16;cursor:grab;touch-action:none;user-select:none;flex:none;border:1px solid var(--line)}
+.act-crop.drag{cursor:grabbing}.act-crop.empty{cursor:default}
+.act-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.act-empty{position:absolute;inset:0;display:grid;place-items:center;color:#9aa;font-size:12.5px;text-align:center;padding:10px}
+.act-crop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.4) 0%,transparent 22%,transparent 42%,rgba(5,6,10,.88) 72%,#05060a 100%);pointer-events:none}
+.act-mock{position:absolute;left:8px;right:8px;bottom:8px;height:36%;z-index:1;border:1.5px solid rgba(255,255,255,.7);border-bottom:0;border-radius:12px 12px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;pointer-events:none}
+.act-mock-row{display:flex;align-items:center;gap:12px}.act-mock-row i{width:24px;height:24px;display:grid;place-items:center}.act-mock-row .crest,.act-mock-row img{width:24px!important;height:24px!important;margin:0!important}
+.act-mock-row i:empty{border-radius:50%;background:rgba(255,255,255,.25)}
+.act-mock b{font:900 24px/1 var(--disp)}.act-mock small{font:900 8px var(--sans);letter-spacing:.08em;color:#f5d000}
+.act-ctl{display:flex;flex-direction:column;gap:10px;min-width:220px;flex:1}
+.act-ctl .fld{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.act-ctl input[type=range]{width:100%}
+.act-ctl .opt{align-self:flex-start}
+.act-empty[hidden],.act-img[hidden]{display:none!important}

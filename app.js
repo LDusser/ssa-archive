@@ -170,17 +170,18 @@ function latestGames(n) {
 function stCard(m) {
   const motm = typeof m.motm === "string" ? m.motm : (m.motm || {}).name || "", goals = m.events.filter(e => /goal/.test(e.t)), win = m.score.home > m.score.away ? "home" : m.score.away > m.score.home ? "away" : "";
   const cand = [motm, ...goals.filter(e => !win || e.side === win).map(e => e.who), ...goals.map(e => e.who)].filter(Boolean);
-  const hn = cand.find(n => (findP(n) || {}).act) || cand.find(n => (findP(n) || {}).img), hp = hn && findP(hn), img = hp && (hp.act || hp.img);
+  const hn = cand.find(n => (findP(n) || {}).act) || cand.find(n => (findP(n) || {}).img), hp = hn && findP(hn), img = hp && (hp.act || hp.img), ipos = hp && hp.act && hp.actpos;
   const T = m.ts || {}, h = T.home || {}, a = T.away || {}, ph = m.poss != null ? Math.round(m.poss) : null;
   const rows = [["Shots", h.shots, a.shots], ["On target", h.sot, a.sot], ["Possession", ph != null ? ph + "%" : null, ph != null ? 100 - ph + "%" : null]].filter(r => r[1] != null && r[2] != null);
   const hi = (x, y) => { const nx = parseFloat(x), ny = parseFloat(y); return nx > ny ? " hi" : ""; };
   return `<a class="st" href="#/results" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}">
-    <span class="ft-bg${img ? "" : " none"}" style="${img ? `background-image:url('${esc(img)}')` : `--tc:${clubColor(win === "away" ? m.away : m.home)}`}">${img ? "" : `<span class="ft-wm">${crest(win === "away" ? m.away : m.home)}</span>`}</span>
+    <span class="ft-bg${img ? "" : " none"}" style="${img ? `background-image:url('${esc(img)}');${actStyle(ipos)}` : `--tc:${clubColor(win === "away" ? m.away : m.home)}`}">${img ? "" : `<span class="ft-wm">${crest(win === "away" ? m.away : m.home)}</span>`}</span>
     <span class="st-logo">${ftCompLogo(m.comp)}</span>${motm ? `<span class="ft-potm st-potm">★ ${esc(ftShort(motm))}</span>` : ""}
     <span class="st-box"><span class="st-date">${date(m.t)} · ${esc(m.comp)}</span>
       <span class="st-row"><span class="st-crest">${crest(m.home)}</span><span class="st-score">${m.score.home}<i>-</i>${m.score.away}</span><span class="st-crest">${crest(m.away)}</span></span>
       ${rows.length ? `<span class="st-stats">${rows.map(([l, x, y]) => `<span class="st-v${hi(x, y)}">${x}</span><span class="st-l">${l}</span><span class="st-v${hi(y, x)}">${y}</span>`).join("")}</span>` : ""}</span></a>`;
 }
+const actStyle = ap => ap ? `background-position:${+ap.x}% ${+ap.y}%;transform-origin:${+ap.x}% ${+ap.y}%;--z:${+ap.z || 1}` : "";
 const resCard = m => (SET.resview === "stats" ? stCard : ftCard)(m);
 const ftCompLogo = comp => { const c = String(comp || ""), lg = LEAGUES.find(l => c.toLowerCase().startsWith(l.toLowerCase()));
   const key = /champions league/i.test(c) ? "ucl" : /europa league/i.test(c) ? "uel" : /conference league/i.test(c) ? "uecl" : /fa cup/i.test(c) ? "facup" : /efl cup|carabao|league cup/i.test(c) ? "eflcup"
@@ -191,12 +192,12 @@ function ftCard(m) {
   const goals = m.events.filter(e => /goal/.test(e.t)), win = m.score.home > m.score.away ? "home" : m.score.away > m.score.home ? "away" : "";
   const cand = [motm, ...goals.filter(e => !win || e.side === win).map(e => e.who), ...goals.map(e => e.who)].filter(Boolean);
   const heroName = cand.find(n => (findP(n) || {}).act) || cand.find(n => (findP(n) || {}).img);
-  const hp = heroName && findP(heroName), hero = hp && {img: hp.act || hp.img}, side = win || "home";
+  const hp = heroName && findP(heroName), hero = hp && {img: hp.act || hp.img, pos: hp.act && hp.actpos}, side = win || "home";
   const tc = clubColor(win === "away" ? m.away : m.home);
   const line = sd => m.events.filter(e => e.side === sd && (/goal/.test(e.t) || e.t === "red")).map(e => { const ic = e.t === "red" ? "🟥" : /own/.test(e.t) ? "⚽<sup>OG</sup>" : "⚽";
     return sd === "home" ? `<li><span class="ft-min">${e.min}'</span><span class="ft-who">${esc(ftShort(e.who))}</span><span class="ft-ic">${ic}</span></li>` : `<li><span class="ft-ic">${ic}</span><span class="ft-who">${esc(ftShort(e.who))}</span><span class="ft-min">${e.min}'</span></li>`; }).join("");
   return `<a class="ft" href="#/results" style="--tc:${tc}">
-    <span class="ft-bg${hero ? "" : " none"}"${hero ? ` style="background-image:url('${esc(hero.img)}')"` : ""}>${hero ? "" : `<span class="ft-wm">${crest(side === "away" ? m.away : m.home)}</span>`}</span>
+    <span class="ft-bg${hero ? "" : " none"}"${hero ? ` style="background-image:url('${esc(hero.img)}');${actStyle(hero.pos)}"` : ""}>${hero ? "" : `<span class="ft-wm">${crest(side === "away" ? m.away : m.home)}</span>`}</span>
     <span class="ft-top"><span class="ft-comp">${esc(m.comp)}</span><span class="ft-date">${date(m.t)}</span></span>
     ${motm ? `<span class="ft-potm">★ ${esc(ftShort(motm))}</span>` : ""}
     <span class="ft-box" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}"><span class="ft-logo">${ftCompLogo(m.comp)}</span><span class="ft-row"><span class="ft-team">${crest(m.home)}<b title="${esc(m.home)}">${esc(m.home)}</b></span>
@@ -1481,7 +1482,16 @@ V.edit = (kind, id) => {
   <form class="edit" data-kind="player" data-id="${esc(p.id)}" data-label="${esc(p.name)}">
     ${ntCard(p, gk)}
     <div class="card"><h3>Faceclaim</h3><div class="imgrow"><div class="mini">${sticker(p)}</div><label class="file">Upload a picture<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label></div><p class="hint">A portrait works best. It's shrunk to 640 pixels before it's sent.</p></div>
-    <div class="card"><h3>Action shot</h3><div class="imgrow act-row"><span class="act-prev"${p.act ? ` style="background-image:url('${esc(p.act)}')"` : ""}>${p.act ? "" : "No action shot yet"}</span><label class="file">Upload an action shot<input type="file" name="action" accept="image/png,image/jpeg,image/webp"></label>${p.act ? `<label class="opt sm"><input type="checkbox" name="_act_rm"> Remove it</label>` : ""}</div><p class="hint">A wide picture of them celebrating or in action, landscape works best. It's the background of their full-time cards on Home and their "here we go" transfer posts. Without one, the faceclaim is used.</p></div>
+    <div class="card"><h3>Action shot</h3><div class="act-wrap">
+      <div class="act-crop${p.act ? "" : " empty"}" data-x="${(p.actpos || {}).x ?? 50}" data-y="${(p.actpos || {}).y ?? 25}" data-z="${(p.actpos || {}).z ?? 1}" title="Drag to move the picture">
+        <img class="act-img" src="${p.act ? esc(p.act) : ""}" alt="" draggable="false"${p.act ? "" : " hidden"}><span class="act-empty"${p.act ? " hidden" : ""}>No action shot yet</span>
+        <span class="act-mock"><span class="act-mock-l"></span><span class="act-mock-row"><i>${crest(p.club)}</i><b>2 - 1</b><i></i></span><small>FULL-TIME</small></span></div>
+      <div class="act-ctl"><label class="file">${p.act ? "Upload a new one" : "Upload an action shot"}<input type="file" name="action" accept="image/png,image/jpeg,image/webp"></label>
+        <label class="fld">Zoom<input type="range" class="act-z" min="1" max="3" step="0.05" value="${(p.actpos || {}).z ?? 1}"></label>
+        <label class="fld">Left to right<input type="range" class="act-x" min="0" max="100" step="1" value="${(p.actpos || {}).x ?? 50}"></label>
+        <label class="fld">Top to bottom<input type="range" class="act-y" min="0" max="100" step="1" value="${(p.actpos || {}).y ?? 25}"></label>
+        <button type="button" class="opt sm act-reset">Reset framing</button>
+        ${p.act ? `<label class="opt sm"><input type="checkbox" name="_act_rm"> Remove it</label>` : ""}</div></div><p class="hint">A wide picture of them celebrating or in action, landscape works best. It's the background of their full-time cards on Home and their "here we go" transfer posts. Without one, the faceclaim is used. Drag the preview or use the sliders to frame it. The box at the bottom shows where the score sits.</p></div>
     <div class="card"><h3>Position</h3><div class="fgrid">${posSel}${footSel}</div>${altBox}</div>
     <div class="card"><h3>Details</h3><div class="fgrid">
       ${inp("ovr", "Overall rating", p.ovr, "number", 'min="40" max="99"', "40 to 99. If his rating follows his attributes, it updates by itself.")}
@@ -1973,9 +1983,24 @@ function bindEdit() {
   });
   form.querySelectorAll('input[name=alt]').forEach(c => c.onchange = () => { const on = form.querySelectorAll('input[name=alt]:checked'); if (on.length > 4) c.checked = false; });
   form.querySelectorAll('input[name=traits]').forEach(c => c.onchange = () => { if (form.querySelectorAll('input[name=traits]:checked').length > 14) { c.checked = false; form.querySelector(".status").textContent = "That's the limit of 14 traits."; } });
-  const actIn = form.querySelector('input[name=action]');
-  if (actIn) actIn.onchange = async e => { const f = e.target.files[0]; if (!f) return;
-    try { form._action = await shrink(f, 1400); const pv = form.querySelector(".act-prev"); pv.textContent = ""; pv.style.backgroundImage = `url('${form._action}')`; } catch (err) { form.querySelector(".status").textContent = err.message; } };
+  const actIn = form.querySelector('input[name=action]'), crop = form.querySelector(".act-crop");
+  if (crop) {
+    const img = crop.querySelector(".act-img"), X = form.querySelector(".act-x"), Y = form.querySelector(".act-y"), Z = form.querySelector(".act-z");
+    const orig0 = [crop.dataset.x, crop.dataset.y, crop.dataset.z].join();
+    const paint = () => { img.style.objectPosition = `${X.value}% ${Y.value}%`; img.style.transformOrigin = `${X.value}% ${Y.value}%`; img.style.transform = `scale(${Z.value})`;
+      form._actpos = [X.value, Y.value, Z.value].join() !== orig0 ? {x: +X.value, y: +Y.value, z: +Z.value} : null; };
+    [X, Y, Z].forEach(r => r.oninput = paint);
+    form.querySelector(".act-reset").onclick = () => { X.value = 50; Y.value = 25; Z.value = 1; paint(); };
+    let drag = null;
+    crop.onpointerdown = e => { if (img.hidden) return; drag = {x: e.clientX, y: e.clientY, X: +X.value, Y: +Y.value}; crop.setPointerCapture(e.pointerId); crop.classList.add("drag"); };
+    crop.onpointermove = e => { if (!drag) return; const r = crop.getBoundingClientRect(), k = 100 / Math.max(1, +Z.value);
+      X.value = Math.max(0, Math.min(100, drag.X - (e.clientX - drag.x) / r.width * k * 1.6)); Y.value = Math.max(0, Math.min(100, drag.Y - (e.clientY - drag.y) / r.height * k * 1.6)); paint(); };
+    crop.onpointerup = crop.onpointercancel = () => { drag = null; crop.classList.remove("drag"); };
+    paint();
+    if (actIn) actIn.onchange = async e => { const f = e.target.files[0]; if (!f) return;
+      try { form._action = await shrink(f, 1400); img.src = form._action; img.hidden = false; crop.querySelector(".act-empty").hidden = true; crop.classList.remove("empty"); X.value = 50; Y.value = 25; Z.value = 1; paint(); form._actpos = {x: 50, y: 25, z: 1}; }
+      catch (err) { form.querySelector(".status").textContent = err.message; } };
+  }
   const fileIn = form.querySelector('input[type=file]');
   if (fileIn) fileIn.onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -2001,6 +2026,7 @@ function bindEdit() {
     if ("manager" in changes || "manager_new" in changes) { if (now.manager === "__new") { const nm = (now.manager_new || "").trim(); if (!nm) { st.textContent = "Type the new manager's name."; return; } changes.manager = nm; } delete changes.manager_new; if (changes.manager === undefined) delete changes.manager; }
     delete changes._act_rm;
     if (form._action) changes._action = form._action; else if (form.querySelector('input[name=_act_rm]:checked')) changes._action = "remove";
+    if (form._actpos && !form.querySelector('input[name=_act_rm]:checked')) changes._actpos = form._actpos;
         if (!Object.keys(changes).length && !form._img) { st.textContent = "Nothing changed yet."; return; }
     if (changes._give && !confirm(`Give ${form.dataset.label} to ${(D.users[changes._give] || {}).name || "them"}? You won't be able to edit him any more.`)) return;
     btn.disabled = true; st.textContent = "Saving…";

@@ -2260,5 +2260,15 @@
     "Results overview: filter by competition (with logos) and by stage (league phase, knockouts, finals, league games, friendlies), or search a club. Tiles show games, goals, goals per game, the biggest win, the top scorer and the club with most wins for what's shown"
    ]
   ]
+ },
+ {
+  "v": "15.8.13",
+  "title": "Frame your action shot",
+  "items": [
+   [
+    "new",
+    "Action shots can be framed on the edit page: drag the picture or use the zoom, left-to-right and top-to-bottom sliders. A live preview of the full-time card shows where the score box sits. Result cards and here-we-go posts use the framing"
+   ]
+  ]
  }
 ]
