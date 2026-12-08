@@ -1726,5 +1726,19 @@
     "Glitched: a neon pink and blue double frame, a position pill and a red nameplate. The glitch effects are back: the picture splits into colours, jitters and shows scanlines"
    ]
   ]
+ },
+ {
+  "v": "14.9.0",
+  "title": "Top of SSA, and home nights in Europe",
+  "items": [
+   [
+    "new",
+    "Home page: a Top of SSA overview with the best players, the strongest clubs, the top managers and the best young players (21 and under)"
+   ],
+   [
+    "new",
+    "Match sims: the home side gets a crowd boost in the Champions League, Europa League and Conference League. Finals are on neutral ground"
+   ]
+  ]
  }
 ]

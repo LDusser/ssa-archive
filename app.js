@@ -408,6 +408,7 @@ V.home = () => {
     <div class="strip">${top.map(sticker).join("")}</div>
   </div></section>
   ${favClub()}
+  ${overview()}
   <h2 class="sec">League tables <a class="more" href="#/leagues">See full tables</a></h2>
   <div class="grid g3">${LEAGUES.filter(l => D.tables[l]).map(l => `<div class="card"><h3><span>${l}</span><a href="#/leagues/${slug(l)}">Full table</a></h3>${leagueTable(D.tables[l].slice(0, 4), true)}</div>`).join("")}</div>
 
@@ -419,6 +420,27 @@ V.home = () => {
   </div>
   ${D.matches.length ? `<h2 class="sec">Latest results <a class="more" href="#/results">All results</a></h2><div class="grid g2">${D.matches.slice(-2).reverse().map(matchCard).join("")}</div>` : ""}`;
 };
+
+/* Home: who's on top right now: players, clubs, managers and the best young players */
+let OVW = null;
+function overview() {
+  if (!OVW || OVW.built !== D.built) {
+    const act = D.players.filter(p => !p.retired);
+    const clubs = D.clubs.filter(c => c.league).map(c => { const sq = act.filter(p => norm(p.club) === norm(c.name)); const [xi] = currentXi(c, sq); return {c, r: xi.length ? xiScore(xi) : 0, n: sq.length}; }).filter(x => x.n).sort((a, b) => b.r - a.r);
+    OVW = {built: D.built, players: act.slice().sort((a, b) => b.ovr - a.ovr || (b.value || 0) - (a.value || 0)).slice(0, 5), clubs: clubs.slice(0, 5),
+      managers: (D.managers || []).slice().sort((a, b) => (b.ovr || 0) - (a.ovr || 0)).slice(0, 5),
+      young: act.filter(p => +p.age && +p.age <= 21).sort((a, b) => (b.pot || b.ovr) - (a.pot || a.ovr) || b.ovr - a.ovr).slice(0, 5)};
+  }
+  const face = p => `<span class="ov-face${p.img ? " img" : ""}" style="--clubc:${clubColor(p.club)}${p.img ? `;background-image:url('${esc(p.img)}')` : ""}">${p.img ? "" : esc((p.name || "?").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase())}</span>`;
+  const row = (i, pic, main, sub, val, lbl) => `<li><span class="ov-rk">${i + 1}</span>${pic}<span class="ov-nm">${main}<small>${sub}</small></span><span class="ov-v" title="${esc(lbl)}">${val}</span></li>`;
+  const card = (title, link, rows) => `<div class="card ov-card"><h3><span>${title}</span>${link}</h3><ol class="ov-list">${rows.join("") || `<li class="mute">Nothing yet.</li>`}</ol></div>`;
+  return `<h2 class="sec">Top of SSA <small>right now</small></h2><div class="grid g4 ov">
+    ${card("Players", `<a href="#/players">All players</a>`, OVW.players.map((p, i) => row(i, face(p), pLink(p.name), `${esc(p.pos || "")} · ${cLink(p.club)}`, p.ovr, "Overall rating")))}
+    ${card("Clubs", `<a href="#/clubs">All clubs</a>`, OVW.clubs.map((x, i) => row(i, `<span class="ov-crest">${crest(x.c.name)}</span>`, cLink(x.c.name), esc(x.c.league || ""), x.r.toFixed(1), "Team rating of the best XI")))}
+    ${card("Managers", "", OVW.managers.map((m, i) => row(i, `<span class="ov-face" style="--clubc:${clubColor(m.club)}">${esc((m.name || "?").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase())}</span>`, esc(m.name), `${m.club ? cLink(m.club) : "No club"}${m.tier ? ` · Tier ${esc(m.tier)}` : ""}`, m.ovr ?? "–", "Manager rating")))}
+    ${card("Best young players", `<small class="mute">21 and under</small>`, OVW.young.map((p, i) => row(i, face(p), pLink(p.name), `${esc(String(p.age))} · ${esc(p.pos || "")} · ${cLink(p.club)}`, `${p.ovr}<small>→${p.pot || p.ovr}</small>`, "Now → potential")))}
+  </div>`;
+}
 
 function favClub() {
   const c = SET.club && D.clubs.find(x => norm(x.name) === norm(SET.club));
