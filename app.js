@@ -493,7 +493,7 @@ function homeYou(u) {
           return `<a class="yc-mg" href="#/manager/${encodeURIComponent(m.id)}" style="--clubc:${clubColor(m.club)}">${mgrFace(m)}<span class="ycm-t"><b>${esc(m.shown || m.name)}</b><small>${c ? `${crest(c.name)} ${esc(c.name)}${i >= 0 ? ` · ${i + 1}${["st", "nd", "rd"][i] || "th"}` : ""}` : esc(m.club || "No club")}</small></span>${m.ovr ? `<span class="ycm-r${m.ovr >= 90 ? " elite" : m.ovr >= 85 ? " top" : ""}"><b>${m.ovr}</b><small>${m.tier ? "Tier " + esc(m.tier) : "rating"}</small></span>` : ""}</a>`; }).join("")}</div>
         ${(() => { const r = mm.filter(m => m.ovr); return r.length ? `<div class="ycm-sum"><span><b>${Math.round(r.reduce((a, m) => a + m.ovr, 0) / r.length)}</b><small>average rating</small></span><span><b>${mm.filter(m => m.club).length}</b><small>in a job</small></span><span><b>${Math.max(...r.map(m => m.ovr))}</b><small>best</small></span></div>` : ""; })()}
         ${mm.length > 6 ? `<a class="yc-more" href="#/profile">See all ${mm.length}</a>` : ""}</div>` : ""}
-      <div class="yc-box yc-go"><h3>Jump to</h3><div class="ycg-grid">${[["#/ut", "⚡", "Ultimate Team"], clubs.length ? [`#/edit/club/${encodeURIComponent(clubs[0].id)}`, "✏️", "Edit your club"] : null, ["#/transfers", "💸", "Transfer market"],
+      <div class="yc-box yc-go"><h3>Jump to</h3><div class="ycg-grid">${[["#/ut", "⚡", "Ultimate Team"], clubs.length ? [`#/edit/club/${encodeURIComponent(clubs[0].id)}`, "✏️", "Edit your club"] : null, ["#/transfers", "💸", "Transfer market"], clubs.length ? ["#/manage", "🧠", "Manager view"] : null,
           ["#/leagues", "📊", "League tables"], ["#/cups", "🏆", "Cups & Europe"], ["#/tots", "⭐", "Team of the Week"], ["#/sim", "▶️", "Simulation"], ["#/managers", "🧑‍💼", "Managers"],
           ["#/results", "📅", "Results"], ["#/stats", "📈", "Stats"], ["#/updates", "📣", "Update Log"], ["#/profile", "👤", "Profile"]].filter(Boolean).map(([h, i, l]) => `<a href="${h}"><span>${i}</span><b>${esc(l)}</b></a>`).join("")}</div></div></div></section>`;
 }
@@ -821,7 +821,7 @@ V.club = (id) => {
   const tro = D.cabinet.filter(e => norm(e.club) === norm(c.name));
   const tin = D.transfers.filter(t => norm(t.to) === norm(c.name)), tout = D.transfers.filter(t => norm(t.from) === norm(c.name));
   const row = D.tables[c.league]?.findIndex(r => norm(r.team) === norm(c.name));
-  return `<h1 class="page">${crest(c.name)}${esc(c.name)}</h1>${canClub(c) ? `<a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Edit club</a>` : ""}${claimBtn("club", c.id, c.name, c.m)}
+  return `<h1 class="page">${crest(c.name)}${esc(c.name)}</h1>${canClub(c) ? `<a class="btn" href="#/manage/${encodeURIComponent(c.id)}">🧠 Manager view</a> <a class="btn ghostbtn" href="#/edit/club/${encodeURIComponent(c.id)}">Edit club</a>` : ""}${claimBtn("club", c.id, c.name, c.m)}
   ${c.about ? `<p class="about">${md(c.about)}</p>` : ""}
   ${kitShowcase(c.name)}
   ${Object.keys(c.tactics || {}).length ? `<div class="tacsum">${["mentality", "press", "tempo", "width", "style"].filter(k => c.tactics[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === c.tactics[k])?.[1] || c.tactics[k])}</span>`).join("")}${["captain", "penalties", "free_kicks", "corners"].filter(k => c.tactics[k]).map(k => `<span class="tag">${{captain: "Captain", penalties: "Penalties", free_kicks: "Free kicks", corners: "Corners"}[k]}: ${esc(c.tactics[k])}</span>`).join("")}</div>` : ""}
@@ -4461,6 +4461,79 @@ function teamRunCard(o) {
     <div class="tr-stats">${o.stats.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join("")}</div>
     <footer class="tr-f"><a class="tr-go" href="${o.main[0]}">${o.main[1]}<i>→</i></a><a class="tr-page" href="${o.page[0]}">${o.page[1]}</a><span class="tr-un">${o.unclaim}</span></footer></article>`;
 }
+/* ---------------- Manager view: an FM-style assistant for a club ---------------- */
+const MV = {pool: "all", pos: "", run: null};
+const POS_LINE = p => p === "GK" ? "GK" : ["CB", "LB", "RB", "LWB", "RWB"].includes(p) ? "DEF" : ["CDM", "CM", "CAM", "LM", "RM"].includes(p) ? "MID" : "ATT";
+V.manage = (cid) => {
+  const u = me(), mine = myClubs(), c = cid ? D.clubs.find(x => x.id === decodeURIComponent(cid)) : mine[0];
+  if (!c) return mine.length ? "" : `<h1 class="page">Manager view</h1><div class="empty">Run a club to use the manager view. Claim one from its club page.</div>`;
+  const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired), real = sq.filter(p => !p.npc), [xi, form, src] = currentXi(c, sq);
+  const score = xiScore(xi), R = D.tables[c.league] || [], li = R.findIndex(r => norm(r.team) === norm(c.name)), row = R[li], ord = k => k + 1 + (["st", "nd", "rd"][k] || "th");
+  const rivals = D.clubs.filter(x => ACTIVE(x) && x.league === c.league).map(x => [x, xiScore(currentXi(x, D.players.filter(q => norm(q.club) === norm(x.name) && !q.retired))[0])]).sort((a, b) => b[1] - a[1]);
+  const sr = rivals.findIndex(([x]) => x.id === c.id), mg = managersAll().find(m => m.club && norm(m.club) === norm(c.name));
+  // depth: how many real players per line against what a season needs
+  const need = {GK: 2, DEF: 7, MID: 7, ATT: 5}, have = {GK: 0, DEF: 0, MID: 0, ATT: 0}; real.forEach(p => have[POS_LINE(p.pos)]++);
+  const weak = xi.map(([pos, s_], i) => ({pos, i, p: s_ ? s_[0] : null, r: s_ ? s_[1] : NPC_OVR})).sort((a, b) => a.r - b.r);
+  const holes = weak.filter(w => !w.p || w.p.npc), soft = weak.filter(w => w.p && !w.p.npc && w.r < score - 4).slice(0, 3);
+  const ages = real.filter(p => p.age), avgAge = ages.length ? ages.reduce((a, p) => a + p.age, 0) / ages.length : 0, old = ages.filter(p => p.age >= 32), kids = ages.filter(p => p.age <= 21 && (p.pot || 0) >= 80);
+  const inXi = new Set(xi.filter(x => x[1]).map(x => x[1][0].id));
+  const surplus = real.filter(p => !inXi.has(p.id)).map(p => ({p, depth: real.filter(q => q.pos === p.pos && q.ovr >= p.ovr).length})).filter(x => x.depth >= 3).slice(0, 5);
+  const hot = real.filter(p => (p.form || []).length >= 2).map(p => ({p, a: p.form.slice(-5).reduce((t, f) => t + (f.r || 0), 0) / p.form.slice(-5).length})).sort((a, b) => b.a - a.a);
+  const out = real.filter(p => p.hp && (p.hp.inj || (p.hp.s && p.hp.s !== "fit")));
+  const tips = [];
+  if (holes.length) tips.push(["dn", `${holes.length} spot${holes.length > 1 ? "s" : ""} in your XI ${holes.length > 1 ? "are" : "is"} filled by placeholders or nobody: ${[...new Set(holes.map(h => h.pos))].join(", ")}. That's where a signing changes the most.`]);
+  for (const [ln, n] of Object.entries(need)) if (have[ln] < n) tips.push(["warm", `Thin at ${{GK: "goalkeeper", DEF: "the back", MID: "midfield", ATT: "the top end"}[ln]}: ${have[ln]} real player${have[ln] === 1 ? "" : "s"}, a season needs about ${n}.`]);
+  if (soft.length) tips.push(["warm", `Weak links in the XI: ${soft.map(w => `${pLink(w.p.name)} at ${w.pos} (${w.r})`).join(", ")}.`]);
+  if (sr >= 0) tips.push([sr <= 1 ? "up" : "cool", `On paper your XI (${score.toFixed(1)}) is the ${ord(sr)}-best of ${rivals.length} SSA sides in the ${esc(c.league)}${row ? `, and you're ${ord(li)} in the table` : ""}${row && li - sr >= 2 ? ". You should be higher" : row && sr - li >= 2 ? ". You're punching above your weight" : ""}.`]);
+  if (old.length >= 3) tips.push(["warm", `An ageing squad: ${old.length} players are 32 or older (${old.slice(0, 3).map(p => esc(p.name)).join(", ")}). Plan for their replacements.`]);
+  if (kids.length) tips.push(["up", `Bright futures: ${kids.slice(0, 3).map(p => `${pLink(p.name)} (${p.age}, potential ${p.pot})`).join(", ")}. Give them minutes.`]);
+  if (out.length) tips.push(["dn", `Injured: ${out.map(p => pLink(p.name)).join(", ")}.`]);
+  if (hot[0] && hot[0].a >= 7.3) tips.push(["up", `In form: ${pLink(hot[0].p.name)} has averaged ${hot[0].a.toFixed(1)} lately.`]);
+  if (surplus.length) tips.push(["cool", `Surplus to requirements: ${surplus.map(x => pLink(x.p.name)).join(", ")} ${surplus.length > 1 ? "are" : "is"} behind at least two others in ${surplus.length > 1 ? "their" : "his"} position. Loan or sale candidates.`]);
+  if (!tips.length) tips.push(["up", "A well-balanced squad. No obvious problems."]);
+  return `<section class="mv-head" style="--tc:${clubColor(c.name)}">${crest(c.name)}<div><small>Manager view${mine.length > 1 ? ` · <select id="mv-club" aria-label="Club">${mine.map(x => `<option value="${esc(x.id)}"${x.id === c.id ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}</small><h1>${esc(c.name)}</h1>
+      <div class="lgm-chips"><span><b>${row ? ord(li) : "–"}</b> in the ${esc(c.league || "–")}</span><span><b>${score.toFixed(1)}</b> XI rating</span><span><b>${esc(form || "–")}</b></span><span><b>${money(c.budget)}</b> to spend</span><span><b>${real.length}</b> players</span>${mg ? `<span>🧑‍💼 <b>${esc(mg.name)}</b>${mg.ovr ? ` ${mg.ovr}` : ""}</span>` : ""}</div></div>
+      <div class="mv-acts"><a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Lineup and tactics</a><a class="btn ghostbtn" href="#/transfers">Transfer market</a><a class="btn ghostbtn" href="#/club/${encodeURIComponent(c.id)}">Club page</a></div></section>
+    <div class="mv-grid">
+      <div class="card mv-ass"><h3>🗒️ Assistant's report</h3>${tips.map(([k, t]) => `<p class="mv-tip ${k}">${t}</p>`).join("")}</div>
+      <div class="card"><h3>Squad depth</h3><div class="mv-depth">${Object.entries(need).map(([ln, n]) => `<div><span>${ln}</span><div class="mv-bar"><i style="width:${Math.min(100, have[ln] / n * 100)}%" class="${have[ln] >= n ? "ok" : have[ln] >= n - 2 ? "mid" : "low"}"></i></div><b>${have[ln]}/${n}</b></div>`).join("")}</div>
+        <div class="mv-age"><span><b>${avgAge ? avgAge.toFixed(1) : "–"}</b><small>average age</small></span><span><b>${kids.length}</b><small>prospects</small></span><span><b>${old.length}</b><small>32 or older</small></span><span><b>${out.length}</b><small>injured</small></span></div>
+        <h4 class="mv-sub">Your XI, weakest first</h4><div class="mv-xi">${weak.map(w => `<div class="${!w.p || w.p.npc ? "hole" : w.r < score - 4 ? "soft" : ""}"><span>${w.pos}</span><b>${w.p ? (w.p.npc ? "Placeholder" : pLink(w.p.name)) : "Empty"}</b><em>${w.r}</em></div>`).join("")}</div></div></div>
+    <div class="card mv-fit"><h3>🔎 Fit check</h3><p class="hint" style="margin:0 0 10px">Would a player improve ${esc(c.name)}? Search anyone, or let the assistant scout the best signings below.</p>
+      <div class="mv-fitq"><input id="mv-q" placeholder="Type a player's name…" list="mv-pl" autocomplete="off"><datalist id="mv-pl">${D.players.filter(p => !p.retired && !p.npc && norm(p.club) !== norm(c.name)).map(p => `<option value="${esc(p.name)}">`).join("")}</datalist><div id="mv-fitout"></div></div></div>
+    <div class="card"><h3>🎯 Recommended signings</h3><div class="mv-ctl"><div class="chips">${[["all", "Anyone"], ["fa", "Free agents"], ["sale", "For sale"], ["afford", "Can afford"]].map(([k, l]) => `<a href="#" data-mvp="${k}" class="${MV.pool === k ? "on" : ""}">${l}</a>`).join("")}</div>
+      <select id="mv-pos" aria-label="Position"><option value="">Any position</option>${["GK", "CB", "LB", "RB", "CDM", "CM", "CAM", "LW", "RW", "ST"].map(p => `<option${MV.pos === p ? " selected" : ""}>${p}</option>`).join("")}</select></div>
+      <div id="mv-recs"><p class="hint">Scouting…</p></div></div>
+    ${surplus.length ? `<div class="card"><h3>📤 Could leave</h3><div class="mv-out">${surplus.map(x => `<a href="#/player/${encodeURIComponent(x.p.id)}">${mvFace(x.p)}<span><b>${esc(x.p.name)}</b><small>${x.p.ovr} ${esc(x.p.pos)} · ${x.depth - 1} ahead of him</small></span></a>`).join("")}</div></div>` : ""}`;
+};
+const mvFace = p => `<span class="mv-face"${p.img ? ` style="background-image:url('${esc(p.img)}')"` : ""}>${p.img ? "" : esc((p.name || "?").split(/\s+/).map(w => w[0]).join("").slice(0, 2))}<em>${p.ovr}</em></span>`;
+function mvFit(c, p, sq, before, shape, sb) {
+  const after = pickXi([...sq, p], shape), sa = xiScore(after), si = after.findIndex(([, s_]) => s_ && s_[0] === p);
+  return {p, sa, gain: sa - sb, pos: si >= 0 ? after[si][0] : null, r: si >= 0 ? after[si][1][1] : null, rep: si >= 0 ? before[si][1] : null};
+}
+function bindManage(cid) {
+  const sel = $("#mv-club"); if (sel) sel.onchange = () => location.hash = "#/manage/" + encodeURIComponent(sel.value);
+  const c = cid ? D.clubs.find(x => x.id === decodeURIComponent(cid)) : myClubs()[0]; if (!c) return;
+  const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired), [before] = currentXi(c, sq), shape = before.map(x => x[0]), sb = xiScore(before);
+  const row = x => `<a class="mv-rec" href="#/fit/${encodeURIComponent(x.p.id)}/${encodeURIComponent(c.id)}">${mvFace(x.p)}<span class="mv-rt"><b>${esc(x.p.name)}</b><small>${x.p.ovr} ${esc(x.p.pos)} · ${esc(x.p.club)}${x.p.age ? ` · ${x.p.age}` : ""}</small></span>
+    <span class="mv-rp">${x.pos ? `starts at <b>${x.pos}</b> (${x.r})${x.rep ? ` over ${x.rep[0].npc ? "a placeholder" : esc(x.rep[0].name)}` : " in an empty spot"}` : "wouldn't start"}</span><span class="mv-rg ${x.gain > 0 ? "up" : ""}">${x.gain > 0 ? "+" : ""}${x.gain.toFixed(2)}<small>XI</small></span>
+    <span class="mv-rm">${x.p.club === "Free Agent" ? "Free" : money(x.p.price || x.p.value)}</span></a>`;
+  const q = $("#mv-q"); if (q) q.oninput = () => { const p = D.players.find(x => norm(x.name) === norm(q.value)); const o = $("#mv-fitout"); if (!p) { o.innerHTML = ""; return; }
+    const x = mvFit(c, p, sq.filter(z => z.id !== p.id), before, shape, sb); o.innerHTML = `<div class="mv-recs1">${row(x)}</div><p class="hint">${x.pos ? `He'd walk into the XI at ${x.pos}, lifting it from ${sb.toFixed(2)} to ${x.sa.toFixed(2)}.` : `He wouldn't get into the current XI (${sb.toFixed(2)}).`} <a href="#/fit/${encodeURIComponent(p.id)}/${encodeURIComponent(c.id)}">Full fit report</a></p>`; };
+  const run = MV.run = Symbol(), box = $("#mv-recs");
+  const pool = D.players.filter(p => !p.retired && !p.npc && norm(p.club) !== norm(c.name) && (!MV.pos || p.pos === MV.pos || (p.alt || []).includes(MV.pos)) &&
+    (MV.pool === "fa" ? p.club === "Free Agent" : MV.pool === "sale" ? (p.for_sale || p.price) : MV.pool === "afford" ? (p.club === "Free Agent" || (p.price || p.value || 0) <= (c.budget || 0)) : true));
+  const res = []; let i = 0;
+  const step = () => { if (MV.run !== run || !document.body.contains(box)) return;
+    for (const end = Math.min(pool.length, i + 40); i < end; i++) res.push(mvFit(c, pool[i], sq, before, shape, sb));
+    const top = res.filter(x => x.pos).sort((a, b) => b.gain - a.gain || b.p.ovr - a.p.ovr).slice(0, 10);
+    box.innerHTML = (top.length ? top.map(row).join("") : `<p class="hint">Nobody in this pool would get into your XI.</p>`) + (i < pool.length ? `<p class="hint">Scouting ${i} of ${pool.length}…</p>` : `<p class="hint">Scouted ${pool.length} players. Ranked by how much they'd lift your XI.</p>`);
+    if (i < pool.length) setTimeout(step, 0); };
+  step();
+  document.querySelectorAll("[data-mvp]").forEach(a => a.onclick = e => { e.preventDefault(); MV.pool = a.dataset.mvp; document.querySelectorAll("[data-mvp]").forEach(x => x.classList.toggle("on", x === a)); bindManage(cid); });
+  const ps = $("#mv-pos"); if (ps) ps.onchange = () => { MV.pos = ps.value; bindManage(cid); };
+}
+
 /* ---------------- Add a club (staff) ---------------- */
 V.addclub = (pre) => {
   const u = me();
@@ -4632,7 +4705,7 @@ V.profile = (sub) => {
       const tr = xi.length ? xiScore(xi) : 0, row = ((D.tables || {})[c.league] || []).findIndex(r => norm(r.team) === norm(c.name)), K = kitsOf(c.name).home;
       return teamRunCard({crest: crest(c.name), name: c.name, sub: c.league || "No league", pos: row >= 0 ? row + 1 : 0, color: clubColor(c.name), kit: K,
         stats: [[sq.length, "players"], [tr ? tr.toFixed(1) : "–", "team rating"], [money(c.budget), "to spend"]],
-        main: [`#/edit/club/${encodeURIComponent(c.id)}`, "Lineup and tactics"], page: [`#/club/${encodeURIComponent(c.id)}`, "Club page"], unclaim: claimBtn("club", c.id, c.name, c.m)}); }).join("")}
+        main: [`#/manage/${encodeURIComponent(c.id)}`, "Manager view"], page: [`#/edit/club/${encodeURIComponent(c.id)}`, "Lineup and tactics"], unclaim: claimBtn("club", c.id, c.name, c.m)}); }).join("")}
     ${nts.map(n => teamRunCard({crest: flagImg(n), name: n, sub: "National team", pos: 0, color: clubColor(n), kit: kitsOf(n).home, stats: [[D.nations[n].squad.length, "called up"], [D.nations[n].manager ? esc(D.nations[n].manager.replace(/ \(.*\)$/, "")) : "–", "manager"]],
       main: [`#/edit/nation/${encodeURIComponent(n)}`, "Manage squad"], page: [`#/nations/${encodeURIComponent(n)}`, "Team page"], unclaim: claimBtn("club", "nation:" + n, n, D.nations[n].m)})).join("")}</div>` : ""}
   ${act.length ? `<h2 class="sec">Best fit for all your OCs</h2>
@@ -4741,6 +4814,7 @@ function route() {
   $("#app").innerHTML = fn(arg, arg2);
   if (page === "edit") bindEdit();
   if (page === "tots") bindTots();
+  if (page === "manage") bindManage(arg);
   if (page === "addclub") { bindAddClub(); if (arg) { const b = document.querySelector(`[data-shell="${CSS.escape(decodeURIComponent(arg))}"]`); if (b) b.click(); } }
   if (page === "ut") bindUt();
   if (page === "sim") bindSim();
