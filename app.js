@@ -143,6 +143,26 @@ function matchCard(m) {
   <div class="evts"><div class="h">${ev("home")}</div><div>${ev("away")}</div></div>
   ${m.motm ? `<div class="motm">Player of the match: ${pLink(typeof m.motm === "string" ? m.motm : m.motm.name || "")}</div>` : ""}</div>`;
 }
+/* Home: a full-time graphic per result, the match's star in the background */
+const ftAbbr = n => CLUB_ABBR[norm(n)] || CLUB_ABBR[norm(String(n || "").replace(/\s*\(.*\)$/, ""))] || String(n || "").replace(/[^A-Za-zÀ-ÿ]/g, "").slice(0, 3).toUpperCase();
+const ftShort = n => { const w = String(n || "").replace(/["'“”‘’][^"'“”‘’]*["'“”‘’]/g, " ").trim().split(/\s+/).filter(Boolean); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : (w[0] || n); };
+function ftCard(m) {
+  const motm = typeof m.motm === "string" ? m.motm : (m.motm || {}).name || "";
+  const goals = m.events.filter(e => /goal/.test(e.t)), win = m.score.home > m.score.away ? "home" : m.score.away > m.score.home ? "away" : "";
+  const heroName = [motm, ...goals.filter(e => !win || e.side === win).map(e => e.who), ...goals.map(e => e.who)].find(n => n && (findP(n) || {}).img);
+  const hero = heroName && findP(heroName), side = win || "home";
+  const tc = clubColor(win === "away" ? m.away : m.home);
+  const line = sd => m.events.filter(e => e.side === sd && (/goal/.test(e.t) || e.t === "red")).map(e => { const ic = e.t === "red" ? "🟥" : /own/.test(e.t) ? "⚽<sup>OG</sup>" : "⚽";
+    return sd === "home" ? `<li><span class="ft-min">${e.min}'</span><span class="ft-who">${esc(ftShort(e.who))}</span><span class="ft-ic">${ic}</span></li>` : `<li><span class="ft-ic">${ic}</span><span class="ft-who">${esc(ftShort(e.who))}</span><span class="ft-min">${e.min}'</span></li>`; }).join("");
+  return `<a class="ft" href="#/results" style="--tc:${tc}">
+    <span class="ft-bg${hero ? "" : " none"}"${hero ? ` style="background-image:url('${esc(hero.img)}')"` : ""}>${hero ? "" : `<span class="ft-wm">${crest(side === "away" ? m.away : m.home)}</span>`}</span>
+    <span class="ft-top"><span class="ft-comp">${esc(m.comp)}</span><span class="ft-date">${date(m.t)}</span></span>
+    ${motm ? `<span class="ft-potm">★ ${esc(ftShort(motm))}</span>` : ""}
+    <span class="ft-box"><span class="ft-row"><span class="ft-team">${crest(m.home)}<b>${esc(ftAbbr(m.home))}</b></span>
+      <span class="ft-mid"><span class="ft-score">${m.score.home}<i>-</i>${m.score.away}</span><small>FULL-TIME</small></span>
+      <span class="ft-team">${crest(m.away)}<b>${esc(ftAbbr(m.away))}</b></span></span>
+      <span class="ft-ev"><ul class="h">${line("home")}</ul><ul class="a">${line("away")}</ul></span></span></a>`;
+}
 const latestStats = () => { const ks = Object.keys(D.stats || {}); return ks.length ? [ks[ks.length - 1], (D.stats[ks[ks.length - 1]] || []).filter(r => !(findP(r.name) || {}).npc)] : [null, []]; };
 function leaders(rows, key, n = 5, fmt = v => v) {
   return rows.filter(r => r[key]).sort((a, b) => b[key] - a[key] || a.apps - b.apps).slice(0, n)
@@ -474,10 +494,10 @@ V.home = () => {
   <section class="hs"><header class="hs-h"><h2>Season leaders ${ss ? `<small>${esc(ss)}</small>` : ""}</h2><a href="#/stats">All stats</a></header>
     <div class="ld-grid">${lead("goals", "Goals")}${lead("assists", "Assists")}${lead("rating", "Average rating", v => (+v).toFixed(2), r => r.apps >= 10)}${lead("cs", "Clean sheets")}</div></section>
   <section class="hs hs-split"><div><header class="hs-h"><h2>News</h2><a href="#/news">All news</a></header>
-      <div class="nw">${news.map((n, i) => `<a class="nw-i${i ? "" : " big"}" href="#/news">${n.imgs && n.imgs[0] ? `<span class="nw-img" style="background-image:url('${esc(n.imgs[0])}')"></span>` : ""}<span class="nw-t"><small>${date(n.t)}${n.author ? " · " + esc(n.author) : ""}</small><b>${esc(n.title)}</b></span></a>`).join("") || `<p class="mute">No news yet.</p>`}</div></div>
+      <div class="nw nw2">${news.map(n => `<a class="nw-i" href="#/news">${n.imgs && n.imgs[0] ? `<span class="nw-img" style="background-image:url('${esc(n.imgs[0])}')"></span>` : `<span class="nw-img none">📰</span>`}<span class="nw-t"><small>${date(n.t)}${n.author ? " · " + esc(n.author) : ""}</small><b>${esc(n.title || (String(n.body || "").split("\n").find(x => x.trim()) || "").replace(/[*_#`]/g, "").trim() || "News")}</b></span></a>`).join("") || `<p class="mute">No news yet.</p>`}</div></div>
     <div><header class="hs-h"><h2>Transfers</h2><a href="#/transfers">All transfers</a></header>
       <ul class="tf">${tr.map(t => `<li>${crest(t.to)}<span>${pLink(t.player)}<small>${esc(t.from)} → ${esc(t.to)}${t.loan ? " · loan" : ""}</small></span><b>${t.fee ? money(t.fee) : "Free"}</b></li>`).join("")}</ul></div></section>
-  ${D.matches.length ? `<section class="hs"><header class="hs-h"><h2>Latest results</h2><a href="#/results">All results</a></header><div class="grid g2">${D.matches.slice(-3).reverse().map(matchCard).join("")}</div></section>` : ""}`;
+  ${D.matches.length ? `<section class="hs"><header class="hs-h"><h2>Latest results</h2><a href="#/results">All results</a></header><div class="ft-grid">${D.matches.slice(-3).reverse().map(ftCard).join("")}</div></section>` : ""}`;
 };
 // "your corner": your club, your best OCs and your managers, or a nudge to log in
 function homeYou(u) {

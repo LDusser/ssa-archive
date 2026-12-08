@@ -2178,5 +2178,19 @@
     "Europe and cups on Home: tiles are all the same size, five to a row, with the winner's crest, a Champions tag and a faint crest in the background"
    ]
   ]
+ },
+ {
+  "v": "15.8.8",
+  "title": "Home news and results",
+  "items": [
+   [
+    "improved",
+    "News on Home: three rows of the same size, picture on the left and headline on the right. Insider posts show up as news with their picture and Enzo Ravelli as the author"
+   ],
+   [
+    "new",
+    "Latest results are now full-time graphics: the match's star in the background, both crests, the score, FULL-TIME, and the scorers with minutes"
+   ]
+  ]
  }
 ]

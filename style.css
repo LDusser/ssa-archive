@@ -2994,3 +2994,39 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .cp-tag.live{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue)!important}
 .cp-wm{position:absolute;right:-18px;bottom:-22px;opacity:.09;pointer-events:none}.cp-wm .crest,.cp-wm img.crest.logo{width:120px!important;height:120px!important}
 .cp2::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--tc)}
+
+/* Home news: three equal rows, picture left */
+.nw.nw2{display:flex;flex-direction:column;gap:10px}
+.nw2 .nw-i{display:grid!important;grid-template-columns:200px minmax(0,1fr);height:128px;flex:none}
+.nw2 .nw-img{aspect-ratio:auto!important;height:100%;background-size:cover;background-position:center}
+.nw2 .nw-img.none{display:grid;place-items:center;font-size:34px;background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 25%,var(--sheet)),var(--sheet))}
+.nw2 .nw-t{justify-content:center;padding:12px 16px;min-width:0}
+.nw2 .nw-t b{font:800 17px/1.25 var(--disp)!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:600px){.nw2 .nw-i{grid-template-columns:120px minmax(0,1fr);height:104px}.nw2 .nw-t b{font-size:15px!important}}
+
+/* Home results: full-time graphics */
+.ft-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:1000px){.ft-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}}
+.ft{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:520px;border-radius:18px;overflow:hidden;text-decoration:none;color:#fff;background:#0d0f16;isolation:isolate;border:1px solid var(--line)}
+.ft-bg{position:absolute;inset:0;z-index:-2;background:center 20%/cover no-repeat;transition:transform .5s}
+.ft:hover .ft-bg{transform:scale(1.04)}
+.ft-bg.none{background:radial-gradient(circle at 70% 25%,color-mix(in srgb,var(--tc) 55%,#0d0f16),#0d0f16 70%)}
+.ft-wm{position:absolute;right:-30px;top:30px;opacity:.22}.ft-wm .crest,.ft-wm img.crest.logo{width:260px!important;height:260px!important}
+.ft::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,transparent 22%,transparent 42%,rgba(5,6,10,.88) 72%,#05060a 100%)}
+.ft-top{position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;font-size:12.5px}
+.ft-comp{font-weight:800;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);max-width:75%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-date{padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);white-space:nowrap}
+.ft-potm{position:absolute;left:16px;top:50px;font:800 12px var(--sans);padding:4px 10px;border-radius:99px;background:#f5b301;color:#1a1200}
+.ft-box{margin:0 14px 14px;padding:16px 14px 14px;border-radius:16px;border:1.5px solid rgba(255,255,255,.75);border-left:4px solid var(--tc);background:rgba(8,9,14,.35);backdrop-filter:blur(3px)}
+.ft-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.ft-team{display:flex;flex-direction:column;align-items:center;gap:8px}.ft-team .crest,.ft-team img.crest.logo{width:58px!important;height:58px!important}
+.ft-team b{font:900 15px var(--disp);letter-spacing:.06em}
+.ft-mid{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ft-score{font:900 56px/1 var(--disp);display:flex;gap:14px;align-items:center}.ft-score i{font-style:normal;font-size:40px}
+.ft-mid small{font:900 12px var(--sans);letter-spacing:.08em;color:#f5d000}
+.ft-ev{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-top:12px}
+.ft-ev ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.ft-ev li{display:flex;gap:6px;align-items:center;white-space:nowrap;min-width:0}
+.ft-ev .h li{justify-content:flex-end}
+.ft-who{font-weight:700;overflow:hidden;text-overflow:ellipsis}.ft-min{opacity:.85;font-variant-numeric:tabular-nums}.ft-ic{font-size:11px}.ft-ic sup{font-size:8px}
+.ft-ev{min-height:86px;align-content:start}
