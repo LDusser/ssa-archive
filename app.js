@@ -902,7 +902,7 @@ V.club = (id) => {
   const tro = D.cabinet.filter(e => norm(e.club) === norm(c.name));
   const tin = D.transfers.filter(t => norm(t.to) === norm(c.name)), tout = D.transfers.filter(t => norm(t.from) === norm(c.name));
   const row = D.tables[c.league]?.findIndex(r => norm(r.team) === norm(c.name));
-  return `<h1 class="page">${crest(c.name)}${esc(c.name)}</h1>${canClub(c) ? `<a class="btn" href="#/manage/${encodeURIComponent(c.id)}">🧠 Manager view</a> <a class="btn ghostbtn" href="#/edit/club/${encodeURIComponent(c.id)}">Edit club</a>` : ""}${claimBtn("club", c.id, c.name, c.m)}
+  return `<h1 class="page">${crest(c.name)}${esc(c.name)}</h1><a class="btn ghostbtn" href="#/changes/club/${encodeURIComponent(c.id)}">📈 What changed</a> ${canClub(c) ? `<a class="btn" href="#/manage/${encodeURIComponent(c.id)}">🧠 Manager view</a> <a class="btn ghostbtn" href="#/edit/club/${encodeURIComponent(c.id)}">Edit club</a>` : ""}${claimBtn("club", c.id, c.name, c.m)}
   ${c.about ? `<p class="about">${md(c.about)}</p>` : ""}
   ${kitShowcase(c.name)}
   ${Object.keys(c.tactics || {}).length ? `<div class="tacsum">${["mentality", "press", "tempo", "width", "style"].filter(k => c.tactics[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === c.tactics[k])?.[1] || c.tactics[k])}</span>`).join("")}${["captain", "penalties", "free_kicks", "corners"].filter(k => c.tactics[k]).map(k => `<span class="tag">${{captain: "Captain", penalties: "Penalties", free_kicks: "Free kicks", corners: "Corners"}[k]}: ${esc(c.tactics[k])}</span>`).join("")}</div>` : ""}
@@ -1199,7 +1199,7 @@ V.player = (id) => {
   const meta = [cLink(p.club), p.nation ? natHtml(p.nation, SET.nat, 4) : "", p.age ? p.age + " years old" : "", esc(p.height || ""), p.foot ? esc(p.foot) + " foot" : ""].filter(Boolean).join(", ");
   return `<div class="phead">${sticker(p)}
     <div><h1 class="page">${esc(p.name)}</h1><div class="meta">${meta}. Valued at <b>${money(p.value)}</b>${p.pot ? `, potential ${p.pot}` : ""}.</div>
-    ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}${claimBtn("player", p.id, p.name, p.o)}
+    ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}<a class="btn ghostbtn" href="#/changes/player/${encodeURIComponent(p.id)}">📈 What changed</a> ${claimBtn("player", p.id, p.name, p.o)}
     <div style="margin-top:10px">${hpTag(p)}${(p.alt || []).length ? `<span class="tag blue">Also plays ${(p.alt || []).map(esc).join(", ")}</span>` : ""}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${(() => { const v = (D.meta?.dev || {})[p.dev || p.dev_auto]; return v && (p.dev || p.dev_auto !== "standard") ? `<span class="tag" title="${esc(v[2])}">${v[1]} ${esc(v[0])}</span>` : ""; })()}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}${p.regen ? `<span class="tag">Regen of ${esc(p.regen)}</span>` : ""}</div></div></div>
   ${p.farewell ? `<p class="farewell">“${esc(p.farewell)}”</p>` : ""}
   ${profileExtra(p)}
@@ -1297,6 +1297,69 @@ V.match = id => {
   <div class="mt-pane" data-p="lu"${MT === "lu" ? "" : " hidden"}><div class="mt-two">${lineup("home")}${lineup("away")}</div></div>
   <div class="mt-pane" data-p="ps"${MT === "ps" ? "" : " hidden"}><div class="card">${pst("home")}${pst("away")}</div></div>
   <div class="mt-pane" data-p="com"${MT === "com" ? "" : " hidden"}><div class="card mt-com">${(m.plays || []).filter(p => p[1] !== "info" || true).map(([mi, k, t]) => `<p class="k-${k}"><span>${mi}'</span>${esc(String(t).replace(/^\S+\s+\d+'\s*/, "")).replace(/\n/g, "<br>")}</p>`).join("")}</div></div>`;
+};
+/* ---------------- What changed: a club's or an OC's numbers over time, rebuilt from the change feed ---------------- */
+let CHG = null, CHP = {span: 7};
+const CH_ATTR = {pace: "Pace", shooting: "Shooting", passing: "Passing", dribbling: "Dribbling", defending: "Defending", physical: "Physical", diving: "Diving", handling: "Handling", kicking: "Kicking", reflexes: "Reflexes", speed: "Speed", positioning: "Positioning"};
+const chLabel = f => f === "ovr" ? "Rating" : f === "pot" ? "Potential" : f === "club" ? "Club" : f === "pos" ? "Position" : f === "alt" ? "Other positions" : f === "ret" ? "Retired" : f === "lineup" ? "Line-up" : f === "formation" ? "Formation" : f === "manager" ? "Manager" : f === "league" ? "League" : f === "new" ? "Added" : f === "attrs" ? "Attributes" : f.startsWith("a.") ? (CH_ATTR[f.slice(2)] || f.slice(2)) : f;
+const chVal = v => v == null ? "–" : Array.isArray(v) ? (v.length ? v.join(", ") : "none") : v === true ? "yes" : v === false ? "no" : String(v);
+// players as they were at time T: undo every change made after T
+function chPast(T) {
+  const P = {}; D.players.forEach(p => P[p.id] = {...p, attrs: {...(p.attrs || {})}, alt: [...(p.alt || [])]});
+  const C = {}; D.clubs.forEach(c => C[c.id] = {...c, lineup: c.lineup ? {...c.lineup, players: [...(c.lineup.players || [])]} : c.lineup});
+  const ev = CHG.events.filter(e => e.t > T && e.a !== undefined).sort((a, b) => b.t - a.t);
+  for (const e of ev) {
+    if (e.k === "p" && P[e.id]) { const p = P[e.id]; if (e.f === "new") { p._new = true; continue; } if (e.a == null && !["pot"].includes(e.f)) { if (e.f === "ovr" || e.f.startsWith("a.") || e.f === "attrs") p._unknown = true; continue; }
+      if (e.f.startsWith("a.")) p.attrs[e.f.slice(2)] = e.a; else if (e.f === "ret") p.retired = e.a; else p[e.f] = e.a; }
+    if (e.k === "c" && C[e.id]) { const c = C[e.id]; if (e.f === "lineup") { if (Array.isArray(e.a)) { c.lineup = {...(c.lineup || {}), players: e.a}; } else c._luUnknown = true; }
+      else if (e.f === "formation") { const F = D.meta?.formations || {}; c.lineup = {...(c.lineup || {}), formation: e.a, shape: F[e.a] || (c.lineup || {}).shape}; } else c[e.f] = e.a; }
+  }
+  return {P, C};
+}
+V.changes = (kind, id) => {
+  if (!CHG) { setTimeout(async () => { try { CHG = await fetch("changes.json?x=" + (D.built || ""), {cache: "no-cache"}).then(r => r.json()); } catch (e) { CHG = {events: [], since: 0}; } route(); }, 0); return `<p class="hint">Loading the change history…</p>`; }
+  id = decodeURIComponent(id || "");
+  const now = Date.now() / 1000, T = CHP.span ? now - CHP.span * 86400 : 0, since = CHG.since || 0;
+  const spans = [[1, "24 hours"], [7, "7 days"], [30, "30 days"], [0, "Everything"]];
+  const ctl = `<span class="seg ch-span">${spans.map(([d, l]) => `<button type="button" data-span="${d}" class="${CHP.span === d ? "on" : ""}">${l}</button>`).join("")}</span>`;
+  const note = `<p class="hint">Tracked since ${new Date(since * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short"})}. Changes from before that, and edits older than the bot's edit log, can't be shown. ${CHG.events.some(e => e.by) ? "" : ""}</p>`;
+  const evRow = e => `<li><time>${new Date(e.t * 1000).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}</time><span class="ch-what">${e.k === "p" && kind !== "player" ? `${pLink(e.n)} · ` : ""}<b>${esc(chLabel(e.f))}</b>${e.f === "new" ? " to the archive" : e.a == null && e.b == null ? " edited" : ` <s>${esc(chVal(e.a))}</s> → <b class="ch-to">${esc(chVal(e.b))}</b>`}${typeof e.a === "number" && typeof e.b === "number" && e.a !== e.b ? ` <span class="${e.b > e.a ? "up" : "down"}">${e.b > e.a ? "▲ +" : "▼ "}${e.b - e.a}</span>` : ""}</span>${e.by ? `<span class="ch-by">by ${esc(e.by)}</span>` : ""}</li>`;
+  if (kind === "player") {
+    const p = D.players.find(x => x.id === id); if (!p) return `<div class="empty">That OC isn't in the archive.</div>`;
+    const ev = CHG.events.filter(e => e.k === "p" && e.id === id && e.t > T).sort((a, b) => b.t - a.t), old = chPast(T).P[id] || p;
+    const rows = Object.keys(CH_ATTR).filter(k => (p.attrs || {})[k] != null || (old.attrs || {})[k] != null).map(k => { const a = (old.attrs || {})[k], b = (p.attrs || {})[k]; return [CH_ATTR[k], a, b]; });
+    return `<p><a href="#/player/${encodeURIComponent(p.id)}">← ${esc(p.name)}</a></p><header class="pl-hero"><div><h1 class="page">What changed: ${esc(p.name)}</h1><p class="sub">Their numbers now, compared with ${CHP.span ? `${CHP.span === 1 ? "24 hours" : CHP.span + " days"} ago` : "when tracking started"}.</p></div>${ctl}</header>
+      <div class="ch-cmp"><div class="ch-big"><small>Then</small><b>${old.ovr ?? "–"}</b><em>${esc(old.pos || "")} · ${esc(old.club || "")}</em></div><div class="ch-arrow">→</div><div class="ch-big now"><small>Now</small><b>${p.ovr}</b><em>${esc(p.pos || "")} · ${esc(p.club || "")}</em></div>
+        ${old.ovr != null && p.ovr !== old.ovr ? `<div class="ch-delta ${p.ovr > old.ovr ? "up" : "down"}">${p.ovr > old.ovr ? "▲ +" : "▼ "}${p.ovr - old.ovr}</div>` : `<div class="ch-delta">No change</div>`}</div>
+      ${old._unknown ? `<p class="hint">Some of these edits happened before full tracking started, so only the rating change is known for them, not every attribute.</p>` : ""}
+      <div class="grid g2"><div class="card"><h3>Attributes</h3><table class="adm-cmp"><thead><tr><th>What</th><th>Then</th><th>Now</th><th></th></tr></thead><tbody>${rows.map(([l, a, b]) => `<tr><td class="adm-f">${l}</td><td${a !== b ? ` class="adm-old"` : ""}>${a ?? "–"}</td><td${a !== b ? ` class="adm-to"` : ""}>${b ?? "–"}</td><td class="adm-d">${a != null && b != null && a !== b ? `<span class="${b > a ? "up" : "down"}">${b > a ? "▲ +" : "▼ "}${b - a}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>
+        <div class="card"><h3>Every change</h3><ul class="ch-feed">${ev.map(evRow).join("") || `<li class="mute">Nothing changed in this time.</li>`}</ul></div></div>${note}`;
+  }
+  const c = D.clubs.find(x => x.id === id); if (!c) return `<div class="empty">That club isn't in the archive.</div>`;
+  const past = chPast(T), oc = past.C[id] || c;
+  const nowSq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired), oldSq = Object.values(past.P).filter(p => norm(p.club) === norm(c.name) && !p.retired && !p._new);
+  const [xiN] = currentXi(c, nowSq), [xiO] = currentXi(oc, oldSq), rN = xiN.length ? xiScore(xiN) : 0, rO = xiO.length ? xiScore(xiO) : 0;
+  const ids = new Set([...nowSq, ...oldSq].map(p => p.id)), inn = nowSq.filter(p => !oldSq.some(o => o.id === p.id)), out = oldSq.filter(o => !nowSq.some(p => p.id === o.id));
+  const moved = [...ids].map(i => [past.P[i], D.players.find(p => p.id === i)]).filter(([o, n]) => o && n && norm(n.club) === norm(c.name) && norm(o.club) === norm(c.name) && o.ovr !== n.ovr).sort((a, b) => Math.abs(b[1].ovr - b[0].ovr) - Math.abs(a[1].ovr - a[0].ovr));
+  const xiNames = xi => xi.map(([pos, s_]) => s_ ? s_[0].name : null).filter(Boolean), xn = xiNames(xiN), xo = xiNames(xiO);
+  const contrib = xiN.map(([pos, s_], i) => { const o = xiO[i]; return [pos, s_, o && o[1]]; });
+  const names = new Set(nowSq.concat(oldSq).map(p => p.name)), ev = CHG.events.filter(e => e.t > T && ((e.k === "c" && e.id === id) || (e.k === "p" && (names.has(e.n) || norm(e.a) === norm(c.name) || norm(e.b) === norm(c.name))))).sort((a, b) => b.t - a.t);
+  return `<p><a href="#/club/${encodeURIComponent(c.id)}">← ${esc(c.name)}</a></p><header class="pl-hero"><div><h1 class="page">${crest(c.name)} What changed</h1><p class="sub">${esc(c.name)} now, compared with ${CHP.span ? `${CHP.span === 1 ? "24 hours" : CHP.span + " days"} ago` : "when tracking started"}.</p></div>${ctl}</header>
+    <div class="ch-cmp" style="--tc:${clubColor(c.name)}"><div class="ch-big"><small>Team rating then</small><b>${rO ? rO.toFixed(1) : "–"}</b><em>${esc((oc.lineup || {}).formation || "")}</em></div><div class="ch-arrow">→</div><div class="ch-big now"><small>Team rating now</small><b>${rN ? rN.toFixed(1) : "–"}</b><em>${esc((c.lineup || {}).formation || "")}</em></div>
+      <div class="ch-delta ${rN > rO + .05 ? "up" : rN < rO - .05 ? "down" : ""}">${Math.abs(rN - rO) < .05 ? "No change" : `${rN > rO ? "▲ +" : "▼ "}${(rN - rO).toFixed(1)}`}</div></div>
+    ${oc._luUnknown ? `<p class="hint">The line-up was edited before full tracking started, so the old line-up is shown as it is now.</p>` : ""}
+    <div class="grid g2">
+      <div class="card"><h3>Why it moved</h3><ul class="ch-why">
+        ${inn.map(p => `<li class="in">➕ ${pLink(p.name)} joined <span>${p.ovr} ${esc(p.pos)}</span></li>`).join("")}
+        ${out.map(p => `<li class="out">➖ ${pLink(p.name)} left <span>${p.ovr} ${esc(p.pos)}</span></li>`).join("")}
+        ${moved.map(([o, n]) => `<li class="${n.ovr > o.ovr ? "in" : "out"}">${n.ovr > o.ovr ? "📈" : "📉"} ${pLink(n.name)} <span>${o.ovr} → <b>${n.ovr}</b> (${n.ovr > o.ovr ? "+" : ""}${n.ovr - o.ovr})</span>${xn.includes(n.name) ? ` <em class="tag">in the XI</em>` : ""}</li>`).join("")}
+        ${xn.filter(n => !xo.includes(n)).map(n => `<li class="in">⬆️ ${pLink(n)} came into the XI</li>`).join("")}${xo.filter(n => !xn.includes(n)).map(n => `<li class="out">⬇️ ${pLink(n)} dropped out of the XI</li>`).join("")}
+        ${(oc.lineup || {}).formation !== (c.lineup || {}).formation ? `<li>📐 Formation ${esc((oc.lineup || {}).formation || "–")} → <b>${esc((c.lineup || {}).formation || "–")}</b></li>` : ""}
+        ${oc.manager !== c.manager ? `<li>🧑‍💼 Manager ${esc(oc.manager || "none")} → <b>${esc(c.manager || "none")}</b></li>` : ""}
+        </ul>${!inn.length && !out.length && !moved.length && xn.join() === xo.join() ? `<p class="mute">Nothing changed in this time.</p>` : ""}</div>
+      <div class="card"><h3>Best XI, slot by slot</h3><table class="adm-cmp"><thead><tr><th>Slot</th><th>Then</th><th>Now</th><th></th></tr></thead><tbody>${contrib.map(([pos, n, o]) => { const a = o ? o[1] : null, b = n ? n[1] : null;
+        return `<tr><td class="adm-f">${esc(pos)}</td><td${a !== b ? ` class="adm-old"` : ""}>${o ? `${esc(o[0].name)} <small>${a}</small>` : "NPC"}</td><td${a !== b ? ` class="adm-to"` : ""}>${n ? `${esc(n[0].name)} <small>${b}</small>` : "NPC"}</td><td class="adm-d">${a != null && b != null && a !== b ? `<span class="${b > a ? "up" : "down"}">${b > a ? "▲ +" : "▼ "}${b - a}</span>` : ""}</td></tr>`; }).join("")}</tbody></table></div></div>
+    <div class="card" style="margin-top:14px"><h3>Every change</h3><ul class="ch-feed">${ev.map(evRow).join("") || `<li class="mute">Nothing changed in this time.</li>`}</ul></div>${note}`;
 };
 let RES_N = 24;
 const RF = {comp: "", stage: "", q: ""};
@@ -4921,9 +4984,26 @@ function admDiff(lines) {
     return `<tr><td class="adm-f">${esc(fld)}</td><td class="adm-old">${esc(m[2]) || "<i>empty</i>"}</td><td class="adm-to">${esc(m[3]) || "<i>empty</i>"}</td><td class="adm-d">${d ? `<span class="${d > 0 ? "up" : "down"}">${d > 0 ? "▲ +" : "▼ "}${d}</span>` : ""}</td></tr>`; }).join("");
   return `<table class="adm-cmp"><thead><tr><th>What</th><th>Before</th><th>After</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
+// which OC or club a log line is about
+function admTarget(x) {
+  const m = String(x.text || "").match(/(?:sent|edited) (player|club) (?:edit: )?(.+?)(?: \(|: |$)/);
+  if (!m) return null;
+  const name = m[2].trim();
+  if (m[1] === "player") { const p = D.players.find(q => q.name === name); return p ? {k: "p", id: p.id, name} : null; }
+  const c = D.clubs.find(q => q.name === name); return c ? {k: "c", id: c.id, name} : null;
+}
+// the before/after of one edit, from the change feed: everything that changed on that OC or club in the minutes after it was sent
+function admEditCmp(x, tg) {
+  const t0 = x.t / 1000 - 30, ev = ((CHG || {}).events || []).filter(e => e.k === tg.k && e.id === tg.id && e.t >= t0 && e.t <= t0 + 600 && e.f !== "new");
+  const link = `<a class="opt sm" href="#/changes/${tg.k === "p" ? "player" : "club"}/${encodeURIComponent(tg.id)}">📈 Full history of ${esc(tg.name)}</a>`;
+  if (!ev.length) return `<p class="hint">${CHG && CHG.since && x.t / 1000 < CHG.since ? "This edit was made before change tracking started, so the old values weren't saved." : "No numbers changed with this edit (text, traits, pictures and the like aren't compared), or it hasn't reached the site yet."}</p>${link}`;
+  const lines = ev.map(e => `${chLabel(e.f)}: ${chVal(e.a)} → ${chVal(e.b)}`);
+  return admDiff(lines) + `<p style="margin:10px 0 0">${link}</p>`;
+}
 V.admin = () => {
   if (!isAdmin()) return `<div class="empty">This page is only for the site owner.</div>`;
-  if (!ADM.items) { setTimeout(async () => { try { ADM.items = (await api("/admin/log")).items; } catch (e) { ADM.items = []; ADM.err = e.message; } route(); }, 0); return `<p class="hint">Loading the changelog…</p>`; }
+  if (!ADM.items) { setTimeout(async () => { try { ADM.items = (await api("/admin/log")).items; } catch (e) { ADM.items = []; ADM.err = e.message; }
+      try { CHG = await fetch("changes.json?x=" + Date.now(), {cache: "no-cache"}).then(r => r.json()); } catch (e) { CHG ||= {events: [], since: 0}; } route(); }, 0); return `<p class="hint">Loading the changelog…</p>`; }
   const cats = ["", ...new Set(ADM.items.map(x => x.cat))], q = ADM.q.toLowerCase();
   const rows = ADM.items.filter(x => (!ADM.cat || x.cat === ADM.cat) && (!ADM.who || x.who === ADM.who) && (!q || (x.text + " " + x.who + " " + (x.detail || []).join(" ")).toLowerCase().includes(q)));
   const day = 864e5, now = Date.now(), recent = ADM.items.filter(x => now - x.t < day);
@@ -4932,7 +5012,9 @@ V.admin = () => {
   const dayKey = t => new Date(t).toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"});
   let lastDay = "";
   const list = rows.slice(0, 400).map(x => { const dk = dayKey(x.t), hdr = dk !== lastDay ? `<h3 class="adm-day">${dk === dayKey(now) ? "Today" : dk === dayKey(now - day) ? "Yesterday" : esc(dk)}</h3>` : ""; lastDay = dk;
-    const det = x.detail && x.detail.length;
+    const det = x.detail && x.detail.length, tg = admTarget(x), cmp = !det && tg ? admEditCmp(x, tg) : "";
+    if (cmp) return hdr + `<details class="adm-item adm-x"><summary><div class="adm-l">${admAv(x.who)}</div><div class="adm-b"><div class="adm-top"><b>${esc(x.who)}</b><span class="adm-cat c-${esc(x.cat.replace(/\s+/g, "").toLowerCase())}">${esc(x.cat)}</span><time>${new Date(x.t).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"})}</time></div>
+      <p class="adm-txt">${esc(x.text)} <span class="adm-open">Show what changed ▾</span></p></div></summary><div class="adm-xb">${cmp}</div></details>`;
     return hdr + `<article class="adm-item"><div class="adm-l">${admAv(x.who)}</div><div class="adm-b"><div class="adm-top"><b>${esc(x.who)}</b><span class="adm-cat c-${esc(x.cat.replace(/\s+/g, "").toLowerCase())}">${esc(x.cat)}</span><time>${new Date(x.t).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"})}</time></div>
       <p class="adm-txt">${esc(x.text)}</p>${det ? (det <= 6 ? admDiff(x.detail) : `<details class="adm-more"><summary>${det} changes, before and after</summary>${admDiff(x.detail)}</details>`) : ""}</div></article>`; }).join("");
   return `<header class="pl-hero"><div><h1 class="page">Changelog</h1><p class="sub">Everything that happened on the site and the bot, newest first. Only you can see this.</p></div>
@@ -5142,6 +5224,7 @@ function route() {
   const u_ = me(), nm = $("#nav-me");
   if (nm) nm.innerHTML = u_ ? `${u_.avatar ? `<img src="${esc(u_.avatar)}" alt="">` : `<span class="nav-av">${esc((u_.name || "?")[0].toUpperCase())}</span>`}<span>${esc(u_.name)}</span>` : (D.api ? "Log in" : "Profile");
   $("#nav").classList.remove("open"); $("#burger").setAttribute("aria-expanded", "false");
+  if (page === "changes") document.querySelectorAll(".ch-span button").forEach(b => b.onclick = () => { CHP.span = +b.dataset.span; route(); });
   if (page === "match") document.querySelectorAll(".mt-tabs button").forEach(b => b.onclick = () => { MT = b.dataset.mt; document.querySelectorAll(".mt-tabs button").forEach(x => x.classList.toggle("on", x === b)); document.querySelectorAll(".mt-pane").forEach(p => p.hidden = p.dataset.p !== MT); });
   if (page === "results") {
     drawResults();

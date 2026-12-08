@@ -2334,5 +2334,15 @@
     "Player stats tables on match pages and in the full-time screen: both teams' columns now line up, with the numbers centred under each heading"
    ]
   ]
+ },
+ {
+  "v": "15.8.18",
+  "title": "What changed",
+  "items": [
+   [
+    "new",
+    "Clubs and OCs have a 📈 What changed button. For a club it shows the team rating then and now, why it moved (arrivals, departures, rating changes, who came into or dropped out of the XI, formation and manager changes), the best XI slot by slot, and every change with who made it. For an OC it shows the rating then and now, every attribute before and after, and their full history. Pick 24 hours, 7 days, 30 days or everything"
+   ]
+  ]
  }
 ]

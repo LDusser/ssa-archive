@@ -3308,3 +3308,18 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .adm-cmp .adm-d span{font:800 12px var(--sans)}.adm-cmp .adm-d .up{color:#1fae55}.adm-cmp .adm-d .down{color:#e05b5b}
 .adm-cmp .adm-plain{color:var(--mute)}
 .adm-more{margin-top:8px}.adm-more summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--blue)}
+/* What changed */
+.ch-span{align-self:flex-end}
+.ch-cmp{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;border-radius:18px;margin-bottom:14px;background:linear-gradient(110deg,color-mix(in srgb,var(--tc,var(--blue)) 22%,var(--sheet)),var(--sheet) 70%);border:1px solid var(--line)}
+.ch-big{display:flex;flex-direction:column;min-width:120px}.ch-big small{font:700 12px var(--sans);color:var(--mute)}.ch-big b{font:900 44px/1.05 var(--disp)}.ch-big em{font-style:normal;font-size:13px;color:var(--mute)}
+.ch-big:not(.now) b{opacity:.6}.ch-arrow{font-size:28px;opacity:.5}
+.ch-delta{margin-left:auto;font:900 24px var(--disp);padding:8px 16px;border-radius:14px;background:var(--line)}.ch-delta.up{background:color-mix(in srgb,#1fae55 20%,transparent);color:#1fae55}.ch-delta.down{background:color-mix(in srgb,#e05b5b 20%,transparent);color:#e05b5b}
+.ch-why{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.ch-why li{padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--ink,#888) 4%,transparent)}
+.ch-why li span{color:var(--mute);font-size:13px;margin-left:4px}.ch-why li.in{border-left:3px solid #1fae55}.ch-why li.out{border-left:3px solid #e05b5b}
+.ch-feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.ch-feed li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px;flex-wrap:wrap}
+.ch-feed time{font-size:12px;color:var(--mute);min-width:96px}.ch-what{flex:1;min-width:0}.ch-what s{color:#e05b5b}.ch-to{color:#1fae55}.ch-what .up{color:#1fae55;font-weight:800;font-size:12px}.ch-what .down{color:#e05b5b;font-weight:800;font-size:12px}
+.ch-by{font-size:12px;color:var(--mute)}
+.adm-x{display:block}.adm-x summary{display:flex;gap:12px;cursor:pointer;list-style:none}.adm-x summary::-webkit-details-marker{display:none}
+.adm-open{font-size:12px;font-weight:700;color:var(--blue);white-space:nowrap}.adm-x[open] .adm-open{opacity:.6}
+.adm-xb{margin:6px 0 0 50px}
+.adm-xb .opt{display:inline-flex;width:auto}
