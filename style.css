@@ -2522,3 +2522,11 @@ body.uv-open{overflow:hidden}
 .rc-t{min-width:0}
 .yc-ocs{flex:1;grid-auto-rows:1fr;align-content:stretch}.yc-ocs a{align-content:center}.yc-ocs .yc-ov{min-width:30px;text-align:center}
 .yc-more{margin-top:auto;align-self:flex-end;font-size:13px;font-weight:700;color:var(--blue);text-decoration:none}
+/* title odds */
+.rc-list li{grid-template-columns:18px 26px minmax(0,1.4fr) minmax(0,1fr) 34px 40px}
+.rc-o{justify-self:end;font-size:12px;font-weight:800;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue);font-variant-numeric:tabular-nums}
+.rc-o.out{background:none;color:var(--mute);font-weight:700}
+.rc-lead>div{flex:1;min-width:0}.rc-lead>div:first-of-type{flex:1}
+.rc-odds{margin-left:auto;flex:0 0 auto!important;display:flex;flex-direction:column;align-items:center;font-style:normal;font-size:11px;font-weight:700;color:var(--mute);padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--clubc) 22%,transparent)}
+.rc-odds b{font:900 22px/1.05 var(--disp);color:var(--ink,inherit)}
+.rc-odds.won{font:800 13px var(--disp);color:#f5c542;background:color-mix(in srgb,#f5c542 16%,transparent)}

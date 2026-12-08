@@ -72,6 +72,29 @@ function sticker(p) {
     <div class="stk-face${p.img ? " has-img" : ""}" style="--club:${clubColor(p.club)}${p.img ? `;background-image:url('${esc(p.img)}')` : ""}"><span class="stk-ovr">${p.ovr ?? "–"}<small>${esc(p.pos || "")}</small></span>${p.img ? "" : `<span class="stk-ini">${esc(ini)}</span>`}<span class="stk-nat">${natHtml(p.nation, SET.nat === "flag" ? "flag" : "code", 2)}</span></div>
     <div class="stk-name">${esc(p.name)}</div><div class="stk-club">${esc(p.club || "Free Agent")}</div></div></a>`;
 }
+// title odds: play out the rest of the season 5,000 times from points per game and goal difference per game
+const _odds = {};
+function titleOdds(l) {
+  const T = D.tables[l] || [], key = l + "|" + (D.built || "") + "|" + T.map(r => r.PTS + "/" + r.P).join(","); if (_odds[key]) return _odds[key];
+  const n = T.length, tot = {"Premier League": 38, "La Liga": 38, "Serie A": 38, "Bundesliga": 34, "Ligue 1": 34, "Süperlig": 34}[l] || Math.max(...T.map(r => r.P || 0)), out = {}; if (n < 2) return out;
+  const rem = T.map(r => Math.max(0, tot - (r.P || 0))), top = Math.max(...T.map(r => r.PTS));
+  if (rem.every(x => !x)) { out[T[0].team] = 100; return (_odds[key] = out); }
+  const live = T.map((r, i) => r.PTS + 3 * rem[i] >= top);
+  const pr = T.map(r => { const P = Math.max(1, r.P || 0), ppg = (r.PTS + 1.4 * 3) / (P + 3), q = .6 * ppg + .4 * (1.4 + (r.GD || 0) / P * .5);
+    const d = .25, w = Math.min(.85, Math.max(.04, (q - d) / 3)); return [w, w + d]; });
+  let seed = 0; for (const c of key) seed = (seed * 31 + c.charCodeAt(0)) | 0;
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const wins = new Array(n).fill(0), N = 5000;
+  for (let k = 0; k < N; k++) { let best = -1, bp = -1, bg = -1e9;
+    for (let i = 0; i < n; i++) { if (!live[i]) continue; let p = T[i].PTS, g = T[i].GD || 0;
+      for (let j = 0; j < rem[i]; j++) { const x = rnd(); if (x < pr[i][0]) { p += 3; g += 1; } else if (x < pr[i][1]) p += 1; else g -= 1; }
+      if (p > bp || (p === bp && g > bg)) { best = i; bp = p; bg = g; } }
+    wins[best]++; }
+  T.forEach((r, i) => { out[r.team] = !live[i] ? "out" : wins[i] / N * 100; });
+  // clinched: nobody else can catch them
+  const L = T[0]; if (T.slice(1).every((r, i) => r.PTS + 3 * rem[i + 1] < L.PTS)) out[L.team] = 100;
+  return (_odds[key] = out);
+}
 function crest(name) {
   const cc = clubByName[norm(name)];
   if (cc && cc.logo) return `<img class="crest logo" src="${esc(cc.logo)}" alt="" loading="lazy">`;
@@ -410,11 +433,12 @@ V.home = () => {
     <span class="hb-t">${crest(x.f.home)}<b>${esc(x.f.home)}</b></span><em>vs</em><span class="hb-t a"><b>${esc(x.f.away)}</b>${crest(x.f.away)}</span></a>`;
   const last = D.matches.slice(-8).reverse();
   const chip = m => `<a class="hb-res" href="#/results" title="${esc(m.comp)}">${crest(m.home)}<b>${m.score.home}–${m.score.away}</b>${crest(m.away)}</a>`;
-  // title races: leader, gaps and a points bar
-  const race = l => { const R = (D.tables[l] || []).slice(0, 5); if (!R.length) return ""; const top = R[0].PTS || 1;
+  // title races: leader, gaps, a points bar and title odds
+  const race = l => { const R = (D.tables[l] || []).slice(0, 5); if (!R.length) return ""; const top = R[0].PTS || 1, odds = titleOdds(l);
+    const pc = t => { const o = odds[t]; return o == null ? "" : o === "out" ? `<span class="rc-o out" title="Can't win the league any more">Out</span>` : `<span class="rc-o" title="Chance to win the league">${o >= 99.5 && o < 100 ? ">99" : o < 1 ? "<1" : Math.round(o)}%</span>`; };
     return `<article class="rc" style="--clubc:${clubColor(R[0].team)}"><header><h3>${esc(l)}</h3><a href="#/leagues/${slug(l)}">Table</a></header>
-      <div class="rc-lead">${crest(R[0].team)}<div><small>Leaders</small><b>${cLink(R[0].team)}</b><span>${R[0].PTS} pts · ${R[0].P} played · GD ${R[0].GD > 0 ? "+" : ""}${R[0].GD}</span></div></div>
-      <ol class="rc-list" start="2">${R.slice(1).map((r, i) => `<li><span class="rc-n">${i + 2}</span>${crest(r.team)}<span class="rc-t">${cLink(r.team)}</span><span class="rc-bar"><i style="width:${Math.max(8, r.PTS / top * 100)}%;background:${clubColor(r.team)}"></i></span><span class="rc-g">${r.PTS - top}</span></li>`).join("")}</ol></article>`; };
+      <div class="rc-lead">${crest(R[0].team)}<div><small>Leaders</small><b>${cLink(R[0].team)}</b><span>${R[0].PTS} pts · ${R[0].P} played · GD ${R[0].GD > 0 ? "+" : ""}${R[0].GD}</span></div>${odds[R[0].team] === 100 ? `<em class="rc-odds won">Champions</em>` : odds[R[0].team] != null ? `<em class="rc-odds"><b>${odds[R[0].team] >= 99.5 ? ">99" : Math.round(odds[R[0].team])}%</b>title odds</em>` : ""}</div>
+      <ol class="rc-list" start="2">${R.slice(1).map((r, i) => `<li><span class="rc-n">${i + 2}</span>${crest(r.team)}<span class="rc-t">${cLink(r.team)}</span><span class="rc-bar"><i style="width:${Math.max(8, r.PTS / top * 100)}%;background:${clubColor(r.team)}"></i></span><span class="rc-g">${r.PTS - top}</span>${pc(r.team)}</li>`).join("")}</ol></article>`; };
   // cups: where each competition stands
   const cupTile = ([k, c]) => { const pend = (c.fixtures || []).filter(f => !f.score), done = (c.fixtures || []).filter(f => f.score);
     const status = c.champion && c.champion !== "None" ? `<b class="cp-win">🏆 ${esc(c.champion)}</b>` : pend.length ? `<b>${esc(pend[0].stage)}</b><small>${pend.filter(f => f.stage === pend[0].stage).length} to play</small>` : done.length ? `<b>${esc(done[done.length - 1].stage)}</b><small>played</small>` : `<small>Not drawn yet</small>`;

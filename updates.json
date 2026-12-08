@@ -1852,5 +1852,23 @@
     "Best fit no longer suggests the same clubs every time"
    ]
   ]
+ },
+ {
+  "v": "15.2.1",
+  "title": "Title odds",
+  "items": [
+   [
+    "new",
+    "Title races on the home page show each club's chance of winning the league, worked out by playing out the rest of the season 5,000 times"
+   ],
+   [
+    "improved",
+    "Your corner shows up to 10 of your OCs"
+   ],
+   [
+    "fixed",
+    "Club crests in the title races are all the same size"
+   ]
+  ]
  }
 ]
