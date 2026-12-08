@@ -1019,7 +1019,7 @@ V.edit = (kind, id) => {
     const F = Object.keys(D.meta?.formations || {}), car = pf.career || [];
     const crow = (x, i) => `<div class="mg-crow" data-i="${i}"><input placeholder="Club" value="${esc(x.club || "")}" data-c="club" list="mgclubs" maxlength="50"><input placeholder="Role" value="${esc(x.role || "")}" data-c="role" maxlength="30"><input placeholder="From" value="${esc(x.from || "")}" data-c="from" maxlength="9"><input placeholder="To" value="${esc(x.to || "")}" data-c="to" maxlength="9"><input placeholder="What happened (titles, stories)" value="${esc(x.note || "")}" data-c="note" maxlength="200" class="mg-cnote"><button type="button" class="opt" data-crm="${i}" aria-label="Remove this job">✕</button></div>`;
     return `<a class="back" href="#/manager/${encodeURIComponent(m.id)}">Back to ${esc(m.shown || m.name)}</a><h1 class="page">Edit ${esc(m.shown || m.name)}</h1>
-    <nav class="chips mg-etabs">${[["id", "Identity"], ["phil", "Philosophy"], ["attr", "Attributes"], ["car", "Career"]].map(([k, l]) => `<a href="#mge-${k}" data-jump="mge-${k}">${l}</a>`).join("")}</nav>
+    <nav class="chips mg-etabs">${[["id", "Identity"], ["phil", "Philosophy"], ["attr", "Attributes"], ["car", "Career"], ["own", "Owner"]].map(([k, l]) => `<a href="#mge-${k}" data-jump="mge-${k}">${l}</a>`).join("")}</nav>
     <form class="edit mg-form" data-kind="club" data-id="manager:${esc(m.id)}" data-label="${esc(m.name)}">
       <datalist id="mgclubs">${D.clubs.map(c => `<option value="${esc(c.name)}">`).join("")}${Object.keys(D.nations || {}).map(n => `<option value="${esc(n)}">`).join("")}</datalist>
       <section class="card" id="mge-id"><h3>Identity</h3>
@@ -1045,6 +1045,9 @@ V.edit = (kind, id) => {
         <h4>Managerial jobs</h4><p class="hint" style="margin-top:0">Oldest first. Leave "To" empty for the current job.</p>
         <div id="mgcar">${car.map(crow).join("")}</div><button type="button" class="opt" id="mgcadd">+ Add a job</button>
         <input type="hidden" name="career" value="${esc(JSON.stringify(car))}"></section>
+      <section class="card" id="mge-own"><h3>Who plays ${esc(m.shown || m.name)}</h3>
+        <p>${(D.users || {})[m.owner] ? `Right now: <b>${esc(D.users[m.owner].name)}</b>${m.ownSet ? "" : ", because they run his club"}.` : "Nobody yet."} Whoever runs a club plays its manager automatically, unless the manager has been given to someone else or claimed.</p>
+        <label class="fld" style="max-width:420px">Give this manager to<select name="_give"><option value="">Keep him</option>${Object.entries(D.users || {}).filter(([id]) => id !== m.owner).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([id, x]) => `<option value="${esc(id)}">${esc(x.name)}</option>`).join("")}</select><small>They can edit him from then on, and you can't any more (staff still can).</small></label></section>
       <div class="actions"><button class="btn" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
   }
   if (kind === "nation") {
@@ -1524,6 +1527,7 @@ function bindEdit() {
       else changes[k] = v;
     }
     if (!Object.keys(changes).length && !form._img) { st.textContent = "Nothing changed yet."; return; }
+    if (changes._give && !confirm(`Give ${form.dataset.label} to ${(D.users[changes._give] || {}).name || "them"}? You won't be able to edit him any more.`)) return;
     btn.disabled = true; st.textContent = "Saving…";
     try {
       await api("/edit", {method: "POST", body: JSON.stringify({kind: form.dataset.kind, id: form.dataset.id, label: form.dataset.label, changes, image: form._img || null})});
@@ -2778,8 +2782,9 @@ function bindClaims() {
 }
 function claimsSection(u) {
   const all = D.claims || [], mineP = all.filter(c => c.user.id === u.id);
-  const link = c => c.kind === "player" ? `#/player/${encodeURIComponent(c.id)}` : c.id.startsWith("nation:") ? `#/nations/${encodeURIComponent(c.id.slice(7))}` : `#/club/${encodeURIComponent(c.id)}`;
-  const owner = c => { if (c.kind === "player") { const p = D.players.find(x => x.id === c.id); return p && p.o ? "registered to someone else" : "unclaimed"; } if (c.id.startsWith("nation:")) return (D.nations[c.id.slice(7)] || {}).m ? "has a manager" : "no manager"; const cl = D.clubs.find(x => x.id === c.id); return cl && cl.m ? "has a manager" : "no manager"; };
+  const link = c => c.kind === "player" ? `#/player/${encodeURIComponent(c.id)}` : c.id.startsWith("manager:") ? `#/manager/${encodeURIComponent(c.id.slice(8))}` : c.id.startsWith("nation:") ? `#/nations/${encodeURIComponent(c.id.slice(7))}` : `#/club/${encodeURIComponent(c.id)}`;
+  const owner = c => { if (c.kind === "player") { const p = D.players.find(x => x.id === c.id); return p && p.o ? "registered to someone else" : "unclaimed"; }
+    if (c.id.startsWith("manager:")) { const m = managersAll().find(x => x.id === c.id.slice(8)); return m && m.owner ? "played by someone else" : "unclaimed"; } if (c.id.startsWith("nation:")) return (D.nations[c.id.slice(7)] || {}).m ? "has a manager" : "no manager"; const cl = D.clubs.find(x => x.id === c.id); return cl && cl.m ? "has a manager" : "no manager"; };
   let out = "";
   if (isStaff(u) && all.length) out += `<h2 class="sec">Claims waiting for you <span class="mono">${all.length}</span></h2><div class="card">${all.map(c => `<div class="claim-row" data-cid="${esc(c.cid)}" data-label="${esc(c.label)}">
       <div><b>${esc(c.user.name)}</b> claims the ${esc(c.what || c.kind)} <a href="${link(c)}"><b>${esc(c.label)}</b></a> <span class="mute">(${owner(c)}) · ${date(c.t)}</span>${c.note ? `<p class="quote">“${esc(c.note)}”</p>` : ""}</div>
@@ -3705,7 +3710,7 @@ function managersAll() {
   for (const [k, n] of Object.entries(D.nations || {})) if (n.manager) add(n.manager, {nations: [k], owner: n.m || ""});
   for (const m of list) { const c = m.club && clubByName[norm(m.club)]; if (c) { m.clubId = c.id; m.owner ||= c.m || ""; }
     const x = (D.mgrx || {})[m.id] || Object.values(D.mgrx || {}).find(v => sameMgr(v.name, m.name));       // edits made on the site win
-    if (x) { m.prof = x; if (x.ovr) m.ovr = x.ovr; if (x.tier) m.tier = x.tier; if (x.name) m.shown = x.name; } }
+    if (x) { m.prof = x; if (x.ovr) m.ovr = x.ovr; if (x.tier) m.tier = x.tier; if (x.name) m.shown = x.name; if (x.owner) { m.owner = String(x.owner); m.ownSet = true; } } }
   list.sort((a, b) => (b.ovr || 0) - (a.ovr || 0) || a.name.localeCompare(b.name));
   MGRS = {built: D.built, list}; return list;
 }
@@ -3758,7 +3763,7 @@ V.manager = (id, tab = "overview") => {
   const head = `<section class="mg-hero" style="--clubc:${clubColor(m.club)}">${mgrFace(m, true)}
     <div class="mg-hi"><small>Manager${m.tier ? ` · Tier ${esc(m.tier)}` : ""}${pf.nation ? ` · ${esc(pf.nation)}` : ""}${pf.age ? ` · ${esc(pf.age)}` : ""}</small><h1>${esc(m.shown || m.name)}</h1>${pf.nick ? `<em class="mg-nick">"${esc(pf.nick)}"</em>` : ""}
       <p>${c ? `${crest(c.name)} <a href="#/club/${encodeURIComponent(c.id)}">${esc(c.name)}</a> · ${esc(c.league || "")}${pos >= 0 ? ` · ${pos + 1}${["st", "nd", "rd"][pos] || "th"}` : ""}` : "Without a club"}${m.nations.length ? ` · ${m.nations.map(n => `${flagImg(n)} <a href="#/nations/${encodeURIComponent(n)}">${esc(n)}</a>`).join(", ")}` : ""}</p>
-      ${own ? `<p class="mg-own">${own.avatar ? `<img src="${esc(own.avatar)}" alt="">` : ""}Played by ${esc(own.name)}</p>` : ""}</div>
+      <p class="mg-own">${own ? `${own.avatar ? `<img src="${esc(own.avatar)}" alt="">` : ""}Played by ${esc(own.name)}${m.ownSet ? "" : ` <span class="mute">(runs ${c ? esc(c.name) : "the team"})</span>`}` : `<span class="mute">Nobody plays this manager yet.</span>`} ${claimBtn("club", "manager:" + m.id, m.shown || m.name, m.owner)}</p></div>
     <div class="mg-big">${m.ovr ? `<b>${m.ovr}</b><small>manager rating</small>` : `<small>No rating yet</small>`}${canMgr(m) ? `<a class="btn sm mg-edit" href="#/edit/manager/${encodeURIComponent(m.id)}">✏️ Edit</a>` : ""}</div></section>
     <nav class="chips mg-tabs">${tabs.map(([k, l]) => `<a class="${tab === k ? "on" : ""}" href="#/manager/${encodeURIComponent(m.id)}/${k}">${l}</a>`).join("")}</nav>`;
   const bar = (k, l, d) => `<div class="mg-at" title="${esc(d)}"><span>${l}</span><i><b style="width:${A[k]}%"></b></i><em>${A[k]}</em></div>`;

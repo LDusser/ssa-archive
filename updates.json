@@ -1798,6 +1798,10 @@
    [
     "improved",
     "Top of SSA updates live while the home page is open, and shows who moved up or down"
+   ],
+   [
+    "new",
+    "Managers belong to whoever runs their club automatically. You can give a manager to someone else, and anyone can claim a manager nobody plays"
    ]
   ]
  }
