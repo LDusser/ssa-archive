@@ -1855,19 +1855,11 @@
  },
  {
   "v": "15.2.1",
-  "title": "Title odds and new clubs",
+  "title": "Title odds",
   "items": [
    [
     "new",
     "Title races on the home page show each club's chance of winning the league, worked out by playing out the rest of the season 5,000 times"
-   ],
-   [
-    "new",
-    "Staff can add a club from the Clubs page: name, league (or a brand-new league), budget, colour, who runs it, its manager and a logo that's either uploaded or found automatically"
-   ],
-   [
-    "improved",
-    "Your corner shows up to 10 of your OCs"
    ],
    [
     "fixed",
@@ -1877,6 +1869,26 @@
  },
  {
   "v": "15.2.2",
+  "title": "Add a club",
+  "items": [
+   [
+    "new",
+    "Staff can add a club from the Clubs page: name, league (or a brand-new league), budget, colour, who runs it, its manager and a logo that's either uploaded or found automatically"
+   ]
+  ]
+ },
+ {
+  "v": "15.2.3",
+  "title": "Your corner, filled",
+  "items": [
+   [
+    "improved",
+    "Your corner shows up to 10 of your OCs"
+   ]
+  ]
+ },
+ {
+  "v": "15.2.4",
   "title": "Unclaim",
   "items": [
    [
@@ -1887,7 +1899,7 @@
  },
  {
   "v": "15.3.0",
-  "title": "Shirts, national teams and a FIFA-style match viewer",
+  "title": "Shirt editor",
   "items": [
    [
     "new",
@@ -1900,7 +1912,13 @@
    [
     "new",
     "Club shirt number and name on the shirt in the player editor"
-   ],
+   ]
+  ]
+ },
+ {
+  "v": "15.3.1",
+  "title": "National team switch",
+  "items": [
    [
     "new",
     "National team switch in the player editor: which nation he plays for (or retired from international football), his position and shirt number for his country, his own international rating and attributes, and his caps, goals and debut"
@@ -1908,7 +1926,13 @@
    [
     "new",
     "International sims use each player's national team rating, attributes and position"
-   ],
+   ]
+  ]
+ },
+ {
+  "v": "15.3.2",
+  "title": "FIFA-style match viewer",
+  "items": [
    [
     "improved",
     "Match viewer redone in a FIFA style: broadcast scoreboard, players in their kits with shirt numbers, live possession, and goal, card and half-time banners"
@@ -1916,7 +1940,13 @@
    [
     "improved",
     "New full-time screen: match facts with scorers under each side, stat bars in the teams' colours and a Player of the Match card"
-   ],
+   ]
+  ]
+ },
+ {
+  "v": "15.3.3",
+  "title": "Post updates in Discord",
+  "items": [
    [
     "new",
     "Staff can post any Update Log entry in #ssa-updates with a Post in Discord button"
@@ -1924,7 +1954,7 @@
   ]
  },
  {
-  "v": "15.3.1",
+  "v": "15.3.4",
   "title": "When it matters",
   "items": [
    [
@@ -1942,8 +1972,8 @@
   ]
  },
  {
-  "v": "15.3.2",
-  "title": "More shirt fonts and sponsors",
+  "v": "15.3.5",
+  "title": "More shirt fonts",
   "items": [
    [
     "new",
@@ -1952,11 +1982,23 @@
    [
     "fixed",
     "Shirt numbers use the font's own numbers"
-   ],
+   ]
+  ]
+ },
+ {
+  "v": "15.3.6",
+  "title": "Shirt sponsors",
+  "items": [
    [
     "new",
     "Shirt sponsors: a chest sponsor (Wani, Voltra Energy, Novair, Halden Bank, Orbitel, Kaiju Games or Aurelia Motors) and a kit maker logo on the top left, with the club crest on the right like a real shirt"
-   ],
+   ]
+  ]
+ },
+ {
+  "v": "15.3.7",
+  "title": "Real-life shirts",
+  "items": [
    [
     "new",
     "Real-life shirts for every SSA club and national team: their real colours and patterns (Barcelona stripes, Croatia checks, Monaco's diagonal and more) redone with SSA sponsors and fonts. Teams wear them in sims until someone designs their own, and the shirt editor has a Use these button"
@@ -1982,7 +2024,13 @@
    [
     "new",
     "League leaders for goals, assists, average rating and clean sheets, and past seasons' final tables with their champions"
-   ],
+   ]
+  ]
+ },
+ {
+  "v": "15.4.1",
+  "title": "League tables polish",
+  "items": [
    [
     "improved",
     "Cleaner League tables: flags or league logos instead of letters, shaded odds pills, compact Who's winning what cards"
@@ -1992,53 +2040,111 @@
     "Real league logos"
    ],
    [
+    "improved",
+    "League logos sit on a light badge so they show on dark backgrounds; tidier finishing-place heatmap and a points axis on the points chart"
+   ],
+   [
     "fixed",
     "Every league runs 38 gameweeks"
-   ],
-   [
-    "new",
-    "Süper Lig squads: every club has placeholder players until real OCs take their place. A placeholder leaves the moment a real player joins in his position"
-   ],
-   [
-    "new",
-    "International rating has the same choices as the club one: follows his international stats, worked out from them, or set by hand"
-   ],
+   ]
+  ]
+ },
+ {
+  "v": "15.4.2",
+  "title": "Cups & Europe logos",
+  "items": [
    [
     "new",
     "Real logos for the Champions League, Europa League, Conference League and every domestic cup, plus a new header for each competition and stat boards with crests"
-   ],
+   ]
+  ]
+ },
+ {
+  "v": "15.5.0",
+  "title": "Every league at full size",
+  "items": [
+   [
+    "new",
+    "Every league is filled to its real size with the actual clubs, all in the table: clubs nobody runs yet get a record that sits below the SSA clubs and keeps pace with the gameweek, plus their real crests. Staff can bring any of them into SSA from the table or from Add a club"
+   ]
+  ]
+ },
+ {
+  "v": "15.5.1",
+  "title": "Süper Lig squads",
+  "items": [
+   [
+    "new",
+    "Süper Lig squads: every club has placeholder players until real OCs take their place. A placeholder leaves the moment a real player joins in his position"
+   ]
+  ]
+ },
+ {
+  "v": "15.5.2",
+  "title": "Home page touches",
+  "items": [
    [
     "improved",
-    "League logos sit on a light badge so they show on dark backgrounds; tidier finishing-place heatmap and a points axis on the points chart"
+    "Your clubs on the home page: position badge, points and gap to the top for up to six clubs"
    ],
    [
     "fixed",
     "Unclaim buttons are readable on coloured backgrounds"
    ],
    [
-    "new",
-    "Individual awards under Team of the Week, Season and Tournament: Player of the Week/Season/Tournament (POTW, POTS, POTT), Young Player, Golden Boot, Playmaker, Golden Glove and the best defender, midfielder and forward"
-   ],
-   [
     "improved",
-    "Your clubs on the home page: position badge, points and gap to the top for up to six clubs"
+    "Your managers shows up to six managers with their club, league position and rating, plus a summary; Jump to has twelve shortcuts"
+   ]
+  ]
+ },
+ {
+  "v": "15.6.0",
+  "title": "International rating options",
+  "items": [
+   [
+    "new",
+    "International rating has the same choices as the club one: follows his international stats, worked out from them, or set by hand"
    ],
    [
     "improved",
     "The international overall updates live as you move his international stats"
-   ],
+   ]
+  ]
+ },
+ {
+  "v": "15.6.1",
+  "title": "Individual awards",
+  "items": [
    [
     "new",
-    "Every league is filled to its real size with the actual clubs, all in the table: clubs nobody runs yet get a record that sits below the SSA clubs and keeps pace with the gameweek, plus their real crests. Staff can bring any of them into SSA from the table or from Add a club"
-   ],
+    "Individual awards under Team of the Week, Season and Tournament: Player of the Week/Season/Tournament (POTW, POTS, POTT), Young Player, Golden Boot, Playmaker, Golden Glove and the best defender, midfielder and forward"
+   ]
+  ]
+ },
+ {
+  "v": "15.7.0",
+  "title": "The story of every club's season",
+  "items": [
    [
     "new",
     "Click any club in a league's table (ⓘ), the Points by the end chart or the finishing grid for the story of their season: the verdict, whether they're over- or underperforming their goal difference, last five results and who's on fire or struggling, injuries and days lost, key men, the manager, last season and where they'll finish"
-   ],
+   ]
+  ]
+ },
+ {
+  "v": "15.8.0",
+  "title": "Manager view",
+  "items": [
    [
     "new",
     "Manager view for every club you run: an assistant's report (gaps in the XI, thin positions, weak links, how your squad compares with the league, ageing players, prospects, injuries, form, surplus players), squad depth, your XI weakest first, a fit check for any player, scouted signing recommendations ranked by how much they'd lift your XI (anyone, free agents, for sale or affordable, by position) and players who could leave"
-   ],
+   ]
+  ]
+ },
+ {
+  "v": "15.8.1",
+  "title": "Smarter best fit",
+  "items": [
    [
     "improved",
     "Best fit spreads its suggestions across more clubs"
