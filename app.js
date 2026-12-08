@@ -447,13 +447,13 @@ V.home = () => {
   // title races: leader, gaps, a points bar and title odds
   const race = l => { const R = (D.tables[l] || []).slice(0, 5); if (!R.length) return ""; const top = R[0].PTS || 1, odds = titleOdds(l);
     const pc = t => { const o = odds[t]; return o == null ? "" : o === "out" ? `<span class="rc-o out" title="Can't win the league any more">Out</span>` : `<span class="rc-o" title="Chance to win the league">${o >= 99.5 && o < 100 ? ">99" : o < 1 ? "<1" : Math.round(o)}%</span>`; };
-    return `<article class="rc" style="--clubc:${clubColor(R[0].team)}"><header><h3>${esc(l)}</h3><a href="#/leagues/${slug(l)}">Table</a></header>
+    return `<article class="rc" style="--clubc:${clubColor(R[0].team)}"><header><h3>${lgFlag(l)} ${esc(l)}</h3><a href="#/leagues/${slug(l)}">Table</a></header>
       <div class="rc-lead">${crest(R[0].team)}<div><small>Leaders</small><b>${cLink(R[0].team)}</b><span>${R[0].PTS} pts · ${R[0].P} played · GD ${R[0].GD > 0 ? "+" : ""}${R[0].GD}</span></div>${odds[R[0].team] === 100 ? `<em class="rc-odds won">Champions</em>` : odds[R[0].team] != null ? `<em class="rc-odds"><b>${odds[R[0].team] >= 99.5 ? ">99" : Math.round(odds[R[0].team])}%</b>title odds</em>` : ""}</div>
       <ol class="rc-list" start="2">${R.slice(1).map((r, i) => `<li><span class="rc-n">${i + 2}</span>${crest(r.team)}<span class="rc-t">${cLink(r.team)}</span><span class="rc-bar"><i style="width:${Math.max(8, r.PTS / top * 100)}%;background:${clubColor(r.team)}"></i></span><span class="rc-g">${r.PTS - top}</span>${pc(r.team)}</li>`).join("")}</ol></article>`; };
   // cups: where each competition stands
   const cupTile = ([k, c]) => { const pend = (c.fixtures || []).filter(f => !f.score), done = (c.fixtures || []).filter(f => f.score);
-    const status = c.champion && c.champion !== "None" ? `<b class="cp-win">🏆 ${esc(c.champion)}</b>` : pend.length ? `<b>${esc(pend[0].stage)}</b><small>${pend.filter(f => f.stage === pend[0].stage).length} to play</small>` : done.length ? `<b>${esc(done[done.length - 1].stage)}</b><small>played</small>` : `<small>Not drawn yet</small>`;
-    return `<a class="cp" href="#/cups/${esc(k)}"><span class="cp-n">${esc(c.name)}</span>${status}</a>`; };
+    const status = c.champion && c.champion !== "None" ? `<b class="cp-win">${crest(c.champion)}<span>${esc(c.champion)}</span></b><small>Champions</small>` : pend.length ? `<b>${esc(pend[0].stage)}</b><small>${pend.filter(f => f.stage === pend[0].stage).length} to play</small>` : done.length ? `<b>${esc(done[done.length - 1].stage)}</b><small>played</small>` : `<small>Not drawn yet</small>`;
+    return `<a class="cp" href="#/cups/${esc(k)}" style="--tc:${c.champion && c.champion !== "None" ? clubColor(c.champion) : "#2a3f9e"}"><span class="cp-n">${cupIcon(k)}${esc(c.name)}</span>${status}</a>`; };
   // season leaders
   const lead = (key, title, fmt = v => v, filt = r => true) => { const L = (rows || []).filter(r => r[key] && filt(r)).sort((a, b) => b[key] - a[key] || a.apps - b.apps).slice(0, 5);
     return `<article class="ld"><h3>${title}</h3><ol>${L.map((r, i) => `<li class="${i ? "" : "top"}"><span class="ld-n">${i + 1}</span><span class="ld-p">${pLink(r.name)}<small>${esc(r.club || "")}</small></span><b>${fmt(r[key])}</b></li>`).join("") || `<li class="mute">No games yet</li>`}</ol></article>`; };
