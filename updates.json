@@ -1998,6 +1998,10 @@
    [
     "new",
     "Süper Lig squads: every club has placeholder players until real OCs take their place. A placeholder leaves the moment a real player joins in his position"
+   ],
+   [
+    "new",
+    "International rating has the same choices as the club one: follows his international stats, worked out from them, or set by hand"
    ]
   ]
  }
