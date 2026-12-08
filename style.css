@@ -2607,3 +2607,8 @@ form.edit.nt-mode>*:not(.nt-only):not(.actions){display:none}
 @media (max-width:640px){.um-bug{height:32px;font-size:14px}.mf-score{font-size:40px}.mf-crest{width:46px;height:46px}.um-ban{left:6px;bottom:28px;transform-origin:left}.ub{height:38px}.ub-txt{min-width:110px}.ub-txt b{font-size:14px}.fifa .um-p i{width:18px;height:18px;font-size:8px}}
 .fifa .um-clock{display:block}.fifa .um-clock .bar{width:100%;flex:none}
 .upd-post{margin-top:10px}.upd-compose{margin-top:10px}.upd-compose textarea{width:100%;font:13px/1.5 ui-monospace,Menlo,monospace}
+.kit-lab{margin:0 0 6px;font-weight:700;font-size:13px}
+.kit-fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-bottom:12px}
+.kit-fonts button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:inherit;cursor:pointer}
+.kit-fonts button span{font-size:30px;line-height:1}.kit-fonts button small{font-size:11px;color:var(--mute)}
+.kit-fonts button.on{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 35%,transparent)}

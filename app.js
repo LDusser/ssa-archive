@@ -3936,7 +3936,7 @@ function bindMpick(root) {
 // pick a manager from everyone on the site instead of typing the name
 /* ---------------- Shirts: kits for clubs and national teams ---------------- */
 const KIT_PATS = [["plain", "Plain"], ["stripes", "Stripes"], ["thin", "Thin stripes"], ["pinstripe", "Pinstripes"], ["hoops", "Hoops"], ["band", "Chest band"], ["halves", "Halves"], ["quarters", "Quarters"], ["sash", "Sash"], ["chevron", "Chevron"], ["checks", "Checks"], ["gradient", "Fade"]];
-const KIT_FONTS = [["classic", "Classic", "'Big Shoulders Display',Impact,sans-serif"], ["block", "Block", "Impact,'Arial Black',sans-serif"], ["twente", "Twente", "'SSA Twente'"], ["milan", "Milan", "'SSA Milan'"], ["denmark", "Denmark", "'SSA Denmark'"], ["ea", "EA Sports", "'SSA EA'"]];
+const KIT_FONTS = [["twente", "Twente 24/25", "'SSA Twente'"], ["milan", "AC Milan 18/19", "'SSA Milan'"], ["denmark", "Denmark Euro", "'SSA Denmark'"], ["ea", "EA Sports 15", "'SSA EA'"], ["classic", "Classic", "'Big Shoulders Display',Impact,sans-serif"], ["block", "Block", "Impact,'Arial Black',sans-serif"]];
 const kitFont = f => (KIT_FONTS.find(x => x[0] === f) || KIT_FONTS[0])[2];
 function toHex(c) { if (/^#[0-9a-f]{6}$/i.test(c || "")) return c; try { const x = document.createElement("canvas").getContext("2d"); x.fillStyle = c || "#888"; const v = x.fillStyle; if (/^#/.test(v)) return v;
   const m = v.match(/\d+/g); return "#" + m.slice(0, 3).map(n => (+n).toString(16).padStart(2, "0")).join(""); } catch (e) { return "#888888"; } }
@@ -4008,12 +4008,14 @@ function bindKitEditor(form) {
     box.querySelector(".kit-form").innerHTML = !k ? `<button type="button" class="btn" data-kadd>Add a third kit</button>` : `
       <div class="kit-cols">${col("c1", "Main")}${col("c2", "Pattern")}${col("c3", "Trim")}${col("sleeves", "Sleeves")}${col("num", "Name and number")}${col("shorts", "Shorts")}${col("socks", "Socks")}</div>
       <div class="kit-pats">${KIT_PATS.map(([p, l]) => `<button type="button" data-kp="${p}" class="${k.pattern === p ? "on" : ""}" title="${l}">${shirtSvg({...k, pattern: p, sponsor: ""}, {size: 46})}<small>${l}</small></button>`).join("")}</div>
+      <p class="kit-lab">Name and number font</p><div class="kit-fonts">${KIT_FONTS.map(([v, l, f]) => `<button type="button" data-kf="${v}" class="${k.font === v ? "on" : ""}"><span style="font-family:${esc(f)}">10</span><small>${l}</small></button>`).join("")}</div>
       <div class="fgrid"><label class="fld">Collar<select data-ks="collar">${[["crew", "Round"], ["v", "V-neck"], ["polo", "Polo"]].map(([v, l]) => `<option value="${v}"${k.collar === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
-        <label class="fld">Name and number font<select data-ks="font">${KIT_FONTS.map(([v, l, f]) => `<option value="${v}"${k.font === v ? " selected" : ""} style="font-family:${f}">${l}</option>`).join("")}</select></label>
+
         <label class="fld">Sponsor<input data-ks="sponsor" maxlength="24" value="${esc(k.sponsor || "")}" placeholder="Optional"></label></div>
       ${w === "third" ? `<button type="button" class="ghost sm" data-kdel>Remove the third kit</button>` : ""}<button type="button" class="ghost sm" data-kreset>Reset this kit</button>`;
     box.querySelectorAll("[data-kk]").forEach(i => i.oninput = () => { cur[w][i.dataset.kk] = i.value; save(); drawPrev(); });
     box.querySelectorAll("[data-kp]").forEach(b => b.onclick = () => { cur[w].pattern = b.dataset.kp; save(); draw(); });
+    box.querySelectorAll("[data-kf]").forEach(b => b.onclick = () => { cur[w].font = b.dataset.kf; box.querySelectorAll("[data-kf]").forEach(x => x.classList.toggle("on", x === b)); save(); drawPrev(); });
     box.querySelectorAll("[data-ks]").forEach(i => i.oninput = i.onchange = () => { cur[w][i.dataset.ks] = i.value; save(); drawPrev(); });
     const add = box.querySelector("[data-kadd]"); if (add) add.onclick = () => { cur.third = {...base.away, c1: "#1b1b1b", sleeves: "#1b1b1b", c2: base.home.c1, c3: base.home.c1, num: base.home.c1, shorts: "#1b1b1b", socks: "#1b1b1b"}; save(); draw(); };
     const del = box.querySelector("[data-kdel]"); if (del) del.onclick = () => { cur.third = null; save(); draw(); };
