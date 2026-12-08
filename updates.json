@@ -1774,5 +1774,31 @@
     "Ultimate Team: picking a store category no longer jumps back to the home tab"
    ]
   ]
+ },
+ {
+  "v": "15.1.0",
+  "title": "Deeper managers",
+  "items": [
+   [
+    "new",
+    "Manager editor: nickname, birthday, hometown, coaching licence, contract, favourite formation, motto, philosophy, traits, trusted players, rivalries, playing career and a list of past jobs"
+   ],
+   [
+    "new",
+    "Nine more manager attributes: attacking, defending, technical, fitness and goalkeeping coaching, determination, media handling, judging ability and judging potential"
+   ],
+   [
+    "new",
+    "Manager pages get Attributes and Career tabs, with a timeline of every job"
+   ],
+   [
+    "new",
+    "Motivation now matters in sims: a team chasing the game after 70 minutes gets a small lift from a motivating manager"
+   ],
+   [
+    "improved",
+    "Top of SSA updates live while the home page is open, and shows who moved up or down"
+   ]
+  ]
  }
 ]
