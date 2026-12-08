@@ -149,8 +149,9 @@ const ftShort = n => { const w = String(n || "").replace(/["'“”‘’][^"'�
 function ftCard(m) {
   const motm = typeof m.motm === "string" ? m.motm : (m.motm || {}).name || "";
   const goals = m.events.filter(e => /goal/.test(e.t)), win = m.score.home > m.score.away ? "home" : m.score.away > m.score.home ? "away" : "";
-  const heroName = [motm, ...goals.filter(e => !win || e.side === win).map(e => e.who), ...goals.map(e => e.who)].find(n => n && (findP(n) || {}).img);
-  const hero = heroName && findP(heroName), side = win || "home";
+  const cand = [motm, ...goals.filter(e => !win || e.side === win).map(e => e.who), ...goals.map(e => e.who)].filter(Boolean);
+  const heroName = cand.find(n => (findP(n) || {}).act) || cand.find(n => (findP(n) || {}).img);
+  const hp = heroName && findP(heroName), hero = hp && {img: hp.act || hp.img}, side = win || "home";
   const tc = clubColor(win === "away" ? m.away : m.home);
   const line = sd => m.events.filter(e => e.side === sd && (/goal/.test(e.t) || e.t === "red")).map(e => { const ic = e.t === "red" ? "🟥" : /own/.test(e.t) ? "⚽<sup>OG</sup>" : "⚽";
     return sd === "home" ? `<li><span class="ft-min">${e.min}'</span><span class="ft-who">${esc(ftShort(e.who))}</span><span class="ft-ic">${ic}</span></li>` : `<li><span class="ft-ic">${ic}</span><span class="ft-who">${esc(ftShort(e.who))}</span><span class="ft-min">${e.min}'</span></li>`; }).join("");
@@ -494,10 +495,10 @@ V.home = () => {
   <section class="hs"><header class="hs-h"><h2>Season leaders ${ss ? `<small>${esc(ss)}</small>` : ""}</h2><a href="#/stats">All stats</a></header>
     <div class="ld-grid">${lead("goals", "Goals")}${lead("assists", "Assists")}${lead("rating", "Average rating", v => (+v).toFixed(2), r => r.apps >= 10)}${lead("cs", "Clean sheets")}</div></section>
   <section class="hs hs-split"><div><header class="hs-h"><h2>News</h2><a href="#/news">All news</a></header>
-      <div class="nw nw2">${news.map(n => `<a class="nw-i" href="#/news">${n.imgs && n.imgs[0] ? `<span class="nw-img" style="background-image:url('${esc(n.imgs[0])}')"></span>` : `<span class="nw-img none">📰</span>`}<span class="nw-t"><small>${date(n.t)}${n.author ? " · " + esc(n.author) : ""}</small><b>${esc(n.title || (String(n.body || "").split("\n").find(x => x.trim()) || "").replace(/[*_#`]/g, "").trim() || "News")}</b></span></a>`).join("") || `<p class="mute">No news yet.</p>`}</div></div>
+      <div class="nw nw3">${news.map((n, i) => `<a class="nw-i${i ? "" : " big"}" href="#/news">${n.imgs && n.imgs[0] ? `<span class="nw-img" style="background-image:url('${esc(n.imgs[0])}')"></span>` : `<span class="nw-img none">📰</span>`}<span class="nw-t"><small>${date(n.t)}${n.author ? " · " + esc(n.author) : ""}</small><b>${esc(n.title || (String(n.body || "").split("\n").find(x => x.trim()) || "").replace(/[*_#`]/g, "").trim() || "News")}</b></span></a>`).join("") || `<p class="mute">No news yet.</p>`}</div></div>
     <div><header class="hs-h"><h2>Transfers</h2><a href="#/transfers">All transfers</a></header>
       <ul class="tf">${tr.map(t => `<li>${crest(t.to)}<span>${pLink(t.player)}<small>${esc(t.from)} → ${esc(t.to)}${t.loan ? " · loan" : ""}</small></span><b>${t.fee ? money(t.fee) : "Free"}</b></li>`).join("")}</ul></div></section>
-  ${D.matches.length ? `<section class="hs"><header class="hs-h"><h2>Latest results</h2><a href="#/results">All results</a></header><div class="ft-grid">${D.matches.slice(-3).reverse().map(ftCard).join("")}</div></section>` : ""}`;
+  ${D.matches.length ? `<section class="hs"><header class="hs-h"><h2>Latest results</h2><a href="#/results">All results</a></header><div class="ft-grid">${D.matches.slice().sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 3).map(ftCard).join("")}</div></section>` : ""}`;
 };
 // "your corner": your club, your best OCs and your managers, or a nudge to log in
 function homeYou(u) {
@@ -1402,6 +1403,7 @@ V.edit = (kind, id) => {
   <form class="edit" data-kind="player" data-id="${esc(p.id)}" data-label="${esc(p.name)}">
     ${ntCard(p, gk)}
     <div class="card"><h3>Faceclaim</h3><div class="imgrow"><div class="mini">${sticker(p)}</div><label class="file">Upload a picture<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label></div><p class="hint">A portrait works best. It's shrunk to 640 pixels before it's sent.</p></div>
+    <div class="card"><h3>Action shot</h3><div class="imgrow act-row"><span class="act-prev"${p.act ? ` style="background-image:url('${esc(p.act)}')"` : ""}>${p.act ? "" : "No action shot yet"}</span><label class="file">Upload an action shot<input type="file" name="action" accept="image/png,image/jpeg,image/webp"></label>${p.act ? `<label class="opt sm"><input type="checkbox" name="_act_rm"> Remove it</label>` : ""}</div><p class="hint">A wide picture of them celebrating or in action, landscape works best. It's the background of their full-time cards on Home and their "here we go" transfer posts. Without one, the faceclaim is used.</p></div>
     <div class="card"><h3>Position</h3><div class="fgrid">${posSel}${footSel}</div>${altBox}</div>
     <div class="card"><h3>Details</h3><div class="fgrid">
       ${inp("ovr", "Overall rating", p.ovr, "number", 'min="40" max="99"', "40 to 99. If his rating follows his attributes, it updates by itself.")}
@@ -1893,6 +1895,9 @@ function bindEdit() {
   });
   form.querySelectorAll('input[name=alt]').forEach(c => c.onchange = () => { const on = form.querySelectorAll('input[name=alt]:checked'); if (on.length > 4) c.checked = false; });
   form.querySelectorAll('input[name=traits]').forEach(c => c.onchange = () => { if (form.querySelectorAll('input[name=traits]:checked').length > 14) { c.checked = false; form.querySelector(".status").textContent = "That's the limit of 14 traits."; } });
+  const actIn = form.querySelector('input[name=action]');
+  if (actIn) actIn.onchange = async e => { const f = e.target.files[0]; if (!f) return;
+    try { form._action = await shrink(f, 1400); const pv = form.querySelector(".act-prev"); pv.textContent = ""; pv.style.backgroundImage = `url('${form._action}')`; } catch (err) { form.querySelector(".status").textContent = err.message; } };
   const fileIn = form.querySelector('input[type=file]');
   if (fileIn) fileIn.onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -1916,7 +1921,9 @@ function bindEdit() {
       else changes[k] = v;
     }
     if ("manager" in changes || "manager_new" in changes) { if (now.manager === "__new") { const nm = (now.manager_new || "").trim(); if (!nm) { st.textContent = "Type the new manager's name."; return; } changes.manager = nm; } delete changes.manager_new; if (changes.manager === undefined) delete changes.manager; }
-    if (!Object.keys(changes).length && !form._img) { st.textContent = "Nothing changed yet."; return; }
+    delete changes._act_rm;
+    if (form._action) changes._action = form._action; else if (form.querySelector('input[name=_act_rm]:checked')) changes._action = "remove";
+        if (!Object.keys(changes).length && !form._img) { st.textContent = "Nothing changed yet."; return; }
     if (changes._give && !confirm(`Give ${form.dataset.label} to ${(D.users[changes._give] || {}).name || "them"}? You won't be able to edit him any more.`)) return;
     btn.disabled = true; st.textContent = "Saving…";
     try {

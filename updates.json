@@ -2185,11 +2185,25 @@
   "items": [
    [
     "improved",
-    "News on Home: three rows of the same size, picture on the left and headline on the right. Insider posts show up as news with their picture and Enzo Ravelli as the author"
+    "News on Home: the newest story is shown large on top, with the next two side by side below it, and the whole block lines up with Transfers. Insider posts show up as news with their picture and Enzo Ravelli as the author"
    ],
    [
     "new",
     "Latest results are now full-time graphics: the match's star in the background, both crests, the score, FULL-TIME, and the scorers with minutes"
+   ],
+   [
+    "improved",
+    "Latest results always show the three most recent games, whether they were simmed on the site or in the server"
+   ]
+  ]
+ },
+ {
+  "v": "15.8.9",
+  "title": "Action shots",
+  "items": [
+   [
+    "new",
+    "OCs can have an action shot: a wide picture of them celebrating or in action, uploaded from their edit page. It's used as the background of their full-time cards on Home and their \"here we go\" transfer posts, and the faceclaim is the fallback"
    ]
   ]
  }

@@ -3030,3 +3030,22 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .ft-ev .h li{justify-content:flex-end}
 .ft-who{font-weight:700;overflow:hidden;text-overflow:ellipsis}.ft-min{opacity:.85;font-variant-numeric:tabular-nums}.ft-ic{font-size:11px}.ft-ic sup{font-size:8px}
 .ft-ev{min-height:86px;align-content:start}
+
+/* Home news: newest story large on top, the next two side by side; fills the same height as Transfers */
+.hs-split>div{display:flex;flex-direction:column}
+.nw.nw3{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(290px,1.7fr) minmax(180px,1fr);gap:12px}
+.nw3 .nw-i{display:flex!important;flex-direction:column;height:auto;min-height:0;border-radius:16px;transition:transform .2s,border-color .2s}
+.nw3 .nw-i:hover{transform:translateY(-2px);border-color:var(--blue)}
+.nw3 .nw-i.big{grid-column:1/-1}
+.nw3 .nw-img{flex:1 1 0;min-height:0;aspect-ratio:auto!important;background:#141722 center/cover no-repeat}
+.nw3 .nw-i.big .nw-img{background-size:contain;background-color:#0b0d14}
+.nw3 .nw-img.none{display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 25%,var(--sheet)),var(--sheet))}
+.nw3 .nw-t{flex:none;padding:10px 14px 12px;gap:3px}
+.nw3 .nw-t small{font-size:11.5px}
+.nw3 .nw-t b{font:800 14.5px/1.25 var(--disp)!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nw3 .nw-i.big .nw-t{padding:12px 16px 14px}.nw3 .nw-i.big .nw-t b{font-size:20px!important;-webkit-line-clamp:1}
+@media (max-width:600px){.nw.nw3{grid-template-columns:1fr;grid-template-rows:none}.nw3 .nw-i.big{grid-column:auto}.nw3 .nw-img{flex:none;aspect-ratio:16/9!important}}
+.nw.nw3{flex:1 1 0;height:0;min-height:440px;grid-template-rows:minmax(0,1.75fr) minmax(0,1fr)}.nw3 .nw-t{justify-content:flex-start}
+.nw.nw3{min-height:380px}.nw3 .nw-i:not(.big) .nw-t{height:72px;box-sizing:border-box}
+.act-row{align-items:center;flex-wrap:wrap}
+.act-prev{display:grid;place-items:center;width:240px;aspect-ratio:16/9;border-radius:12px;border:1px dashed var(--line);background:#141722 center/cover no-repeat;color:var(--mute);font-size:12.5px;text-align:center}
