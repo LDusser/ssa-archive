@@ -4225,6 +4225,14 @@ function kitShowcase(team, sample) {
     ${sample ? `<figure>${shirtSvg(K.home, {back: true, name: sample.name, number: sample.number, size: 130})}<figcaption>${esc(sample.name)}</figcaption></figure>` : ""}</div></div>`;
 }
 
+function teamRunCard(o) {
+  const ord = n => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+  const hx = toHex(o.color), L = kLum(hx);
+  return `<article class="tr" style="--tc:${o.color};--ti:${L > .55 ? "#111" : "#fff"};--tb:${L < .08 ? "rgba(255,255,255,.28)" : "transparent"}"><span class="tr-kit" aria-hidden="true">${shirtSvg(o.kit, {size: 120})}</span>
+    <header class="tr-h"><span class="tr-crest">${o.crest}</span><div><b>${esc(o.name)}</b><small>${esc(o.sub)}${o.pos ? ` · <em>${ord(o.pos)}</em>` : ""}</small></div></header>
+    <div class="tr-stats">${o.stats.map(([v, l]) => `<span><b>${v}</b><small>${l}</small></span>`).join("")}</div>
+    <footer class="tr-f"><a class="tr-go" href="${o.main[0]}">${o.main[1]}<i>→</i></a><a class="tr-page" href="${o.page[0]}">${o.page[1]}</a><span class="tr-un">${o.unclaim}</span></footer></article>`;
+}
 /* ---------------- Add a club (staff) ---------------- */
 V.addclub = () => {
   const u = me();
@@ -4385,9 +4393,13 @@ V.profile = (sub) => {
       return `<a class="mg-card" href="#/manager/${encodeURIComponent(m.id)}" style="--clubc:${clubColor(m.club)}">${mgrFace(m)}<span class="mg-n"><b>${esc(m.shown || m.name)}</b><small>${c ? crest(c.name) + " " + esc(c.name) : m.nations.length ? flagImg(m.nations[0]) + " " + esc(m.nations[0]) : "No club"}${m.ownSet ? "" : " · runs your club"}</small></span>
         <span class="mg-r">${m.ovr ? `<b>${m.ovr}</b><small>${m.tier ? "Tier " + esc(m.tier) : "rating"}</small>` : `<small class="mute">unrated</small>`}</span></a>`; }).join("")}</div>
       <p class="hint" style="margin-top:8px">Open a manager and press <b>✏️ Edit</b> to change his picture, bio, attributes, career and more.</p>` : ""; })()}
-  ${clubs.length || nts.length ? `<h2 class="sec">Teams you run</h2><div class="grid g2">${clubs.map(c => { const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired); const [xi] = currentXi(c, sq);
-      return `<div class="card prof-club"><h3><span>${crest(c.name)} ${esc(c.name)}</span><span class="mono">${esc(c.league || "")}</span></h3><p class="hint">${sq.length} players · team rating ${xi.length ? xiScore(xi).toFixed(1) : "–"} · ${money(c.budget)} to spend</p><p><a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Lineup and tactics</a> <a class="ghostlink" href="#/club/${encodeURIComponent(c.id)}">Club page</a> ${claimBtn("club", c.id, c.name, c.m)}</p></div>`; }).join("")}
-    ${nts.map(n => `<div class="card prof-club"><h3><span>${flagImg(n)} ${esc(n)}</span><span class="mono">national team</span></h3><p class="hint">${D.nations[n].squad.length} called up</p><p><a class="btn" href="#/edit/nation/${encodeURIComponent(n)}">Manage squad</a> <a class="ghostlink" href="#/nations/${encodeURIComponent(n)}">Team page</a> ${claimBtn("club", "nation:" + n, n, D.nations[n].m)}</p></div>`).join("")}</div>` : ""}
+  ${clubs.length || nts.length ? `<h2 class="sec">Teams you run <small class="tr-count">${clubs.length + nts.length}</small></h2><div class="tr-grid">${clubs.map(c => { const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired); const [xi] = currentXi(c, sq);
+      const tr = xi.length ? xiScore(xi) : 0, row = ((D.tables || {})[c.league] || []).findIndex(r => norm(r.team) === norm(c.name)), K = kitsOf(c.name).home;
+      return teamRunCard({crest: crest(c.name), name: c.name, sub: c.league || "No league", pos: row >= 0 ? row + 1 : 0, color: clubColor(c.name), kit: K,
+        stats: [[sq.length, "players"], [tr ? tr.toFixed(1) : "–", "team rating"], [money(c.budget), "to spend"]],
+        main: [`#/edit/club/${encodeURIComponent(c.id)}`, "Lineup and tactics"], page: [`#/club/${encodeURIComponent(c.id)}`, "Club page"], unclaim: claimBtn("club", c.id, c.name, c.m)}); }).join("")}
+    ${nts.map(n => teamRunCard({crest: flagImg(n), name: n, sub: "National team", pos: 0, color: clubColor(n), kit: kitsOf(n).home, stats: [[D.nations[n].squad.length, "called up"], [D.nations[n].manager ? esc(D.nations[n].manager.replace(/ \(.*\)$/, "")) : "–", "manager"]],
+      main: [`#/edit/nation/${encodeURIComponent(n)}`, "Manage squad"], page: [`#/nations/${encodeURIComponent(n)}`, "Team page"], unclaim: claimBtn("club", "nation:" + n, n, D.nations[n].m)})).join("")}</div>` : ""}
   ${act.length ? `<h2 class="sec">Best fit for all your OCs</h2>
   <div class="card"><div class="bulk-bar"><div class="chips" id="bk-who">${[["all", "All my OCs"], ["fa", "Free agents"], ["club", "At clubs"]].map(([k, l]) => `<a href="#" data-who="${k}" class="${PROF.who === k ? "on" : ""}">${l}</a>`).join("")}</div>
     <div class="chips" id="bk-sort">${[["overall", "Best overall"], ["indiv", "Individual success"], ["team", "Team success"], ["impact", "Biggest impact"], ["afford", "Can afford"]].map(([k, l]) => `<a href="#" data-bs2="${k}" class="${PROF.sort === k ? "on" : ""}">${l}</a>`).join("")}</div>
