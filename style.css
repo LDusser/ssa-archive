@@ -2520,3 +2520,5 @@ body.uv-open{overflow:hidden}
 .rc-list .crest,.rc-list img.crest.logo{width:26px;height:26px;object-fit:contain;justify-self:center}
 .rc-lead .crest,.rc-lead img.crest.logo{width:48px;height:48px;object-fit:contain;flex:0 0 48px}
 .rc-t{min-width:0}
+.yc-ocs{flex:1;grid-auto-rows:1fr;align-content:stretch}.yc-ocs a{align-content:center}.yc-ocs .yc-ov{min-width:30px;text-align:center}
+.yc-more{margin-top:auto;align-self:flex-end;font-size:13px;font-weight:700;color:var(--blue);text-decoration:none}
