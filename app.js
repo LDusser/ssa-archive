@@ -156,6 +156,12 @@ function matchCard(m) {
 /* Home: a full-time graphic per result, the match's star in the background */
 const ftAbbr = n => CLUB_ABBR[norm(n)] || CLUB_ABBR[norm(String(n || "").replace(/\s*\(.*\)$/, ""))] || String(n || "").replace(/[^A-Za-zÀ-ÿ]/g, "").slice(0, 3).toUpperCase();
 const ftShort = n => { const w = String(n || "").replace(/["'“”‘’][^"'“”‘’]*["'“”‘’]/g, " ").trim().split(/\s+/).filter(Boolean); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : (w[0] || n); };
+// the latest games in story order: games played in the same sitting (cups get simmed in batches) are ranked by how far into the competition they are, so a final beats a league-phase game simmed after it
+const stageW = c => { c = String(c || ""); return /\bfinal\b/i.test(c) && !/semi|quarter/i.test(c) ? 100 : /semi/i.test(c) ? 90 : /quarter/i.test(c) ? 80 : /round of 16|last 16/i.test(c) ? 70 : /play-?off/i.test(c) ? 60 : /league phase|group/i.test(c) ? 10 + (+(c.match(/MD\s*(\d+)/i) || [0, 0])[1]) : 50; };
+function latestGames(n) {
+  const day = m => Math.floor((m.t || 0) / 43200);
+  return D.matches.slice().sort((a, b) => day(b) - day(a) || stageW(b.comp) - stageW(a.comp) || (b.t || 0) - (a.t || 0)).slice(0, n);
+}
 function ftCard(m) {
   const motm = typeof m.motm === "string" ? m.motm : (m.motm || {}).name || "";
   const goals = m.events.filter(e => /goal/.test(e.t)), win = m.score.home > m.score.away ? "home" : m.score.away > m.score.home ? "away" : "";
@@ -508,7 +514,7 @@ V.home = () => {
       <div class="nw nw3">${news.map((n, i) => `<a class="nw-i${i ? "" : " big"}" href="#/news">${n.imgs && n.imgs[0] ? `<span class="nw-img" style="background-image:url('${esc(n.imgs[0])}')"></span>` : `<span class="nw-img none">📰</span>`}<span class="nw-t"><small>${date(n.t)}${n.author ? " · " + esc(n.author) : ""}</small><b>${esc(n.title || (String(n.body || "").split("\n").find(x => x.trim()) || "").replace(/[*_#`]/g, "").trim() || "News")}</b></span></a>`).join("") || `<p class="mute">No news yet.</p>`}</div></div>
     <div><header class="hs-h"><h2>Transfers</h2><a href="#/transfers">All transfers</a></header>
       <ul class="tf">${tr.map(t => `<li>${crest(t.to)}<span>${pLink(t.player)}<small>${esc(t.from)} → ${esc(t.to)}${t.loan ? " · loan" : ""}</small></span><b>${t.fee ? money(t.fee) : "Free"}</b></li>`).join("")}</ul></div></section>
-  ${D.matches.length ? `<section class="hs"><header class="hs-h"><h2>Latest results</h2><a href="#/results">All results</a></header><div class="ft-grid">${D.matches.slice().sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 3).map(ftCard).join("")}</div></section>` : ""}`;
+  ${D.matches.length ? `<section class="hs"><header class="hs-h"><h2>Latest results</h2><a href="#/results">All results</a></header><div class="ft-grid">${latestGames(3).map(ftCard).join("")}</div></section>` : ""}`;
 };
 // "your corner": your club, your best OCs and your managers, or a nudge to log in
 function homeYou(u) {

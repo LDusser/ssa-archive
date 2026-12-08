@@ -2193,7 +2193,7 @@
    ],
    [
     "improved",
-    "Latest results always show the three most recent games, whether they were simmed on the site or in the server"
+    "Latest results show the newest games. When a batch of games was simmed together, the furthest stage comes first, so a final shows before a league-phase game simmed after it"
    ]
   ]
  },
