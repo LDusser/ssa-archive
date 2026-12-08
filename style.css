@@ -2846,3 +2846,11 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .yc-go .ycg-grid a{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);text-decoration:none;color:inherit;background:color-mix(in srgb,var(--blue) 6%,transparent);transition:background .2s,transform .2s}
 .yc-go .ycg-grid a:hover{background:color-mix(in srgb,var(--blue) 15%,transparent);transform:translateY(-2px)}.ycg-grid span{font-size:17px}.ycg-grid b{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .yc-go .ycg-grid a{padding:8px 10px;gap:7px;min-height:0}.ycg-grid b{white-space:normal;font-size:13px;line-height:1.2}.ycg-grid span{font-size:15px;flex:0 0 auto}
+/* league page: the story so far */
+.lgs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.lgs{position:relative;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(150deg,color-mix(in srgb,var(--tc) 12%,var(--sheet)),var(--sheet) 55%);overflow:hidden}
+.lgs::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--tc)}
+.lgs header{display:flex;align-items:center;gap:8px}.lgs header b{flex:1;font:800 16px var(--disp);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgs header b a{color:inherit;text-decoration:none}
+.lgs .crest,.lgs img.crest.logo{width:26px;height:26px}.lgs-pos{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--line);font-weight:800;font-size:12px}
+.lgs-pts{font:800 13px var(--disp);color:var(--mute)}.lgs-tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.lgs p{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:color-mix(in srgb,var(--ink,#fff) 85%,transparent)}.lgs p a{color:inherit;font-weight:700}

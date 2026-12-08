@@ -614,6 +614,54 @@ V.leagues = (lg) => {
     return `<tr><td><a href="#/leagues/${slug(l)}">${lgFlag(l)} ${esc(l)}</a></td><td class="n">${S.gw}/${S.tot}</td><td class="n">${p ? (g / p * 2).toFixed(2) : "–"}</td><td><span class="cc-in">${crest(T[0].team)} ${cLink(T[0].team)}</span></td><td class="n">${T[1] ? T[0].PTS - T[1].PTS : "–"} pts</td><td class="n">${S.clinched ? "🏆" : lpct((S.teams[T[0].team] || {}).title || 0)}</td></tr>`; }).join("")}</tbody></table></div>`;
 };
 
+// "the story so far": a few lines per club on why they're where they are, worked out from the table, the squad, the manager and the scorers
+function lgStories(l, T, S) {
+  const st = lgStats(l), n = T.length, H = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }, pick = (k, a) => a[H(k) % a.length];
+  const ord = i => i + 1 + (["st", "nd", "rd"][i] || "th");
+  const per = r => ({gf: r.GF / r.P, ga: r.GA / r.P, ppg: r.PTS / r.P});
+  const atk = T.slice().sort((a, b) => b.GF / b.P - a.GF / a.P).map(r => r.team), def = T.slice().sort((a, b) => a.GA / a.P - b.GA / b.P).map(r => r.team);
+  const squad = {}; T.forEach(r => { const c = clubByName[norm(r.team)]; if (!c || c.shell) return; const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired); if (sq.length < 5) return; const [xi] = currentXi(c, sq); squad[r.team] = xiScore(xi); });
+  const sRank = Object.entries(squad).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const ssaPos = T.filter(r => squad[r.team] != null).map(r => r.team);
+  const mgrs = managersAll();
+  return T.map((r, i) => {
+    const c = clubByName[norm(r.team)] || {}, x = per(r), sim = (S.teams || {})[r.team] || {}, a = atk.indexOf(r.team), d = def.indexOf(r.team), out = [];
+    const tags = [];
+    const scorers = st.filter(q => norm(q.club) === norm(r.team)).sort((p, q) => q.goals - p.goals), top = scorers[0], ast = st.filter(q => norm(q.club) === norm(r.team)).sort((p, q) => q.assists - p.assists)[0];
+    const mg = mgrs.find(m => m.club && norm(m.club) === norm(r.team));
+    // where they stand
+    if (i === 0) out.push(S.clinched === r.team ? pick(r.team + "c", ["Champions with games to spare, and nobody came close.", "The title's already wrapped up. A season of total control."]) : sim.title >= 85 ? pick(r.team + "t", [`Top and pulling away: a ${lpct(sim.title)} chance of the title with ${sim.rem} to play.`, `Out in front and the run-in looks kind: ${lpct(sim.title)} to finish the job.`]) : `Top, but it's tight: ${lpct(sim.title)} to hold on with ${sim.rem} games left.`);
+    else if (sim.title >= 10) out.push(pick(r.team + "ch", [`Right in the race: ${T[0].PTS - r.PTS} points off top with a ${lpct(sim.title)} title chance.`, `Still hunting the leaders, ${T[0].PTS - r.PTS} back, ${lpct(sim.title)} to win it.`]));
+    else if (i < 4) out.push(sim.top4 >= 90 ? `Champions League football all but secured (${lpct(sim.top4)}).` : `In the top four for now, but ${lpct(100 - (sim.top4 || 0))} of the simulations see them drop out.`);
+    else if (sim.top4 >= 15) out.push(`Outside the top four but close enough to dream: ${lpct(sim.top4)} to sneak in.`);
+    else if (i >= n - 3) out.push(pick(r.team + "b", ["Down at the bottom and running out of road.", "A season to forget so far, stuck near the foot of the table.", "Rock bottom territory: points are urgently needed."]));
+    else out.push(pick(r.team + "m", [`Sitting ${ord(i)}, in no man's land.`, `${ord(i)} and drifting: too good to worry, not good enough to push on.`, `A quiet season in ${ord(i)}.`]));
+    // squad strength against the table
+    if (squad[r.team] != null && sRank.length >= 3) {
+      const sr = sRank.indexOf(r.team), tp = ssaPos.indexOf(r.team);
+      if (tp <= sr - 2) { tags.push(["up", "Overachievers"]); out.push(pick(r.team + "o", [`Punching well above their weight: only the ${ord(sr)}-best XI among SSA's sides here, yet ${ord(tp)} of them in the table.`, `On paper they're the ${ord(sr)}-best team among the SSA clubs. On the pitch they're ${ord(tp)}.`])); }
+      else if (tp >= sr + 2) { tags.push(["dn", "Underachieving"]); out.push(pick(r.team + "u", [`That's a poor return for a squad rated the ${ord(sr)}-best of SSA's clubs in this league (${squad[r.team].toFixed(1)}).`, `The squad (${squad[r.team].toFixed(1)}) should be doing far better than this.`])); }
+      else if (sr === 0) out.push(`The strongest XI in the league on paper (${squad[r.team].toFixed(1)}), and it shows.`);
+    }
+    // how they play
+    if (a === 0) { tags.push(["hot", "Best attack"]); out.push(`Nobody scores more: ${x.gf.toFixed(2)} a game.`); }
+    else if (a >= n - 2) out.push(`Goals are the problem, only ${r.GF} in ${r.P}.`);
+    if (d === 0) { tags.push(["cool", "Meanest defence"]); out.push(`The tightest defence in the league, conceding ${x.ga.toFixed(2)} a game.`); }
+    else if (d >= n - 2) { tags.push(["dn", "Leaky"]); out.push(`The back line leaks: ${r.GA} conceded is among the worst in the division.`); }
+    if (r.D / r.P >= .33) { tags.push(["warm", "Draw specialists"]); out.push(`${r.D} draws already. Too many games they couldn't kill off.`); }
+    const expPts = r.P * (1.36 + r.GD / r.P * .9);
+    if (r.PTS - expPts >= 6) out.push(`Winning the tight ones: their goal difference (${r.GD > 0 ? "+" : ""}${r.GD}) says they've got more points than they've earned.`);
+    else if (expPts - r.PTS >= 6) out.push(`A bit unlucky: a goal difference of ${r.GD > 0 ? "+" : ""}${r.GD} usually brings more than ${r.PTS} points.`);
+    // the people
+    if (top && top.goals >= 6) { const share = r.GF ? top.goals / r.GF : 0; out.push(share >= .35 ? `It all runs through ${pLink(top.name)}: ${top.goals} of their ${r.GF} goals.` : `${pLink(top.name)} leads the scoring with ${top.goals}.`); if (share >= .35) tags.push(["hot", "One-man show"]); }
+    if (ast && ast.assists >= 6 && (!top || ast.name !== top.name)) out.push(`${pLink(ast.name)} is the creator-in-chief with ${ast.assists} assists.`);
+    if (mg && mg.ovr) out.push(mg.ovr >= 90 ? `${esc(mg.name)} (${mg.ovr}) is one of the best managers in SSA and it's a big part of the story.` : mg.ovr <= 76 ? `${esc(mg.name)} (${mg.ovr}) is still finding his feet on the touchline.` : "");
+    if (c.shell) out.push("Nobody in SSA runs them yet, so they're getting by on a squad of unknowns.");
+    else if (r.fill) out.push("No sheet results yet, so their record is an estimate that keeps pace with the season.");
+    return {r, i, tags: tags.slice(0, 2), lines: out.filter(Boolean).slice(0, 4)};
+  });
+}
+
 function lgPage(l) {
   const T = lgRows(l), S = seasonSim(l), arch = Object.keys(D.tables_archive || {}), st = lgStats(l), [stt, sc] = lgStatus(l, S);
   if (!T.length) return `${lgChips(l)}<div class="empty">No table for ${esc(l)} yet.</div>`;
@@ -640,6 +688,9 @@ function lgPage(l) {
     <div class="card"><h3>Points by the end</h3><p class="hint" style="margin:0 0 10px">The bar runs from a bad run-in to a great one (the middle 80% of simulations). The dot is the average, the line is where they are now.</p>
       <div class="lgpp"><div class="lgpp-r lgpp-ax"><span></span><span class="lgpp-b">${(() => { const lo = Math.floor(minP / 5) * 5, out = []; for (let v = lo; v <= maxP; v += 5) out.push(`<i style="left:${(v - minP) / Math.max(1, maxP - minP) * 100}%">${v}</i>`); return out.join(""); })()}</span><em>pts</em></div>${T.map(r => { const x = S.teams[r.team] || {}, X = v => (v - minP) / Math.max(1, maxP - minP) * 100;
         return `<div class="lgpp-r"><span class="lgpp-n">${crest(r.team)}<b>${esc(r.team)}</b></span><span class="lgpp-b"><i class="now" style="left:${X(r.PTS)}%"></i><i class="rng" style="left:${X(x.lo || r.PTS)}%;width:${X(x.hi || r.PTS) - X(x.lo || r.PTS)}%;background:${clubColor(r.team)}"></i><i class="dot" style="left:${X(x.exp || r.PTS)}%"></i></span><em>${Math.round(x.lo || r.PTS)}–${Math.round(x.hi || r.PTS)}</em></div>`; }).join("")}</div></div></div>`}
+  <h2 class="sec">The story so far</h2>
+  <div class="lgs-grid">${lgStories(l, T, S).map(x => `<article class="lgs" style="--tc:${clubColor(x.r.team)}"><header><span class="lgs-pos">${x.i + 1}</span>${crest(x.r.team)}<b>${cLink(x.r.team)}</b><span class="lgs-pts">${x.r.PTS} pts</span></header>
+    ${x.tags.length ? `<div class="lgs-tags">${x.tags.map(([k, t]) => `<span class="lg-st ${k === "up" ? "cool" : k === "dn" ? "hot" : k}">${t}</span>`).join("")}</div>` : ""}<p>${x.lines.join(" ")}</p></article>`).join("")}</div>
   <h2 class="sec">${esc(l)} leaders</h2>
   <div class="lg-boards">${ld("Goals", "goals")}${ld("Assists", "assists")}${ld("Average rating", "rating", v => v.toFixed(2), 10)}${ld("Clean sheets", "cs")}</div>
   ${arch.filter(s => D.tables_archive[s][l]).length ? `<h2 class="sec">Past seasons</h2>${arch.filter(s => D.tables_archive[s][l]).reverse().map(s => `<details class="card lg-past"><summary><b>${esc(s)}</b> · Champions: ${crest(D.tables_archive[s][l][0].team)} ${esc(D.tables_archive[s][l][0].team)}</summary>${leagueTable(D.tables_archive[s][l])}</details>`).join("")}` : ""}`;
