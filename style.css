@@ -3119,3 +3119,27 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .ft-who{min-width:0}
 .ft-box{box-sizing:border-box;width:auto;min-width:0}
 .ft-top,.ft-potm{box-sizing:border-box}
+
+/* Results page */
+.res-seg{align-self:flex-end}
+.res-item{position:relative;min-width:0}
+.res-pin{position:absolute;right:12px;top:48px;z-index:3;font:700 12px var(--sans);padding:5px 10px;border-radius:99px;border:0;cursor:pointer;background:rgba(0,0,0,.6);color:#fff;backdrop-filter:blur(6px)}
+.res-pin.on{background:var(--blue)}.res-pin:hover{background:rgba(0,0,0,.8)}.res-pin.on:hover{filter:brightness(1.1)}
+/* Stats look */
+.st{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:520px;border-radius:18px;overflow:hidden;text-decoration:none;color:#fff;background:#0d0f16;isolation:isolate;border:1px solid var(--line)}
+.st:hover .ft-bg{transform:scale(1.04)}
+.st::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,transparent 20%,transparent 45%,rgba(5,6,10,.85) 70%,#05060a 100%)}
+.st-logo{position:absolute;left:14px;top:14px;width:38px;height:38px;display:grid;place-items:center;font-size:22px}
+.st-logo img{width:34px!important;height:34px!important;object-fit:contain;padding:3px;border-radius:9px;background:#fff}
+.st-potm{top:14px;left:auto;right:14px}
+.st-box{position:relative;margin:0 14px 14px;border-radius:14px;background:rgba(14,16,24,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);padding:18px 12px 12px}
+.st-date{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);max-width:86%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:800 11.5px var(--sans);padding:4px 12px;border-radius:99px;background:#1b1e2a;border:1px solid rgba(255,255,255,.18)}
+.st-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:12px}
+.st-crest{display:grid;place-items:center}.st-crest .crest,.st-crest img.crest.logo{width:56px!important;height:56px!important;margin:0!important;object-fit:contain}
+.st-crest:first-child{border-right:1px solid rgba(255,255,255,.12)}.st-crest:last-child{border-left:1px solid rgba(255,255,255,.12)}
+.st-score{font:900 54px/1 var(--disp);padding:4px 18px;display:flex;gap:12px;align-items:center;color:#d8ff3e;font-variant-numeric:tabular-nums}.st-score i{font-style:normal;font-size:38px}
+.st-stats{display:grid;grid-template-columns:64px 1fr 64px;gap:6px 10px;align-items:center;margin-top:12px}
+.st-l{text-align:center;font:800 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.st-v{text-align:center;font:800 14px var(--disp);padding:4px 0;border-radius:6px;background:rgba(255,255,255,.06);font-variant-numeric:tabular-nums}
+.st-v.hi{color:#d8ff3e;background:rgba(216,255,62,.12)}
+@media (max-width:600px){.st,.ft{height:460px}}

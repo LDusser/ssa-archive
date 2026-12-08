@@ -2238,5 +2238,23 @@
     "Full-time cards: full club names, crests and score lined up, scorer lists centred, and placeholder scorers shown as NPC"
    ]
   ]
+ },
+ {
+  "v": "15.8.12",
+  "title": "Results page",
+  "items": [
+   [
+    "improved",
+    "The Results page uses the same full-time cards as Home and lists the newest games first, with Show more for older ones"
+   ],
+   [
+    "new",
+    "A second results look called Stats: the date and competition on top, crests on either side of the score, and shots, on target and possession, with the higher number highlighted. Switch on the Results page or in Settings, and it applies to Home too"
+   ],
+   [
+    "new",
+    "Staff can pin up to 3 games from the Results page to choose which of the latest games Home shows when several were played together. Pins stop applying once newer games are played"
+   ]
+  ]
  }
 ]

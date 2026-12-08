@@ -158,10 +158,30 @@ const ftAbbr = n => CLUB_ABBR[norm(n)] || CLUB_ABBR[norm(String(n || "").replace
 const ftShort = n => { if (/^NPC\b/.test(String(n || ""))) return String(n).replace(/\s*\(.*\)\s*$/, ""); const w = String(n || "").replace(/["'“”‘’][^"'“”‘’]*["'“”‘’]/g, " ").trim().split(/\s+/).filter(Boolean); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : (w[0] || n); };
 // the latest games in story order: games played in the same sitting (cups get simmed in batches) are ranked by how far into the competition they are, so a final beats a league-phase game simmed after it
 const stageW = c => { c = String(c || ""); return /\bfinal\b/i.test(c) && !/semi|quarter/i.test(c) ? 100 : /semi/i.test(c) ? 90 : /quarter/i.test(c) ? 80 : /round of 16|last 16/i.test(c) ? 70 : /play-?off/i.test(c) ? 60 : /league phase|group/i.test(c) ? 10 + (+(c.match(/MD\s*(\d+)/i) || [0, 0])[1]) : 50; };
+const gameDay = m => Math.floor((m.t || 0) / 43200);
 function latestGames(n) {
-  const day = m => Math.floor((m.t || 0) / 43200);
-  return D.matches.slice().sort((a, b) => day(b) - day(a) || stageW(b.comp) - stageW(a.comp) || (b.t || 0) - (a.t || 0)).slice(0, n);
+  const all = D.matches.slice().sort((a, b) => gameDay(b) - gameDay(a) || stageW(b.comp) - stageW(a.comp) || (b.t || 0) - (a.t || 0));
+  if (!n) return all;
+  // staff can pick which games of the latest sitting go on Home; picks from an older sitting are ignored once newer games are played
+  const top = all.length ? gameDay(all[0]) : 0, pins = (D.home_pins || []).map(id => all.find(m => m.id === id)).filter(m => m && gameDay(m) === top);
+  return [...pins, ...all.filter(m => !pins.includes(m))].slice(0, n);
 }
+// the stats look: date on top, crests either side of the score, then shots, on target and possession
+function stCard(m) {
+  const motm = typeof m.motm === "string" ? m.motm : (m.motm || {}).name || "", goals = m.events.filter(e => /goal/.test(e.t)), win = m.score.home > m.score.away ? "home" : m.score.away > m.score.home ? "away" : "";
+  const cand = [motm, ...goals.filter(e => !win || e.side === win).map(e => e.who), ...goals.map(e => e.who)].filter(Boolean);
+  const hn = cand.find(n => (findP(n) || {}).act) || cand.find(n => (findP(n) || {}).img), hp = hn && findP(hn), img = hp && (hp.act || hp.img);
+  const T = m.ts || {}, h = T.home || {}, a = T.away || {}, ph = m.poss != null ? Math.round(m.poss) : null;
+  const rows = [["Shots", h.shots, a.shots], ["On target", h.sot, a.sot], ["Possession", ph != null ? ph + "%" : null, ph != null ? 100 - ph + "%" : null]].filter(r => r[1] != null && r[2] != null);
+  const hi = (x, y) => { const nx = parseFloat(x), ny = parseFloat(y); return nx > ny ? " hi" : ""; };
+  return `<a class="st" href="#/results" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}">
+    <span class="ft-bg${img ? "" : " none"}" style="${img ? `background-image:url('${esc(img)}')` : `--tc:${clubColor(win === "away" ? m.away : m.home)}`}">${img ? "" : `<span class="ft-wm">${crest(win === "away" ? m.away : m.home)}</span>`}</span>
+    <span class="st-logo">${ftCompLogo(m.comp)}</span>${motm ? `<span class="ft-potm st-potm">★ ${esc(ftShort(motm))}</span>` : ""}
+    <span class="st-box"><span class="st-date">${date(m.t)} · ${esc(m.comp)}</span>
+      <span class="st-row"><span class="st-crest">${crest(m.home)}</span><span class="st-score">${m.score.home}<i>-</i>${m.score.away}</span><span class="st-crest">${crest(m.away)}</span></span>
+      ${rows.length ? `<span class="st-stats">${rows.map(([l, x, y]) => `<span class="st-v${hi(x, y)}">${x}</span><span class="st-l">${l}</span><span class="st-v${hi(y, x)}">${y}</span>`).join("")}</span>` : ""}</span></a>`;
+}
+const resCard = m => (SET.resview === "stats" ? stCard : ftCard)(m);
 const ftCompLogo = comp => { const c = String(comp || ""), lg = LEAGUES.find(l => c.toLowerCase().startsWith(l.toLowerCase()));
   const key = /champions league/i.test(c) ? "ucl" : /europa league/i.test(c) ? "uel" : /conference league/i.test(c) ? "uecl" : /fa cup/i.test(c) ? "facup" : /efl cup|carabao|league cup/i.test(c) ? "eflcup"
     : /copa del rey/i.test(c) ? "copadelrey" : /coppa italia/i.test(c) ? "coppaitalia" : /dfb/i.test(c) ? "dfbpokal" : /coupe de france/i.test(c) ? "coupedefrance" : /kupas|turkish cup/i.test(c) ? "turkiyekupasi" : "";
@@ -518,7 +538,7 @@ V.home = () => {
       <div class="nw nw3">${news.map((n, i) => `<a class="nw-i${i ? "" : " big"}" href="#/news">${n.imgs && n.imgs[0] ? `<span class="nw-img" style="background-image:url('${esc(n.imgs[0])}')"></span>` : `<span class="nw-img none">📰</span>`}<span class="nw-t"><small>${date(n.t)}${n.author ? " · " + esc(n.author) : ""}</small><b>${esc(n.title || (String(n.body || "").split("\n").find(x => x.trim()) || "").replace(/[*_#`]/g, "").trim() || "News")}</b></span></a>`).join("") || `<p class="mute">No news yet.</p>`}</div></div>
     <div><header class="hs-h"><h2>Transfers</h2><a href="#/transfers">All transfers</a></header>
       <ul class="tf">${tr.map(t => `<li>${crest(t.to)}<span>${pLink(t.player)}<small>${esc(t.from)} → ${esc(t.to)}${t.loan ? " · loan" : ""}</small></span><b>${t.fee ? money(t.fee) : "Free"}</b></li>`).join("")}</ul></div></section>
-  ${D.matches.length ? `<section class="hs"><header class="hs-h"><h2>Latest results</h2><a href="#/results">All results</a></header><div class="ft-grid">${latestGames(3).map(ftCard).join("")}</div></section>` : ""}`;
+  ${D.matches.length ? `<section class="hs"><header class="hs-h"><h2>Latest results</h2><a href="#/results">All results</a></header><div class="ft-grid">${latestGames(3).map(resCard).join("")}</div></section>` : ""}`;
 };
 // "your corner": your club, your best OCs and your managers, or a nudge to log in
 function homeYou(u) {
@@ -915,7 +935,7 @@ function transferRows(list) {
   return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-const SET_DEF = {sound: "auto", vol: "medium", cBar: "", cAccent: "", cPage: "", cCard: "", design: "classic", bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", league: "", club: ""};
+const SET_DEF = {sound: "auto", vol: "medium", cBar: "", cAccent: "", cPage: "", cCard: "", design: "classic", bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", resview: "ft", league: "", club: ""};
 const LOOK_KEYS = ["design", "bgdim", "bgblur", "theme", "accent", "font", "size", "bg", "stk", "motion", "density", "corners", "contrast", "pitch", "bars", "head", "stksize", "zebra", "mine"];
 const SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem("ssa-settings") || "{}")); } catch (e) { return {...SET_DEF}; } })();
 applyBg(); applyColors();
@@ -1212,8 +1232,22 @@ V.stats = () => {
   <div class="grid g2">${board("Goals", "goals")}${board("Assists", "assists")}${board("Clean sheets", "cs")}${board("Average rating, 10+ games", "rating", v => v.toFixed(2))}${board("Yellow cards", "yel")}</div>`;
 };
 
-V.results = () => `<h1 class="page">Results</h1><p class="sub">Matches simmed live in the server, newest first.</p>
-  <div class="grid g2">${D.matches.slice().reverse().map(matchCard).join("") || '<div class="empty">No matches yet.</div>'}</div>`;
+let RES_N = 24;
+V.results = () => { RES_N = 24; return `<header class="pl-hero"><div><h1 class="page">Results</h1><p class="sub">Every game simmed on the site or in the server, newest first.${isStaff(me()) ? " Staff: pin games to choose which of the latest ones go on Home." : ""}</p></div>
+  <span class="seg res-seg"><button type="button" data-rv="ft" class="${SET.resview !== "stats" ? "on" : ""}">Full-time</button><button type="button" data-rv="stats" class="${SET.resview === "stats" ? "on" : ""}">Stats</button></span></header>
+  <p class="mute" id="res-note" aria-live="polite"></p><div class="ft-grid res-grid" id="res-list"></div><div class="pl-more" id="res-more"><button class="btn" type="button">Show more</button></div>`; };
+function drawResults() {
+  const box = $("#res-list"); if (!box) return;
+  const all = latestGames(0), staff = isStaff(me()), pins = D.home_pins || [];
+  box.innerHTML = all.slice(0, RES_N).map(m => `<div class="res-item">${resCard(m)}${staff && m.id ? `<button type="button" class="res-pin${pins.includes(m.id) ? " on" : ""}" data-id="${esc(m.id)}" title="Show this game on Home">📌 ${pins.includes(m.id) ? "On Home" : "Pin to Home"}</button>` : ""}</div>`).join("") || '<div class="empty">No matches yet.</div>';
+  $("#res-more").hidden = RES_N >= all.length;
+  box.querySelectorAll(".res-pin").forEach(b => b.onclick = async () => {
+    const id = b.dataset.id, cur = (D.home_pins || []).slice(), next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id].slice(-3);
+    b.disabled = true; b.textContent = "Saving…";
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: "home_results", label: "Home results", changes: {pins: next}})}); D.home_pins = next; drawResults(); $("#res-note").textContent = "Saved. Home picks it up in a minute or two."; }
+    catch (err) { b.disabled = false; b.textContent = "📌 Try again"; $("#res-note").textContent = err.message || "Couldn't save that."; }
+  });
+}
 
 V.transfers = () => {
   const list = [...D.transfers].sort((a, b) => b.t - a.t);
@@ -4889,6 +4923,7 @@ V.settings = () => {
    ${sec("Volume", "", opt("vol", "low", "Quiet") + opt("vol", "medium", "Medium") + opt("vol", "high", "Loud"))}
 
    <h2 class="sec">Lists</h2>
+   ${sec("Results look", "How games show on Home and the Results page. You can also switch on the Results page.", opt("resview", "ft", "Full-time") + opt("resview", "stats", "Stats"))}
    ${sec("Players page opens as", "Takes effect the next time you open Players. You can also switch there with the Album, Cards and Table buttons.", opt("view", "album", "Album") + opt("view", "cards", "Cards") + opt("view", "table", "Table"))}
    ${sec("Nationality", "How a player's country is shown in tables, on player pages and on stickers. Stickers use the short code unless you pick flag only.", opt("nat", "name", "Flag and name") + opt("nat", "code", "Flag and code (JPN)") + opt("nat", "flag", "Flag only") + `<div class="natprev">Preview: ${natHtml("Japan / South Korea", SET.nat)} · ${natHtml("England", SET.nat)} · ${natHtml("USA", SET.nat)}</div>`)}
    ${sec("Table rows", "", opt("zebra", "off", "Plain") + opt("zebra", "on", "Striped"))}
@@ -4976,6 +5011,11 @@ function route() {
   const u_ = me(), nm = $("#nav-me");
   if (nm) nm.innerHTML = u_ ? `${u_.avatar ? `<img src="${esc(u_.avatar)}" alt="">` : `<span class="nav-av">${esc((u_.name || "?")[0].toUpperCase())}</span>`}<span>${esc(u_.name)}</span>` : (D.api ? "Log in" : "Profile");
   $("#nav").classList.remove("open"); $("#burger").setAttribute("aria-expanded", "false");
+  if (page === "results") {
+    drawResults();
+    $("#res-more button").onclick = () => { RES_N += 24; drawResults(); };
+    document.querySelectorAll(".res-seg button").forEach(b => b.onclick = () => { SET.resview = b.dataset.rv; saveSet(); document.querySelectorAll(".res-seg button").forEach(x => x.classList.toggle("on", x === b)); drawResults(); });
+  }
   if (page === "players") {
     drawPlayers();
     $("#f-q").oninput = e => { PS.q = e.target.value; drawPlayers(); };
