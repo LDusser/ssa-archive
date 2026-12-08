@@ -2530,3 +2530,10 @@ body.uv-open{overflow:hidden}
 .rc-odds{margin-left:auto;flex:0 0 auto!important;display:flex;flex-direction:column;align-items:center;font-style:normal;font-size:11px;font-weight:700;color:var(--mute);padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--clubc) 22%,transparent)}
 .rc-odds b{font:900 22px/1.05 var(--disp);color:var(--ink,inherit)}
 .rc-odds.won{font:800 13px var(--disp);color:#f5c542;background:color-mix(in srgb,#f5c542 16%,transparent)}
+/* add a club */
+.ac-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px 16px;margin-bottom:12px}
+.ac-grid input[type=color]{height:42px;padding:4px;width:100%}
+.ac-opt{display:flex;gap:10px;align-items:flex-start;padding:10px 0;cursor:pointer}.ac-opt span{display:flex;flex-direction:column}.ac-opt small{color:var(--mute)}
+.ac-up{display:flex;gap:12px;align-items:center;margin:0 0 8px 28px}.ac-up .crest,.ac-up img.crest.logo{width:56px;height:56px;font-size:16px}
+.ac-wiki{margin:0 0 8px 28px}
+#addclub [hidden]{display:none!important}

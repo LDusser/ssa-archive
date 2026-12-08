@@ -1855,11 +1855,15 @@
  },
  {
   "v": "15.2.1",
-  "title": "Title odds",
+  "title": "Title odds and new clubs",
   "items": [
    [
     "new",
     "Title races on the home page show each club's chance of winning the league, worked out by playing out the rest of the season 5,000 times"
+   ],
+   [
+    "new",
+    "Staff can add a club from the Clubs page: name, league (or a brand-new league), budget, colour, who runs it, its manager and a logo that's either uploaded or found automatically"
    ],
    [
     "improved",

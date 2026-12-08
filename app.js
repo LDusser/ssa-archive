@@ -8,7 +8,7 @@ const money = v => !v ? "—" : (typeof SET !== "undefined" && SET.money === "fu
 const ovrCls = o => o >= 90 ? "o90" : o >= 85 ? "o85" : o >= 80 ? "o80" : o >= 75 ? "o75" : o >= 70 ? "o70" : "";
 const ovr = o => `<span class="ovr ${ovrCls(o)}">${o ?? "–"}</span>`;
 const date = t => t ? new Date(t * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"}) : "";
-const LEAGUES = ["Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Süperlig"];
+let LEAGUES = ["Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Süperlig"];
 const POS_ORDER = ["GK", "RB", "RWB", "CB", "LB", "LWB", "CDM", "CM", "RM", "LM", "CAM", "RW", "LW", "CF", "ST"];
 
 let byName = {}, clubByName = {};
@@ -76,6 +76,7 @@ function sticker(p) {
 const _odds = {};
 function titleOdds(l) {
   const T = D.tables[l] || [], key = l + "|" + (D.built || "") + "|" + T.map(r => r.PTS + "/" + r.P).join(","); if (_odds[key]) return _odds[key];
+  if (!T.some(r => r.P)) return {};
   const n = T.length, tot = {"Premier League": 38, "La Liga": 38, "Serie A": 38, "Bundesliga": 34, "Ligue 1": 34, "Süperlig": 34}[l] || Math.max(...T.map(r => r.P || 0)), out = {}; if (n < 2) return out;
   const rem = T.map(r => Math.max(0, tot - (r.P || 0))), top = Math.max(...T.map(r => r.PTS));
   if (rem.every(x => !x)) { out[T[0].team] = 100; return (_odds[key] = out); }
@@ -566,7 +567,7 @@ V.clubs = () => {
   const by = {};
   for (const c of D.clubs) if (ACTIVE(c) || c.league) (by[c.league || "Not in a league yet"] ||= []).push(c);
   const order = [...LEAGUES, ...Object.keys(by).filter(k => !LEAGUES.includes(k))];
-  return `<h1 class="page">Clubs</h1><p class="sub">${D.clubs.length} clubs across the SSA leagues.</p>
+  return `<h1 class="page">Clubs</h1><p class="sub">${D.clubs.length} clubs across the SSA leagues.</p>${isStaff(me()) ? `<a class="btn" href="#/addclub">+ Add a club</a>` : ""}
   ${order.filter(l => by[l]).map(l => `<h2 class="sec">${esc(l)}</h2><div class="grid g4">${by[l].sort((a, b) => a.name.localeCompare(b.name)).map(c => {
     const n = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired).length;
     return `<a class="card clubcard" href="#/club/${encodeURIComponent(c.id)}">${crest(c.name)}<span><b>${esc(c.name)}</b><small>${n} players${c.manager ? " · " + esc(c.manager) : ""}</small></span></a>`;
@@ -3836,6 +3837,52 @@ function bindMpick(root) {
   });
 }
 // pick a manager from everyone on the site instead of typing the name
+/* ---------------- Add a club (staff) ---------------- */
+V.addclub = () => {
+  const u = me();
+  if (!D.api) return `<div class="empty">Editing isn't switched on yet.</div>`;
+  if (!u) return `<h1 class="page">Log in first</h1><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`;
+  if (!isStaff(u)) return `<div class="empty">Only SSA staff can add clubs.</div>`;
+  const users = Object.entries(D.users || {}).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  return `<h1 class="page">Add a club</h1><p class="sub">The club joins SSA right away. It starts its league on 0 points until it plays.</p>
+  <form id="addclub" class="edit" style="gap:16px">
+    <div class="card"><h3>The basics</h3><div class="ac-grid">
+      <label class="fld">Club name<input name="name" required maxlength="50" placeholder="e.g. Brighton & Hove Albion"></label>
+      <label class="fld">League<select name="league">${LEAGUES.map(l => `<option>${esc(l)}</option>`).join("")}<option value="">No league yet</option><option value="__new">+ New league…</option></select></label>
+      <label class="fld ac-newl" hidden>New league's name<input name="new_league" maxlength="40" placeholder="e.g. Eredivisie"></label>
+      <label class="fld">Transfer budget (€)<input name="budget" type="number" min="0" step="1000000" value="50000000"></label>
+      <label class="fld">Club colour<input name="color" type="color" value="#2f5bea"></label>
+      <label class="fld">Run by<select name="owner"><option value="">Nobody yet (claimable)</option>${users.map(([id, x]) => `<option value="${esc(id)}">${esc(x.name)}</option>`).join("")}</select></label>
+    </div><label class="fld">About the club<textarea name="about" rows="3" maxlength="600" placeholder="Optional"></textarea></label></div>
+    ${mgrPick("", "the new club")}
+    <div class="card"><h3>Logo</h3>
+      <label class="ac-opt"><input type="radio" name="logo" value="auto" checked> <span><b>Find it for me</b><small>Kairo looks up the crest on Wikipedia within a few minutes.</small></span></label>
+      <label class="fld ac-wiki" style="max-width:480px">Wikipedia page (optional)<input name="wiki" maxlength="80" placeholder="e.g. Brighton & Hove Albion F.C."><small>Only needed if the club's page isn't called "Name F.C.".</small></label>
+      <label class="ac-opt"><input type="radio" name="logo" value="up"> <span><b>Upload my own</b><small>A transparent PNG looks best.</small></span></label>
+      <div class="ac-up" hidden><span class="crest ac-prev" style="background:#2f5bea">?</span><input type="file" accept="image/png,image/jpeg,image/webp"></div>
+      <label class="ac-opt"><input type="radio" name="logo" value="none"> <span><b>No logo for now</b><small>It shows the club's initials until someone adds one.</small></span></label></div>
+    <p><button class="btn big" type="submit">Add club</button> <span class="status hint"></span></p></form>`;
+};
+function bindAddClub() {
+  const f = $("#addclub"); if (!f) return; bindMgrPick(f);
+  const lg = f.league, nl = f.querySelector(".ac-newl"), up = f.querySelector(".ac-up"), wk = f.querySelector(".ac-wiki"), st = f.querySelector(".status");
+  lg.onchange = () => nl.hidden = lg.value !== "__new";
+  f.querySelectorAll("input[name=logo]").forEach(r => r.onchange = () => { up.hidden = f.logo.value !== "up"; wk.hidden = f.logo.value !== "auto"; });
+  f.querySelector("input[type=file]").onchange = async e => { const x = e.target.files[0]; if (!x) return;
+    try { f._img = await shrink(x); const p = f.querySelector(".ac-prev"); p.outerHTML = `<img class="crest logo ac-prev" src="${f._img}" alt="">`; } catch (err) { st.textContent = err.message; } };
+  f.onsubmit = async e => { e.preventDefault();
+    const name = f.elements["name"].value.trim(); if (!name) { st.textContent = "Give the club a name."; return; }
+    if (D.clubs.some(c => norm(c.name) === norm(name))) { st.textContent = `${name} is already in SSA.`; return; }
+    let league = lg.value; if (league === "__new") { league = f.new_league.value.trim(); if (!league) { st.textContent = "Type the new league's name."; return; } }
+    let mgr = f.manager.value; if (mgr === "__new") { mgr = f.manager_new.value.trim(); if (!mgr) { st.textContent = "Type the new manager's name."; return; } }
+    const mode = f.logo.value; if (mode === "up" && !f._img) { st.textContent = "Pick a logo to upload, or let Kairo find it."; return; }
+    const changes = {_new: {name, league, new_league: lg.value === "__new", budget: Math.max(0, +f.budget.value || 0), owner: f.owner.value, auto_logo: mode === "auto", wiki: f.wiki.value.trim()},
+      color: f.color.value, about: f.about.value.trim(), manager: mgr};
+    const btn = f.querySelector("button[type=submit]"); btn.disabled = true; st.textContent = "Saving…";
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: "new", label: `Add club: ${name}`, changes, image: mode === "up" ? f._img : null})});
+      st.innerHTML = `Sent. Kairo adds ${esc(name)} within a minute or two while the bot is online${mode === "auto" ? ", then finds the logo" : ""}. Check progress in <a href='#/settings'>Settings</a>.`; }
+    catch (err) { st.textContent = err.message; btn.disabled = false; } };
+}
 function mgrPick(cur, where, nation) {
   const u = me(), st = isStaff(u), L = managersAll(), cc = cur.replace(/\s*\(.*?\)\s*$/, ""), curM = cur ? L.find(x => sameMgr(x.shown || x.name, cc)) || L.find(x => x.club && norm(x.club) === norm(where) && (norm(cc).split(" ").includes(norm(x.name)) || norm(x.name).split(" ").includes(norm(cc)))) : null;
   const opt = x => { const v = x.shown || x.name, on = curM && x.id === curM.id;
@@ -4059,6 +4106,7 @@ function route() {
   $("#app").innerHTML = fn(arg, arg2);
   if (page === "edit") bindEdit();
   if (page === "tots") bindTots();
+  if (page === "addclub") bindAddClub();
   if (page === "ut") bindUt();
   if (page === "sim") bindSim();
   if (page === "cups") bindCupsPage();
@@ -4161,7 +4209,7 @@ $("#burger").onclick = () => { const o = $("#nav").classList.toggle("open"); $("
 window.addEventListener("hashchange", route);
 fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
   (d.players || []).forEach(p => { if (!p.img) { p.img = NOFACE; p.noface = true; } });   // placeholder silhouette for anyone without a picture
-  D = d; idx();
+  D = d; LEAGUES = [...new Set([...LEAGUES, ...(d.leagues_extra || [])])]; idx();
   $("#season-line").textContent = `Season ${d.season} · ${d.game_date}`;
   $("#built").textContent = "Last updated " + new Date(d.built * 1000).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"});
   if ((!location.hash || location.hash === "#/" || location.hash === "#") && SET.start && SET.start !== "home") {
