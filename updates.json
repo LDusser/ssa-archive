@@ -1982,6 +1982,22 @@
    [
     "new",
     "League leaders for goals, assists, average rating and clean sheets, and past seasons' final tables with their champions"
+   ],
+   [
+    "improved",
+    "Cleaner League tables: flags or league logos instead of letters, shaded odds pills, compact Who's winning what cards"
+   ],
+   [
+    "new",
+    "Real league logos"
+   ],
+   [
+    "fixed",
+    "Every league runs 38 gameweeks"
+   ],
+   [
+    "new",
+    "Süper Lig squads: every club has placeholder players until real OCs take their place. A placeholder leaves the moment a real player joins in his position"
    ]
   ]
  }

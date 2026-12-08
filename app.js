@@ -74,7 +74,7 @@ function sticker(p) {
 }
 // title odds: play out the rest of the season 5,000 times from points per game and goal difference per game
 const _odds = {};
-const LEAGUE_GAMES = {"Premier League": 38, "La Liga": 38, "Serie A": 38, "Bundesliga": 34, "Ligue 1": 34, "Süperlig": 34};
+const LEAGUE_GAMES = new Proxy({}, {get: () => 38});   // every SSA league runs 38 gameweeks
 const LEAGUE_INFO = {"Premier League": ["England", "🏴"], "La Liga": ["Spain", "🇪🇸"], "Serie A": ["Italy", "🇮🇹"], "Bundesliga": ["Germany", "🇩🇪"], "Ligue 1": ["France", "🇫🇷"], "Süperlig": ["Türkiye", "🇹🇷"]};
 // play out the rest of a league season 5,000 times: title, top four, expected points and the likely range for every club
 const _sims = {};
@@ -143,7 +143,7 @@ function matchCard(m) {
   <div class="evts"><div class="h">${ev("home")}</div><div>${ev("away")}</div></div>
   ${m.motm ? `<div class="motm">Player of the match: ${pLink(typeof m.motm === "string" ? m.motm : m.motm.name || "")}</div>` : ""}</div>`;
 }
-const latestStats = () => { const ks = Object.keys(D.stats || {}); return ks.length ? [ks[ks.length - 1], D.stats[ks[ks.length - 1]]] : [null, []]; };
+const latestStats = () => { const ks = Object.keys(D.stats || {}); return ks.length ? [ks[ks.length - 1], (D.stats[ks[ks.length - 1]] || []).filter(r => !(findP(r.name) || {}).npc)] : [null, []]; };
 function leaders(rows, key, n = 5, fmt = v => v) {
   return rows.filter(r => r[key]).sort((a, b) => b[key] - a[key] || a.apps - b.apps).slice(0, n)
     .map((r, i) => `<tr><td class="pos">${i + 1}</td><td>${pLink(r.name)}<br><small class="mute">${esc(r.club || "")}</small></td><td class="n pts">${fmt(r[key])}</td></tr>`).join("");
@@ -568,10 +568,11 @@ function favClub() {
 const lgStatus = (l, S) => { const T = D.tables[l] || []; if (!S.gw) return ["Not started", "mute"]; if (S.done) return ["Season over", "mute"]; if (S.clinched) return ["Champions crowned", "gold"];
   const o = Object.entries(S.teams).filter(([, x]) => x.title >= 1).sort((a, b) => b[1].title - a[1].title);
   if (o.length && o[0][1].title >= 90) return ["Runaway leader", "hot"]; if (o.length >= 3 && o[2][1].title >= 10) return ["Three-way race", "warm"]; if (o.length >= 2 && o[1][1].title >= 20) return ["Two-horse race", "warm"]; return ["Leader in control", "cool"]; };
+const lgFlag = l => (D.league_logos || {})[l] ? `<img class="lg-logo" src="${esc(D.league_logos[l])}" alt="" loading="lazy">` : LEAGUE_INFO[l] ? flagImg(LEAGUE_INFO[l][0]) : "🏆";
 const lpct = x => x >= 99.5 && x < 100 ? ">99%" : x > 0 && x < 1 ? "<1%" : Math.round(x) + "%";
 function lgRows(l) { const T0 = D.tables[l] || [], mp = Math.max(0, ...T0.map(r => r.P || 0)); return T0.filter(r => r.P || !mp); }
 function lgStats(l) { const [ss, rows] = latestStats(); return (rows || []).filter(r => r.league === l); }
-function lgChips(cur) { return `<nav class="lg-nav"><a class="${cur ? "" : "on"}" href="#/leagues">🌍 Overview</a>${LEAGUES.map(l => `<a class="${l === cur ? "on" : ""}" href="#/leagues/${slug(l)}"><span>${(LEAGUE_INFO[l] || ["", "🏆"])[1]}</span>${esc(l)}</a>`).join("")}</nav>`; }
+function lgChips(cur) { return `<nav class="lg-nav"><a class="${cur ? "" : "on"}" href="#/leagues">🌍 Overview</a>${LEAGUES.map(l => `<a class="${l === cur ? "on" : ""}" href="#/leagues/${slug(l)}"><span>${lgFlag(l)}</span>${esc(l)}</a>`).join("")}</nav>`; }
 
 V.leagues = (lg) => {
   if (lg) return lgPage(LEAGUES.find(l => slug(l) === lg) || LEAGUES[0]);
@@ -583,17 +584,17 @@ V.leagues = (lg) => {
   const fav = L.map(l => { const S = sims[l], t = (D.tables[l] || [])[0]; return t ? {l, team: t.team, o: S.clinched ? 100 : (S.teams[t.team] || {}).title || 0} : null; }).filter(Boolean).sort((a, b) => b.o - a.o);
   return `<section class="lg-hero"><div class="lg-hero-t"><small>Season ${esc(D.season)}</small><h1>Europe's leagues</h1><p>Every table in SSA, the title races, the odds and the numbers behind them. The odds come from playing out the rest of each season 5,000 times.</p></div>
     <div class="lg-strip">${L.map(l => { const S = sims[l], t = (D.tables[l] || [])[0], o = S.clinched ? 100 : (S.teams[t.team] || {}).title || 0, p = S.tot ? S.gw / S.tot : 0;
-      return `<a class="lg-tile" href="#/leagues/${slug(l)}" style="--tc:${clubColor(t.team)}"><span class="lg-flag">${(LEAGUE_INFO[l] || ["", "🏆"])[1]}</span><b>${esc(l)}</b>
+      return `<a class="lg-tile" href="#/leagues/${slug(l)}" style="--tc:${clubColor(t.team)}"><span class="lg-flag">${lgFlag(l)}</span><b>${esc(l)}</b>
         <span class="lg-ring" style="--p:${p * 100}"><i>${S.gw}</i><small>/${S.tot}</small></span><span class="lg-lead">${crest(t.team)}<span><small>Leader</small><b>${esc(t.team)}</b></span><em>${S.clinched ? "🏆" : lpct(o)}</em></span></a>`; }).join("")}</div></section>
   ${lgChips("")}
   <h2 class="sec">Title races</h2>
   <div class="lg-races">${L.map(l => { const S = sims[l], T = lgRows(l), [st, sc] = lgStatus(l, S), top = T[0], sp = lgStats(l).filter(r => r.goals).sort((a, b) => b.goals - a.goals)[0];
-    return `<article class="lgr" style="--tc:${clubColor(top.team)}"><header><a href="#/leagues/${slug(l)}"><span>${(LEAGUE_INFO[l] || ["", "🏆"])[1]}</span><b>${esc(l)}</b></a><span class="lg-st ${sc}">${st}</span></header>
+    return `<article class="lgr" style="--tc:${clubColor(top.team)}"><header><a href="#/leagues/${slug(l)}"><span>${lgFlag(l)}</span><b>${esc(l)}</b></a><span class="lg-st ${sc}">${st}</span></header>
       <table class="lgr-t"><thead><tr><th></th><th>Club</th><th class="n">Pts</th><th class="n">Title</th><th class="n">Top 4</th></tr></thead><tbody>${T.slice(0, 5).map((r, i) => { const x = S.teams[r.team] || {};
-        return `<tr><td class="n">${i + 1}</td><td><span class="cc-in">${crest(r.team)}${cLink(r.team)}</span></td><td class="n"><b>${r.PTS}</b></td><td class="n"><span class="odd t" style="--w:${x.title || 0}%">${x.live === false ? "–" : lpct(x.title || 0)}</span></td><td class="n"><span class="odd f" style="--w:${x.top4 || 0}%">${lpct(x.top4 || 0)}</span></td></tr>`; }).join("")}</tbody></table>
+        return `<tr><td class="n">${i + 1}</td><td><span class="cc-in">${crest(r.team)}${cLink(r.team)}</span></td><td class="n"><b>${r.PTS}</b></td><td class="n"><span class="odd t${(x.title || 0) >= 50 ? " hi" : ""}" style="--v:${Math.round(x.title || 0)}">${x.live === false ? "–" : lpct(x.title || 0)}</span></td><td class="n"><span class="odd f${(x.top4 || 0) >= 50 ? " hi" : ""}" style="--v:${Math.round(x.top4 || 0)}">${lpct(x.top4 || 0)}</span></td></tr>`; }).join("")}</tbody></table>
       <footer>${sp ? `<span>👟 ${pLink(sp.name)} <b>${sp.goals}</b></span>` : "<span></span>"}<a href="#/leagues/${slug(l)}">Full table →</a></footer></article>`; }).join("")}</div>
   <h2 class="sec">Who's winning what</h2>
-  <div class="lg-fav">${fav.map(f => `<a class="lg-favr" href="#/leagues/${slug(f.l)}" style="--tc:${clubColor(f.team)}">${crest(f.team)}<span><b>${esc(f.team)}</b><small>${esc(f.l)}</small></span><span class="lg-favbar"><i style="width:${f.o}%"></i></span><em>${f.o >= 100 ? "Champions" : lpct(f.o)}</em></a>`).join("")}</div>
+  <div class="lg-fav">${fav.map(f => `<a class="lg-favr" href="#/leagues/${slug(f.l)}" style="--tc:${clubColor(f.team)}"><span class="lg-favc">${crest(f.team)}</span><span class="lg-favt"><b>${esc(f.team)}</b><small>${lgFlag(f.l)} ${esc(f.l)}</small></span><em>${f.o >= 100 ? "🏆" : lpct(f.o)}</em><span class="lg-favbar"><i style="width:${f.o}%"></i></span></a>`).join("")}</div>
   <h2 class="sec">Across Europe</h2>
   <div class="lg-boards">
     ${board("Most points per game", "every league", all.slice().sort((a, b) => b.PTS / b.P - a.PTS / a.P), r => (r.PTS / r.P).toFixed(2))}
@@ -603,7 +604,7 @@ V.leagues = (lg) => {
     ${pboard("Golden Boot", "goals")}${pboard("Most assists", "assists")}</div>
   <h2 class="sec">League by league</h2>
   <div class="lg-cmp scroll"><table class="tbl"><thead><tr><th>League</th><th class="n">Played</th><th class="n">Goals per game</th><th>Leader</th><th class="n">Gap at the top</th><th class="n">Title odds</th></tr></thead><tbody>${L.map(l => { const T = lgRows(l), S = sims[l], g = T.reduce((a, r) => a + (r.GF || 0), 0), p = T.reduce((a, r) => a + (r.P || 0), 0);
-    return `<tr><td><a href="#/leagues/${slug(l)}">${(LEAGUE_INFO[l] || ["", ""])[1]} ${esc(l)}</a></td><td class="n">${S.gw}/${S.tot}</td><td class="n">${p ? (g / p * 2).toFixed(2) : "–"}</td><td><span class="cc-in">${crest(T[0].team)} ${cLink(T[0].team)}</span></td><td class="n">${T[1] ? T[0].PTS - T[1].PTS : "–"} pts</td><td class="n">${S.clinched ? "🏆" : lpct((S.teams[T[0].team] || {}).title || 0)}</td></tr>`; }).join("")}</tbody></table></div>`;
+    return `<tr><td><a href="#/leagues/${slug(l)}">${lgFlag(l)} ${esc(l)}</a></td><td class="n">${S.gw}/${S.tot}</td><td class="n">${p ? (g / p * 2).toFixed(2) : "–"}</td><td><span class="cc-in">${crest(T[0].team)} ${cLink(T[0].team)}</span></td><td class="n">${T[1] ? T[0].PTS - T[1].PTS : "–"} pts</td><td class="n">${S.clinched ? "🏆" : lpct((S.teams[T[0].team] || {}).title || 0)}</td></tr>`; }).join("")}</tbody></table></div>`;
 };
 
 function lgPage(l) {
@@ -614,7 +615,7 @@ function lgPage(l) {
   const ld = (title, key, fmt = v => v, min = 0) => `<div class="lgb"><h4>${title}</h4>${st.filter(r => r[key] && r.apps >= min).sort((a, b) => b[key] - a[key] || a.apps - b.apps).slice(0, 5).map((r, i) => `<a class="lgb-r" href="#/player/${encodeURIComponent((findP(r.name) || {}).id || r.name)}"><span class="lgb-n">${i + 1}</span>${crest(r.club)}<span class="lgb-t"><b>${esc(r.name)}</b><small>${esc(r.club)}</small></span><em>${fmt(r[key])}</em></a>`).join("") || `<p class="hint">Nothing yet.</p>`}</div>`;
   const zone = i => i === 0 ? "z-1" : i < 4 ? "z-ucl" : "";
   return `${lgChips(l)}
-  <section class="lgp-head" style="--tc:${clubColor(top.team)}"><div class="lgp-t"><span class="lgp-flag">${(LEAGUE_INFO[l] || ["", "🏆"])[1]}</span><div><small>${esc((LEAGUE_INFO[l] || [""])[0])} · Season ${esc(D.season)}</small><h1>${esc(l)}</h1></div><span class="lg-st ${sc}">${stt}</span></div>
+  <section class="lgp-head" style="--tc:${clubColor(top.team)}"><div class="lgp-t"><span class="lgp-flag">${lgFlag(l)}</span><div><small>${esc((LEAGUE_INFO[l] || [""])[0])} · Season ${esc(D.season)}</small><h1>${esc(l)}</h1></div><span class="lg-st ${sc}">${stt}</span></div>
     <div class="lgp-prog"><span>Gameweek <b>${S.gw}</b> of ${S.tot}</span><div><i style="width:${S.tot ? S.gw / S.tot * 100 : 0}%"></i></div><span>${Math.max(0, S.tot - S.gw)} to go</span></div>
     <div class="lgp-sum">
       <div class="lgp-k lead">${crest(top.team)}<span><small>Leader</small><b>${esc(top.team)}</b><em>${top.PTS} pts · ${S.clinched ? "Champions" : lpct((S.teams[top.team] || {}).title || 0) + " to win it"}</em></span></div>
@@ -624,7 +625,7 @@ function lgPage(l) {
   <div class="card lgp-table"><div class="scroll"><table class="tbl lgt"><thead><tr><th class="pos">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GF</th><th class="n">GA</th><th class="n">GD</th><th class="n">Pts</th><th class="n" title="Average final points in the simulations">Proj.</th><th class="n">Title</th><th class="n">Top 4</th></tr></thead><tbody>
     ${(D.tables[l] || []).map((r, i) => { const x = S.teams[r.team] || {}; if (!r.P && S.gw) return `<tr class="lgt-new"><td class="pos"><span>–</span></td><td class="clubcell"><span class="cc-in">${crest(r.team)}<span class="cc-name">${cLink(r.team)}</span></span></td><td class="n mute" colspan="11">No league games on record yet</td></tr>`; return `<tr class="${zone(i)}${SET.club && norm(r.team) === norm(SET.club) ? " fav" : ""}"><td class="pos"><span>${i + 1}</span></td><td class="clubcell"><span class="cc-in">${crest(r.team)}<span class="cc-name">${cLink(r.team)}</span></span></td>
       <td class="n">${r.P}</td><td class="n">${r.W}</td><td class="n">${r.D}</td><td class="n">${r.L}</td><td class="n">${r.GF}</td><td class="n">${r.GA}</td><td class="n gd ${r.GD > 0 ? "up" : r.GD < 0 ? "dn" : ""}">${r.GD > 0 ? "+" : ""}${r.GD}</td><td class="n pts">${r.PTS}</td>
-      <td class="n mute">${x.exp ? Math.round(x.exp) : "–"}</td><td class="n"><span class="odd t" style="--w:${x.title || 0}%">${x.live === false ? "Out" : lpct(x.title || 0)}</span></td><td class="n"><span class="odd f" style="--w:${x.top4 || 0}%">${lpct(x.top4 || 0)}</span></td></tr>`; }).join("")}</tbody></table></div>
+      <td class="n mute">${x.exp ? Math.round(x.exp) : "–"}</td><td class="n"><span class="odd t${(x.title || 0) >= 50 ? " hi" : ""}" style="--v:${Math.round(x.title || 0)}">${x.live === false ? "Out" : lpct(x.title || 0)}</span></td><td class="n"><span class="odd f${(x.top4 || 0) >= 50 ? " hi" : ""}" style="--v:${Math.round(x.top4 || 0)}">${lpct(x.top4 || 0)}</span></td></tr>`; }).join("")}</tbody></table></div>
     <p class="lgt-key"><span><i class="k1"></i>Leader</span><span><i class="k2"></i>Champions League places</span><span class="mute">Proj. = average final points over 5,000 simulated finishes</span></p></div>
   ${S.done ? "" : `<div class="grid g2 lgp-two">
     <div class="card"><h3>Where they'll finish</h3><p class="hint" style="margin:0 0 10px">Chance of finishing in each place. Darker means more likely.</p><div class="scroll"><table class="lgh"><thead><tr><th></th>${T.map((_, i) => `<th>${i + 1}</th>`).join("")}</tr></thead><tbody>
@@ -2995,6 +2996,7 @@ function alertBox(t) { let b = $("#toast"); if (!b) { b = document.createElement
 /* ---------------- claims: "this is mine", approved by staff ---------------- */
 function claimBtn(kind, id, label, owner) {
   const u = me(); if (!D.api || !u) return "";
+  if (kind === "player" && (D.players.find(x => x.id === id) || {}).npc) return `<span class="tag" title="Leaves the squad when a real player takes his spot">Placeholder</span>`;
   if (owner && owner === u.id) return `<span class="claimbox unclaimbox" data-ckind="${kind}" data-cid="${esc(id)}" data-clabel="${esc(label)}"><button type="button" class="btn ghostbtn unclaim">Unclaim</button><span class="status" role="status"></span></span>`;
   const pend = (D.claims || []).some(c => c.id === id && c.user.id === u.id);
   if (pend) return `<span class="tag claim-pend" title="Waiting for staff">🙋 Claim pending</span>`;
