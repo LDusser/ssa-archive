@@ -2930,3 +2930,10 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .clg-sh{margin-top:10px;padding:10px 14px;border-radius:14px;border:1px dashed var(--line)}.clg-sh summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--mute)}
 .clg-sh>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.clg-sh>div>*{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border-radius:99px;border:1px solid var(--line);background:var(--sheet);font-size:13px;font-weight:600;text-decoration:none;color:inherit}
 .clg-sh .crest,.clg-sh img.crest.logo{width:20px;height:20px}.clg-sh a:hover{border-color:var(--blue)}
+/* clubs header controls: one row, one height */
+.clubs-ctl{align-items:center}.clubs-ctl>*{margin:0!important}
+.clubs-ctl input,.clubs-ctl .chips a,.clubs-ctl .btn{height:44px;box-sizing:border-box}
+.clubs-ctl .chips{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15)}
+.clubs-ctl .chips a{height:34px;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;border:0;margin:0;background:transparent}
+.clubs-ctl .btn{display:inline-flex;align-items:center;padding:0 18px;border-radius:12px;margin-left:auto!important}
+@media (max-width:640px){.clubs-ctl input{flex:1 1 100%}.clubs-ctl .btn{margin-left:0!important}}
