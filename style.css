@@ -2976,3 +2976,21 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .yc-ocs a.yc-oc{display:grid;grid-template-columns:32px minmax(0,1fr) 44px;grid-template-rows:none;column-gap:10px;padding:0 10px;border-radius:12px;background:linear-gradient(100deg,color-mix(in srgb,var(--clubc,#556) 18%,transparent),transparent 70%)}
 .yc-ocs a.yc-oc b{font:800 15px var(--disp)}
 .ycc-pos{height:36px;box-sizing:border-box;align-items:center!important}.ycm-r{height:40px;box-sizing:border-box;justify-content:center}
+
+/* Home: Europe and cups tiles, all the same size */
+.cp-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important}
+@media (max-width:1100px){.cp-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))!important}}
+.cp.cp2{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:14px;height:132px;box-sizing:border-box;padding:14px 16px;border-radius:16px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--tc) 30%,var(--sheet)) 0%,var(--sheet) 65%)!important;border:1px solid color-mix(in srgb,var(--tc) 35%,var(--line))}
+.cp2 .cp-n{display:flex!important;align-items:center;gap:8px;font:700 12.5px var(--sans);color:var(--mute);position:relative;z-index:1;white-space:nowrap;overflow:hidden}
+.cp2 .cp-n .lg-logo{width:22px;height:22px;flex:0 0 22px}.cp2 .cp-n span{overflow:hidden;text-overflow:ellipsis}
+.cp-body{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:center;position:relative;z-index:1}
+.cp-art{display:grid;place-items:center;width:46px;height:46px}.cp-art .crest,.cp-art img.crest.logo{width:44px!important;height:44px!important}
+.cp-art.cup{border-radius:12px;background:color-mix(in srgb,var(--blue) 12%,transparent);font-size:24px}.cp-art.cup .lg-logo{width:30px;height:30px}
+.cp-tx{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cp-tx b{font:800 17px/1.1 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-tag{align-self:flex-start;font:700 11px var(--sans)!important;padding:2px 8px;border-radius:99px}
+.cp-tag.gold{background:color-mix(in srgb,#f5b301 22%,transparent);color:#e0a400!important}
+.cp-tag.live{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue)!important}
+.cp-wm{position:absolute;right:-18px;bottom:-22px;opacity:.09;pointer-events:none}.cp-wm .crest,.cp-wm img.crest.logo{width:120px!important;height:120px!important}
+.cp2::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--tc)}

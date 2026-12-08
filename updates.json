@@ -2172,6 +2172,10 @@
    [
     "improved",
     "Clubs, OCs and managers all use the same row height and scroll inside their box, so nothing gets cut off"
+   ],
+   [
+    "improved",
+    "Europe and cups on Home: tiles are all the same size, five to a row, with the winner's crest, a Champions tag and a faint crest in the background"
    ]
   ]
  }
