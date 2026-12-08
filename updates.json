@@ -2100,5 +2100,23 @@
     "Every deal post in #transfer-window has a 🛡️ Veto button that SSA staff can use to stop a deal"
    ]
   ]
+ },
+ {
+  "v": "15.8.3",
+  "title": "Real club abbreviations and match facts fixes",
+  "items": [
+   [
+    "improved",
+    "The match viewer's scoreboard and banners use the abbreviations clubs and countries really use (MUN, MCI, RMA, BVB, PSG, GS, SUI…)"
+   ],
+   [
+    "fixed",
+    "Player of the Match card is readable whatever the kit colour"
+   ],
+   [
+    "fixed",
+    "Player stats columns line up between the two teams"
+   ]
+  ]
  }
 ]
