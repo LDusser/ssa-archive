@@ -2627,3 +2627,33 @@ form.edit.nt-mode>*:not(.nt-only):not(.actions){display:none}
 @font-face{font-family:'SSA Milan Kit';src:url(font-milan.ttf) format('truetype');font-display:swap}
 @font-face{font-family:'SSA Denmark Kit';src:url(font-denmark.ttf) format('truetype');font-display:swap}
 @font-face{font-family:'SSA EA Kit';src:url(font-easports.ttf) format('truetype');font-display:swap}
+
+/* more shirt fonts */
+@font-face{font-family:'Kit Blaugrana';src:url(kitfont-blaugrana.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Barcelona 2012';src:url(kitfont-barca12.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit La Liga 17-22';src:url(kitfont-laliga.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit AC Milan Fourth 23/24';src:url(kitfont-milan4.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit AC Milan UCL 24/25';src:url(kitfont-milanucl.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Al Hilal 24/25';src:url(kitfont-hilal25.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Al Hilal 23/24';src:url(kitfont-hilal24.otf) format('opentype');font-display:swap}
+@font-face{font-family:'Kit AS Monaco';src:url(kitfont-monaco.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Aston Villa 24/25';src:url(kitfont-villa.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Brazil World Cup 2026';src:url(kitfont-brasil.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Germany 2024';src:url(kitfont-germany.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Germany Away 2024';src:url(kitfont-germanyaway.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Croatia Euro 2024';src:url(kitfont-croatia.otf) format('opentype');font-display:swap}
+@font-face{font-family:'Kit Italy 2022';src:url(kitfont-italy.otf) format('opentype');font-display:swap}
+@font-face{font-family:'Kit Copa América 2024';src:url(kitfont-copa.otf) format('opentype');font-display:swap}
+@font-face{font-family:'Kit Adidas 2024';src:url(kitfont-adidas24.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Adidas Unity';src:url(kitfont-adiunity.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Adidas Football';src:url(kitfont-adifootball.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit AdiCup 2022';src:url(kitfont-adicup.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Face Off M54';src:url(kitfont-faceoff.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit World Cup 2018';src:url(kitfont-wc18.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Flamengo 2024';src:url(kitfont-flamengo.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Chelsea 19/20';src:url(kitfont-chelsea.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Colo-Colo 2024';src:url(kitfont-colocolo.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Corinthians 23/24';src:url(kitfont-corinthians.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit England 22/23';src:url(kitfont-england23.otf) format('opentype');font-display:swap}
+@font-face{font-family:'Kit England World Cup 2022';src:url(kitfont-england22.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Spain Euro 2024';src:url(kitfont-espana.ttf) format('truetype');font-display:swap}
