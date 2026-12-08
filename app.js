@@ -695,7 +695,7 @@ function shrink(file, max = 640) {
   });
 }
 
-let PS = {q: "", pos: "", league: SET.league === "FA" ? "" : SET.league, nation: "", sort: "ovr", dir: -1, ret: false, view: SET.view};
+let PS = {q: "", pos: "", league: SET.league === "FA" ? "" : SET.league, nation: "", own: "", sort: "ovr", dir: -1, ret: false, view: SET.view};
 V.players = () => {
   const nations = [...new Set(D.players.flatMap(p => natSplit(p.nation).map(natName)))].sort();
   return `<h1 class="page">Players</h1><p class="sub">Every footballer in SSA. Gold stickers are rated 90 and up, silver 80 to 89.</p>
@@ -704,6 +704,7 @@ V.players = () => {
     <select id="f-pos"><option value="">All positions</option>${POS_ORDER.map(p => `<option ${PS.pos === p ? "selected" : ""}>${p}</option>`).join("")}</select>
     <select id="f-league"><option value="">All leagues</option>${LEAGUES.map(l => `<option ${PS.league === l ? "selected" : ""}>${l}</option>`).join("")}<option value="FA" ${PS.league === "FA" ? "selected" : ""}>Free agents</option></select>
     <select id="f-nation"><option value="">All nations</option>${nations.map(n => `<option ${PS.nation === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+    <select id="f-own" aria-label="Claimed or unclaimed"><option value="">Claimed and unclaimed</option><option value="un" ${PS.own === "un" ? "selected" : ""}>Unclaimed only</option><option value="cl" ${PS.own === "cl" ? "selected" : ""}>Claimed only</option></select>
     <label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="f-ret" ${PS.ret ? "checked" : ""}> Show retired</label>
     <span class="seg"><button data-v="album" class="${PS.view === "album" ? "on" : ""}">Album</button><button data-v="table" class="${PS.view === "table" ? "on" : ""}">Table</button></span>
   </div><div id="plist"></div>`;
@@ -726,7 +727,8 @@ function drawPlayers() {
     && (!q || norm(p.name + " " + p.club + " " + p.nation).includes(q))
     && (!PS.pos || p.pos === PS.pos || (p.alt || []).includes(PS.pos))
     && (!PS.league || (PS.league === "FA" ? p.club === "Free Agent" : leagueOf[norm(p.club)] === PS.league))
-    && (!PS.nation || natSplit(p.nation).some(n => natKey(n) === natKey(PS.nation))));
+    && (!PS.nation || natSplit(p.nation).some(n => natKey(n) === natKey(PS.nation)))
+    && (!PS.own || (PS.own === "un" ? !p.o : !!p.o)));
   const k = PS.sort;
   list.sort((a, b) => { const x = a[k], y = b[k]; if (typeof x === "number" || typeof y === "number") return ((x ?? -1) - (y ?? -1)) * PS.dir; return String(x || "").localeCompare(String(y || "")) * PS.dir; });
   PL.list = list; PL.shown = Math.min(list.length, PL.step);
@@ -3799,10 +3801,14 @@ function bindMgrPick(form) {
       r ? `Manager rating ${r}: ${r >= 80 ? "+" : ""}${Math.round((r - 80) * 4) / 10}% chances in sims.` : "Unrated: no effect in sims until staff rate him."; };
   sel.onchange = upd; upd();
 }
+let MGF = {own: ""};
+document.addEventListener("click", e => { const a = e.target.closest("[data-mgf]"); if (!a) return; e.preventDefault(); MGF.own = a.dataset.mgf; route(); });
 V.managers = () => {
   const L = managersAll();
+  const f = MGF.own, LL = L.filter(m => !f || (f === "un" ? !m.owner : !!m.owner));
   return `<h1 class="page">Managers</h1><p class="sub">${L.length} managers across SSA. Better managers give their side a small edge in match sims.</p>
-    <div class="mg-grid">${L.map(m => { const c = m.club && clubByName[norm(m.club)];
+    <div class="chips" style="margin-bottom:12px">${[["", "All"], ["un", "Unclaimed"], ["cl", "Claimed"]].map(([k, l]) => `<a href="#/managers" class="${f === k ? "on" : ""}" data-mgf="${k}">${l} <small>${k ? L.filter(m => k === "un" ? !m.owner : !!m.owner).length : L.length}</small></a>`).join("")}</div>
+    <div class="mg-grid">${LL.map(m => { const c = m.club && clubByName[norm(m.club)];
       return `<a class="mg-card" href="#/manager/${encodeURIComponent(m.id)}" style="--clubc:${clubColor(m.club)}">${mgrFace(m)}
         <span class="mg-n"><b>${esc(m.shown || m.name)}</b><small>${c ? crest(c.name) + " " + esc(c.name) : m.nations.length ? flagImg(m.nations[0]) + " " + esc(m.nations[0]) : "No club"}</small></span>
         <span class="mg-r">${m.ovr ? `<b>${m.ovr}</b><small>${m.tier ? "Tier " + esc(m.tier) : "rating"}</small>` : `<small class="mute">unrated</small>`}</span></a>`; }).join("")}</div>`;
@@ -3879,6 +3885,11 @@ V.profile = (sub) => {
   <h2 class="sec">Your OCs</h2>
   ${act.length ? `<div class="album prof-album">${act.map(sticker).join("")}</div>` : `<div class="empty card">No OCs are linked to your Discord account yet. Open your OC's page and press <b>🙋 Claim</b>, and staff will register him to you.</div>`}
   ${ret.length ? `<p class="hint" style="margin-top:10px">Retired: ${ret.map(p => pLink(p.name)).join(", ")}</p>` : ""}
+  ${(() => { const mm = managersAll().filter(m => m.owner === u.id);
+    return mm.length ? `<h2 class="sec">Your managers</h2><div class="mg-grid">${mm.map(m => { const c = m.club && clubByName[norm(m.club)];
+      return `<a class="mg-card" href="#/manager/${encodeURIComponent(m.id)}" style="--clubc:${clubColor(m.club)}">${mgrFace(m)}<span class="mg-n"><b>${esc(m.shown || m.name)}</b><small>${c ? crest(c.name) + " " + esc(c.name) : m.nations.length ? flagImg(m.nations[0]) + " " + esc(m.nations[0]) : "No club"}${m.ownSet ? "" : " · runs your club"}</small></span>
+        <span class="mg-r">${m.ovr ? `<b>${m.ovr}</b><small>${m.tier ? "Tier " + esc(m.tier) : "rating"}</small>` : `<small class="mute">unrated</small>`}</span></a>`; }).join("")}</div>
+      <p class="hint" style="margin-top:8px">Open a manager and press <b>✏️ Edit</b> to change his picture, bio, attributes, career and more.</p>` : ""; })()}
   ${clubs.length || nts.length ? `<h2 class="sec">Teams you run</h2><div class="grid g2">${clubs.map(c => { const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired); const [xi] = currentXi(c, sq);
       return `<div class="card prof-club"><h3><span>${crest(c.name)} ${esc(c.name)}</span><span class="mono">${esc(c.league || "")}</span></h3><p class="hint">${sq.length} players · team rating ${xi.length ? xiScore(xi).toFixed(1) : "–"} · ${money(c.budget)} to spend</p><p><a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Lineup and tactics</a> <a class="ghostlink" href="#/club/${encodeURIComponent(c.id)}">Club page</a></p></div>`; }).join("")}
     ${nts.map(n => `<div class="card prof-club"><h3><span>${flagImg(n)} ${esc(n)}</span><span class="mono">national team</span></h3><p class="hint">${D.nations[n].squad.length} called up</p><p><a class="btn" href="#/edit/nation/${encodeURIComponent(n)}">Manage squad</a> <a class="ghostlink" href="#/nations/${encodeURIComponent(n)}">Team page</a></p></div>`).join("")}</div>` : ""}
@@ -4050,6 +4061,7 @@ function route() {
     $("#f-league").onchange = e => { PS.league = e.target.value; drawPlayers(); };
     $("#f-nation").onchange = e => { PS.nation = e.target.value; drawPlayers(); };
     $("#f-ret").onchange = e => { PS.ret = e.target.checked; drawPlayers(); };
+    $("#f-own").onchange = e => { PS.own = e.target.value; drawPlayers(); };
     document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { PS.view = SET.view = b.dataset.v; saveSet(); document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); drawPlayers(); });
   }
   if (page === "settings") {
