@@ -2937,3 +2937,8 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .clubs-ctl .chips a{height:34px;display:inline-flex;align-items:center;padding:0 14px;border-radius:10px;border:0;margin:0;background:transparent}
 .clubs-ctl .btn{display:inline-flex;align-items:center;padding:0 18px;border-radius:12px;margin-left:auto!important}
 @media (max-width:640px){.clubs-ctl input{flex:1 1 100%}.clubs-ctl .btn{margin-left:0!important}}
+/* your clubs: fill the box, tidy badges */
+.yc-box .ycc-list{flex:1;grid-auto-rows:1fr;align-content:stretch}
+.ycc-pos{display:flex!important;align-items:baseline;justify-content:center;gap:1px;min-width:44px;padding:6px 8px}
+.ycc-pos small{font-size:10px}
+.ycc-t b{white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
