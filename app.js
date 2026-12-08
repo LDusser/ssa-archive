@@ -4911,18 +4911,39 @@ V.manager = (id, tab = "overview") => {
 };
 
 /* ---------------- admin changelog: sooin only (the Worker refuses everyone else) ---------------- */
-let ADM = {cat: "", q: "", items: null};
+let ADM = {cat: "", q: "", who: "", items: null};
+const admHue = n => { let h = 0; for (const c of String(n || "")) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const admAv = n => { const u = (D.users || {}), hit = Object.values(u).find(x => x && x.name === n); return hit && hit.avatar ? `<img class="adm-av" src="${esc(hit.avatar)}" alt="">` : `<span class="adm-av" style="--h:${admHue(n)}">${esc(String(n || "?").replace(/[^\p{L}\p{N}]/gu, "").slice(0, 1).toUpperCase() || "?")}</span>`; };
+function admDiff(lines) {
+  const rows = lines.map(l => { const m = String(l).match(/^(.*?): (.*) → (.*)$/); if (!m) return `<tr><td colspan="4" class="adm-plain">${esc(l)}</td></tr>`;
+    const a = parseFloat(m[2]), b = parseFloat(m[3]), num = !isNaN(a) && !isNaN(b) && /^-?[\d.]+$/.test(m[2].trim()) && /^-?[\d.]+$/.test(m[3].trim()), d = num ? Math.round((b - a) * 100) / 100 : null;
+    const fld0 = m[1].replace(/^attrs\./, "").replace(/^sub\./, "").replace(/_/g, " "), fld = ({ovr: "OVR", pot: "Potential"})[fld0.toLowerCase()] || fld0;
+    return `<tr><td class="adm-f">${esc(fld)}</td><td class="adm-old">${esc(m[2]) || "<i>empty</i>"}</td><td class="adm-to">${esc(m[3]) || "<i>empty</i>"}</td><td class="adm-d">${d ? `<span class="${d > 0 ? "up" : "down"}">${d > 0 ? "▲ +" : "▼ "}${d}</span>` : ""}</td></tr>`; }).join("");
+  return `<table class="adm-cmp"><thead><tr><th>What</th><th>Before</th><th>After</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+}
 V.admin = () => {
   if (!isAdmin()) return `<div class="empty">This page is only for the site owner.</div>`;
   if (!ADM.items) { setTimeout(async () => { try { ADM.items = (await api("/admin/log")).items; } catch (e) { ADM.items = []; ADM.err = e.message; } route(); }, 0); return `<p class="hint">Loading the changelog…</p>`; }
   const cats = ["", ...new Set(ADM.items.map(x => x.cat))], q = ADM.q.toLowerCase();
-  const rows = ADM.items.filter(x => (!ADM.cat || x.cat === ADM.cat) && (!q || (x.text + " " + x.who).toLowerCase().includes(q)));
-  return `<h1 class="page">Changelog</h1><p class="lead">Everything that happened on the site and the bot, newest first. Only you can see this.</p>
+  const rows = ADM.items.filter(x => (!ADM.cat || x.cat === ADM.cat) && (!ADM.who || x.who === ADM.who) && (!q || (x.text + " " + x.who + " " + (x.detail || []).join(" ")).toLowerCase().includes(q)));
+  const day = 864e5, now = Date.now(), recent = ADM.items.filter(x => now - x.t < day);
+  const people = {}; ADM.items.forEach(x => { const p = people[x.who] ||= {n: 0, today: 0, cats: {}, last: 0}; p.n++; if (now - x.t < day) p.today++; p.cats[x.cat] = (p.cats[x.cat] || 0) + 1; p.last = Math.max(p.last, x.t); });
+  const ppl = Object.entries(people).sort((a, b) => b[1].today - a[1].today || b[1].last - a[1].last);
+  const dayKey = t => new Date(t).toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"});
+  let lastDay = "";
+  const list = rows.slice(0, 400).map(x => { const dk = dayKey(x.t), hdr = dk !== lastDay ? `<h3 class="adm-day">${dk === dayKey(now) ? "Today" : dk === dayKey(now - day) ? "Yesterday" : esc(dk)}</h3>` : ""; lastDay = dk;
+    const det = x.detail && x.detail.length;
+    return hdr + `<article class="adm-item"><div class="adm-l">${admAv(x.who)}</div><div class="adm-b"><div class="adm-top"><b>${esc(x.who)}</b><span class="adm-cat c-${esc(x.cat.replace(/\s+/g, "").toLowerCase())}">${esc(x.cat)}</span><time>${new Date(x.t).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"})}</time></div>
+      <p class="adm-txt">${esc(x.text)}</p>${det ? (det <= 6 ? admDiff(x.detail) : `<details class="adm-more"><summary>${det} changes, before and after</summary>${admDiff(x.detail)}</details>`) : ""}</div></article>`; }).join("");
+  return `<header class="pl-hero"><div><h1 class="page">Changelog</h1><p class="sub">Everything that happened on the site and the bot, newest first. Only you can see this.</p></div>
+    <div class="pl-stats"><span><b>${recent.length}</b><small>last 24 hours</small></span><span><b>${Object.values(people).filter(p => p.today).length}</b><small>people active</small></span><span><b>${ADM.items.length}</b><small>entries kept</small></span></div></header>
     ${ADM.err ? `<p class="hint">${esc(ADM.err)}</p>` : ""}
-    <div class="chips">${cats.map(c => `<button class="opt${ADM.cat === c ? " on" : ""}" data-admcat="${esc(c)}">${esc(c || "Everything")} <small>${c ? ADM.items.filter(x => x.cat === c).length : ADM.items.length}</small></button>`).join("")}
-      <input id="admq" type="search" placeholder="Search" value="${esc(ADM.q)}"> <button class="opt" id="admre">⟳ Reload</button></div>
-    <div class="card adm-list">${rows.slice(0, 400).map(x => { const row = `<time>${new Date(x.t).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}</time><span class="adm-cat c-${esc(x.cat.replace(/\s+/g, "").toLowerCase())}">${esc(x.cat)}</span><b>${esc(x.who)}</b><span>${esc(x.text)}</span>`;
-      return x.detail && x.detail.length ? `<details class="adm-row adm-det"><summary>${row}<em class="adm-n">${x.detail.length} change${x.detail.length === 1 ? "" : "s"}</em></summary><ul class="adm-diff">${x.detail.map(l => { const m = l.match(/^(.*?): (.*) → (.*)$/); return m ? `<li><span class="adm-f">${esc(m[1])}</span><s>${esc(m[2])}</s><span class="adm-to">${esc(m[3])}</span></li>` : `<li>${esc(l)}</li>`; }).join("")}</ul></details>` : `<div class="adm-row">${row}</div>`; }).join("") || `<p class="hint">Nothing logged yet.</p>`}</div>`;
+    <h2 class="sec">Who did what</h2>
+    <div class="adm-people"><button type="button" class="adm-p${ADM.who ? "" : " on"}" data-admwho=""><span class="adm-av all">∗</span><span><b>Everyone</b><small>${ADM.items.length} entries</small></span></button>
+      ${ppl.map(([n, p]) => `<button type="button" class="adm-p${ADM.who === n ? " on" : ""}" data-admwho="${esc(n)}">${admAv(n)}<span><b>${esc(n)}</b><small>${p.today ? `${p.today} today · ` : ""}${p.n} total</small><em>${Object.entries(p.cats).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, k]) => `${esc(c)} ${k}`).join(" · ")}</em></span></button>`).join("")}</div>
+    <div class="filters pl-filters adm-f-bar"><span class="seg">${cats.map(c => `<button type="button" class="${ADM.cat === c ? "on" : ""}" data-admcat="${esc(c)}">${esc(c || "Everything")} <small>${c ? ADM.items.filter(x => x.cat === c).length : ADM.items.length}</small></button>`).join("")}</span>
+      <input id="admq" type="search" placeholder="Search names, OCs, fields…" value="${esc(ADM.q)}"><button class="opt" id="admre" type="button">⟳ Reload</button></div>
+    <div class="adm-feed">${list || `<p class="hint">Nothing matches.</p>`}</div>`;
 };
 
 /* ---------------- profile: what you own, plus best fit for all your OCs at once ---------------- */
@@ -5068,7 +5089,7 @@ function route() {
   if (page === "sim") bindSim();
   if (page === "cups") bindCupsPage();
   if (page === "users") { const q = $("#userq"); if (q) { q.oninput = () => { USERQ = q.value; const y = scrollY; route(); const n = $("#userq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); scrollTo(0, y); }; } }
-  if (page === "admin") { document.querySelectorAll("[data-admcat]").forEach(b => b.onclick = () => { ADM.cat = b.dataset.admcat; route(); });
+  if (page === "admin") { document.querySelectorAll("[data-admcat]").forEach(b => b.onclick = () => { ADM.cat = b.dataset.admcat; route(); }); document.querySelectorAll("[data-admwho]").forEach(b => b.onclick = () => { ADM.who = b.dataset.admwho; route(); });
     const q = $("#admq"); if (q) q.onchange = () => { ADM.q = q.value; route(); }; const rr = $("#admre"); if (rr) rr.onclick = () => { ADM.items = null; route(); }; }
   const an = document.getElementById("nav-admin"); if (an) an.hidden = !isAdmin();
   bindClaims();
