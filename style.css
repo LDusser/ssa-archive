@@ -2514,3 +2514,9 @@ body.uv-open{overflow:hidden}
 .tf li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.tf li:last-child{border:0}
 .tf .crest{width:26px;height:26px;font-size:8px}.tf span{display:flex;flex-direction:column;min-width:0}.tf span a{font-weight:600}.tf small{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tf b{font-weight:800;font-variant-numeric:tabular-nums}
 .tops{margin:34px 0}
+/* title races: keep crests one size whatever the logo */
+.rc-list li{grid-template-columns:18px 26px minmax(0,1.4fr) minmax(0,1fr) 34px;gap:10px;font-size:14px;min-height:30px}
+.rc-list{gap:8px}
+.rc-list .crest,.rc-list img.crest.logo{width:26px;height:26px;object-fit:contain;justify-self:center}
+.rc-lead .crest,.rc-lead img.crest.logo{width:48px;height:48px;object-fit:contain;flex:0 0 48px}
+.rc-t{min-width:0}
