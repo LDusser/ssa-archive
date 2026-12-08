@@ -1066,7 +1066,7 @@ V.edit = (kind, id) => {
           <input type="search" id="ntq" placeholder="Search eligible players" aria-label="Search eligible players">
           <div class="ntlist" id="ntel">${el.map(p => row(p, "callup")).join("") || `<p class="hint">No one else is eligible right now.</p>`}</div></div>
       </div>
-      ${isStaff(me()) ? `<div class="card"><h3>Manager</h3><label class="fld" style="max-width:420px">Manager's name<input name="manager" value="${esc(nt.manager || "")}" list="mgrlist" placeholder="Vacant"><datalist id="mgrlist">${(D.managers || []).map(m => `<option value="${esc(m.name)}">`).join("")}</datalist><small>If this is the same name as a club manager, that person can manage ${esc(n)} on the site too.</small></label></div>` : ""}
+      ${isStaff(me()) ? mgrPick(nt.manager || "", n, true) : ""}
       ${tacticsForm({name: n, lineup: nt.lineup, tactics: nt.tactics}, sq, true)}
       <div class="actions"><button class="btn" type="submit">Save changes</button><span class="status" role="status"></span></div>
     </form>`;
@@ -1079,6 +1079,7 @@ V.edit = (kind, id) => {
       <div class="card"><h3>Logo</h3><div class="imgrow">${crest(c.name)}<label class="file">Upload a logo<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label></div><p class="hint">A square picture with a transparent background works best.</p></div>
       <div class="card"><h3>Club colour</h3><label class="fld">Colour<input type="color" name="color" value="${esc(c.color || "#2346b0")}"></label><p class="hint">Used for the crest and the stickers of everyone at the club.</p></div>
       <div class="card"><h3>About the club</h3><textarea name="about" rows="5" maxlength="600" placeholder="Stadium, nickname, history…">${esc(c.about || "")}</textarea></div>
+      ${mgrPick(c.manager || "", c.name, false)}
       ${tacticsForm(c)}
       <div class="actions"><button class="btn big" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
   }
@@ -1442,6 +1443,7 @@ function readForm(form) {
 }
 function bindEdit() {
   const form = $("form.edit"); if (!form) return;
+  bindMgrPick(form);
   if (form.dataset.id.startsWith("manager:")) {
     const box = $("#mgcar"), hid = form.querySelector("input[name=career]");
     const read = () => [...box.querySelectorAll(".mg-crow")].map(r => Object.fromEntries([...r.querySelectorAll("[data-c]")].map(i => [i.dataset.c, i.value.trim()]))).filter(x => x.club);
@@ -1528,6 +1530,7 @@ function bindEdit() {
       else if (k === "traits" || k === "playstyles") { const p = D.players.find(x => x.id === form.dataset.id); const known = k === "traits" ? Object.values(D.meta?.traits || {}).flat() : Object.keys(D.meta?.playstyles || {}); changes[k] = [...v, ...(p ? p[k].filter(t => !known.includes(t)) : [])]; }
       else changes[k] = v;
     }
+    if ("manager" in changes || "manager_new" in changes) { if (now.manager === "__new") { const nm = (now.manager_new || "").trim(); if (!nm) { st.textContent = "Type the new manager's name."; return; } changes.manager = nm; } delete changes.manager_new; if (changes.manager === undefined) delete changes.manager; }
     if (!Object.keys(changes).length && !form._img) { st.textContent = "Nothing changed yet."; return; }
     if (changes._give && !confirm(`Give ${form.dataset.label} to ${(D.users[changes._give] || {}).name || "them"}? You won't be able to edit him any more.`)) return;
     btn.disabled = true; st.textContent = "Saving…";
@@ -3704,13 +3707,15 @@ function managersAll() {
   if (MGRS && MGRS.built === D.built) return MGRS.list;
   const list = [];
   const add = (name, o) => { if (!name || /^(vacant|none|-|tbd|tba|npc|n\/?a|undecided|unknown)$/i.test(name.trim())) return null;
-    const tm = name.match(/^(.*?)\s*\((?:tier\s*)?([IV]+)\)\s*$/i); if (tm) { name = tm[1]; o = {...o, tier: tm[2].toUpperCase()}; } let m = list.find(x => sameMgr(x.name, name));
+    const tm = name.match(/^(.*?)\s*\((?:tier\s*)?([IV]+)\)\s*$/i); if (tm) { name = tm[1]; o = {...o, tier: tm[2].toUpperCase()}; } let m = list.find(x => sameMgr(x.name, name) || (o.club && x.club && norm(x.club) === norm(o.club) && (norm(x.name).split(" ").includes(norm(name)) || norm(name).split(" ").includes(norm(x.name)))));
     if (!m) { m = {name: name.trim(), id: slug(name), ovr: null, tier: "", club: "", clubId: "", nations: [], owner: ""}; list.push(m); }
     for (const [k, v] of Object.entries(o)) if (v && !(k === "nations")) m[k] ||= v; if (o.nations) m.nations.push(...o.nations); return m; };
   for (const m of D.managers || []) add(m.name, {ovr: m.ovr, tier: m.tier, club: m.club});
   for (const c of D.clubs) if (c.manager) add(c.manager, {club: c.name, clubId: c.id, owner: c.m || ""});
   for (const [k, n] of Object.entries(D.nations || {})) if (n.manager) add(n.manager, {nations: [k], owner: n.m || ""});
-  for (const m of list) { const c = m.club && clubByName[norm(m.club)]; if (c) { m.clubId = c.id; m.owner ||= c.m || ""; }
+  for (const m of list) { const at = D.clubs.find(c => { const cm = (c.manager || "").replace(/\s*\(.*?\)\s*$/, ""); return cm && (sameMgr(cm, m.name) || (m.club && norm(c.name) === norm(m.club) && (norm(cm).split(" ").includes(norm(m.name)) || norm(m.name).split(" ").includes(norm(cm))))); });
+    if (at) m.club = at.name; else if (m.club && clubByName[norm(m.club)] && clubByName[norm(m.club)].manager) m.club = "";
+    const c = m.club && clubByName[norm(m.club)]; if (c) { m.clubId = c.id; m.owner ||= c.m || ""; }
     const x = (D.mgrx || {})[m.id] || Object.values(D.mgrx || {}).find(v => sameMgr(v.name, m.name));       // edits made on the site win
     if (x) { m.prof = x; if (x.ovr) m.ovr = x.ovr; if (x.tier) m.tier = x.tier; if (x.name) m.shown = x.name; if (x.owner) { m.owner = String(x.owner); m.ownSet = true; } } }
   list.sort((a, b) => (b.ovr || 0) - (a.ovr || 0) || a.name.localeCompare(b.name));
@@ -3767,6 +3772,32 @@ function bindMpick(root) {
       sync(); q.focus(); };
     chips.onclick = e => { const c = e.target.closest(".mp-chip"); if (c) { c.remove(); sync(); } };
   });
+}
+// pick a manager from everyone on the site instead of typing the name
+function mgrPick(cur, where, nation) {
+  const u = me(), st = isStaff(u), L = managersAll(), cc = cur.replace(/\s*\(.*?\)\s*$/, ""), curM = cur ? L.find(x => sameMgr(x.shown || x.name, cc)) || L.find(x => x.club && norm(x.club) === norm(where) && (norm(cc).split(" ").includes(norm(x.name)) || norm(x.name).split(" ").includes(norm(cc)))) : null;
+  const opt = x => { const v = x.shown || x.name, on = curM && x.id === curM.id;
+    return `<option value="${esc(v)}"${on ? " selected" : ""} data-ovr="${x.ovr || ""}">${esc(v)}${x.ovr ? ` · ${x.ovr}` : ""}${x.tier ? ` · Tier ${esc(x.tier)}` : ""}${x.club ? ` · ${esc(x.club)}` : " · free"}</option>`; };
+  const mine = L.filter(x => u && x.owner === u.id && (!x.club || norm(x.club) === norm(where))), free = L.filter(x => !x.club && !mine.includes(x)),
+    taken = L.filter(x => x.club && !mine.includes(x));
+  return `<div class="card mgpick"><h3>Manager</h3><label class="fld" style="max-width:480px">Who manages ${esc(where)}<select name="manager">
+      <option value=""${cur ? "" : " selected"}>Vacant</option>
+      ${mine.length ? `<optgroup label="Your managers">${mine.map(opt).join("")}</optgroup>` : ""}
+      ${free.length ? `<optgroup label="Free managers">${free.map(opt).join("")}</optgroup>` : ""}
+      ${(nation || st) && taken.length ? `<optgroup label="${nation ? "Club managers (can do both jobs)" : "At other clubs (moves him here)"}">${taken.map(opt).join("")}</optgroup>` : ""}
+      ${cur && !curM ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : ""}
+      <option value="__new">+ Someone new…</option></select></label>
+    <label class="fld mgp-new" style="max-width:480px;display:none">New manager's name<input name="manager_new" maxlength="60" placeholder="Full name"></label>
+    <p class="hint mgp-info"></p>
+    <p class="hint">${nation ? "A club manager can run a national team at the same time." : st ? "Picking someone from another club moves him here and leaves that club without a manager." : "You can pick your own managers or free ones. To bring in someone from another club, ask staff."}</p></div>`;
+}
+function bindMgrPick(form) {
+  const sel = form.querySelector(".mgpick select[name=manager]"); if (!sel) return;
+  const nw = form.querySelector(".mgp-new"), info = form.querySelector(".mgp-info");
+  const upd = () => { nw.style.display = sel.value === "__new" ? "" : "none"; const o = sel.selectedOptions[0], r = +((o && o.dataset.ovr) || 0);
+    info.textContent = sel.value === "" ? "No manager: no manager bonus in sims." : sel.value === "__new" ? "A new manager has no rating until staff give him one." :
+      r ? `Manager rating ${r}: ${r >= 80 ? "+" : ""}${Math.round((r - 80) * 4) / 10}% chances in sims.` : "Unrated: no effect in sims until staff rate him."; };
+  sel.onchange = upd; upd();
 }
 V.managers = () => {
   const L = managersAll();

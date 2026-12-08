@@ -2435,3 +2435,6 @@ body.uv-open{overflow:hidden}
 .mp-list button:hover{background:color-mix(in srgb,var(--blue) 14%,transparent)}.mp-list button[aria-selected="true"]{background:var(--blue);color:#fff}.mp-list small{opacity:.7;white-space:nowrap}
 .mg-links{display:flex;flex-wrap:wrap;gap:6px}.mg-links>*{padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--blue) 12%,transparent);text-decoration:none}
 .mpick{margin:10px 0}.mp-l{display:block;font-weight:600;font-size:14px;margin-bottom:5px;color:var(--ink)}
+
+.mgpick select{font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--page);color:var(--ink);width:100%}
+.mgpick optgroup{font-weight:700}.mgp-info{font-weight:600;color:var(--ink)}

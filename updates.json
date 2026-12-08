@@ -1816,5 +1816,19 @@
     "Top of SSA: the No. 1 spots shimmer and glow, and everything animates when you hover over it"
    ]
   ]
+ },
+ {
+  "v": "15.1.1",
+  "title": "Pick your manager",
+  "items": [
+   [
+    "improved",
+    "Club and national team editors: pick the manager from a list (with rating, tier and current club) instead of typing the name"
+   ],
+   [
+    "new",
+    "Moving a manager to another club (staff) leaves his old club without one, and sims follow him to his new club"
+   ]
+  ]
  }
 ]
