@@ -2228,3 +2228,12 @@ body.uv-open{overflow:hidden}
 .fut.k2.v-glitched .fut-name[data-first=""]{justify-content:center}
 .fut.k2.k2g.v-invincible .fut-name{z-index:7}.fut.k2.k2g.v-invincible .fut-crest{z-index:7}
 .fut.k2.v-evo .fut-side::after{background:linear-gradient(#dcfce7,#4ade80 40%,#15803d);box-shadow:0 0 1.5cqw rgba(0,0,0,.6);filter:drop-shadow(0 0 .6cqw #000)}
+
+/* changelog: click an edit to see exactly what changed */
+.adm-det{display:block;padding:0}.adm-det>summary{display:grid;grid-template-columns:110px 110px 120px minmax(0,1fr) auto;gap:10px;padding:7px 16px;align-items:baseline;cursor:pointer;list-style:none}
+.adm-det>summary::-webkit-details-marker{display:none}.adm-det>summary:hover{background:var(--soft, rgba(127,127,127,.08))}
+.adm-n{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap}.adm-n::after{content:" ▸"}.adm-det[open] .adm-n::after{content:" ▾"}
+.adm-diff{margin:0 16px 10px 16px;padding:8px 12px;list-style:none;border-radius:10px;background:var(--soft, rgba(127,127,127,.08));font-size:13px;display:grid;gap:4px}
+.adm-diff li{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}.adm-f{font-weight:600;min-width:140px}.adm-diff s{color:var(--mute)}
+.adm-to::before{content:"→ ";color:var(--mute)}.adm-to{font-weight:600}
+@media (max-width:640px){.adm-det>summary{grid-template-columns:1fr 1fr}.adm-det>summary>span:nth-of-type(2){grid-column:1/-1}}

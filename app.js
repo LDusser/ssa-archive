@@ -3588,7 +3588,8 @@ V.admin = () => {
     ${ADM.err ? `<p class="hint">${esc(ADM.err)}</p>` : ""}
     <div class="chips">${cats.map(c => `<button class="opt${ADM.cat === c ? " on" : ""}" data-admcat="${esc(c)}">${esc(c || "Everything")} <small>${c ? ADM.items.filter(x => x.cat === c).length : ADM.items.length}</small></button>`).join("")}
       <input id="admq" type="search" placeholder="Search" value="${esc(ADM.q)}"> <button class="opt" id="admre">⟳ Reload</button></div>
-    <div class="card adm-list">${rows.slice(0, 400).map(x => `<div class="adm-row"><time>${new Date(x.t).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}</time><span class="adm-cat c-${esc(x.cat.replace(/\s+/g, "").toLowerCase())}">${esc(x.cat)}</span><b>${esc(x.who)}</b><span>${esc(x.text)}</span></div>`).join("") || `<p class="hint">Nothing logged yet.</p>`}</div>`;
+    <div class="card adm-list">${rows.slice(0, 400).map(x => { const row = `<time>${new Date(x.t).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}</time><span class="adm-cat c-${esc(x.cat.replace(/\s+/g, "").toLowerCase())}">${esc(x.cat)}</span><b>${esc(x.who)}</b><span>${esc(x.text)}</span>`;
+      return x.detail && x.detail.length ? `<details class="adm-row adm-det"><summary>${row}<em class="adm-n">${x.detail.length} change${x.detail.length === 1 ? "" : "s"}</em></summary><ul class="adm-diff">${x.detail.map(l => { const m = l.match(/^(.*?): (.*) → (.*)$/); return m ? `<li><span class="adm-f">${esc(m[1])}</span><s>${esc(m[2])}</s><span class="adm-to">${esc(m[3])}</span></li>` : `<li>${esc(l)}</li>`; }).join("")}</ul></details>` : `<div class="adm-row">${row}</div>`; }).join("") || `<p class="hint">Nothing logged yet.</p>`}</div>`;
 };
 
 /* ---------------- profile: what you own, plus best fit for all your OCs at once ---------------- */
