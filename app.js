@@ -1015,20 +1015,36 @@ V.edit = (kind, id) => {
     if (!canMgr(m)) return `<div class="empty">Only ${esc(m.name)}'s player or SSA staff can edit this manager.</div>`;
     const st = isStaff(u), A = mgrAttrs(m), pf = m.prof || {};
     const at = ([k, l, d]) => `<div class="attr"><div class="attr-top"><div><b>${l}</b><small>${d}</small></div><output>${A[k]}</output></div><input type="range" min="1" max="99" name="attrs.${k}" value="${A[k]}" aria-label="${l}"><span class="tier">${tierWord(A[k])}</span></div>`;
+    const fld = (n, l, v, o = {}) => `<label class="fld">${l}${o.area ? `<textarea name="${n}" rows="${o.rows || 4}" maxlength="${o.max || 300}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ""}>${esc(v || "")}</textarea>` : `<input name="${n}" value="${esc(v || "")}" maxlength="${o.max || 60}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ""}${o.list ? ` list="${o.list}"` : ""}>`}${o.hint ? `<small>${o.hint}</small>` : ""}</label>`;
+    const F = Object.keys(D.meta?.formations || {}), car = pf.career || [];
+    const crow = (x, i) => `<div class="mg-crow" data-i="${i}"><input placeholder="Club" value="${esc(x.club || "")}" data-c="club" list="mgclubs" maxlength="50"><input placeholder="Role" value="${esc(x.role || "")}" data-c="role" maxlength="30"><input placeholder="From" value="${esc(x.from || "")}" data-c="from" maxlength="9"><input placeholder="To" value="${esc(x.to || "")}" data-c="to" maxlength="9"><input placeholder="What happened (titles, stories)" value="${esc(x.note || "")}" data-c="note" maxlength="200" class="mg-cnote"><button type="button" class="opt" data-crm="${i}" aria-label="Remove this job">✕</button></div>`;
     return `<a class="back" href="#/manager/${encodeURIComponent(m.id)}">Back to ${esc(m.shown || m.name)}</a><h1 class="page">Edit ${esc(m.shown || m.name)}</h1>
-    <form class="edit" data-kind="club" data-id="manager:${esc(m.id)}" data-label="${esc(m.name)}">
-      <div class="grid g2">
-        <div class="card"><h3>Profile</h3>
-          <div class="mg-pic">${mgrFace(m, true)}<label class="fld">Picture<input type="file" accept="image/png,image/jpeg,image/webp"><small>A square picture works best.</small></label></div>
-          ${st ? `<label class="fld">Name<input name="name" value="${esc(m.shown || m.name)}" maxlength="60"></label>` : ""}
-          <div class="g2 grid" style="gap:10px">${st ? `<label class="fld">Manager rating<input name="ovr" type="number" min="40" max="99" value="${m.ovr || ""}"><small>Changes their effect on sims.</small></label>
-            <label class="fld">Tier<select name="tier">${["", "I", "II", "III", "IV"].map(t => `<option value="${t}"${(m.tier || "") === t ? " selected" : ""}>${t ? "Tier " + t : "No tier"}</option>`).join("")}</select></label>` : `<p class="hint">Rating ${m.ovr || "–"}${m.tier ? ` · Tier ${esc(m.tier)}` : ""}. Staff set the rating and tier.</p>`}
-            <label class="fld">Nationality<input name="nation" value="${esc(pf.nation || "")}" maxlength="40"></label>
-            <label class="fld">Age<input name="age" value="${esc(pf.age || "")}" maxlength="4"></label></div>
-          <label class="fld">Coaching style<input name="style" value="${esc(pf.style || "")}" maxlength="60" placeholder="e.g. Gegenpress obsessive"></label>
-          <label class="fld">Bio<textarea name="bio" rows="5" maxlength="900">${esc(pf.bio || "")}</textarea></label></div>
-        <div class="card"><h3>Attributes</h3><p class="hint" style="margin-top:0">Shown on their page. The rating above is what counts in sims.</p>${MGR_ATTRS.map(at).join("")}</div>
-      </div>
+    <nav class="chips mg-etabs">${[["id", "Identity"], ["phil", "Philosophy"], ["attr", "Attributes"], ["car", "Career"]].map(([k, l]) => `<a href="#mge-${k}" data-jump="mge-${k}">${l}</a>`).join("")}</nav>
+    <form class="edit mg-form" data-kind="club" data-id="manager:${esc(m.id)}" data-label="${esc(m.name)}">
+      <datalist id="mgclubs">${D.clubs.map(c => `<option value="${esc(c.name)}">`).join("")}${Object.keys(D.nations || {}).map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+      <section class="card" id="mge-id"><h3>Identity</h3>
+        <div class="mg-pic">${mgrFace(m, true)}<label class="fld">Picture<input type="file" accept="image/png,image/jpeg,image/webp"><small>A square picture works best.</small></label></div>
+        <div class="mg-g3">${st ? fld("name", "Name", m.shown || m.name) : ""}${fld("nick", "Nickname", pf.nick, {ph: "The Chess Player"})}${fld("nation", "Nationality", pf.nation)}
+          ${fld("age", "Age", pf.age, {max: 4})}${fld("birthday", "Birthday", pf.birthday, {max: 10, ph: "DD-MM"})}${fld("hometown", "From", pf.hometown, {ph: "City, country"})}
+          ${fld("licence", "Coaching licence", pf.licence, {ph: "UEFA Pro"})}${fld("contract", "Contract until", pf.contract, {max: 20, ph: "2032"})}
+          ${st ? `<label class="fld">Manager rating<input name="ovr" type="number" min="40" max="99" value="${m.ovr || ""}"><small>Counts in sims: (rating − 80) × 0.4%.</small></label>
+            <label class="fld">Tier<select name="tier">${["", "I", "II", "III", "IV"].map(t => `<option value="${t}"${(m.tier || "") === t ? " selected" : ""}>${t ? "Tier " + t : "No tier"}</option>`).join("")}</select></label>` : ""}</div>
+        ${st ? "" : `<p class="hint">Rating ${m.ovr || "–"}${m.tier ? ` · Tier ${esc(m.tier)}` : ""}. Staff set the rating and tier.</p>`}
+        ${fld("bio", "Bio", pf.bio, {area: 1, rows: 6, max: 1500})}</section>
+      <section class="card" id="mge-phil"><h3>Philosophy</h3>
+        <div class="mg-g3">${fld("style", "Coaching style", pf.style, {ph: "Adaptive high-press collectivist"})}
+          <label class="fld">Favourite formation<select name="formation"><option value="">None</option>${F.map(x => `<option${pf.formation === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
+          ${fld("motto", "Motto or famous quote", pf.motto, {max: 160, ph: "You will never win against 11 by yourself."})}</div>
+        ${fld("philosophy", "How their teams play", pf.philosophy, {area: 1, rows: 4, max: 900, ph: "Press high, attack wide, nobody plays alone…"})}
+        <fieldset class="mg-traits"><legend>Traits <small>(up to 8)</small></legend>${MGR_TRAITS.map(t => `<label class="chk"><input type="checkbox" name="traits" value="${esc(t)}"${(pf.traits || []).includes(t) ? " checked" : ""}>${esc(t)}</label>`).join("")}</fieldset>
+        <div class="mg-g2">${fld("favs", "Trusted players", pf.favs, {area: 1, rows: 2, max: 300, ph: "Players he always picks"})}${fld("rivals", "Rivalries", pf.rivals, {area: 1, rows: 2, max: 300, ph: "Managers or clubs he clashes with"})}</div></section>
+      <section class="card" id="mge-attr"><h3>Attributes</h3><p class="hint" style="margin-top:0">Shown on their page. The rating is what counts in sims, and Motivation helps a team chasing a game late on.</p>
+        <div class="mg-g2"><div><h4>Key attributes</h4>${MGR_ATTRS.map(at).join("")}</div>${MGR_DETAIL.map(([g, L]) => `<div><h4>${g}</h4>${L.map(at).join("")}</div>`).join("")}</div></section>
+      <section class="card" id="mge-car"><h3>Career</h3>
+        ${fld("playing", "Playing career", pf.playing, {area: 1, rows: 3, max: 400, ph: "Position, clubs, caps… or 'never played professionally'"})}
+        <h4>Managerial jobs</h4><p class="hint" style="margin-top:0">Oldest first. Leave "To" empty for the current job.</p>
+        <div id="mgcar">${car.map(crow).join("")}</div><button type="button" class="opt" id="mgcadd">+ Add a job</button>
+        <input type="hidden" name="career" value="${esc(JSON.stringify(car))}"></section>
       <div class="actions"><button class="btn" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
   }
   if (kind === "nation") {
@@ -1422,6 +1438,17 @@ function readForm(form) {
 }
 function bindEdit() {
   const form = $("form.edit"); if (!form) return;
+  if (form.dataset.id.startsWith("manager:")) {
+    const box = $("#mgcar"), hid = form.querySelector("input[name=career]");
+    const read = () => [...box.querySelectorAll(".mg-crow")].map(r => Object.fromEntries([...r.querySelectorAll("[data-c]")].map(i => [i.dataset.c, i.value.trim()]))).filter(x => x.club);
+    const sync = () => { hid.value = JSON.stringify(read()); };
+    const row = i => `<div class="mg-crow"><input placeholder="Club" data-c="club" list="mgclubs" maxlength="50"><input placeholder="Role" data-c="role" maxlength="30"><input placeholder="From" data-c="from" maxlength="9"><input placeholder="To" data-c="to" maxlength="9"><input placeholder="What happened (titles, stories)" data-c="note" maxlength="200" class="mg-cnote"><button type="button" class="opt" data-crm aria-label="Remove this job">✕</button></div>`;
+    $("#mgcadd").onclick = () => { box.insertAdjacentHTML("beforeend", row()); box.lastElementChild.querySelector("input").focus(); };
+    box.addEventListener("click", e => { const b = e.target.closest("[data-crm]"); if (b) { b.closest(".mg-crow").remove(); sync(); } });
+    box.addEventListener("input", sync);
+    document.querySelectorAll("[data-jump]").forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.jump)?.scrollIntoView({behavior: "smooth", block: "start"}); });
+    form.querySelectorAll("input[name=traits]").forEach(c => c.addEventListener("change", () => { if (form.querySelectorAll("input[name=traits]:checked").length > 8) c.checked = false; }));
+  }
   bindLu(form);
   if (form.dataset.id.startsWith("nation:")) {
     const n = form.dataset.label, base = ntSquad(n);
@@ -3685,6 +3712,12 @@ function managersAll() {
 // attributes grow out of the manager rating; the same manager always gets the same profile
 const MGR_ATTRS = [["tac", "Tactics", "Reading games and setting the team up"], ["mot", "Motivation", "Getting more out of players, especially late on"], ["man", "Man-management", "Keeping the dressing room happy"],
   ["yth", "Youth development", "Bringing young players through"], ["dis", "Discipline", "Fewer silly fouls and cards"], ["adp", "Adaptability", "Changing things when the game turns"]];
+const MGR_DETAIL = [["Coaching", [["att", "Attacking", "Coaching movement, finishing and chance creation"], ["def", "Defending", "Shape, marking and set-piece defending"],
+    ["tec", "Technical", "Ball work, first touch and passing drills"], ["fit", "Fitness", "Keeping legs fresh for the last 20 minutes"], ["gk", "Goalkeeping", "Working with the keepers"]]],
+  ["Mind and media", [["det", "Determination", "Never giving up on a game or a season"], ["med", "Media handling", "Press conferences and mind games"]]],
+  ["Scouting", [["jpa", "Judging ability", "Seeing how good a player is now"], ["jpp", "Judging potential", "Seeing how good a player will be"]]]];
+const MGR_TRAITS = ["Tactical innovator", "Pragmatist", "Player's coach", "Disciplinarian", "Touchline animal", "Media darling", "Mind games", "Youth champion",
+  "Trusts veterans", "Big-game specialist", "Rotation lover", "Loyal", "Perfectionist", "Calm under pressure", "Hot-headed", "Set-piece guru"];
 function mgrAttrs(m) {
   if (m.prof && m.prof.attrs && Object.keys(m.prof.attrs).length) { const g = mgrAttrsGen(m); return {...g, ...m.prof.attrs}; }
   return mgrAttrsGen(m);
@@ -3692,7 +3725,7 @@ function mgrAttrs(m) {
 function mgrAttrsGen(m) {
   const base = m.ovr || 70; let h = 2166136261; for (const ch of norm(m.name)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
-  return Object.fromEntries(MGR_ATTRS.map(([k]) => [k, Math.max(40, Math.min(99, Math.round(base - 6 + r() * 12)))]));
+  return Object.fromEntries([...MGR_ATTRS, ...MGR_DETAIL.flatMap(g => g[1])].map(([k]) => [k, Math.max(40, Math.min(99, Math.round(base - 8 + r() * 14)))]));
 }
 const mgrBoost = m => m.ovr ? Math.round(((m.ovr - 80) * 0.004) * 1000) / 10 : 0;     // the same number the match engine uses
 function mgrRecord(m) {
@@ -3720,14 +3753,22 @@ V.manager = (id, tab = "overview") => {
   if (!m) return `<h1 class="page">Managers</h1><div class="empty">No manager called that. <a href="#/managers">All managers</a></div>`;
   const c = m.club && clubByName[norm(m.club)], A = mgrAttrs(m), R = mgrRecord(m), T = mgrTrophies(m), own = m.owner && (D.users || {})[m.owner];
   const row = (D.tables[c?.league] || []), pos = c ? row.findIndex(r => norm(r.team) === norm(c.name)) : -1, t = (c && c.tactics) || {};
-  const tabs = [["overview", "Overview"], ["record", "Record"], ["trophies", `Trophies${T.length ? ` (${T.length})` : ""}`]];
+  const tabs = [["overview", "Overview"], ["attributes", "Attributes"], ["career", "Career"], ["record", "Record"], ["trophies", `Trophies${T.length ? ` (${T.length})` : ""}`]];
   const pf = m.prof || {};
   const head = `<section class="mg-hero" style="--clubc:${clubColor(m.club)}">${mgrFace(m, true)}
-    <div class="mg-hi"><small>Manager${m.tier ? ` · Tier ${esc(m.tier)}` : ""}${pf.nation ? ` · ${esc(pf.nation)}` : ""}${pf.age ? ` · ${esc(pf.age)}` : ""}</small><h1>${esc(m.shown || m.name)}</h1>
+    <div class="mg-hi"><small>Manager${m.tier ? ` · Tier ${esc(m.tier)}` : ""}${pf.nation ? ` · ${esc(pf.nation)}` : ""}${pf.age ? ` · ${esc(pf.age)}` : ""}</small><h1>${esc(m.shown || m.name)}</h1>${pf.nick ? `<em class="mg-nick">"${esc(pf.nick)}"</em>` : ""}
       <p>${c ? `${crest(c.name)} <a href="#/club/${encodeURIComponent(c.id)}">${esc(c.name)}</a> · ${esc(c.league || "")}${pos >= 0 ? ` · ${pos + 1}${["st", "nd", "rd"][pos] || "th"}` : ""}` : "Without a club"}${m.nations.length ? ` · ${m.nations.map(n => `${flagImg(n)} <a href="#/nations/${encodeURIComponent(n)}">${esc(n)}</a>`).join(", ")}` : ""}</p>
       ${own ? `<p class="mg-own">${own.avatar ? `<img src="${esc(own.avatar)}" alt="">` : ""}Played by ${esc(own.name)}</p>` : ""}</div>
     <div class="mg-big">${m.ovr ? `<b>${m.ovr}</b><small>manager rating</small>` : `<small>No rating yet</small>`}${canMgr(m) ? `<a class="btn sm mg-edit" href="#/edit/manager/${encodeURIComponent(m.id)}">✏️ Edit</a>` : ""}</div></section>
     <nav class="chips mg-tabs">${tabs.map(([k, l]) => `<a class="${tab === k ? "on" : ""}" href="#/manager/${encodeURIComponent(m.id)}/${k}">${l}</a>`).join("")}</nav>`;
+  const bar = (k, l, d) => `<div class="mg-at" title="${esc(d)}"><span>${l}</span><i><b style="width:${A[k]}%"></b></i><em>${A[k]}</em></div>`;
+  if (tab === "attributes") return head + `<div class="grid g2"><div class="card"><h3>Key attributes</h3><div class="mg-attrs">${MGR_ATTRS.map(([k, l, d]) => bar(k, l, d)).join("")}</div></div>
+    ${MGR_DETAIL.map(([g, L]) => `<div class="card"><h3>${g}</h3><div class="mg-attrs">${L.map(([k, l, d]) => bar(k, l, d)).join("")}</div></div>`).join("")}</div>
+    <p class="hint">${pf.attrs && Object.keys(pf.attrs).length ? "Set on the site. Anything not set is worked out from the manager rating." : "Worked out from the manager rating until someone sets them."} The manager rating is what counts in sims; Motivation also helps a team that's chasing a game late on.</p>`;
+  if (tab === "career") { const C = pf.career || [];
+    return head + `${pf.playing ? `<div class="card" style="margin-bottom:14px"><h3>Playing career</h3><p>${esc(pf.playing).replace(/\n/g, "<br>")}</p></div>` : ""}
+      ${C.length ? `<ol class="mg-tl">${C.map(x => { const cc = clubByName[norm(x.club)]; return `<li><span class="mg-tl-y">${esc(x.from || "?")}${x.to !== undefined ? ` – ${esc(x.to || "now")}` : ""}</span><div><b>${cc ? crest(cc.name) + " " : ""}${cc ? `<a href="#/club/${encodeURIComponent(cc.id)}">${esc(x.club)}</a>` : esc(x.club)}</b>${x.role ? `<small>${esc(x.role)}</small>` : ""}${x.note ? `<p>${esc(x.note)}</p>` : ""}</div></li>`; }).join("")}</ol>`
+        : `<div class="empty card">No career history yet.${canMgr(m) ? ` <a href="#/edit/manager/${encodeURIComponent(m.id)}">Add it</a>.` : ""}</div>`}`; }
   if (tab === "record") return head + `<div class="fr-nums prof-nums"><div><b>${R.P}</b><small>games</small></div><div><b>${R.W}-${R.D}-${R.L}</b><small>won-drawn-lost</small></div>
       <div><b>${R.P ? Math.round(R.W / R.P * 100) : 0}%</b><small>win rate</small></div><div><b>${R.GF}:${R.GA}</b><small>goals</small></div></div>
     ${R.form.length ? `<p class="mg-form">Last ${R.form.length}: ${R.form.map(x => `<span class="f-${x}">${x}</span>`).join("")}</p>` : ""}
@@ -3735,7 +3776,11 @@ V.manager = (id, tab = "overview") => {
     ${R.games.length ? `<div class="grid g2">${R.games.slice(-8).reverse().map(matchCard).join("")}</div>` : `<div class="empty card">No recorded games yet.</div>`}`;
   if (tab === "trophies") return head + (T.length ? `<div class="grid g3">${T.map(x => `<div class="card mg-tro"><span class="mg-cup">🏆</span><div><b>${esc(x.trophy)}</b><small>${esc(x.season)}${x.club ? " · " + esc(x.club) : ""}${x.nation ? " · " + esc(x.nation) : ""}</small>${x.note ? `<p>${esc(x.note)}</p>` : ""}</div></div>`).join("")}</div>` : `<div class="empty card">No trophies yet.</div>`);
   const boost = mgrBoost(m);
-  return head + (pf.bio || pf.style ? `<div class="card mg-bio">${pf.style ? `<span class="tag blue">${esc(pf.style)}</span>` : ""}${pf.bio ? `<p>${esc(pf.bio).replace(/\n/g, "<br>")}</p>` : ""}</div>` : "") + `<div class="grid g2"><div class="card"><h3>Attributes</h3><div class="mg-attrs">${MGR_ATTRS.map(([k, l, d]) => `<div class="mg-at" title="${esc(d)}"><span>${l}</span><i><b style="width:${A[k]}%"></b></i><em>${A[k]}</em></div>`).join("")}</div>
+  const facts = [["Nationality", pf.nation], ["Age", pf.age], ["Birthday", pf.birthday], ["From", pf.hometown], ["Coaching licence", pf.licence], ["Favourite formation", pf.formation], ["Contract until", pf.contract]].filter(x => x[1]);
+  return head + (pf.motto ? `<blockquote class="mg-motto">“${esc(pf.motto)}”</blockquote>` : "") +
+    (pf.bio || pf.style || (pf.traits || []).length ? `<div class="card mg-bio">${pf.style ? `<span class="tag blue">${esc(pf.style)}</span> ` : ""}${(pf.traits || []).map(t => `<span class="tag">${esc(t)}</span>`).join(" ")}${pf.bio ? `<p>${esc(pf.bio).replace(/\n/g, "<br>")}</p>` : ""}</div>` : "") +
+    (facts.length || pf.philosophy || pf.favs || pf.rivals ? `<div class="grid g2" style="margin-bottom:14px">${facts.length ? `<div class="card"><h3>Profile</h3><dl class="mg-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>` : ""}
+      ${pf.philosophy || pf.favs || pf.rivals ? `<div class="card">${pf.philosophy ? `<h3>Philosophy</h3><p>${esc(pf.philosophy).replace(/\n/g, "<br>")}</p>` : ""}${pf.favs ? `<h3>Trusted players</h3><p>${esc(pf.favs)}</p>` : ""}${pf.rivals ? `<h3>Rivalries</h3><p>${esc(pf.rivals)}</p>` : ""}</div>` : ""}</div>` : "") + `<div class="grid g2"><div class="card"><h3>Key attributes</h3><div class="mg-attrs">${MGR_ATTRS.map(([k, l, d]) => `<div class="mg-at" title="${esc(d)}"><span>${l}</span><i><b style="width:${A[k]}%"></b></i><em>${A[k]}</em></div>`).join("")}</div>
       <p class="hint">${pf.attrs && Object.keys(pf.attrs).length ? "Set on the site." : "Built from the manager rating until someone sets them."}</p></div>
     <div class="card"><h3>In match sims</h3><p class="mg-imp ${boost > 0 ? "up" : boost < 0 ? "down" : ""}"><b>${boost > 0 ? "+" : ""}${boost}%</b> chances for their team</p>
       <p class="hint">Managers rated above 80 give their side a small boost in every sim; below 80 a small drop.</p>
