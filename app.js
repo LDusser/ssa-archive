@@ -32,7 +32,7 @@ const findP = n => byName[norm(n)] || null;
 const pLink = n => { const p = findP(n); return p ? `<a href="#/player/${encodeURIComponent(p.id)}">${esc(p.name)}</a>` : esc(n); };
 const cLink = n => { if (!n || n === "Free Agent") return `<span class="mute">${esc(n || "Free Agent")}</span>`; const c = clubByName[norm(n)]; return c ? `<a href="#/club/${encodeURIComponent(c.id)}">${esc(c.name)}</a>` : esc(n); };
 // a club counts if it's in a league, has players, or has a manager (some clubs have no league set in the bot yet)
-const ACTIVE = c => !!(c && (c.league || c.m || D.players.some(p => !p.retired && norm(p.club) === norm(c.name))));
+const ACTIVE = c => !!(c && !c.shell && (c.league || c.m || D.players.some(p => !p.retired && norm(p.club) === norm(c.name))));
 function hue(name) { let h = 0; for (const ch of name || "") h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h) % 360; }
 const clubColor = n => { if (!n || n === "Free Agent") return "#5b6488"; const c = clubByName[norm(n)]; return c && c.color ? c.color : `hsl(${hue(n)} 55% 36%)`; };
 /* ---------------- nationality flags ---------------- */
@@ -568,6 +568,7 @@ function favClub() {
 const lgStatus = (l, S) => { const T = D.tables[l] || []; if (!S.gw) return ["Not started", "mute"]; if (S.done) return ["Season over", "mute"]; if (S.clinched) return ["Champions crowned", "gold"];
   const o = Object.entries(S.teams).filter(([, x]) => x.title >= 1).sort((a, b) => b[1].title - a[1].title);
   if (o.length && o[0][1].title >= 90) return ["Runaway leader", "hot"]; if (o.length >= 3 && o[2][1].title >= 10) return ["Three-way race", "warm"]; if (o.length >= 2 && o[1][1].title >= 20) return ["Two-horse race", "warm"]; return ["Leader in control", "cool"]; };
+const cupIcon = k => (D.comp_logos || {})[k] ? `<img class="lg-logo cup-logo" src="${esc(D.comp_logos[k])}" alt="" loading="lazy">` : (CUP_ICON[k] || "🏆");
 const lgFlag = l => (D.league_logos || {})[l] ? `<img class="lg-logo" src="${esc(D.league_logos[l])}" alt="" loading="lazy">` : LEAGUE_INFO[l] ? flagImg(LEAGUE_INFO[l][0]) : "🏆";
 const lpct = x => x >= 99.5 && x < 100 ? ">99%" : x > 0 && x < 1 ? "<1%" : Math.round(x) + "%";
 function lgRows(l) { const T0 = D.tables[l] || [], mp = Math.max(0, ...T0.map(r => r.P || 0)); return T0.filter(r => r.P || !mp); }
@@ -611,7 +612,7 @@ function lgPage(l) {
   const T = lgRows(l), S = seasonSim(l), arch = Object.keys(D.tables_archive || {}), st = lgStats(l), [stt, sc] = lgStatus(l, S);
   if (!T.length) return `${lgChips(l)}<div class="empty">No table for ${esc(l)} yet.</div>`;
   const top = T[0], n = T.length, g = T.reduce((a, r) => a + (r.GF || 0), 0), p = T.reduce((a, r) => a + (r.P || 0), 0);
-  const maxP = Math.max(...T.map(r => (S.teams[r.team] || {}).hi || r.PTS), 1), minP = Math.min(...T.map(r => r.PTS));
+  const maxP = Math.max(...T.map(r => (S.teams[r.team] || {}).hi || r.PTS), 1) + 2, minP = Math.max(0, Math.min(...T.map(r => r.PTS)) - 3);
   const ld = (title, key, fmt = v => v, min = 0) => `<div class="lgb"><h4>${title}</h4>${st.filter(r => r[key] && r.apps >= min).sort((a, b) => b[key] - a[key] || a.apps - b.apps).slice(0, 5).map((r, i) => `<a class="lgb-r" href="#/player/${encodeURIComponent((findP(r.name) || {}).id || r.name)}"><span class="lgb-n">${i + 1}</span>${crest(r.club)}<span class="lgb-t"><b>${esc(r.name)}</b><small>${esc(r.club)}</small></span><em>${fmt(r[key])}</em></a>`).join("") || `<p class="hint">Nothing yet.</p>`}</div>`;
   const zone = i => i === 0 ? "z-1" : i < 4 ? "z-ucl" : "";
   return `${lgChips(l)}
@@ -627,11 +628,12 @@ function lgPage(l) {
       <td class="n">${r.P}</td><td class="n">${r.W}</td><td class="n">${r.D}</td><td class="n">${r.L}</td><td class="n">${r.GF}</td><td class="n">${r.GA}</td><td class="n gd ${r.GD > 0 ? "up" : r.GD < 0 ? "dn" : ""}">${r.GD > 0 ? "+" : ""}${r.GD}</td><td class="n pts">${r.PTS}</td>
       <td class="n mute">${x.exp ? Math.round(x.exp) : "–"}</td><td class="n"><span class="odd t${(x.title || 0) >= 50 ? " hi" : ""}" style="--v:${Math.round(x.title || 0)}">${x.live === false ? "Out" : lpct(x.title || 0)}</span></td><td class="n"><span class="odd f${(x.top4 || 0) >= 50 ? " hi" : ""}" style="--v:${Math.round(x.top4 || 0)}">${lpct(x.top4 || 0)}</span></td></tr>`; }).join("")}</tbody></table></div>
     <p class="lgt-key"><span><i class="k1"></i>Leader</span><span><i class="k2"></i>Champions League places</span><span class="mute">Proj. = average final points over 5,000 simulated finishes</span></p></div>
+  ${(() => { const sh = D.clubs.filter(c => c.shell && c.league === l); return sh.length ? `<div class="lg-shells"><h4>Also in the ${esc(l)} <small>${sh.length} clubs nobody runs yet${isStaff(me()) ? " · click one to bring it into SSA" : ""}</small></h4><div>${sh.map(c => isStaff(me()) ? `<a href="#/addclub/${encodeURIComponent(c.id)}">${crest(c.name)}<span>${esc(c.name)}</span></a>` : `<span>${crest(c.name)}<span>${esc(c.name)}</span></span>`).join("")}</div></div>` : ""; })()}
   ${S.done ? "" : `<div class="grid g2 lgp-two">
-    <div class="card"><h3>Where they'll finish</h3><p class="hint" style="margin:0 0 10px">Chance of finishing in each place. Darker means more likely.</p><div class="scroll"><table class="lgh"><thead><tr><th></th>${T.map((_, i) => `<th>${i + 1}</th>`).join("")}</tr></thead><tbody>
+    <div class="card"><h3>Where they'll finish</h3><p class="hint" style="margin:0 0 10px">Chance of finishing in each place. Darker means more likely.</p><div class="scroll"><table class="lgh" style="--n:${T.length}"><thead><tr><th></th>${T.map((_, i) => `<th>${i + 1}</th>`).join("")}</tr></thead><tbody>
       ${T.map(r => { const x = S.teams[r.team] || {pos: []}; return `<tr><th>${crest(r.team)}<span>${esc(r.team)}</span></th>${T.map((_, i) => { const v = x.pos[i] || 0; return `<td style="--a:${Math.min(1, v / 70)}" title="${esc(r.team)}: ${lpct(v)} to finish ${i + 1}">${v >= 1 ? Math.round(v) : ""}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div></div>
     <div class="card"><h3>Points by the end</h3><p class="hint" style="margin:0 0 10px">The bar runs from a bad run-in to a great one (the middle 80% of simulations). The dot is the average, the line is where they are now.</p>
-      <div class="lgpp">${T.map(r => { const x = S.teams[r.team] || {}, X = v => (v - minP) / Math.max(1, maxP - minP) * 100;
+      <div class="lgpp"><div class="lgpp-r lgpp-ax"><span></span><span class="lgpp-b">${(() => { const lo = Math.floor(minP / 5) * 5, out = []; for (let v = lo; v <= maxP; v += 5) out.push(`<i style="left:${(v - minP) / Math.max(1, maxP - minP) * 100}%">${v}</i>`); return out.join(""); })()}</span><em>pts</em></div>${T.map(r => { const x = S.teams[r.team] || {}, X = v => (v - minP) / Math.max(1, maxP - minP) * 100;
         return `<div class="lgpp-r"><span class="lgpp-n">${crest(r.team)}<b>${esc(r.team)}</b></span><span class="lgpp-b"><i class="now" style="left:${X(r.PTS)}%"></i><i class="rng" style="left:${X(x.lo || r.PTS)}%;width:${X(x.hi || r.PTS) - X(x.lo || r.PTS)}%;background:${clubColor(r.team)}"></i><i class="dot" style="left:${X(x.exp || r.PTS)}%"></i></span><em>${Math.round(x.lo || r.PTS)}–${Math.round(x.hi || r.PTS)}</em></div>`; }).join("")}</div></div></div>`}
   <h2 class="sec">${esc(l)} leaders</h2>
   <div class="lg-boards">${ld("Goals", "goals")}${ld("Assists", "assists")}${ld("Average rating", "rating", v => v.toFixed(2), 10)}${ld("Clean sheets", "cs")}</div>
@@ -640,7 +642,7 @@ function lgPage(l) {
 
 V.clubs = () => {
   const by = {};
-  for (const c of D.clubs) if (ACTIVE(c) || c.league) (by[c.league || "Not in a league yet"] ||= []).push(c);
+  for (const c of D.clubs) if (!c.shell && (ACTIVE(c) || c.league)) (by[c.league || "Not in a league yet"] ||= []).push(c);
   const order = [...LEAGUES, ...Object.keys(by).filter(k => !LEAGUES.includes(k))];
   return `<h1 class="page">Clubs</h1><p class="sub">${D.clubs.length} clubs across the SSA leagues.</p>${isStaff(me()) ? `<a class="btn" href="#/addclub">+ Add a club</a>` : ""}
   ${order.filter(l => by[l]).map(l => `<h2 class="sec">${esc(l)}</h2><div class="grid g4">${by[l].sort((a, b) => a.name.localeCompare(b.name)).map(c => {
@@ -1700,6 +1702,26 @@ function bindEdit() {
     if (sw) sw.querySelectorAll("button").forEach(b => b.onclick = () => { sw.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); form.classList.toggle("nt-mode", b.dataset.ntm === "nt"); scrollTo({top: 0, behavior: "smooth"}); });
     if (cs) cs.onchange = () => form.querySelector(".nt-rate").hidden = cs.value !== "yes";
     bindNtCurve(form);
+    { // international overall follows his international stats live, the same way the club one does
+      const p = D.players.find(x => x.id === form.dataset.id), v = p.nt || {}, oi = form.querySelector("input[name='nt.ovr']"), mi = form.querySelector("select[name='nt.ovr_mode']");
+      if (oi && mi) {
+        const A0 = {...(p.attrs || {}), ...(v.attrs || {})}, base = v.ovr ?? p.ovr; let typed = false;
+        oi.addEventListener("input", () => { typed = true; });
+        const hint = document.createElement("p"); hint.className = "ovrprev"; oi.closest(".fgrid").after(hint);
+        const upd = () => {
+          const f = readForm(form), mode = mi.value || p.ovr_mode || D.ovr_default || "follow", pos = (f.nt || {}).pos || p.pos;
+          const A1 = {...A0, ...Object.fromEntries(Object.entries(f.ntattr || {}).map(([k, x]) => [k, +x]))}, now = ovrRaw(A1, pos), raw0 = ovrRaw(A0, pos);
+          if (typed) { hint.innerHTML = `You typed <b>${oi.value}</b>, so that's his international overall.`; return; }
+          let n = base;
+          if (mode === "attributes" && now != null) n = Math.round(now); else if (mode === "follow" && now != null && raw0 != null) n = base + Math.trunc(now - raw0);
+          n = Math.max(40, Math.min(99, n)); oi.value = n;
+          hint.innerHTML = mode === "manual" ? `Set by hand: his international overall stays <b>${base}</b> unless you type a new one.` : n === base ? `His international overall stays <b>${base}</b>.` : `His international overall goes <b>${base} → ${n}</b> when you save.`;
+        };
+        form.querySelectorAll("input[name^='ntattr.']").forEach(r => r.addEventListener("input", upd)); mi.addEventListener("change", upd);
+        const ps = form.querySelector("select[name='nt.pos']"); if (ps) ps.addEventListener("change", upd);
+        upd();
+      }
+    }
     { const pr = form.querySelector("input[name='nt.pressure']"); if (pr) pr.addEventListener("input", () => { const a = pr.closest(".attr"); a.querySelector("output").textContent = pr.value; a.querySelector(".tier").textContent = tierWord(+pr.value); }); }
     form.querySelectorAll("input[name^='ntattr.']").forEach(r => r.addEventListener("input", () => { const a = r.closest(".attr"); a.querySelector("output").textContent = r.value; a.querySelector(".tier").textContent = tierWord(+r.value); }));
   }
@@ -3173,9 +3195,11 @@ V.cups = (k) => {
   const mdStages = stages.filter(s => s.startsWith("League Phase"));
   const mds = mdStages.length ? `<h2 class="sec">League phase results</h2><div class="cup-mds">${mdStages.map(st => `<div class="card"><h4>${esc(st.replace("League Phase MD", "Matchday "))}</h4>${c.fixtures.filter(f => f.stage === st).map(fxRow).join("")}</div>`).join("")}</div>` : "";
   return `<h1 class="page">Cups & Europe</h1><p class="lead">${esc(d.season || "")} · every match is played by Kairo's match engine. Click a result to watch it.${d.seeded ? ` European places and seeding come from the ${esc(d.seeded)} final tables.` : ""}</p>
-    <div class="chips ut-pcats">${keys.map(x => `<a class="opt${x === CUPK ? " on" : ""}" href="#/cups/${encodeURIComponent(x)}">${CUP_ICON[x] || "🏆"} ${esc(cs[x].name)}${cs[x].champion ? " ✓" : ""}</a>`).join("")}</div>
+    <div class="chips ut-pcats">${keys.map(x => `<a class="opt${x === CUPK ? " on" : ""}" href="#/cups/${encodeURIComponent(x)}">${cupIcon(x)} ${esc(cs[x].name)}${cs[x].champion ? " ✓" : ""}</a>`).join("")}</div>
     ${ctrl}
-    <div class="card cup-head"><h2>${CUP_ICON[CUPK] || "🏆"} ${esc(c.name)}</h2><p>${c.champion ? `Champions: <b>${cLink(c.champion)}</b>` : `${c.teams.length} teams · next: ${esc((c.fixtures.find(f => !f.score) || {}).stage || "the next round")}`}</p></div>
+    <section class="cup-hero" style="--tc:${c.champion ? clubColor(c.champion) : "#2a3f9e"}"><span class="cup-hero-logo">${cupIcon(CUPK)}</span><div><small>${esc(d.season || "")} · ${c.kind === "euro" ? "European competition" : c.kind === "super" ? "Super Cup" : "Domestic cup"}</small><h2>${esc(c.name)}</h2>
+      <div class="cup-hero-k"><span><b>${c.teams.length}</b><small>teams</small></span><span><b>${c.fixtures.filter(f => f.score).length}</b><small>games played</small></span><span><b>${c.fixtures.filter(f => !f.score).length}</b><small>to play</small></span>
+      ${c.champion ? `<span class="champ">${crest(c.champion)}<span><small>Champions</small><b>${cLink(c.champion)}</b></span></span>` : `<span><b>${esc((c.fixtures.find(f => !f.score) || {}).stage || "–")}</b><small>next up</small></span>`}</div></div></section>
     ${staff && CUPEDIT ? cupEditor(c) : cupStats(c) + bracket + groups + mds}`;
 };
 // player stats for one competition, from its played matches (each fixture links to its match replay)
@@ -3191,9 +3215,9 @@ function cupStats(c) {
   }
   const L = Object.values(P); if (!L.length) return "";
   const pl = n => { const p = D.players.find(x => x.name === n); return p ? `<a href="#/player/${encodeURIComponent(p.id)}">${esc(n)}</a>` : esc(n); };
-  const board = (title, list, val) => `<div class="card cup-stat"><h4>${title}</h4><ol>${list.map(x => `<li><span>${pl(x.name)}<small>${esc(x.club)}</small></span><b>${val(x)}</b></li>`).join("") || "<li class=hint>None yet</li>"}</ol></div>`;
+  const board = (title, list, val) => `<div class="lgb"><h4>${title}</h4>${list.slice(0, 6).map((x, i) => { const p = D.players.find(q => q.name === x.name); return `<a class="lgb-r" href="${p ? `#/player/${encodeURIComponent(p.id)}` : "#/cups"}"><span class="lgb-n">${i + 1}</span>${crest(x.club)}<span class="lgb-t"><b>${esc(x.name)}</b><small>${esc(x.club)}</small></span><em>${val(x)}</em></a>`; }).join("") || `<p class="hint">None yet</p>`}</div>`;
   const top = (f, n = 8) => L.filter(f[0]).sort(f[1]).slice(0, n);
-  return `<h2 class="sec">Stats</h2><p class="hint">${games} game${games === 1 ? "" : "s"} played · ${goals} goals · ${games ? (goals / games).toFixed(2) : 0} a game</p><div class="cup-stats">
+  return `<h2 class="sec">Stats</h2><p class="hint">${games} game${games === 1 ? "" : "s"} played · ${goals} goals · ${games ? (goals / games).toFixed(2) : 0} a game</p><div class="lg-boards">
     ${board("Top scorers", top([x => x.g > 0, (a, b) => b.g - a.g || a.apps - b.apps]), x => x.g)}
     ${board("Most assists", top([x => x.a > 0, (a, b) => b.a - a.a || a.apps - b.apps]), x => x.a)}
     ${board("Goal involvements", top([x => x.g + x.a > 0, (a, b) => (b.g + b.a) - (a.g + a.a)]), x => x.g + x.a)}
@@ -4311,13 +4335,16 @@ function teamRunCard(o) {
     <footer class="tr-f"><a class="tr-go" href="${o.main[0]}">${o.main[1]}<i>→</i></a><a class="tr-page" href="${o.page[0]}">${o.page[1]}</a><span class="tr-un">${o.unclaim}</span></footer></article>`;
 }
 /* ---------------- Add a club (staff) ---------------- */
-V.addclub = () => {
+V.addclub = (pre) => {
   const u = me();
   if (!D.api) return `<div class="empty">Editing isn't switched on yet.</div>`;
   if (!u) return `<h1 class="page">Log in first</h1><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`;
   if (!isStaff(u)) return `<div class="empty">Only SSA staff can add clubs.</div>`;
   const users = Object.entries(D.users || {}).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  const shells = D.clubs.filter(c => c.shell), P0 = pre ? D.clubs.find(c => c.id === decodeURIComponent(pre) && c.shell) : null;
   return `<h1 class="page">Add a club</h1><p class="sub">The club joins SSA right away. It starts its league on 0 points until it plays.</p>
+  ${shells.length ? `<div class="card ac-shells"><h3>Real clubs waiting to join</h3><p class="hint" style="margin:0 0 10px">Every league is filled to its real size with the actual clubs. Click one to fill in the form, then add its manager and who runs it.</p>
+    ${LEAGUES.filter(l => shells.some(c => c.league === l)).map(l => `<div class="ac-sl"><b>${lgFlag(l)} ${esc(l)}</b><div>${shells.filter(c => c.league === l).map(c => `<button type="button" class="ac-sh${P0 && P0.id === c.id ? " on" : ""}" data-shell="${esc(c.id)}">${crest(c.name)}<span>${esc(c.name)}</span></button>`).join("")}</div></div>`).join("")}</div>` : ""}
   <form id="addclub" class="edit" style="gap:16px">
     <div class="card"><h3>The basics</h3><div class="ac-grid">
       <label class="fld">Club name<input name="name" required maxlength="50" placeholder="e.g. Brighton & Hove Albion"></label>
@@ -4338,6 +4365,10 @@ V.addclub = () => {
 };
 function bindAddClub() {
   const f = $("#addclub"); if (!f) return; bindMgrPick(f);
+  const pick = id => { const c = D.clubs.find(x => x.id === id); if (!c) return; f.elements["name"].value = c.name; f.league.value = LEAGUES.includes(c.league) ? c.league : "__new"; f.league.onchange && f.league.onchange();
+    if (!LEAGUES.includes(c.league)) f.new_league.value = c.league; if (c.color) f.color.value = toHex(c.color); f.logo.value = c.logo ? "none" : "auto"; f.querySelectorAll("input[name=logo]").forEach(r => r.onchange && r.onchange());
+    document.querySelectorAll(".ac-sh").forEach(b => b.classList.toggle("on", b.dataset.shell === id)); f.dataset.shell = id; f.scrollIntoView({behavior: "smooth", block: "start"}); };
+  document.querySelectorAll("[data-shell]").forEach(b => b.onclick = () => pick(b.dataset.shell));
   const lg = f.league, nl = f.querySelector(".ac-newl"), up = f.querySelector(".ac-up"), wk = f.querySelector(".ac-wiki"), st = f.querySelector(".status");
   lg.onchange = () => nl.hidden = lg.value !== "__new";
   f.querySelectorAll("input[name=logo]").forEach(r => r.onchange = () => { up.hidden = f.logo.value !== "up"; wk.hidden = f.logo.value !== "auto"; });
@@ -4345,7 +4376,7 @@ function bindAddClub() {
     try { f._img = await shrink(x); const p = f.querySelector(".ac-prev"); p.outerHTML = `<img class="crest logo ac-prev" src="${f._img}" alt="">`; } catch (err) { st.textContent = err.message; } };
   f.onsubmit = async e => { e.preventDefault();
     const name = f.elements["name"].value.trim(); if (!name) { st.textContent = "Give the club a name."; return; }
-    if (D.clubs.some(c => norm(c.name) === norm(name))) { st.textContent = `${name} is already in SSA.`; return; }
+    if (D.clubs.some(c => norm(c.name) === norm(name) && !c.shell)) { st.textContent = `${name} is already in SSA.`; return; }
     let league = lg.value; if (league === "__new") { league = f.new_league.value.trim(); if (!league) { st.textContent = "Type the new league's name."; return; } }
     let mgr = f.manager.value; if (mgr === "__new") { mgr = f.manager_new.value.trim(); if (!mgr) { st.textContent = "Type the new manager's name."; return; } }
     const mode = f.logo.value; if (mode === "up" && !f._img) { st.textContent = "Pick a logo to upload, or let Kairo find it."; return; }
@@ -4583,7 +4614,7 @@ function route() {
   $("#app").innerHTML = fn(arg, arg2);
   if (page === "edit") bindEdit();
   if (page === "tots") bindTots();
-  if (page === "addclub") bindAddClub();
+  if (page === "addclub") { bindAddClub(); if (arg) { const b = document.querySelector(`[data-shell="${CSS.escape(decodeURIComponent(arg))}"]`); if (b) b.click(); } }
   if (page === "ut") bindUt();
   if (page === "sim") bindSim();
   if (page === "cups") bindCupsPage();

@@ -2002,6 +2002,22 @@
    [
     "new",
     "International rating has the same choices as the club one: follows his international stats, worked out from them, or set by hand"
+   ],
+   [
+    "new",
+    "Every league filled to its real size with the actual clubs as empty clubs nobody runs yet. They're listed under each table, and staff can bring one into SSA with one click from Add a club"
+   ],
+   [
+    "new",
+    "Real logos for the Champions League, Europa League, Conference League and every domestic cup, plus a new header for each competition and stat boards with crests"
+   ],
+   [
+    "improved",
+    "League logos sit on a light badge so they show on dark backgrounds; tidier finishing-place heatmap and a points axis on the points chart"
+   ],
+   [
+    "fixed",
+    "Unclaim buttons are readable on coloured backgrounds"
    ]
   ]
  }
