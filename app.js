@@ -173,12 +173,12 @@ function stCard(m) {
   const T = m.ts || {}, h = T.home || {}, a = T.away || {}, ph = m.poss != null ? Math.round(m.poss) : null;
   const rows = [["Shots", h.shots, a.shots], ["On target", h.sot, a.sot], ["Possession", ph != null ? ph + "%" : null, ph != null ? 100 - ph + "%" : null]].filter(r => r[1] != null && r[2] != null);
   const hi = (x, y) => { const nx = parseFloat(x), ny = parseFloat(y); return nx > ny ? " hi" : ""; };
-  return `<a class="st" href="${m.id ? `#/sim/${encodeURIComponent(m.id)}/facts` : "#/results"}" title="See the full stats" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}">
+  return `<div class="st" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}"><a class="ft-link" href="${m.id ? `#/sim/${encodeURIComponent(m.id)}/facts` : "#/results"}" aria-label="Full stats: ${esc(m.home)} v ${esc(m.away)}"></a>
     <span class="ft-bg${img ? "" : " none"}" style="${img ? `background-image:url('${esc(img)}');${actStyle(ipos)}` : `--tc:${clubColor(win === "away" ? m.away : m.home)}`}">${img ? "" : `<span class="ft-wm">${crest(win === "away" ? m.away : m.home)}</span>`}</span>
-    <span class="st-logo">${ftCompLogo(m.comp)}</span>${motm ? `<span class="ft-potm st-potm">★ ${esc(ftShort(motm))}</span>` : ""}
+    <span class="st-logo">${ftCompLogo(m.comp)}</span>${motm ? `<span class="ft-potm st-potm">★ ${ftPL(motm, esc(ftShort(motm)))}</span>` : ""}
     <span class="st-box"><span class="st-date">${date(m.t)} · ${esc(m.comp)}</span>
-      <span class="st-row"><span class="st-crest">${crest(m.home)}</span><span class="st-score">${m.score.home}<i>-</i>${m.score.away}</span><span class="st-crest">${crest(m.away)}</span></span>
-      ${rows.length ? `<span class="st-stats">${rows.map(([l, x, y]) => `<span class="st-v${hi(x, y)}">${x}</span><span class="st-l">${l}</span><span class="st-v${hi(y, x)}">${y}</span>`).join("")}</span>` : ""}</span></a>`;
+      <span class="st-row"><span class="st-crest">${ftCL(m.home, crest(m.home))}</span><span class="st-score">${m.score.home}<i>-</i>${m.score.away}</span><span class="st-crest">${ftCL(m.away, crest(m.away))}</span></span>
+      ${rows.length ? `<span class="st-stats">${rows.map(([l, x, y]) => `<span class="st-v${hi(x, y)}">${x}</span><span class="st-l">${l}</span><span class="st-v${hi(y, x)}">${y}</span>`).join("")}</span>` : ""}</span></div>`;
 }
 const actStyle = ap => ap ? `background-position:${+ap.x}% ${+ap.y}%;transform-origin:${+ap.x}% ${+ap.y}%;--z:${+ap.z || 1}` : "";
 const resCard0 = m => (SET.resview === "stats" ? stCard : ftCard)(m);
@@ -188,6 +188,8 @@ const ftCompLogo = comp => { const c = String(comp || ""), lg = LEAGUES.find(l =
   const key = /champions league/i.test(c) ? "ucl" : /europa league/i.test(c) ? "uel" : /conference league/i.test(c) ? "uecl" : /fa cup/i.test(c) ? "facup" : /efl cup|carabao|league cup/i.test(c) ? "eflcup"
     : /copa del rey/i.test(c) ? "copadelrey" : /coppa italia/i.test(c) ? "coppaitalia" : /dfb/i.test(c) ? "dfbpokal" : /coupe de france/i.test(c) ? "coupedefrance" : /kupas|turkish cup/i.test(c) ? "turkiyekupasi" : "";
   return key ? cupIcon(key) : lg ? lgFlag(lg) : "⚽"; };
+const ftPL = (n, txt) => { const p = !/^NPC\b/.test(n || "") && findP(n); return p ? `<a class="ft-pl" href="#/player/${encodeURIComponent(p.id)}">${txt}</a>` : txt; };
+const ftCL = (n, txt) => { const c = clubByName[norm(n)]; return c ? `<a class="ft-pl" href="#/club/${encodeURIComponent(c.id)}">${txt}</a>` : txt; };
 function ftCard(m) {
   const motm = typeof m.motm === "string" ? m.motm : (m.motm || {}).name || "";
   const goals = m.events.filter(e => /goal/.test(e.t)), win = m.score.home > m.score.away ? "home" : m.score.away > m.score.home ? "away" : "";
@@ -196,15 +198,15 @@ function ftCard(m) {
   const hp = heroName && findP(heroName), hero = hp && {img: hp.act || hp.img, pos: hp.act && hp.actpos}, side = win || "home";
   const tc = clubColor(win === "away" ? m.away : m.home);
   const line = sd => m.events.filter(e => e.side === sd && (/goal/.test(e.t) || e.t === "red")).map(e => { const ic = e.t === "red" ? "🟥" : /own/.test(e.t) ? "⚽<sup>OG</sup>" : "⚽";
-    return sd === "home" ? `<li><span class="ft-min">${e.min}'</span><span class="ft-who">${esc(ftShort(e.who))}</span><span class="ft-ic">${ic}</span></li>` : `<li><span class="ft-ic">${ic}</span><span class="ft-who">${esc(ftShort(e.who))}</span><span class="ft-min">${e.min}'</span></li>`; }).join("");
-  return `<a class="ft" href="${m.id ? `#/sim/${encodeURIComponent(m.id)}/facts` : "#/results"}" title="See the full stats" style="--tc:${tc}">
+    return sd === "home" ? `<li><span class="ft-min">${e.min}'</span><span class="ft-who">${ftPL(e.who, esc(ftShort(e.who)))}</span><span class="ft-ic">${ic}</span></li>` : `<li><span class="ft-ic">${ic}</span><span class="ft-who">${ftPL(e.who, esc(ftShort(e.who)))}</span><span class="ft-min">${e.min}'</span></li>`; }).join("");
+  return `<div class="ft" style="--tc:${tc}"><a class="ft-link" href="${m.id ? `#/sim/${encodeURIComponent(m.id)}/facts` : "#/results"}" aria-label="Full stats: ${esc(m.home)} v ${esc(m.away)}"></a>
     <span class="ft-bg${hero ? "" : " none"}"${hero ? ` style="background-image:url('${esc(hero.img)}');${actStyle(hero.pos)}"` : ""}>${hero ? "" : `<span class="ft-wm">${crest(side === "away" ? m.away : m.home)}</span>`}</span>
     <span class="ft-top"><span class="ft-comp">${esc(m.comp)}</span><span class="ft-date">${date(m.t)}</span></span>
-    ${motm ? `<span class="ft-potm">★ ${esc(ftShort(motm))}</span>` : ""}
-    <span class="ft-box" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}"><span class="ft-logo">${ftCompLogo(m.comp)}</span><span class="ft-row"><span class="ft-team">${crest(m.home)}<b title="${esc(m.home)}">${esc(m.home)}</b></span>
+    ${motm ? `<span class="ft-potm">★ ${ftPL(motm, esc(ftShort(motm)))}</span>` : ""}
+    <span class="ft-box" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}"><span class="ft-logo">${ftCompLogo(m.comp)}</span><span class="ft-row"><span class="ft-team">${crest(m.home)}<b title="${esc(m.home)}">${ftCL(m.home, esc(m.home))}</b></span>
       <span class="ft-mid"><span class="ft-score">${m.score.home}<i>-</i>${m.score.away}</span><small>FULL-TIME</small></span>
-      <span class="ft-team">${crest(m.away)}<b title="${esc(m.away)}">${esc(m.away)}</b></span></span>
-      <span class="ft-ev"><ul class="h">${line("home")}</ul><ul class="a">${line("away")}</ul></span></span></a>`;
+      <span class="ft-team">${crest(m.away)}<b title="${esc(m.away)}">${ftCL(m.away, esc(m.away))}</b></span></span>
+      <span class="ft-ev"><ul class="h">${line("home")}</ul><ul class="a">${line("away")}</ul></span></span></div>`;
 }
 const latestStats = () => { const ks = Object.keys(D.stats || {}); return ks.length ? [ks[ks.length - 1], (D.stats[ks[ks.length - 1]] || []).filter(r => !(findP(r.name) || {}).npc)] : [null, []]; };
 function leaders(rows, key, n = 5, fmt = v => v) {

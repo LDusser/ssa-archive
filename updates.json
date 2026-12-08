@@ -2296,6 +2296,10 @@
    [
     "fix",
     "The match timeline: away-team events no longer show as white bars"
+   ],
+   [
+    "improved",
+    "Result cards: scorer names and the player of the match open that OC's page, and club names and crests open the club. Clicking anywhere else on the card opens the full stats"
    ]
   ]
  }

@@ -3176,3 +3176,10 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .res-act:hover{background:rgba(0,0,0,.82)}.res-acts .res-pin.on{background:var(--blue)}
 .res-item{position:relative}
 .um-tle.aw{display:block;padding:3px 0;border:0;border-radius:0;background:none;overflow:visible;text-align:right}.um-tle.aw:hover{transform:none}
+/* result cards: the card opens full stats; names and crests on it open the OC or the club */
+.ft-link{position:absolute;inset:0;z-index:0}
+.ft>*:not(.ft-bg):not(.ft-link),.st>*:not(.ft-bg):not(.ft-link){z-index:1}
+.ft-box,.st-box{pointer-events:none}.ft-box a,.st-box a,.ft-potm a{pointer-events:auto}
+.ft-top,.ft-potm,.st-logo{pointer-events:none}.ft-potm{pointer-events:auto}
+.ft-pl{color:inherit;text-decoration:none;position:relative;z-index:2}.ft-pl:hover{text-decoration:underline;text-underline-offset:2px}
+.st-crest .ft-pl:hover{text-decoration:none;filter:brightness(1.15)}
