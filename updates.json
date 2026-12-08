@@ -2291,7 +2291,7 @@
   "items": [
    [
     "new",
-    "Every result card on Home and the Results page has 📊 Full stats and ▶ Watch replay buttons. Full stats opens straight to the full-time screen with match facts, the timeline, ratings and player stats, and clicking the card itself does the same. Watch replay plays the whole sim back minute by minute"
+    "Every result card can open its full stats and its replay. Click the score, FULL-TIME or anywhere on the card for the full-time screen with match facts, the timeline, ratings and player stats. The small ▶ in the bottom-left corner plays the whole sim back minute by minute"
    ],
    [
     "fix",
@@ -2300,6 +2300,24 @@
    [
     "improved",
     "Result cards: scorer names and the player of the match open that OC's page, and club names and crests open the club. Clicking anywhere else on the card opens the full stats"
+   ],
+   [
+    "improved",
+    "Result cards are less cluttered: the top only shows the competition, date and player of the match. Staff pin games to Home with the small 📌 next to ▶, which lights up blue when pinned"
+   ]
+  ]
+ },
+ {
+  "v": "15.8.16",
+  "title": "Stats page redesign",
+  "items": [
+   [
+    "improved",
+    "Stats page redesign: each board puts its leader in a spotlight with their picture, club and number, and lists 2 to 10 with bars. League buttons have logos, and the header shows season totals"
+   ],
+   [
+    "new",
+    "Stats page: new boards for goals + assists, goals per game, most games and red cards. Filter by attackers, midfielders, defenders or keepers. A full sortable table of everyone is at the bottom"
    ]
   ]
  }

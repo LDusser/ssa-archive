@@ -177,12 +177,12 @@ function stCard(m) {
     <span class="ft-bg${img ? "" : " none"}" style="${img ? `background-image:url('${esc(img)}');${actStyle(ipos)}` : `--tc:${clubColor(win === "away" ? m.away : m.home)}`}">${img ? "" : `<span class="ft-wm">${crest(win === "away" ? m.away : m.home)}</span>`}</span>
     <span class="st-logo">${ftCompLogo(m.comp)}</span>${motm ? `<span class="ft-potm st-potm">★ ${ftPL(motm, esc(ftShort(motm)))}</span>` : ""}
     <span class="st-box"><span class="st-date">${date(m.t)} · ${esc(m.comp)}</span>
-      <span class="st-row"><span class="st-crest">${ftCL(m.home, crest(m.home))}</span><span class="st-score">${m.score.home}<i>-</i>${m.score.away}</span><span class="st-crest">${ftCL(m.away, crest(m.away))}</span></span>
+      <span class="st-row"><span class="st-crest">${ftCL(m.home, crest(m.home))}</span>${m.id ? `<a class="ft-pl ft-go st-score" href="#/sim/${encodeURIComponent(m.id)}/facts" title="Full stats">` : `<span class="st-score">`}${m.score.home}<i>-</i>${m.score.away}${m.id ? "</a>" : "</span>"}<span class="st-crest">${ftCL(m.away, crest(m.away))}</span></span>
       ${rows.length ? `<span class="st-stats">${rows.map(([l, x, y]) => `<span class="st-v${hi(x, y)}">${x}</span><span class="st-l">${l}</span><span class="st-v${hi(y, x)}">${y}</span>`).join("")}</span>` : ""}</span></div>`;
 }
 const actStyle = ap => ap ? `background-position:${+ap.x}% ${+ap.y}%;transform-origin:${+ap.x}% ${+ap.y}%;--z:${+ap.z || 1}` : "";
 const resCard0 = m => (SET.resview === "stats" ? stCard : ftCard)(m);
-const resActs = (m, extra = "") => m.id ? `<span class="res-acts"><a class="res-act" href="#/sim/${encodeURIComponent(m.id)}/facts">📊 Full stats</a><a class="res-act" href="#/sim/${encodeURIComponent(m.id)}">▶ Watch replay</a>${extra}</span>` : "";
+const resActs = (m, extra = "") => m.id ? `<span class="res-acts"><a class="res-act" href="#/sim/${encodeURIComponent(m.id)}" title="Watch the replay" aria-label="Watch the replay">▶</a>${extra}</span>` : "";
 const resCard = m => `<div class="res-item">${resCard0(m)}${resActs(m)}</div>`;
 const ftCompLogo = comp => { const c = String(comp || ""), lg = LEAGUES.find(l => c.toLowerCase().startsWith(l.toLowerCase()));
   const key = /champions league/i.test(c) ? "ucl" : /europa league/i.test(c) ? "uel" : /conference league/i.test(c) ? "uecl" : /fa cup/i.test(c) ? "facup" : /efl cup|carabao|league cup/i.test(c) ? "eflcup"
@@ -204,7 +204,7 @@ function ftCard(m) {
     <span class="ft-top"><span class="ft-comp">${esc(m.comp)}</span><span class="ft-date">${date(m.t)}</span></span>
     ${motm ? `<span class="ft-potm">★ ${ftPL(motm, esc(ftShort(motm)))}</span>` : ""}
     <span class="ft-box" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}"><span class="ft-logo">${ftCompLogo(m.comp)}</span><span class="ft-row"><span class="ft-team">${crest(m.home)}<b title="${esc(m.home)}">${ftCL(m.home, esc(m.home))}</b></span>
-      <span class="ft-mid"><span class="ft-score">${m.score.home}<i>-</i>${m.score.away}</span><small>FULL-TIME</small></span>
+      <span class="ft-mid">${m.id ? `<a class="ft-pl ft-go" href="#/sim/${encodeURIComponent(m.id)}/facts" title="Full stats">` : ""}<span class="ft-score">${m.score.home}<i>-</i>${m.score.away}</span><small>FULL-TIME</small>${m.id ? "</a>" : ""}</span>
       <span class="ft-team">${crest(m.away)}<b title="${esc(m.away)}">${ftCL(m.away, esc(m.away))}</b></span></span>
       <span class="ft-ev"><ul class="h">${line("home")}</ul><ul class="a">${line("away")}</ul></span></span></div>`;
 }
@@ -1228,12 +1228,31 @@ V.stats = () => {
   const seasons = Object.keys(D.stats || {});
   if (!seasons.length) return `<h1 class="page">Stats</h1><div class="empty">No season stats yet.</div>`;
   SS.season ||= seasons[seasons.length - 1];
-  const rows = (D.stats[SS.season] || []).filter(r => !SS.league || r.league === SS.league);
-  const board = (t, k, fmt) => `<div class="card"><h3>${t}</h3><table class="tbl"><tbody>${leaders(rows.filter(r => k !== "rating" || r.apps >= 10), k, 10, fmt)}</tbody></table></div>`;
-  return `<h1 class="page">Stats</h1><p class="sub">Season ${esc(SS.season)}, from every logged and simulated game.</p>
-  <div class="tabs">${seasons.map(s => `<button data-s="${esc(s)}" class="${s === SS.season ? "on" : ""}">${esc(s)}</button>`).join("")}</div>
-  <div class="chips"><a href="#/stats" data-l="" class="${!SS.league ? "on" : ""}">All leagues</a>${LEAGUES.map(l => `<a href="#/stats" data-l="${l}" class="${SS.league === l ? "on" : ""}">${l}</a>`).join("")}</div>
-  <div class="grid g2">${board("Goals", "goals")}${board("Assists", "assists")}${board("Clean sheets", "cs")}${board("Average rating, 10+ games", "rating", v => v.toFixed(2))}${board("Yellow cards", "yel")}</div>`;
+  const LINE = {GK: "gk", RB: "def", LB: "def", CB: "def", RWB: "def", LWB: "def", CDM: "mid", CM: "mid", CAM: "mid", RM: "mid", LM: "mid", RW: "att", LW: "att", CF: "att", ST: "att"};
+  const all = (D.stats[SS.season] || []).filter(r => !(findP(r.name) || {}).npc);
+  const rows = all.filter(r => (!SS.league || r.league === SS.league) && (!SS.line || LINE[r.pos] === SS.line)).map(r => ({...r, ga: (r.goals || 0) + (r.assists || 0), gpg: r.apps ? (r.goals || 0) / r.apps : 0}));
+  const pic = r => { const p = findP(r.name); return p && (p.img) ? `<span class="sx-pic" style="background-image:url('${esc(p.img)}')"></span>` : `<span class="sx-pic none">${esc((r.name || "?").replace(/["“”].*?["“”]/g, " ").split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase())}</span>`; };
+  const link = r => { const p = findP(r.name); return p ? `#/player/${encodeURIComponent(p.id)}` : "#/stats"; };
+  const board = (title, k, opt = {}) => {
+    const L = rows.filter(r => r[k] && (!opt.min || r.apps >= opt.min)).sort((a, b) => b[k] - a[k] || a.apps - b.apps).slice(0, 10), fmt = opt.fmt || (v => v);
+    if (!L.length) return `<article class="sx"><header><h3>${title}</h3></header><p class="mute">Nobody yet.</p></article>`;
+    const [a, ...rest] = L, top = a[k];
+    return `<article class="sx" style="--tc:${clubColor(a.club)}"><header><h3>${title}</h3>${opt.note ? `<small>${opt.note}</small>` : ""}</header>
+      <a class="sx-hero" href="${link(a)}">${pic(a)}<span class="sx-hn"><small>No. 1</small><b>${esc(a.name)}</b><em>${crest(a.club)}${esc(a.club || "")} · ${esc(a.pos || "")}</em></span><span class="sx-big">${fmt(top)}</span></a>
+      <ol class="sx-list" start="2">${rest.map((r, i) => `<li><a href="${link(r)}"><span class="sx-n">${i + 2}</span>${crest(r.club)}<span class="sx-nm"><b>${esc(r.name)}</b><small>${esc(r.club || "")} · ${r.apps} apps</small></span><span class="sx-bar"><i style="width:${Math.max(6, r[k] / top * 100)}%"></i></span><span class="sx-v">${fmt(r[k])}</span></a></li>`).join("")}</ol></article>`;
+  };
+  const tot = k => rows.reduce((t, r) => t + (r[k] || 0), 0), lgs = [...new Set(all.map(r => r.league))].filter(Boolean);
+  return `<header class="pl-hero"><div><h1 class="page">Stats</h1><p class="sub">Season ${esc(SS.season)}, from every logged and simulated game.</p></div>
+    <div class="pl-stats"><span><b>${tot("goals")}</b><small>goals</small></span><span><b>${tot("assists")}</b><small>assists</small></span><span><b>${rows.length}</b><small>footballers</small></span><span><b>${tot("red")}</b><small>red cards</small></span></div></header>
+  <div class="sx-bar-top"><span class="seg">${seasons.map(s => `<button type="button" data-s="${esc(s)}" class="${s === SS.season ? "on" : ""}">${esc(s)}</button>`).join("")}</span>
+    <span class="seg">${[["", "Everyone"], ["att", "Attackers"], ["mid", "Midfielders"], ["def", "Defenders"], ["gk", "Keepers"]].map(([k, l]) => `<button type="button" data-line="${k}" class="${(SS.line || "") === k ? "on" : ""}">${l}</button>`).join("")}</span></div>
+  <nav class="res-comps"><button type="button" data-l="" class="${SS.league ? "" : "on"}">🌍 All leagues</button>${LEAGUES.filter(l => lgs.includes(l)).map(l => `<button type="button" data-l="${esc(l)}" class="${SS.league === l ? "on" : ""}"><span>${lgFlag(l)}</span>${esc(l)}</button>`).join("")}</nav>
+  <div class="sx-grid">${board("Goals", "goals")}${board("Assists", "assists")}${board("Goals + assists", "ga")}${board("Average rating", "rating", {min: 10, fmt: v => (+v).toFixed(2), note: "10+ games"})}
+    ${board("Clean sheets", "cs")}${board("Goals per game", "gpg", {min: 10, fmt: v => v.toFixed(2), note: "10+ games"})}${board("Most games", "apps")}${board("Yellow cards", "yel")}${board("Red cards", "red")}</div>
+  <h2 class="sec">Everyone</h2><div class="card sx-full">${(() => { const k = SS.sort || "ga", L = rows.slice().sort((a, b) => (b[k] ?? 0) - (a[k] ?? 0)).slice(0, SS.n || 50), H = [["apps", "Apps"], ["goals", "G"], ["assists", "A"], ["ga", "G+A"], ["cs", "CS"], ["yel", "🟨"], ["red", "🟥"], ["rating", "Rtg"]];
+      return `<div class="scroll"><table class="tbl"><thead><tr><th class="pos">#</th><th>Name</th><th>Club</th><th>Pos</th>${H.map(([c, l]) => `<th class="n sort${k === c ? " sorted" : ""}" data-sk="${c}">${l}</th>`).join("")}</tr></thead><tbody>
+        ${L.map((r, i) => `<tr><td class="pos">${i + 1}</td><td><a href="${link(r)}">${esc(r.name)}</a></td><td class="clubcell"><span class="cc-in">${crest(r.club)}<span class="cc-name">${esc(r.club || "")}</span></span></td><td class="mono">${esc(r.pos || "")}</td>${H.map(([c]) => `<td class="n${k === c ? " pts" : ""}">${c === "rating" ? (+r.rating || 0).toFixed(2) : r[c] || 0}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+        ${rows.length > L.length ? `<p class="pl-more"><button class="btn" type="button" id="sx-more">Show more</button></p>` : ""}`; })()}</div>`;
 };
 
 let RES_N = 24;
@@ -1260,13 +1279,13 @@ function drawResults() {
   $("#res-ov").innerHTML = all.length ? `<span><b>${all.length}</b><small>games</small></span><span><b>${goals}</b><small>goals</small></span><span><b>${(goals / all.length).toFixed(2)}</b><small>goals a game</small></span>
     ${big ? `<span class="wide"><b>${crest(big.home)} ${big.score.home}–${big.score.away} ${crest(big.away)}</b><small>biggest win · ${esc(big.comp)}</small></span>` : ""}
     ${topS ? `<span class="wide"><b>${esc(ftShort(topS[0]))} · ${topS[1]}</b><small>top scorer here</small></span>` : ""}${topW ? `<span class="wide"><b>${crest(topW[0])} ${topW[1]}</b><small>most wins · ${esc(topW[0])}</small></span>` : ""}` : "";
-  box.innerHTML = all.slice(0, RES_N).map(m => `<div class="res-item">${resCard0(m)}${resActs(m, staff && m.id ? `<button type="button" class="res-pin${pins.includes(m.id) ? " on" : ""}" data-id="${esc(m.id)}" title="Show this game on Home">📌 ${pins.includes(m.id) ? "On Home" : "Pin to Home"}</button>` : "")}</div>`).join("") || '<div class="empty">No matches yet.</div>';
+  box.innerHTML = all.slice(0, RES_N).map(m => `<div class="res-item">${resCard0(m)}${resActs(m, staff && m.id ? `<button type="button" class="res-pin${pins.includes(m.id) ? " on" : ""}" data-id="${esc(m.id)}" title="${pins.includes(m.id) ? "On Home. Click to unpin" : "Pin to Home"}" aria-label="${pins.includes(m.id) ? "Unpin from Home" : "Pin to Home"}">📌</button>` : "")}</div>`).join("") || '<div class="empty">No matches yet.</div>';
   $("#res-more").hidden = RES_N >= all.length;
   box.querySelectorAll(".res-pin").forEach(b => b.onclick = async () => {
     const id = b.dataset.id, cur = (D.home_pins || []).slice(), next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id].slice(-3);
-    b.disabled = true; b.textContent = "Saving…";
+    b.disabled = true; b.classList.add("busy");
     try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: "home_results", label: "Home results", changes: {pins: next}})}); D.home_pins = next; drawResults(); $("#res-note").textContent = "Saved. Home picks it up in a minute or two."; }
-    catch (err) { b.disabled = false; b.textContent = "📌 Try again"; $("#res-note").textContent = err.message || "Couldn't save that."; }
+    catch (err) { b.disabled = false; b.classList.remove("busy"); $("#res-note").textContent = err.message || "Couldn't save that."; }
   });
 }
 
@@ -5097,8 +5116,12 @@ function route() {
     });
   }
   if (page === "stats") {
-    document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { SS.season = b.dataset.s; route(); });
-    document.querySelectorAll(".chips a[data-l]").forEach(a => a.onclick = e => { e.preventDefault(); SS.league = a.dataset.l; route(); });
+    const keep = () => { const y = scrollY; route(); setTimeout(() => scrollTo(0, y), 0); };
+    document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { SS.season = b.dataset.s; keep(); });
+    document.querySelectorAll(".res-comps [data-l]").forEach(b => b.onclick = () => { SS.league = b.dataset.l; keep(); });
+    document.querySelectorAll("[data-line]").forEach(b => b.onclick = () => { SS.line = b.dataset.line; keep(); });
+    document.querySelectorAll("[data-sk]").forEach(b => b.onclick = () => { SS.sort = b.dataset.sk; keep(); });
+    const mo = $("#sx-more"); if (mo) mo.onclick = () => { SS.n = (SS.n || 50) + 50; keep(); };
   }
   window.scrollTo(0, 0);
 }
