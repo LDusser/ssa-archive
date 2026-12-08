@@ -2949,3 +2949,7 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .cp-n{display:flex!important;align-items:center;gap:7px}.cp-n .lg-logo{width:18px;height:18px}
 .cp-win{display:flex!important;align-items:center;gap:8px;font:800 17px/1.15 var(--disp)!important;color:inherit!important}.cp-win .crest,.cp-win img.crest.logo{width:28px;height:28px;flex:0 0 28px}
 .cp-win span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* your clubs: same height as before, scroll for the rest */
+.yc-box .ycc-list{flex:0 1 auto;grid-auto-rows:auto;align-content:start;max-height:410px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;overscroll-behavior:contain}
+.yc-box .ycc-list::-webkit-scrollbar{width:6px}.yc-box .ycc-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+.ycc-t b{white-space:nowrap;display:block;-webkit-line-clamp:unset;text-overflow:ellipsis}
