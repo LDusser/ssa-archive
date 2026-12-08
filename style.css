@@ -2622,3 +2622,8 @@ form.edit.nt-mode>*:not(.nt-only):not(.actions){display:none}
 .ntc-col{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mute)}.ntc-col output{font:800 18px var(--disp);color:var(--ink,inherit)}.ntc-col input{width:100%}
 .ntc-mini{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.ntc-mini span{display:flex;flex-direction:column;align-items:center;padding:4px 8px;border-radius:8px;background:var(--line);min-width:58px}.ntc-mini b{font:800 15px var(--disp)}.ntc-mini small{font-size:10.5px;color:var(--mute)}
 .ntc-mini .up{background:color-mix(in srgb,#1fae55 18%,transparent)}.ntc-mini .up b{color:#1fae55}.ntc-mini .dn{background:color-mix(in srgb,#e03a3a 16%,transparent)}.ntc-mini .dn b{color:#e03a3a}
+/* shirt fonts: the full fonts, numbers included (the headline versions above only use their letters) */
+@font-face{font-family:'SSA Twente Kit';src:url(font-twente.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'SSA Milan Kit';src:url(font-milan.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'SSA Denmark Kit';src:url(font-denmark.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'SSA EA Kit';src:url(font-easports.ttf) format('truetype');font-display:swap}
