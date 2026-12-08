@@ -3083,3 +3083,21 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .plc-club{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.8);min-width:0}.plc-club span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plc-club .crest,.plc-club img.crest.logo{width:16px!important;height:16px!important;flex:0 0 16px}
 .plc-foot::before{content:"";height:3px;width:34px;border-radius:3px;background:var(--clubc);margin-bottom:2px}
+/* Players cards: tighter scale */
+.plc-grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.plc{border-radius:14px}
+.plc-top{left:8px;right:8px;top:8px}
+.plc-ovr{min-width:0;width:40px;padding:4px 0 3px;border-radius:9px}
+.plc-ovr b{font-size:20px!important;letter-spacing:-.02em}.plc-ovr small{font-size:9.5px!important;margin-top:1px}
+.plc-nat{gap:3px}.plc-nat img,.plc-nat .flag{width:18px!important}
+.plc-tag{left:8px;top:auto;bottom:66px;font-size:10px;padding:2px 7px}
+.plc-foot{padding:10px 11px 11px;gap:4px}
+.plc-foot::before{width:26px;height:3px}
+.plc-foot>b{font-size:14.5px!important;line-height:1.15}
+.plc-club{gap:5px;font-size:11.5px}
+.plc-club>*{margin:0!important}.plc-club .crest,.plc-club img.crest.logo{width:14px!important;height:14px!important;flex:0 0 14px;margin:0!important}
+.plc-ini{font-size:48px}
+:root[data-stksize=small] .plc-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}:root[data-stksize=large] .plc-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.plc-grid.cards{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:16px 10px;justify-items:center}
+.plc-fut{display:block;text-decoration:none;transition:transform .2s}.plc-fut:hover{transform:translateY(-4px)}
+.plc-grid.cards>.plc{width:176px}

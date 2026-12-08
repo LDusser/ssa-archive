@@ -1012,15 +1012,19 @@ V.players = () => {
     <select id="f-own" aria-label="Claimed or unclaimed"><option value="">Claimed and unclaimed</option><option value="un" ${PS.own === "un" ? "selected" : ""}>Unclaimed only</option><option value="cl" ${PS.own === "cl" ? "selected" : ""}>Claimed only</option></select>
     <select id="f-sort" aria-label="Sort by">${[["ovr", -1, "Highest rated"], ["value", -1, "Most valuable"], ["age", 1, "Youngest"], ["name", 1, "A to Z"]].map(([k, d, l]) => `<option value="${k}|${d}" ${PS.sort === k && PS.dir === d ? "selected" : ""}>${l}</option>`).join("")}</select>
     <label class="pl-ret"><input type="checkbox" id="f-ret" ${PS.ret ? "checked" : ""}> Show retired</label>
-    <span class="seg"><button data-v="album" class="${PS.view === "album" ? "on" : ""}">Album</button><button data-v="table" class="${PS.view === "table" ? "on" : ""}">Table</button></span>
+    <span class="seg"><button data-v="album" class="${PS.view === "album" ? "on" : ""}">Album</button><button data-v="cards" class="${PS.view === "cards" ? "on" : ""}">Cards</button><button data-v="table" class="${PS.view === "table" ? "on" : ""}">Table</button></span>
   </div><div id="plist"></div>`;
 };
 const PL = {step: 60, shown: 0, list: []};
 function morePlayers() {   // keeps adding players as you scroll, or with the button
   const body = $("#pl-body"); if (!body) return;
   const next = PL.list.slice(PL.shown, PL.shown + PL.step); if (!next.length) return;
-  if (PL.shown === 0 && PS.view !== "album") body.innerHTML = "";
-  if (PS.view === "album") body.insertAdjacentHTML("beforeend", next.map(pcard).join(""));
+  if (PL.shown === 0 && PS.view === "table") body.innerHTML = "";
+  if (PS.view === "cards") {   // their base Ultimate Team card
+    if (!UT.pool) { body.innerHTML = `<p class="mute">Loading cards…</p>`; utLoad().then(() => drawPlayers()).catch(() => { body.innerHTML = `<p class="mute">Cards couldn't be loaded. Try again in a moment.</p>`; }); return; }
+    if (UT.basePidOf !== UT.pool) { UT.basePidOf = UT.pool; UT.basePid = {}; UT.pool.cards.forEach(c => { if (c[8] === "base") UT.basePid[c[1]] = c; }); }
+    body.insertAdjacentHTML("beforeend", next.map(p => { const c = UT.basePid[p.id]; return c ? `<a class="plc-fut" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}">${utCard(c, {w: 176})}</a>` : pcard(p); }).join(""));
+  } else if (PS.view === "album") body.insertAdjacentHTML("beforeend", next.map(pcard).join(""));
   else { const t = document.createElement("tbody"); t.innerHTML = playerTable(next, {}).match(/<tbody>([\s\S]*)<\/tbody>/)[1]; body.append(...t.children); }
   PL.shown += next.length;
   $("#pl-n").textContent = `Showing ${PL.shown}`;
@@ -1040,9 +1044,9 @@ function drawPlayers() {
   PL.list = list; PL.shown = Math.min(list.length, PL.step);
   const lgNote = PS.league ? ` · only ${PS.league === "FA" ? "free agents" : esc(PS.league)} <a href="#" id="pl-all">show every league</a>` : "";
   const head = `<p class="mute pl-count" style="margin:0 0 10px"><span id="pl-n"></span> of ${list.length} player${list.length === 1 ? "" : "s"}${lgNote}${PS.ret ? "" : " · retired players hidden"}</p>`;
-  $("#plist").innerHTML = (PS.view === "album" ? head + `<div class="plc-grid" id="pl-body">${list.length ? "" : '<div class="empty">No players match these filters.</div>'}</div>`
+  $("#plist").innerHTML = (PS.view !== "table" ? head + `<div class="plc-grid${PS.view === "cards" ? " cards" : ""}" id="pl-body">${list.length ? "" : '<div class="empty">No players match these filters.</div>'}</div>`
     : `<div class="card">${head}${playerTable([], {sortable: true, sortKey: k})}</div>`) + `<div class="pl-more" id="pl-more"><button class="btn" type="button">Show more</button></div>`;
-  if (PS.view !== "album") $("#plist tbody").id = "pl-body";
+  if (PS.view === "table") $("#plist tbody").id = "pl-body";
   PL.shown = 0; morePlayers();
   $("#pl-more button").onclick = morePlayers;
   const all = $("#pl-all"); if (all) all.onclick = e => { e.preventDefault(); PS.league = ""; $("#f-league").value = ""; drawPlayers(); };
@@ -4881,7 +4885,7 @@ V.settings = () => {
    ${sec("Volume", "", opt("vol", "low", "Quiet") + opt("vol", "medium", "Medium") + opt("vol", "high", "Loud"))}
 
    <h2 class="sec">Lists</h2>
-   ${sec("Players page opens as", "Takes effect the next time you open Players. You can also switch there with the Album and Table buttons.", opt("view", "album", "Sticker album") + opt("view", "table", "Table"))}
+   ${sec("Players page opens as", "Takes effect the next time you open Players. You can also switch there with the Album, Cards and Table buttons.", opt("view", "album", "Album") + opt("view", "cards", "Cards") + opt("view", "table", "Table"))}
    ${sec("Nationality", "How a player's country is shown in tables, on player pages and on stickers. Stickers use the short code unless you pick flag only.", opt("nat", "name", "Flag and name") + opt("nat", "code", "Flag and code (JPN)") + opt("nat", "flag", "Flag only") + `<div class="natprev">Preview: ${natHtml("Japan / South Korea", SET.nat)} · ${natHtml("England", SET.nat)} · ${natHtml("USA", SET.nat)}</div>`)}
    ${sec("Table rows", "", opt("zebra", "off", "Plain") + opt("zebra", "on", "Striped"))}
    ${sec("Highlight mine", "Outline the players and clubs you own or manage, once you're logged in.", opt("mine", "on", "On") + opt("mine", "off", "Off"))}

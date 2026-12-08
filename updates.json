@@ -2213,11 +2213,15 @@
   "items": [
    [
     "improved",
-    "Players page redesign: full-picture cards with a gold, silver or bronze rating badge, flags, the club crest and a club-colour accent. Your own OCs are outlined in blue, with Yours, For sale and Retired tags. OCs without a picture get their initials on their club's colours"
+    "Players page redesign: full-picture cards with a gold, silver or bronze rating badge, flags, the club crest and a club-colour accent. Your own OCs are outlined in blue, with Yours, For sale and Retired tags. OCs without a picture get their initials on their club's colours. The rating badge, flags, tags and club line are scaled down so the picture has more room"
    ],
    [
     "new",
     "Players page: a sort menu (highest rated, most valuable, youngest, A to Z) and a header with active, 90+, unclaimed and your own counts"
+   ],
+   [
+    "new",
+    "Players page: a third view called Cards, which shows every OC as their base Ultimate Team card. Your choice of view is remembered in Settings"
    ]
   ]
  }
