@@ -173,7 +173,7 @@ function stCard(m) {
   const T = m.ts || {}, h = T.home || {}, a = T.away || {}, ph = m.poss != null ? Math.round(m.poss) : null;
   const rows = [["Shots", h.shots, a.shots], ["On target", h.sot, a.sot], ["Possession", ph != null ? ph + "%" : null, ph != null ? 100 - ph + "%" : null]].filter(r => r[1] != null && r[2] != null);
   const hi = (x, y) => { const nx = parseFloat(x), ny = parseFloat(y); return nx > ny ? " hi" : ""; };
-  return `<a class="st" href="#/results" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}">
+  return `<a class="st" href="${m.id ? `#/sim/${encodeURIComponent(m.id)}/facts` : "#/results"}" title="See the full stats" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}">
     <span class="ft-bg${img ? "" : " none"}" style="${img ? `background-image:url('${esc(img)}');${actStyle(ipos)}` : `--tc:${clubColor(win === "away" ? m.away : m.home)}`}">${img ? "" : `<span class="ft-wm">${crest(win === "away" ? m.away : m.home)}</span>`}</span>
     <span class="st-logo">${ftCompLogo(m.comp)}</span>${motm ? `<span class="ft-potm st-potm">★ ${esc(ftShort(motm))}</span>` : ""}
     <span class="st-box"><span class="st-date">${date(m.t)} · ${esc(m.comp)}</span>
@@ -181,7 +181,9 @@ function stCard(m) {
       ${rows.length ? `<span class="st-stats">${rows.map(([l, x, y]) => `<span class="st-v${hi(x, y)}">${x}</span><span class="st-l">${l}</span><span class="st-v${hi(y, x)}">${y}</span>`).join("")}</span>` : ""}</span></a>`;
 }
 const actStyle = ap => ap ? `background-position:${+ap.x}% ${+ap.y}%;transform-origin:${+ap.x}% ${+ap.y}%;--z:${+ap.z || 1}` : "";
-const resCard = m => (SET.resview === "stats" ? stCard : ftCard)(m);
+const resCard0 = m => (SET.resview === "stats" ? stCard : ftCard)(m);
+const resActs = (m, extra = "") => m.id ? `<span class="res-acts"><a class="res-act" href="#/sim/${encodeURIComponent(m.id)}/facts">📊 Full stats</a><a class="res-act" href="#/sim/${encodeURIComponent(m.id)}">▶ Watch replay</a>${extra}</span>` : "";
+const resCard = m => `<div class="res-item">${resCard0(m)}${resActs(m)}</div>`;
 const ftCompLogo = comp => { const c = String(comp || ""), lg = LEAGUES.find(l => c.toLowerCase().startsWith(l.toLowerCase()));
   const key = /champions league/i.test(c) ? "ucl" : /europa league/i.test(c) ? "uel" : /conference league/i.test(c) ? "uecl" : /fa cup/i.test(c) ? "facup" : /efl cup|carabao|league cup/i.test(c) ? "eflcup"
     : /copa del rey/i.test(c) ? "copadelrey" : /coppa italia/i.test(c) ? "coppaitalia" : /dfb/i.test(c) ? "dfbpokal" : /coupe de france/i.test(c) ? "coupedefrance" : /kupas|turkish cup/i.test(c) ? "turkiyekupasi" : "";
@@ -195,7 +197,7 @@ function ftCard(m) {
   const tc = clubColor(win === "away" ? m.away : m.home);
   const line = sd => m.events.filter(e => e.side === sd && (/goal/.test(e.t) || e.t === "red")).map(e => { const ic = e.t === "red" ? "🟥" : /own/.test(e.t) ? "⚽<sup>OG</sup>" : "⚽";
     return sd === "home" ? `<li><span class="ft-min">${e.min}'</span><span class="ft-who">${esc(ftShort(e.who))}</span><span class="ft-ic">${ic}</span></li>` : `<li><span class="ft-ic">${ic}</span><span class="ft-who">${esc(ftShort(e.who))}</span><span class="ft-min">${e.min}'</span></li>`; }).join("");
-  return `<a class="ft" href="#/results" style="--tc:${tc}">
+  return `<a class="ft" href="${m.id ? `#/sim/${encodeURIComponent(m.id)}/facts` : "#/results"}" title="See the full stats" style="--tc:${tc}">
     <span class="ft-bg${hero ? "" : " none"}"${hero ? ` style="background-image:url('${esc(hero.img)}');${actStyle(hero.pos)}"` : ""}>${hero ? "" : `<span class="ft-wm">${crest(side === "away" ? m.away : m.home)}</span>`}</span>
     <span class="ft-top"><span class="ft-comp">${esc(m.comp)}</span><span class="ft-date">${date(m.t)}</span></span>
     ${motm ? `<span class="ft-potm">★ ${esc(ftShort(motm))}</span>` : ""}
@@ -1256,7 +1258,7 @@ function drawResults() {
   $("#res-ov").innerHTML = all.length ? `<span><b>${all.length}</b><small>games</small></span><span><b>${goals}</b><small>goals</small></span><span><b>${(goals / all.length).toFixed(2)}</b><small>goals a game</small></span>
     ${big ? `<span class="wide"><b>${crest(big.home)} ${big.score.home}–${big.score.away} ${crest(big.away)}</b><small>biggest win · ${esc(big.comp)}</small></span>` : ""}
     ${topS ? `<span class="wide"><b>${esc(ftShort(topS[0]))} · ${topS[1]}</b><small>top scorer here</small></span>` : ""}${topW ? `<span class="wide"><b>${crest(topW[0])} ${topW[1]}</b><small>most wins · ${esc(topW[0])}</small></span>` : ""}` : "";
-  box.innerHTML = all.slice(0, RES_N).map(m => `<div class="res-item">${resCard(m)}${staff && m.id ? `<button type="button" class="res-pin${pins.includes(m.id) ? " on" : ""}" data-id="${esc(m.id)}" title="Show this game on Home">📌 ${pins.includes(m.id) ? "On Home" : "Pin to Home"}</button>` : ""}</div>`).join("") || '<div class="empty">No matches yet.</div>';
+  box.innerHTML = all.slice(0, RES_N).map(m => `<div class="res-item">${resCard0(m)}${resActs(m, staff && m.id ? `<button type="button" class="res-pin${pins.includes(m.id) ? " on" : ""}" data-id="${esc(m.id)}" title="Show this game on Home">📌 ${pins.includes(m.id) ? "On Home" : "Pin to Home"}</button>` : "")}</div>`).join("") || '<div class="empty">No matches yet.</div>';
   $("#res-more").hidden = RES_N >= all.length;
   box.querySelectorAll(".res-pin").forEach(b => b.onclick = async () => {
     const id = b.dataset.id, cur = (D.home_pins || []).slice(), next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id].slice(-3);
@@ -3366,13 +3368,15 @@ function simMatchR(m) {
 }
 let SIMBACK = false, SIMPREV = "";
 window.addEventListener("hashchange", e => { const from = (e.oldURL.split("#")[1] || ""); SIMBACK = /^#\/sim\/./.test(location.hash) && !!from && !/^\/sim\/./.test(from); });
-V.sim = (id) => {
+V.sim = (id, mode) => {
   const staff = isStaff(me()), all = (D.matches || []).slice().reverse();
   if (id) {
     const m = all.find(x => x.id === decodeURIComponent(id));
     if (!m) return `<div class="empty">That match isn't in the archive. <a href="#/sim">Back</a></div><div id="ut-modal" hidden></div>`;
-    setTimeout(() => { if (!UT.pool) utLoad().catch(() => {}); utMatch({...simMatchR(m), onDone: () => { if (SIMBACK) history.back(); else location.hash = "#/sim"; }}); }, 30);
-    return `<p><a href="#/sim">← Simulation</a></p><div id="ut-modal" hidden></div><p class="hint">Replaying ${esc(m.home)} v ${esc(m.away)}…</p>`;
+    const facts = mode === "facts";
+    setTimeout(() => { if (!UT.pool) utLoad().catch(() => {}); const mute = facts && window.SFX && SFX.on; utMatch({...simMatchR(m), onDone: () => { if (SIMBACK) history.back(); else location.hash = facts ? "#/results" : "#/sim"; }});
+      if (facts) { const sk = document.querySelector('.um-speed [data-sp="99"]'); if (sk) sk.click(); } }, 30);
+    return `<p><a href="#/${facts ? "results" : "sim"}">← ${facts ? "Results" : "Simulation"}</a> · ${facts ? `<a href="#/sim/${encodeURIComponent(m.id)}">▶ Watch the replay</a>` : `<a href="#/sim/${encodeURIComponent(m.id)}/facts">📊 Skip to the full stats</a>`}</p><div id="ut-modal" hidden></div><p class="hint">${facts ? "Full stats for" : "Replaying"} ${esc(m.home)} v ${esc(m.away)}…</p>`;
   }
   SIMF ||= [{home: "", away: "", comp: "", stage: ""}];
   const opt = (v, cur) => `<option${v === cur ? " selected" : ""}>${esc(v)}</option>`, teams = simTeams();

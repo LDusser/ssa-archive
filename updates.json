@@ -2284,5 +2284,19 @@
     "Action shots: the edit page now says which pictures work and how big they can be. Pictures are always saved as JPEG so big PNGs don't fail"
    ]
   ]
+ },
+ {
+  "v": "15.8.15",
+  "title": "Full stats and replays from results",
+  "items": [
+   [
+    "new",
+    "Every result card on Home and the Results page has 📊 Full stats and ▶ Watch replay buttons. Full stats opens straight to the full-time screen with match facts, the timeline, ratings and player stats, and clicking the card itself does the same. Watch replay plays the whole sim back minute by minute"
+   ],
+   [
+    "fix",
+    "The match timeline: away-team events no longer show as white bars"
+   ]
+  ]
  }
 ]

@@ -3170,3 +3170,9 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .act-ctl .opt{align-self:flex-start}
 .act-empty[hidden],.act-img[hidden]{display:none!important}
 .plc-foot .plc-tag{position:static;order:-1;align-self:flex-start;margin-bottom:3px}
+.res-acts{position:absolute;right:12px;top:48px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.st + .res-acts{top:52px}
+.res-act,.res-acts .res-pin{position:static;font:700 12px var(--sans);padding:5px 10px;border-radius:99px;border:0;cursor:pointer;background:rgba(0,0,0,.62);color:#fff;text-decoration:none;backdrop-filter:blur(6px);white-space:nowrap}
+.res-act:hover{background:rgba(0,0,0,.82)}.res-acts .res-pin.on{background:var(--blue)}
+.res-item{position:relative}
+.um-tle.aw{display:block;padding:3px 0;border:0;border-radius:0;background:none;overflow:visible;text-align:right}.um-tle.aw:hover{transform:none}
