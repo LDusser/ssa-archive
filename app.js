@@ -448,14 +448,14 @@ function overview() {
     sub: `${esc(p.pos || "")} · ${esc(p.club || "Free Agent")}`, val: p.ovr, lbl: "overall"}));
   const C = OVW.clubs.map(x => ({name: x.c.name, href: `#/club/${encodeURIComponent(x.c.id)}`, color: clubColor(x.c.name), art: crest(x.c.name), ico: crest(x.c.name),
     sub: `${esc(x.c.league || "")}${x.c.manager ? " · " + esc(x.c.manager) : ""}`, val: x.r.toFixed(1), lbl: "team rating"}));
-  const M = OVW.managers.map(m => ({name: m.name, href: m.club && clubByName[norm(m.club)] ? `#/club/${encodeURIComponent(clubByName[norm(m.club)].id)}` : "#/clubs", color: clubColor(m.club),
+  const M = OVW.managers.map(m => ({name: m.name, href: `#/manager/${encodeURIComponent((managersAll().find(x => sameMgr(x.name, m.name)) || {id: slug(m.name)}).id)}`, color: clubColor(m.club),
     art: `<span class="tp-pic mgr">${ini(m.name)}</span>`, ico: `<span class="tp-pic mgr">${ini(m.name)}</span>`, sub: `${esc(m.club || "No club")}${m.tier ? ` · Tier ${esc(m.tier)}` : ""}`, val: m.ovr ?? "–", lbl: "manager rating"}));
   const N = OVW.nations.map(x => ({name: x.k, href: `#/nations/${encodeURIComponent(x.k)}`, color: "var(--blue)", art: `<span class="tp-flag">${flagImg(x.k)}</span>`, ico: `<span class="tp-flag sm">${flagImg(x.k)}</span>`,
     sub: `${x.mgr ? esc(x.mgr) : "No manager"} · ${x.n} called up`, val: x.r.toFixed(1), lbl: "team rating"}));
   return `<section class="tops"><div class="tops-hd"><h2>Top of SSA</h2><p>Who's on top right now. Updates with every change on the site.</p></div>
     <div class="tops-grid">${board("pl", "Players", "by overall rating", `<a class="tp-more" href="#/players">All players</a>`, P)}
       ${board("cl", "Clubs", "by best-XI rating", `<a class="tp-more" href="#/clubs">All clubs</a>`, C)}
-      ${board("mg", "Managers", "by manager rating", "", M)}
+      ${board("mg", "Managers", "by manager rating", `<a class="tp-more" href="#/managers">All managers</a>`, M)}
       ${board("nt", "National teams", "by best-XI rating", `<a class="tp-more" href="#/nations">All nations</a>`, N)}</div></section>`;
 }
 
@@ -2642,7 +2642,7 @@ async function bindUt() {
   document.querySelectorAll("[data-evostart]").forEach(b => b.onclick = async () => { const c = UT.pool.byId[b.dataset.evostart], tr = UT.st.tracks[UT.evoTrack];
     if (!confirm(`Put ${c[2]} on ${tr.name}?${tr.cost ? ` It costs ${coins(tr.cost)} coins.` : ""}`)) return;
     try { await utAct({action: "evo_start", id: c[0], track: UT.evoTrack}); SFX.arp(); UT.evoTrack = null; alertBox(`${c[2]} started ${tr.name}.`); utRender(); } catch (e) { alertBox(e.message); } });
-  document.querySelectorAll("[data-pcat]").forEach(b => b.onclick = () => { SFX.click(); UT.pcat = b.dataset.pcat; utRender(); });
+  document.querySelectorAll("[data-pcat]").forEach(b => b.onclick = e => { e.preventDefault(); SFX.click(); UT.pcat = b.dataset.pcat; utRender(); });
   if ($("#pk-afford")) $("#pk-afford").onchange = e => { UT.pafford = e.target.checked; utRender(); };
   if ($("#pk-sort")) $("#pk-sort").onchange = e => { UT.psort = e.target.value; utRender(); };
   if ($("#ut-finpick")) $("#ut-finpick").onclick = () => utOpenAnim(UT.st.pick.ids, UT.st.pick.name, UT.st.pick.keep);
@@ -3616,6 +3616,79 @@ function bindUtSocial() {
     catch (e) { alertBox(e.message); b.disabled = false; b.textContent = "Reset account"; } });
   document.querySelectorAll("[data-mgr]").forEach(b => b.onclick = () => { UT.mgrOpen = UT.mgrOpen === b.dataset.mgr ? null : b.dataset.mgr; utRender(); });
 }
+/* ---------------- managers: every manager is a character with a page (overview, record, trophies) ---------------- */
+const lev = (a, b) => { a = norm(a); b = norm(b); if (a === b) return 0; const d = Array.from({length: b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; };
+const sameMgr = (a, b) => !!a && !!b && (norm(a) === norm(b) || lev(a, b) <= Math.max(2, Math.floor(Math.min(norm(a).length, norm(b).length) / 5)));
+let MGRS = null;
+function managersAll() {
+  if (MGRS && MGRS.built === D.built) return MGRS.list;
+  const list = [];
+  const add = (name, o) => { if (!name || /^(vacant|none|-|tbd|tba|npc|n\/?a|undecided|unknown)$/i.test(name.trim())) return null;
+    const tm = name.match(/^(.*?)\s*\((?:tier\s*)?([IV]+)\)\s*$/i); if (tm) { name = tm[1]; o = {...o, tier: tm[2].toUpperCase()}; } let m = list.find(x => sameMgr(x.name, name));
+    if (!m) { m = {name: name.trim(), id: slug(name), ovr: null, tier: "", club: "", clubId: "", nations: [], owner: ""}; list.push(m); }
+    for (const [k, v] of Object.entries(o)) if (v && !(k === "nations")) m[k] ||= v; if (o.nations) m.nations.push(...o.nations); return m; };
+  for (const m of D.managers || []) add(m.name, {ovr: m.ovr, tier: m.tier, club: m.club});
+  for (const c of D.clubs) if (c.manager) add(c.manager, {club: c.name, clubId: c.id, owner: c.m || ""});
+  for (const [k, n] of Object.entries(D.nations || {})) if (n.manager) add(n.manager, {nations: [k], owner: n.m || ""});
+  for (const m of list) { const c = m.club && clubByName[norm(m.club)]; if (c) { m.clubId = c.id; m.owner ||= c.m || ""; } }
+  list.sort((a, b) => (b.ovr || 0) - (a.ovr || 0) || a.name.localeCompare(b.name));
+  MGRS = {built: D.built, list}; return list;
+}
+// attributes grow out of the manager rating; the same manager always gets the same profile
+const MGR_ATTRS = [["tac", "Tactics", "Reading games and setting the team up"], ["mot", "Motivation", "Getting more out of players, especially late on"], ["man", "Man-management", "Keeping the dressing room happy"],
+  ["yth", "Youth development", "Bringing young players through"], ["dis", "Discipline", "Fewer silly fouls and cards"], ["adp", "Adaptability", "Changing things when the game turns"]];
+function mgrAttrs(m) {
+  const base = m.ovr || 70; let h = 2166136261; for (const ch of norm(m.name)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  return Object.fromEntries(MGR_ATTRS.map(([k]) => [k, Math.max(40, Math.min(99, Math.round(base - 6 + r() * 12)))]));
+}
+const mgrBoost = m => m.ovr ? Math.round(((m.ovr - 80) * 0.004) * 1000) / 10 : 0;     // the same number the match engine uses
+function mgrRecord(m) {
+  const games = D.matches.filter(x => m.club && (norm(x.home) === norm(m.club) || norm(x.away) === norm(m.club)));
+  const r = {P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, form: [], games};
+  for (const x of games) { const h = norm(x.home) === norm(m.club), f = x.score[h ? "home" : "away"], a = x.score[h ? "away" : "home"];
+    r.P++; r.GF += f; r.GA += a; const res = f > a ? "W" : f < a ? "L" : "D"; r[res]++; r.form.push(res); }
+  r.form = r.form.slice(-5); return r;
+}
+const mgrTrophies = m => (D.cabinet || []).filter(t => t.manager && sameMgr(t.manager, m.name));
+const mgrIni = n => esc((n || "?").split(/\s+/).filter(w => /^[A-Za-zÀ-ÿ]/.test(w)).map(w => w[0]).slice(0, 2).join("").toUpperCase());
+
+V.managers = () => {
+  const L = managersAll();
+  return `<h1 class="page">Managers</h1><p class="sub">${L.length} managers across SSA. Better managers give their side a small edge in match sims.</p>
+    <div class="mg-grid">${L.map(m => { const c = m.club && clubByName[norm(m.club)];
+      return `<a class="mg-card" href="#/manager/${encodeURIComponent(m.id)}" style="--clubc:${clubColor(m.club)}"><span class="mg-av">${mgrIni(m.name)}</span>
+        <span class="mg-n"><b>${esc(m.name)}</b><small>${c ? crest(c.name) + " " + esc(c.name) : m.nations.length ? flagImg(m.nations[0]) + " " + esc(m.nations[0]) : "No club"}</small></span>
+        <span class="mg-r">${m.ovr ? `<b>${m.ovr}</b><small>${m.tier ? "Tier " + esc(m.tier) : "rating"}</small>` : `<small class="mute">unrated</small>`}</span></a>`; }).join("")}</div>`;
+};
+V.manager = (id, tab = "overview") => {
+  const m = managersAll().find(x => x.id === decodeURIComponent(id || ""));
+  if (!m) return `<h1 class="page">Managers</h1><div class="empty">No manager called that. <a href="#/managers">All managers</a></div>`;
+  const c = m.club && clubByName[norm(m.club)], A = mgrAttrs(m), R = mgrRecord(m), T = mgrTrophies(m), own = m.owner && (D.users || {})[m.owner];
+  const row = (D.tables[c?.league] || []), pos = c ? row.findIndex(r => norm(r.team) === norm(c.name)) : -1, t = (c && c.tactics) || {};
+  const tabs = [["overview", "Overview"], ["record", "Record"], ["trophies", `Trophies${T.length ? ` (${T.length})` : ""}`]];
+  const head = `<section class="mg-hero" style="--clubc:${clubColor(m.club)}"><span class="mg-av big">${mgrIni(m.name)}</span>
+    <div class="mg-hi"><small>Manager${m.tier ? ` · Tier ${esc(m.tier)}` : ""}</small><h1>${esc(m.name)}</h1>
+      <p>${c ? `${crest(c.name)} <a href="#/club/${encodeURIComponent(c.id)}">${esc(c.name)}</a> · ${esc(c.league || "")}${pos >= 0 ? ` · ${pos + 1}${["st", "nd", "rd"][pos] || "th"}` : ""}` : "Without a club"}${m.nations.length ? ` · ${m.nations.map(n => `${flagImg(n)} <a href="#/nations/${encodeURIComponent(n)}">${esc(n)}</a>`).join(", ")}` : ""}</p>
+      ${own ? `<p class="mg-own">${own.avatar ? `<img src="${esc(own.avatar)}" alt="">` : ""}Played by ${esc(own.name)}</p>` : ""}</div>
+    <div class="mg-big">${m.ovr ? `<b>${m.ovr}</b><small>manager rating</small>` : `<small>No rating yet</small>`}</div></section>
+    <nav class="chips mg-tabs">${tabs.map(([k, l]) => `<a class="${tab === k ? "on" : ""}" href="#/manager/${encodeURIComponent(m.id)}/${k}">${l}</a>`).join("")}</nav>`;
+  if (tab === "record") return head + `<div class="fr-nums prof-nums"><div><b>${R.P}</b><small>games</small></div><div><b>${R.W}-${R.D}-${R.L}</b><small>won-drawn-lost</small></div>
+      <div><b>${R.P ? Math.round(R.W / R.P * 100) : 0}%</b><small>win rate</small></div><div><b>${R.GF}:${R.GA}</b><small>goals</small></div></div>
+    ${R.form.length ? `<p class="mg-form">Last ${R.form.length}: ${R.form.map(x => `<span class="f-${x}">${x}</span>`).join("")}</p>` : ""}
+    <p class="hint">Every recorded game ${c ? `of ${esc(c.name)}` : ""} while they're the manager on file.</p>
+    ${R.games.length ? `<div class="grid g2">${R.games.slice(-8).reverse().map(matchCard).join("")}</div>` : `<div class="empty card">No recorded games yet.</div>`}`;
+  if (tab === "trophies") return head + (T.length ? `<div class="grid g3">${T.map(x => `<div class="card mg-tro"><span class="mg-cup">🏆</span><div><b>${esc(x.trophy)}</b><small>${esc(x.season)}${x.club ? " · " + esc(x.club) : ""}${x.nation ? " · " + esc(x.nation) : ""}</small>${x.note ? `<p>${esc(x.note)}</p>` : ""}</div></div>`).join("")}</div>` : `<div class="empty card">No trophies yet.</div>`);
+  const boost = mgrBoost(m);
+  return head + `<div class="grid g2"><div class="card"><h3>Attributes</h3><div class="mg-attrs">${MGR_ATTRS.map(([k, l, d]) => `<div class="mg-at" title="${esc(d)}"><span>${l}</span><i><b style="width:${A[k]}%"></b></i><em>${A[k]}</em></div>`).join("")}</div>
+      <p class="hint">Built from the manager rating.</p></div>
+    <div class="card"><h3>In match sims</h3><p class="mg-imp ${boost > 0 ? "up" : boost < 0 ? "down" : ""}"><b>${boost > 0 ? "+" : ""}${boost}%</b> chances for their team</p>
+      <p class="hint">Managers rated above 80 give their side a small boost in every sim; below 80 a small drop.</p>
+      ${Object.keys(t).length ? `<h3 style="margin-top:14px">How they set up</h3><div class="tacsum">${["mentality", "press", "tempo", "width", "style"].filter(k => t[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === t[k])?.[1] || t[k])}</span>`).join(" ")}</div>` : ""}
+      <h3 style="margin-top:14px">Quick record</h3><p>${R.P ? `${R.W}W ${R.D}D ${R.L}L in ${R.P} games · ${T.length} trophies` : "No games recorded yet"}</p></div></div>`;
+};
+
 /* ---------------- admin changelog: sooin only (the Worker refuses everyone else) ---------------- */
 let ADM = {cat: "", q: "", items: null};
 V.admin = () => {

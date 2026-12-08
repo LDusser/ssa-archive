@@ -1740,5 +1740,35 @@
     "Match sims: the home side gets a crowd boost in the Champions League, Europa League and Conference League. Finals are on neutral ground"
    ]
   ]
+ },
+ {
+  "v": "15.0.0",
+  "title": "Managers become characters",
+  "items": [
+   [
+    "new",
+    "Managers tab: every manager in SSA with their own page: overview, attributes, record and trophies"
+   ],
+   [
+    "new",
+    "Managers now matter in sims: a manager rated above 80 gives their team slightly more chances, below 80 slightly fewer"
+   ],
+   [
+    "improved",
+    "Top of SSA on the home page got a new look, with a spotlight for each No. 1"
+   ],
+   [
+    "improved",
+    "Club crests added for every club that didn't have one"
+   ],
+   [
+    "fixed",
+    "Tottenham and Tottenham Hotspur are one club again in the league tables"
+   ],
+   [
+    "fixed",
+    "Ultimate Team: picking a store category no longer jumps back to the home tab"
+   ]
+  ]
  }
 ]
