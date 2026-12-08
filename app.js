@@ -934,6 +934,8 @@ V.player = (id) => {
         return have.length ? `<div class="subgroup"><h4>${cat === "mental" ? "Mental" : ATTR_INFO[cat][0]}</h4>${ks.map(([k, [l]]) => { const v = (p.sub || {})[k]; return `<div class="${v == null ? "unset" : ""}"><span>${esc(l)}</span><b class="mono">${v ?? "–"}</b></div>`; }).join("")}</div>` : ""; }).join("")}</div>` : ""}`}</div>
     <div>
       ${hpCard(p) ? hpCard(p) + `<div style="height:16px"></div>` : ""}
+      ${(() => { const v = p.nt || {}; if (!v.retired && !v.nation && !v.number && !v.caps && !v.custom && !v.pos) return ""; const nat = v.nation || String(p.nation || "").split(/\s*\/\s*/)[0];
+        return `<div class="card" style="margin-bottom:16px"><h3><span>International</span>${v.retired ? '<span class="mono">retired</span>' : ""}</h3><div class="pl-nt">${nat ? `<span>${natHtml(nat, SET.nat, 1)}</span>` : ""}${v.number ? `<span><b>#${v.number}</b><small>shirt</small></span>` : ""}${v.pos ? `<span><b>${esc(v.pos)}</b><small>position</small></span>` : ""}${v.custom && v.ovr ? `<span><b>${v.ovr}</b><small>intl rating</small></span>` : ""}<span><b>${v.caps || 0}</b><small>caps</small></span><span><b>${v.goals || 0}</b><small>goals</small></span>${v.assists ? `<span><b>${v.assists}</b><small>assists</small></span>` : ""}</div>${v.debut ? `<p class="hint" style="margin:8px 0 0">Debut: ${esc(v.debut)}</p>` : ""}</div>`; })()}
       ${p.personality ? `<div class="card"><h3>Personality</h3><p class="quote">${esc(p.personality)}</p></div>` : ""}
       <div class="card" style="margin-top:${p.personality ? 16 : 0}px"><h3>Traits and playstyles</h3>${p.traits.map(t => `<span class="tag">${esc(t)}</span>`).join("") || '<span class="mute">—</span>'}<div style="margin-top:6px">${p.playstyles.map(t => `<span class="tag blue">${esc(t)}</span>`).join("")}</div></div>
       ${stats.length ? `<div class="card" style="margin-top:16px"><h3>Season stats</h3><table class="tbl"><thead><tr><th>Season</th><th class="n">Apps</th><th class="n">G</th><th class="n">A</th>${p.pos === "GK" ? '<th class="n">CS</th>' : ""}<th class="n">Rtg</th></tr></thead><tbody>${stats.map(([s, r]) => `<tr><td>${esc(s)} <small class="mute">${esc(r.club || "")}</small></td><td class="n">${r.apps}</td><td class="n">${r.goals}</td><td class="n">${r.assists}</td>${p.pos === "GK" ? `<td class="n">${r.cs}</td>` : ""}<td class="n">${r.rating != null ? r.rating.toFixed(2) : "—"}</td></tr>`).join("")}</tbody></table></div>` : ""}
@@ -1167,7 +1169,9 @@ V.edit = (kind, id) => {
   const extraPs = p.playstyles.filter(t => !PSY[t]);
   return `<a class="back" href="#/player/${encodeURIComponent(p.id)}">Back to ${esc(p.name)}</a><h1 class="page">Edit ${esc(p.name)}</h1>
   <p class="sub">Same rules as the /ssa player commands. Changes go live a minute or two after you save, while Kairo is online.</p>
+  <div class="seg nt-switch" role="tablist"><button type="button" class="on" data-ntm="club">Club</button><button type="button" data-ntm="nt">🌍 National team</button></div>
   <form class="edit" data-kind="player" data-id="${esc(p.id)}" data-label="${esc(p.name)}">
+    ${ntCard(p, gk)}
     <div class="card"><h3>Faceclaim</h3><div class="imgrow"><div class="mini">${sticker(p)}</div><label class="file">Upload a picture<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label></div><p class="hint">A portrait works best. It's shrunk to 640 pixels before it's sent.</p></div>
     <div class="card"><h3>Position</h3><div class="fgrid">${posSel}${footSel}</div>${altBox}</div>
     <div class="card"><h3>Details</h3><div class="fgrid">
@@ -1189,6 +1193,29 @@ V.edit = (kind, id) => {
     <div class="card"><h3>Traits</h3><p class="hint" style="margin:0 0 6px">Football Manager style habits. Pick a handful (up to 14), including at least one weakness so he isn't perfect.</p>${traitBoxes}${extraTraits.length ? `<p class="hint">Also on his card: ${extraTraits.map(esc).join(", ")}. These stay as they are.</p>` : ""}</div>
     <div class="actions"><button class="btn big" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
 };
+// the national team version of a player: who he plays for, where, his shirt, his own rating, caps
+function ntCard(p, gk) {
+  const v = p.nt || {}, nats = String(p.nation || "").split(/\s*[\/,&]\s*|\s+and\s+/i).map(x => x.trim()).filter(Boolean);
+  const cur = v.retired ? "__retired" : v.nation || "";
+  const A = {...(p.attrs || {}), ...(v.attrs || {})};
+  const rows = Object.entries(gk ? GK_INFO : ATTR_INFO).map(([k, [label, desc]]) => { const x = A[k] ?? 50;
+    return `<div class="attr"><div class="attr-top"><div><b>${label}</b><small>${desc}</small></div><output>${x}</output></div><input type="range" min="1" max="99" name="ntattr.${k}" value="${x}" aria-label="${label} for his national team"><span class="tier">${tierWord(x)}</span></div>`; }).join("");
+  const num = (n, l, val, x = "") => `<label class="fld">${l}<input name="nt.${n}" type="number" value="${esc(val ?? "")}" ${x}></label>`;
+  return `<div class="nt-only">
+    <div class="card nt-head"><h3>🌍 ${esc(p.name)} for his country</h3><p class="hint" style="margin:0">Everything here only counts for international games. His club settings stay as they are.</p></div>
+    <div class="card"><h3>Who he plays for</h3><div class="fgrid">
+      <label class="fld">National team<select name="nt.nation"><option value=""${cur === "" ? " selected" : ""}>${nats.length > 1 ? "Not decided (any of his nations can call him up)" : nats.length ? esc(nats[0]) : "No nation set"}</option>
+        ${nats.length > 1 ? nats.map(n => `<option value="${esc(n)}"${norm(cur) === norm(n) ? " selected" : ""}>${esc(n)}</option>`).join("") : ""}
+        <option value="__retired"${cur === "__retired" ? " selected" : ""}>Retired from international football</option></select><small>His nations come from the Nation field on the Club side${nats.length ? `: ${nats.map(esc).join(" / ")}` : ""}.</small></label>
+      <label class="fld">Position for his country<select name="nt.pos"><option value="">Same as for his club (${esc(p.pos)})</option>${Object.entries(POS_NAMES).map(([k, x]) => `<option value="${k}"${v.pos === k ? " selected" : ""}>${k} · ${x}</option>`).join("")}</select></label>
+      ${num("number", "Shirt number", v.number, 'min="1" max="99" placeholder="e.g. 10"')}</div></div>
+    <div class="card"><h3>International rating</h3>
+      <label class="fld" style="max-width:420px">Rating for internationals<select name="nt.custom" class="nt-custom"><option value="no"${v.custom ? "" : " selected"}>Same as for his club (${p.ovr})</option><option value="yes"${v.custom ? " selected" : ""}>Give him his own rating and attributes</option></select></label>
+      <div class="nt-rate"${v.custom ? "" : " hidden"}><div class="fgrid">${num("ovr", "International overall", v.ovr ?? p.ovr, 'min="40" max="99"')}</div>
+        <p class="hint" style="margin:6px 0 10px">Used in every international sim instead of his club numbers. Anything you leave alone stays the same as for his club.</p>${rows}</div></div>
+    <div class="card"><h3>International career</h3><div class="fgrid">${num("caps", "Caps", v.caps ?? 0, 'min="0" max="999"')}${num("goals", "Goals", v.goals ?? 0, 'min="0" max="999"')}${num("assists", "Assists", v.assists ?? 0, 'min="0" max="999"')}
+      <label class="fld">Debut<input name="nt.debut" maxlength="60" value="${esc(v.debut || "")}" placeholder="e.g. vs Brazil, 2027"></label></div></div></div>`;
+}
 const POS_NAMES = {GK: "Goalkeeper", RB: "Right back", RWB: "Right wing-back", CB: "Centre back", LB: "Left back", LWB: "Left wing-back", CDM: "Defensive midfielder", CM: "Central midfielder", RM: "Right midfielder", LM: "Left midfielder", CAM: "Attacking midfielder", RW: "Right winger", LW: "Left winger", CF: "Centre forward", ST: "Striker"};
 // career curve: rough shape of a career for each development type (same numbers the bot uses for training and seasons)
 function devCurve(v) {
@@ -1551,6 +1578,12 @@ function bindEdit() {
     form.addEventListener("input", prev); form.addEventListener("change", prev); prev();
   }
   if (form.dataset.kind === "player") bindCurve(form, D.players.find(x => x.id === form.dataset.id));
+  if (form.dataset.kind === "player") {
+    const sw = document.querySelector(".nt-switch"), cs = form.querySelector(".nt-custom");
+    if (sw) sw.querySelectorAll("button").forEach(b => b.onclick = () => { sw.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); form.classList.toggle("nt-mode", b.dataset.ntm === "nt"); scrollTo({top: 0, behavior: "smooth"}); });
+    if (cs) cs.onchange = () => form.querySelector(".nt-rate").hidden = cs.value !== "yes";
+    form.querySelectorAll("input[name^='ntattr.']").forEach(r => r.addEventListener("input", () => { const a = r.closest(".attr"); a.querySelector("output").textContent = r.value; a.querySelector(".tier").textContent = tierWord(+r.value); }));
+  }
   const orig = readForm(form);
   const show = r => { const a = r.closest(".attr"); a.querySelector(":scope > .attr-top output").textContent = r.value; a.querySelector(":scope > .tier").textContent = tierWord(+r.value); };
   const subsOf = parent => [...form.querySelectorAll(`input[name^="sub."]`)].filter(x => SUB_INFO[x.name.slice(4)]?.[2] === parent);

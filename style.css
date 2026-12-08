@@ -2537,3 +2537,12 @@ body.uv-open{overflow:hidden}
 .ac-up{display:flex;gap:12px;align-items:center;margin:0 0 8px 28px}.ac-up .crest,.ac-up img.crest.logo{width:56px;height:56px;font-size:16px}
 .ac-wiki{margin:0 0 8px 28px}
 #addclub [hidden]{display:none!important}
+/* player editor: club / national team switch */
+.nt-switch{display:inline-flex;margin:0 0 14px}
+form.edit .nt-only{display:none}
+form.edit.nt-mode .nt-only{display:contents}
+form.edit.nt-mode>*:not(.nt-only):not(.actions){display:none}
+.nt-head{background:linear-gradient(110deg,color-mix(in srgb,var(--blue) 18%,var(--sheet)),var(--sheet))}
+.nt-rate[hidden]{display:none}
+.pl-nt{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}.pl-nt b{font:800 22px var(--disp)}.pl-nt span{display:flex;flex-direction:column}.pl-nt small{color:var(--mute);font-size:12px}
+.nt-head{display:block!important}.nt-head h3{margin-bottom:4px}
