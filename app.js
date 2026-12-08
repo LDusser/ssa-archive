@@ -4462,7 +4462,27 @@ function teamRunCard(o) {
     <footer class="tr-f"><a class="tr-go" href="${o.main[0]}">${o.main[1]}<i>→</i></a><a class="tr-page" href="${o.page[0]}">${o.page[1]}</a><span class="tr-un">${o.unclaim}</span></footer></article>`;
 }
 /* ---------------- Manager view: an FM-style assistant for a club ---------------- */
-const MV = {pool: "all", pos: "", run: null};
+const MV = {pool: "all", pos: "", run: null, stars: false, n: 25};
+// how gettable a player is: free agents and the transfer-listed are easy, a club's stars almost never move
+let MV_ROLES = null;
+function mvRoles() {
+  if (MV_ROLES && MV_ROLES.built === D.built) return MV_ROLES.m;
+  const m = {};
+  D.clubs.filter(c => ACTIVE(c)).forEach(c => { const sq = D.players.filter(q => norm(q.club) === norm(c.name) && !q.retired); const [xi] = currentXi(c, sq), sc = xiScore(xi);
+    const starters = xi.filter(x => x[1]).map(x => x[1][0]), top = starters.slice().sort((a, b) => b.ovr - a.ovr);
+    sq.forEach(q => m[q.id] = {club: c, sc, starts: starters.includes(q), rank: top.indexOf(q), n: sq.length}); });
+  MV_ROLES = {built: D.built, m}; return m;
+}
+function mvAvail(p, c, myScore) {
+  if (p.club === "Free Agent") return [1, "Free agent", "fa"];
+  if (p.for_sale || p.price) return [.95, "Transfer listed", "sale"];
+  const r = mvRoles()[p.id]; if (!r) return [.6, "", ""];
+  const bigger = r.sc - myScore;                               // how much stronger his current side is than yours
+  if (!r.starts) return [bigger > 2 ? .7 : .85, `Bench at ${r.club.name}, wants minutes`, "bench"];
+  if (r.rank >= 0 && r.rank < 3 && (r.n >= 8)) return [bigger > -1 ? .05 : .25, `Star at ${r.club.name}, not for sale`, "star"];
+  if (bigger > 1.5) return [.3, `Starter at a stronger club`, "hard"];
+  return [(p.age || 25) >= 30 ? .6 : .45, `Starter at ${r.club.name}`, "hard"];
+}
 const POS_LINE = p => p === "GK" ? "GK" : ["CB", "LB", "RB", "LWB", "RWB"].includes(p) ? "DEF" : ["CDM", "CM", "CAM", "LM", "RM"].includes(p) ? "MID" : "ATT";
 V.manage = (cid) => {
   const u = me(), mine = myClubs(), c = cid ? D.clubs.find(x => x.id === decodeURIComponent(cid)) : mine[0];
@@ -4503,6 +4523,7 @@ V.manage = (cid) => {
       <div class="mv-fitq"><input id="mv-q" placeholder="Type a player's name…" list="mv-pl" autocomplete="off"><datalist id="mv-pl">${D.players.filter(p => !p.retired && !p.npc && norm(p.club) !== norm(c.name)).map(p => `<option value="${esc(p.name)}">`).join("")}</datalist><div id="mv-fitout"></div></div></div>
     <div class="card"><h3>🎯 Recommended signings</h3><div class="mv-ctl"><div class="chips">${[["all", "Anyone"], ["fa", "Free agents"], ["sale", "For sale"], ["afford", "Can afford"]].map(([k, l]) => `<a href="#" data-mvp="${k}" class="${MV.pool === k ? "on" : ""}">${l}</a>`).join("")}</div>
       <select id="mv-pos" aria-label="Position"><option value="">Any position</option>${["GK", "CB", "LB", "RB", "CDM", "CM", "CAM", "LW", "RW", "ST"].map(p => `<option${MV.pos === p ? " selected" : ""}>${p}</option>`).join("")}</select></div>
+      <label class="mv-stars"><input type="checkbox" id="mv-stars"${MV.stars ? " checked" : ""}> Include stars their clubs would never sell</label>
       <div id="mv-recs"><p class="hint">Scouting…</p></div></div>
     ${surplus.length ? `<div class="card"><h3>📤 Could leave</h3><div class="mv-out">${surplus.map(x => `<a href="#/player/${encodeURIComponent(x.p.id)}">${mvFace(x.p)}<span><b>${esc(x.p.name)}</b><small>${x.p.ovr} ${esc(x.p.pos)} · ${x.depth - 1} ahead of him</small></span></a>`).join("")}</div></div>` : ""}`;
 };
@@ -4517,21 +4538,26 @@ function bindManage(cid) {
   const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired), [before] = currentXi(c, sq), shape = before.map(x => x[0]), sb = xiScore(before);
   const row = x => `<a class="mv-rec" href="#/fit/${encodeURIComponent(x.p.id)}/${encodeURIComponent(c.id)}">${mvFace(x.p)}<span class="mv-rt"><b>${esc(x.p.name)}</b><small>${x.p.ovr} ${esc(x.p.pos)} · ${esc(x.p.club)}${x.p.age ? ` · ${x.p.age}` : ""}</small></span>
     <span class="mv-rp">${x.pos ? `starts at <b>${x.pos}</b> (${x.r})${x.rep ? ` over ${x.rep[0].npc ? "a placeholder" : esc(x.rep[0].name)}` : " in an empty spot"}` : "wouldn't start"}</span><span class="mv-rg ${x.gain > 0 ? "up" : ""}">${x.gain > 0 ? "+" : ""}${x.gain.toFixed(2)}<small>XI</small></span>
-    <span class="mv-rm">${x.p.club === "Free Agent" ? "Free" : money(x.p.price || x.p.value)}</span></a>`;
+    <span class="mv-rm">${x.p.club === "Free Agent" ? "Free" : money(x.p.price || x.p.value)}${x.av ? `<small class="mv-av ${x.av[2]}">${esc(x.av[1])}</small>` : ""}</span></a>`;
   const q = $("#mv-q"); if (q) q.oninput = () => { const p = D.players.find(x => norm(x.name) === norm(q.value)); const o = $("#mv-fitout"); if (!p) { o.innerHTML = ""; return; }
-    const x = mvFit(c, p, sq.filter(z => z.id !== p.id), before, shape, sb); o.innerHTML = `<div class="mv-recs1">${row(x)}</div><p class="hint">${x.pos ? `He'd walk into the XI at ${x.pos}, lifting it from ${sb.toFixed(2)} to ${x.sa.toFixed(2)}.` : `He wouldn't get into the current XI (${sb.toFixed(2)}).`} <a href="#/fit/${encodeURIComponent(p.id)}/${encodeURIComponent(c.id)}">Full fit report</a></p>`; };
+    const x = mvFit(c, p, sq.filter(z => z.id !== p.id), before, shape, sb); x.av = mvAvail(p, c, sb); o.innerHTML = `<div class="mv-recs1">${row(x)}</div><p class="hint">${x.pos ? `He'd walk into the XI at ${x.pos}, lifting it from ${sb.toFixed(2)} to ${x.sa.toFixed(2)}.` : `He wouldn't get into the current XI (${sb.toFixed(2)}).`} <a href="#/fit/${encodeURIComponent(p.id)}/${encodeURIComponent(c.id)}">Full fit report</a></p>`; };
   const run = MV.run = Symbol(), box = $("#mv-recs");
   const pool = D.players.filter(p => !p.retired && !p.npc && norm(p.club) !== norm(c.name) && (!MV.pos || p.pos === MV.pos || (p.alt || []).includes(MV.pos)) &&
     (MV.pool === "fa" ? p.club === "Free Agent" : MV.pool === "sale" ? (p.for_sale || p.price) : MV.pool === "afford" ? (p.club === "Free Agent" || (p.price || p.value || 0) <= (c.budget || 0)) : true));
   const res = []; let i = 0;
   const step = () => { if (MV.run !== run || !document.body.contains(box)) return;
-    for (const end = Math.min(pool.length, i + 40); i < end; i++) res.push(mvFit(c, pool[i], sq, before, shape, sb));
-    const top = res.filter(x => x.pos).sort((a, b) => b.gain - a.gain || b.p.ovr - a.p.ovr).slice(0, 10);
-    box.innerHTML = (top.length ? top.map(row).join("") : `<p class="hint">Nobody in this pool would get into your XI.</p>`) + (i < pool.length ? `<p class="hint">Scouting ${i} of ${pool.length}…</p>` : `<p class="hint">Scouted ${pool.length} players. Ranked by how much they'd lift your XI.</p>`);
+    for (const end = Math.min(pool.length, i + 40); i < end; i++) { const x = mvFit(c, pool[i], sq, before, shape, sb); x.av = mvAvail(pool[i], c, sb);
+      const cost = pool[i].club === "Free Agent" ? 0 : (pool[i].price || pool[i].value || 0), pricey = cost > (c.budget || 0) ? .4 : 1;
+      x.score = x.gain * x.av[0] * pricey + (x.av[2] === "fa" ? .05 : 0); res.push(x); }
+    const ok = res.filter(x => x.pos && x.gain > 0 && (MV.stars || x.av[2] !== "star")).sort((a, b) => b.score - a.score || b.gain - a.gain), top = ok.slice(0, MV.n);
+    box.innerHTML = (top.length ? top.map(row).join("") : `<p class="hint">Nobody in this pool would get into your XI.</p>`) + (ok.length > MV.n && i >= pool.length ? `<button type="button" class="btn ghostbtn" id="mv-more">Show ${Math.min(25, ok.length - MV.n)} more</button>` : "") +
+      (i < pool.length ? `<p class="hint">Scouting ${i} of ${pool.length}…</p>` : `<p class="hint">Scouted ${pool.length} players, ${ok.length} would start for you. Ranked by how much they'd lift your XI and how realistic the move is: free agents and transfer-listed players first, a club's stars only if you tick the box.</p>`);
+    const more = $("#mv-more"); if (more) more.onclick = () => { MV.n += 25; bindManage(cid); };
     if (i < pool.length) setTimeout(step, 0); };
   step();
   document.querySelectorAll("[data-mvp]").forEach(a => a.onclick = e => { e.preventDefault(); MV.pool = a.dataset.mvp; document.querySelectorAll("[data-mvp]").forEach(x => x.classList.toggle("on", x === a)); bindManage(cid); });
-  const ps = $("#mv-pos"); if (ps) ps.onchange = () => { MV.pos = ps.value; bindManage(cid); };
+  const ps = $("#mv-pos"); if (ps) ps.onchange = () => { MV.pos = ps.value; MV.n = 25; bindManage(cid); };
+  const sx = $("#mv-stars"); if (sx) sx.onchange = () => { MV.stars = sx.checked; bindManage(cid); };
 }
 
 /* ---------------- Add a club (staff) ---------------- */

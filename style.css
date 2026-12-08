@@ -2900,3 +2900,8 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 @media (max-width:700px){.mv-rec{grid-template-columns:auto 1fr 60px}.mv-rp,.mv-rm{display:none}}
 .mv-out{display:flex;flex-wrap:wrap;gap:8px}.mv-out a{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border-radius:12px;border:1px solid var(--line);text-decoration:none;color:inherit}.mv-out .sticker{width:38px;height:50px;font-size:8px}.mv-out span{display:flex;flex-direction:column}.mv-out small{color:var(--mute);font-size:12px}
 .mv-face{position:relative;flex:0 0 44px;width:44px;height:44px;border-radius:12px;background:#2a3145 center/cover;display:grid;place-items:center;font:800 14px var(--disp);color:#fff}.mv-face em{position:absolute;right:-6px;bottom:-6px;font:900 11px var(--disp);font-style:normal;padding:1px 5px;border-radius:6px;background:#f5b301;color:#1a1200}
+.mv-stars{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:-2px 0 10px}
+.mv-rec{grid-template-columns:auto minmax(150px,1fr) minmax(160px,1.2fr) 70px 150px}
+.mv-rm{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.mv-av{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--line);color:var(--mute);text-align:right;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-av.fa,.mv-av.sale{background:color-mix(in srgb,#1fae55 20%,transparent);color:#1fae55}.mv-av.bench{background:color-mix(in srgb,#14a0ff 18%,transparent);color:#1488d8}.mv-av.hard{background:color-mix(in srgb,#f5a623 18%,transparent);color:#d98a00}.mv-av.star{background:color-mix(in srgb,#e03a3a 18%,transparent);color:#e03a3a}
+#mv-more{margin:6px 0}
