@@ -2118,5 +2118,19 @@
     "Player stats columns line up between the two teams"
    ]
   ]
+ },
+ {
+  "v": "15.8.4",
+  "title": "Clubs page, redone",
+  "items": [
+   [
+    "improved",
+    "The Clubs page matches the rest of the site: a header with search, clubs grouped by league with the league logo and a link to the table, sorted by table position (or A to Z), with each club's manager and tier, squad size, who runs it, its league position and a Yours tag on your clubs"
+   ],
+   [
+    "new",
+    "Each league lists the real clubs nobody runs yet in a fold-out, and staff can add one with a click"
+   ]
+  ]
  }
 ]

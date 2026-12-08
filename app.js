@@ -748,16 +748,31 @@ function lgPage(l) {
   ${arch.filter(s => D.tables_archive[s][l]).length ? `<h2 class="sec">Past seasons</h2>${arch.filter(s => D.tables_archive[s][l]).reverse().map(s => `<details class="card lg-past"><summary><b>${esc(s)}</b> · Champions: ${crest(D.tables_archive[s][l][0].team)} ${esc(D.tables_archive[s][l][0].team)}</summary>${leagueTable(D.tables_archive[s][l])}</details>`).join("")}` : ""}`;
 }
 
+const CLUBS_V = {q: "", sort: "table"};
 V.clubs = () => {
-  const by = {};
-  for (const c of D.clubs) if (!c.shell && (ACTIVE(c) || c.league)) (by[c.league || "Not in a league yet"] ||= []).push(c);
-  const order = [...LEAGUES, ...Object.keys(by).filter(k => !LEAGUES.includes(k))];
-  return `<h1 class="page">Clubs</h1><p class="sub">${D.clubs.length} clubs across the SSA leagues.</p>${isStaff(me()) ? `<a class="btn" href="#/addclub">+ Add a club</a>` : ""}
-  ${order.filter(l => by[l]).map(l => `<h2 class="sec">${esc(l)}</h2><div class="grid g4">${by[l].sort((a, b) => a.name.localeCompare(b.name)).map(c => {
-    const n = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired).length;
-    return `<a class="card clubcard" href="#/club/${encodeURIComponent(c.id)}">${crest(c.name)}<span><b>${esc(c.name)}</b><small>${n} players${c.manager ? " · " + esc(c.manager) : ""}</small></span></a>`;
-  }).join("")}</div>`).join("")}`;
+  const by = {}, shells = {};
+  for (const c of D.clubs) { if (c.shell) (shells[c.league || ""] ||= []).push(c); else if (ACTIVE(c) || c.league) (by[c.league || "Not in a league yet"] ||= []).push(c); }
+  const order = [...LEAGUES, ...Object.keys(by).filter(k => !LEAGUES.includes(k))], n = Object.values(by).reduce((a, x) => a + x.length, 0), ns = Object.values(shells).reduce((a, x) => a + x.length, 0);
+  const u = me(), q = norm(CLUBS_V.q);
+  const card = (c, l) => { const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired && !p.npc), R = D.tables[l] || [], i = R.findIndex(r => norm(r.team) === norm(c.name)), r = R[i];
+    const mgr = (c.manager || "").replace(/\s*\(.*\)\s*$/, ""), tier = ((c.manager || "").match(/\((?:tier\s*)?([IV]+)\)/i) || [])[1], mine = u && c.m === u.id, owner = c.m && (D.users || {})[c.m];
+    return `<a class="clc${mine ? " mine" : ""}" href="#/club/${encodeURIComponent(c.id)}" style="--tc:${clubColor(c.name)}"><span class="clc-crest">${crest(c.name)}</span>
+      <span class="clc-t"><b>${esc(c.name)}</b><small>${mgr ? `🧑‍💼 ${esc(mgr)}${tier ? ` <em>${esc(tier)}</em>` : ""}` : "No manager"}</small><small class="clc-m">${sq.length} player${sq.length === 1 ? "" : "s"}${owner ? ` · run by ${esc(owner.name || "")}` : c.m ? "" : " · claimable"}</small></span>
+      ${r ? `<span class="clc-pos${i === 0 ? " top" : i < 4 ? " ucl" : ""}">${i + 1}<small>${["st", "nd", "rd"][i] || "th"}</small></span>` : ""}${mine ? `<span class="clc-you">Yours</span>` : ""}</a>`; };
+  const order2 = (l, L) => CLUBS_V.sort === "az" ? L.sort((a, b) => a.name.localeCompare(b.name)) : L.sort((a, b) => { const R = D.tables[l] || [], ia = R.findIndex(r => norm(r.team) === norm(a.name)), ib = R.findIndex(r => norm(r.team) === norm(b.name)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.name.localeCompare(b.name); });
+  return `<section class="lg-hero clubs-hero"><div class="lg-hero-t"><small>Season ${esc(D.season)}</small><h1>Clubs</h1><p>${n} clubs run in SSA across ${order.filter(l => by[l]).length} leagues${ns ? `, plus ${ns} real-league clubs waiting for someone to take them on` : ""}.</p></div>
+    <div class="clubs-ctl"><input id="cl-q" type="search" placeholder="Find a club…" value="${esc(CLUBS_V.q)}" aria-label="Find a club"><div class="chips">${[["table", "By table"], ["az", "A to Z"]].map(([k, l]) => `<a href="#" data-cls="${k}" class="${CLUBS_V.sort === k ? "on" : ""}">${l}</a>`).join("")}</div>${isStaff(u) ? `<a class="btn" href="#/addclub">+ Add a club</a>` : ""}</div></section>
+  ${true ? `<nav class="lg-nav">${order.filter(l => by[l]).map(l => `<a href="#cl-${slug(l)}" data-jump="cl-${slug(l)}">${LEAGUES.includes(l) ? lgFlag(l) : ""}${esc(l)}</a>`).join("")}</nav>` : ""}
+  ${order.filter(l => by[l]).map(l => { const L = order2(l, by[l].filter(c => !q || norm(c.name).includes(q) || norm(c.manager || "").includes(q))), S = (shells[l] || []).filter(c => !q || norm(c.name).includes(q)); if (!L.length && !S.length) return "";
+    return `<section class="clg" id="cl-${slug(l)}"><header class="clg-h">${LEAGUES.includes(l) ? `<span class="clg-logo">${lgFlag(l)}</span>` : ""}<h2>${esc(l)}</h2><small>${by[l].length} in SSA${(shells[l] || []).length ? ` · ${(shells[l] || []).length} not yet` : ""}</small>${LEAGUES.includes(l) ? `<a href="#/leagues/${slug(l)}">Table →</a>` : ""}</header>
+      <div class="clg-grid">${L.map(c => card(c, l)).join("")}</div>
+      ${S.length ? `<details class="clg-sh"${q ? " open" : ""}><summary>${S.length} real ${esc(l)} club${S.length === 1 ? "" : "s"} nobody runs yet</summary><div>${S.sort((a, b) => a.name.localeCompare(b.name)).map(c => isStaff(u) ? `<a href="#/addclub/${encodeURIComponent(c.id)}">${crest(c.name)}<span>${esc(c.name)}</span></a>` : `<span>${crest(c.name)}<span>${esc(c.name)}</span></span>`).join("")}</div></details>` : ""}</section>`; }).join("")}`;
 };
+function bindClubs() {
+  const q = $("#cl-q"); if (q) q.oninput = () => { CLUBS_V.q = q.value; const pos = q.selectionStart, y = scrollY; route(); scrollTo(0, y); const q2 = $("#cl-q"); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } };
+  document.querySelectorAll("[data-cls]").forEach(a => a.onclick = e => { e.preventDefault(); CLUBS_V.sort = a.dataset.cls; const y = scrollY; route(); scrollTo(0, y); });
+  document.querySelectorAll("[data-jump]").forEach(a => a.onclick = e => { e.preventDefault(); const t = document.getElementById(a.dataset.jump); if (t) t.scrollIntoView({behavior: "smooth", block: "start"}); });
+}
 
 
 // ---- detailed club page: form from every finished match on record (RP'd /match games and site sims), splits, leaders, fixtures
@@ -4843,6 +4858,7 @@ function route() {
   $("#app").innerHTML = fn(arg, arg2);
   if (page === "edit") bindEdit();
   if (page === "tots") bindTots();
+  if (page === "clubs") bindClubs();
   if (page === "manage") bindManage(arg);
   if (page === "addclub") { bindAddClub(); if (arg) { const b = document.querySelector(`[data-shell="${CSS.escape(decodeURIComponent(arg))}"]`); if (b) b.click(); } }
   if (page === "ut") bindUt();
