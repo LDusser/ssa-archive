@@ -2154,6 +2154,24 @@
    [
     "new",
     "Big deals now get an automatic transfer-insider post in #media from Enzo Ravelli, SSA's own insider: \"here we go\" style posts for fees way above value, €80M+ deals, record signings and players rated 86 or higher"
+   ],
+   [
+    "improved",
+    "Insider posts now come as an embed with a \"Here we go\" picture: the OC's photo, both club crests, the fee and the key details"
+   ]
+  ]
+ },
+ {
+  "v": "15.8.7",
+  "title": "Your corner rows",
+  "items": [
+   [
+    "improved",
+    "Your OCs is now a list with one row per OC, showing the club badge and overall"
+   ],
+   [
+    "improved",
+    "Clubs, OCs and managers all use the same row height and scroll inside their box, so nothing gets cut off"
    ]
   ]
  }
