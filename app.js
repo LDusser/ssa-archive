@@ -936,8 +936,8 @@ V.player = (id) => {
     <div>
       ${hpCard(p) ? hpCard(p) + `<div style="height:16px"></div>` : ""}
       ${p.num ? `<div class="card pl-shirts" style="margin-bottom:16px"><h3>Shirt</h3><div class="kitshow-row"><figure>${shirtSvg(kitsOf(p.club).home, {back: true, name: p.shirt || p.name.split(/\s+/).slice(-1)[0], number: p.num, size: 120})}<figcaption>${esc(p.club)} #${p.num}</figcaption></figure>${p.nt && p.nt.number && !p.nt.retired ? (() => { const nat = p.nt.nation || String(p.nation || "").split(/\s*\/\s*/)[0]; return `<figure>${shirtSvg(kitsOf(nat).home, {back: true, name: p.shirt || p.name.split(/\s+/).slice(-1)[0], number: p.nt.number, size: 120})}<figcaption>${esc(nat)} #${p.nt.number}</figcaption></figure>`; })() : ""}</div></div>` : ""}
-      ${(() => { const v = p.nt || {}; if (!v.retired && !v.nation && !v.number && !v.caps && !v.custom && !v.pos) return ""; const nat = v.nation || String(p.nation || "").split(/\s*\/\s*/)[0];
-        return `<div class="card" style="margin-bottom:16px"><h3><span>International</span>${v.retired ? '<span class="mono">retired</span>' : ""}</h3><div class="pl-nt">${nat ? `<span>${natHtml(nat, SET.nat, 1)}</span>` : ""}${v.number ? `<span><b>#${v.number}</b><small>shirt</small></span>` : ""}${v.pos ? `<span><b>${esc(v.pos)}</b><small>position</small></span>` : ""}${v.custom && v.ovr ? `<span><b>${v.ovr}</b><small>intl rating</small></span>` : ""}<span><b>${v.caps || 0}</b><small>caps</small></span><span><b>${v.goals || 0}</b><small>goals</small></span>${v.assists ? `<span><b>${v.assists}</b><small>assists</small></span>` : ""}</div>${v.debut ? `<p class="hint" style="margin:8px 0 0">Debut: ${esc(v.debut)}</p>` : ""}</div>`; })()}
+      ${(() => { const v = p.nt || {}; if (!v.retired && !v.nation && !v.number && !v.caps && !v.custom && !v.pos && !v.curve && !v.role && !v.style) return ""; const nat = v.nation || String(p.nation || "").split(/\s*\/\s*/)[0];
+        return `<div class="card" style="margin-bottom:16px"><h3><span>International</span>${v.retired ? '<span class="mono">retired</span>' : ""}</h3><div class="pl-nt">${nat ? `<span>${natHtml(nat, SET.nat, 1)}</span>` : ""}${v.number ? `<span><b>#${v.number}</b><small>shirt</small></span>` : ""}${v.pos ? `<span><b>${esc(v.pos)}</b><small>position</small></span>` : ""}${v.custom && v.ovr ? `<span><b>${v.ovr}</b><small>intl rating</small></span>` : ""}<span><b>${v.caps || 0}</b><small>caps</small></span><span><b>${v.goals || 0}</b><small>goals</small></span>${v.assists ? `<span><b>${v.assists}</b><small>assists</small></span>` : ""}</div>${v.debut ? `<p class="hint" style="margin:8px 0 0">Debut: ${esc(v.debut)}</p>` : ""}${v.role ? `<p class="hint" style="margin:6px 0 0">${esc({star: "Star man", key: "Key player", regular: "Regular starter", rotation: "Rotation", depth: "Squad depth", prospect: "Prospect"}[v.role] || v.role)} for his country</p>` : ""}${v.style ? `<p class="quote" style="margin-top:8px">${esc(v.style)}</p>` : ""}${v.curve ? `<div class="ntc-mini">${v.curve.map((d, i) => `<span class="${d > 0 ? "up" : d < 0 ? "dn" : ""}"><b>${d > 0 ? "+" : ""}${d}</b><small>${NTC_LV[i]}</small></span>`).join("")}</div>` : ""}</div>`; })()}
       ${p.personality ? `<div class="card"><h3>Personality</h3><p class="quote">${esc(p.personality)}</p></div>` : ""}
       <div class="card" style="margin-top:${p.personality ? 16 : 0}px"><h3>Traits and playstyles</h3>${p.traits.map(t => `<span class="tag">${esc(t)}</span>`).join("") || '<span class="mute">—</span>'}<div style="margin-top:6px">${p.playstyles.map(t => `<span class="tag blue">${esc(t)}</span>`).join("")}</div></div>
       ${stats.length ? `<div class="card" style="margin-top:16px"><h3>Season stats</h3><table class="tbl"><thead><tr><th>Season</th><th class="n">Apps</th><th class="n">G</th><th class="n">A</th>${p.pos === "GK" ? '<th class="n">CS</th>' : ""}<th class="n">Rtg</th></tr></thead><tbody>${stats.map(([s, r]) => `<tr><td>${esc(s)} <small class="mute">${esc(r.club || "")}</small></td><td class="n">${r.apps}</td><td class="n">${r.goals}</td><td class="n">${r.assists}</td>${p.pos === "GK" ? `<td class="n">${r.cs}</td>` : ""}<td class="n">${r.rating != null ? r.rating.toFixed(2) : "—"}</td></tr>`).join("")}</tbody></table></div>` : ""}
@@ -1220,8 +1220,41 @@ function ntCard(p, gk) {
       <label class="fld" style="max-width:420px">Rating for internationals<select name="nt.custom" class="nt-custom"><option value="no"${v.custom ? "" : " selected"}>Same as for his club (${p.ovr})</option><option value="yes"${v.custom ? " selected" : ""}>Give him his own rating and attributes</option></select></label>
       <div class="nt-rate"${v.custom ? "" : " hidden"}><div class="fgrid">${num("ovr", "International overall", v.ovr ?? p.ovr, 'min="40" max="99"')}</div>
         <p class="hint" style="margin:6px 0 10px">Used in every international sim instead of his club numbers. Anything you leave alone stays the same as for his club.</p>${rows}</div></div>
+    <div class="card"><h3>His place in the squad</h3><div class="fgrid">
+      <label class="fld">Role for his country<select name="nt.role">${[["", "Not set"], ["star", "Star man"], ["key", "Key player"], ["regular", "Regular starter"], ["rotation", "Rotation"], ["depth", "Squad depth"], ["prospect", "Prospect"]].map(([x, l]) => `<option value="${x}"${(v.role || "") === x ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="fld">Name on his national team shirt<input name="nt.shirt" maxlength="16" value="${esc(v.shirt || "")}" placeholder="${esc(p.shirt || p.name.split(/\s+/).slice(-1)[0])}"></label></div>
+      <div class="attr"><div class="attr-top"><div><b>Handling the pressure</b><small>How he copes with a whole country watching: anthems, penalties, must-win nights</small></div><output>${v.pressure ?? 60}</output></div><input type="range" min="1" max="99" name="nt.pressure" value="${v.pressure ?? 60}" aria-label="Handling the pressure"><span class="tier">${tierWord(v.pressure ?? 60)}</span></div>
+      <label class="fld">What he's like for his country<textarea name="nt.style" rows="3" maxlength="300" placeholder="e.g. Plays freer than at his club, takes every set piece, the dressing room leader">${esc(v.style || "")}</textarea></label></div>
+    ${ntCurveCard(v)}
     <div class="card"><h3>International career</h3><div class="fgrid">${num("caps", "Caps", v.caps ?? 0, 'min="0" max="999"')}${num("goals", "Goals", v.goals ?? 0, 'min="0" max="999"')}${num("assists", "Assists", v.assists ?? 0, 'min="0" max="999"')}
       <label class="fld">Debut<input name="nt.debut" maxlength="60" value="${esc(v.debut || "")}" placeholder="e.g. vs Brazil, 2027"></label></div></div></div>`;
+}
+// how he plays for his country as the games get bigger: like a career curve, but by the size of the game
+const NTC_LV = ["Friendly", "Qualifier", "Tournament", "Knockout", "Final"];
+const NTC_PRE = [["same", "Same as for his club", [0, 0, 0, 0, 0]], ["up", "Steps up for his country (Shaqiri, Ochoa)", [1, 2, 4, 6, 7]], ["big", "Big-game player", [-1, 0, 2, 5, 8]],
+  ["flat", "Never bothered by friendlies", [-3, 0, 1, 1, 1]], ["down", "Club player: not the same for his country", [-1, -2, -3, -3, -4]], ["shrink", "Shrinks on the big stage", [0, 0, -2, -5, -7]]];
+function ntCurveCard(v) {
+  const c = (v.curve && v.curve.length === 5) ? v.curve : [0, 0, 0, 0, 0];
+  return `<div class="card ntc"><h3>When it matters</h3><p class="hint" style="margin:0 0 10px">How much better or worse he plays for his country as the games get bigger. Some players are a different man in a national shirt (think Shaqiri or Ochoa at a World Cup), others never find their club form. Sims add this to his international rating.</p>
+    <div class="ntc-pre">${NTC_PRE.map(([k, l, a]) => `<button type="button" class="opt sm" data-ntcp="${a.join(",")}">${l}</button>`).join("")}</div>
+    <svg class="ntc-svg" viewBox="0 0 500 170" aria-hidden="true"></svg>
+    <div class="ntc-cols">${NTC_LV.map((l, i) => `<label class="ntc-col"><output>${c[i] > 0 ? "+" : ""}${c[i]}</output><input type="range" min="-10" max="10" step="1" name="nt.c${i}" value="${c[i]}" aria-label="${l}"><span>${l}</span></label>`).join("")}</div>
+    <p class="hint ntc-sum"></p></div>`;
+}
+function bindNtCurve(form) {
+  const box = form.querySelector(".ntc"); if (!box) return;
+  const R = [...box.querySelectorAll("input[name^='nt.c']")], svg = box.querySelector(".ntc-svg");
+  const draw = () => { const v = R.map(r => +r.value), X = i => 70 + i * 95, Y = d => 85 - d * 7.5;
+    let g = [-10, -5, 0, 5, 10].map(d => `<line x1="40" x2="490" y1="${Y(d)}" y2="${Y(d)}" class="${d ? "ntc-g" : "ntc-z"}"/><text x="32" y="${Y(d) + 4}" text-anchor="end" class="ntc-l">${d > 0 ? "+" : ""}${d}</text>`).join("");
+    const pts = v.map((d, i) => `${X(i)},${Y(d)}`).join(" ");
+    g += `<polygon points="70,85 ${pts} 450,85" class="ntc-a"/><polyline points="${pts}" class="ntc-p"/>` + v.map((d, i) => `<circle cx="${X(i)}" cy="${Y(d)}" r="6" class="${d > 0 ? "up" : d < 0 ? "dn" : ""}"/>`).join("");
+    svg.innerHTML = g;
+    R.forEach((r, i) => r.parentElement.querySelector("output").textContent = (v[i] > 0 ? "+" : "") + v[i]);
+    const avg = v.reduce((a, b) => a + b, 0) / 5, fin = v[4];
+    box.querySelector(".ntc-sum").textContent = !v.some(Boolean) ? "He plays exactly like he does for his club." : `${fin > 3 ? "Comes alive in finals" : fin < -3 ? "Goes missing in finals" : avg > 1 ? "Better for his country" : avg < -1 ? "Not quite his club self for his country" : "Mixed"}: ${v.map((d, i) => `${NTC_LV[i].toLowerCase()} ${d > 0 ? "+" : ""}${d}`).join(", ")} overall.`; };
+  R.forEach(r => r.addEventListener("input", draw));
+  box.querySelectorAll("[data-ntcp]").forEach(b => b.onclick = () => { b.dataset.ntcp.split(",").forEach((x, i) => R[i].value = x); draw(); });
+  draw();
 }
 const POS_NAMES = {GK: "Goalkeeper", RB: "Right back", RWB: "Right wing-back", CB: "Centre back", LB: "Left back", LWB: "Left wing-back", CDM: "Defensive midfielder", CM: "Central midfielder", RM: "Right midfielder", LM: "Left midfielder", CAM: "Attacking midfielder", RW: "Right winger", LW: "Left winger", CF: "Centre forward", ST: "Striker"};
 // career curve: rough shape of a career for each development type (same numbers the bot uses for training and seasons)
@@ -1590,6 +1623,8 @@ function bindEdit() {
     const sw = document.querySelector(".nt-switch"), cs = form.querySelector(".nt-custom");
     if (sw) sw.querySelectorAll("button").forEach(b => b.onclick = () => { sw.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); form.classList.toggle("nt-mode", b.dataset.ntm === "nt"); scrollTo({top: 0, behavior: "smooth"}); });
     if (cs) cs.onchange = () => form.querySelector(".nt-rate").hidden = cs.value !== "yes";
+    bindNtCurve(form);
+    { const pr = form.querySelector("input[name='nt.pressure']"); if (pr) pr.addEventListener("input", () => { const a = pr.closest(".attr"); a.querySelector("output").textContent = pr.value; a.querySelector(".tier").textContent = tierWord(+pr.value); }); }
     form.querySelectorAll("input[name^='ntattr.']").forEach(r => r.addEventListener("input", () => { const a = r.closest(".attr"); a.querySelector("output").textContent = r.value; a.querySelector(".tier").textContent = tierWord(+r.value); }));
   }
   const orig = readForm(form);

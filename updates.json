@@ -1922,5 +1922,23 @@
     "Staff can post any Update Log entry in #ssa-updates with a Post in Discord button"
    ]
   ]
+ },
+ {
+  "v": "15.3.1",
+  "title": "When it matters",
+  "items": [
+   [
+    "new",
+    "National team editor: \"When it matters\" curve for how a player steps up (or doesn't) for his country in friendlies, qualifiers, tournament games, knockouts and finals, with presets like Steps up for his country and Shrinks on the big stage"
+   ],
+   [
+    "new",
+    "International sims apply the curve by the size of the game, on top of his international rating"
+   ],
+   [
+    "new",
+    "Role for his country, name on his national team shirt, handling the pressure and a description of what he's like for his country"
+   ]
+  ]
  }
 ]

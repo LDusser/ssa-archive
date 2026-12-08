@@ -2612,3 +2612,13 @@ form.edit.nt-mode>*:not(.nt-only):not(.actions){display:none}
 .kit-fonts button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:inherit;cursor:pointer}
 .kit-fonts button span{font-size:30px;line-height:1}.kit-fonts button small{font-size:11px;color:var(--mute)}
 .kit-fonts button.on{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 35%,transparent)}
+/* national team: when it matters */
+.ntc-pre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ntc-svg{width:100%;height:auto;max-height:220px;display:block}
+.ntc-g{stroke:var(--line);stroke-width:1}.ntc-z{stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 4}.ntc-l{fill:var(--mute);font-size:11px}
+.ntc-p{fill:none;stroke:var(--blue);stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}.ntc-a{fill:color-mix(in srgb,var(--blue) 14%,transparent)}
+.ntc-svg circle{fill:var(--sheet);stroke:var(--blue);stroke-width:3}.ntc-svg circle.up{fill:#1fae55;stroke:#1fae55}.ntc-svg circle.dn{fill:#e03a3a;stroke:#e03a3a}
+.ntc-cols{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center}
+.ntc-col{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mute)}.ntc-col output{font:800 18px var(--disp);color:var(--ink,inherit)}.ntc-col input{width:100%}
+.ntc-mini{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.ntc-mini span{display:flex;flex-direction:column;align-items:center;padding:4px 8px;border-radius:8px;background:var(--line);min-width:58px}.ntc-mini b{font:800 15px var(--disp)}.ntc-mini small{font-size:10.5px;color:var(--mute)}
+.ntc-mini .up{background:color-mix(in srgb,#1fae55 18%,transparent)}.ntc-mini .up b{color:#1fae55}.ntc-mini .dn{background:color-mix(in srgb,#e03a3a 16%,transparent)}.ntc-mini .dn b{color:#e03a3a}
