@@ -638,6 +638,7 @@ V.club = (id) => {
   const row = D.tables[c.league]?.findIndex(r => norm(r.team) === norm(c.name));
   return `<h1 class="page">${crest(c.name)}${esc(c.name)}</h1>${canClub(c) ? `<a class="btn" href="#/edit/club/${encodeURIComponent(c.id)}">Edit club</a>` : ""}${claimBtn("club", c.id, c.name, c.m)}
   ${c.about ? `<p class="about">${md(c.about)}</p>` : ""}
+  ${kitShowcase(c.name)}
   ${Object.keys(c.tactics || {}).length ? `<div class="tacsum">${["mentality", "press", "tempo", "width", "style"].filter(k => c.tactics[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === c.tactics[k])?.[1] || c.tactics[k])}</span>`).join("")}${["captain", "penalties", "free_kicks", "corners"].filter(k => c.tactics[k]).map(k => `<span class="tag">${{captain: "Captain", penalties: "Penalties", free_kicks: "Free kicks", corners: "Corners"}[k]}: ${esc(c.tactics[k])}</span>`).join("")}</div>` : ""}
   <p class="sub">${row >= 0 ? `<b>${row + 1}${["st", "nd", "rd"][row] || "th"}</b> in the ${esc(c.league)}. ` : c.league ? esc(c.league) + ". " : ""}${c.manager ? `Managed by <b>${esc(c.manager)}</b>. ` : ""}${squad.length} players with an average rating of ${avg || "—"}${c.budget ? `, and ${money(c.budget)} to spend` : ""}.</p>
   ${clubExtra(c, squad)}
@@ -934,6 +935,7 @@ V.player = (id) => {
         return have.length ? `<div class="subgroup"><h4>${cat === "mental" ? "Mental" : ATTR_INFO[cat][0]}</h4>${ks.map(([k, [l]]) => { const v = (p.sub || {})[k]; return `<div class="${v == null ? "unset" : ""}"><span>${esc(l)}</span><b class="mono">${v ?? "–"}</b></div>`; }).join("")}</div>` : ""; }).join("")}</div>` : ""}`}</div>
     <div>
       ${hpCard(p) ? hpCard(p) + `<div style="height:16px"></div>` : ""}
+      ${p.num ? `<div class="card pl-shirts" style="margin-bottom:16px"><h3>Shirt</h3><div class="kitshow-row"><figure>${shirtSvg(kitsOf(p.club).home, {back: true, name: p.shirt || p.name.split(/\s+/).slice(-1)[0], number: p.num, size: 120})}<figcaption>${esc(p.club)} #${p.num}</figcaption></figure>${p.nt && p.nt.number && !p.nt.retired ? (() => { const nat = p.nt.nation || String(p.nation || "").split(/\s*\/\s*/)[0]; return `<figure>${shirtSvg(kitsOf(nat).home, {back: true, name: p.shirt || p.name.split(/\s+/).slice(-1)[0], number: p.nt.number, size: 120})}<figcaption>${esc(nat)} #${p.nt.number}</figcaption></figure>`; })() : ""}</div></div>` : ""}
       ${(() => { const v = p.nt || {}; if (!v.retired && !v.nation && !v.number && !v.caps && !v.custom && !v.pos) return ""; const nat = v.nation || String(p.nation || "").split(/\s*\/\s*/)[0];
         return `<div class="card" style="margin-bottom:16px"><h3><span>International</span>${v.retired ? '<span class="mono">retired</span>' : ""}</h3><div class="pl-nt">${nat ? `<span>${natHtml(nat, SET.nat, 1)}</span>` : ""}${v.number ? `<span><b>#${v.number}</b><small>shirt</small></span>` : ""}${v.pos ? `<span><b>${esc(v.pos)}</b><small>position</small></span>` : ""}${v.custom && v.ovr ? `<span><b>${v.ovr}</b><small>intl rating</small></span>` : ""}<span><b>${v.caps || 0}</b><small>caps</small></span><span><b>${v.goals || 0}</b><small>goals</small></span>${v.assists ? `<span><b>${v.assists}</b><small>assists</small></span>` : ""}</div>${v.debut ? `<p class="hint" style="margin:8px 0 0">Debut: ${esc(v.debut)}</p>` : ""}</div>`; })()}
       ${p.personality ? `<div class="card"><h3>Personality</h3><p class="quote">${esc(p.personality)}</p></div>` : ""}
@@ -1035,6 +1037,7 @@ V.nations = (n) => {
     <span style="margin-left:auto">${canNation(cur) ? `<a class="btn" href="#/edit/nation/${encodeURIComponent(cur)}">Manage team</a>` : ""}${claimBtn("club", "nation:" + cur, cur, nt.m)}</span></div>
   <div class="grid g2">
    ${named.length ? `<div class="card"><h3><span>${nt.lineup ? "Lineup" : "Best XI"}</span><span class="mono">${esc(f || "")}</span></h3>${pitchView(shape, ps, false)}${nt.lineup ? "" : `<p class="hint">No lineup saved yet, so this is the strongest XI from the squad.</p>`}</div>` : ""}
+   ${kitShowcase(cur)}
    <div class="card"><h3>Squad</h3><div class="scroll"><table class="tbl"><thead><tr><th>OVR</th><th>Player</th><th>Pos</th><th>Club</th></tr></thead><tbody>${sq.map(s_ => `<tr><td>${ovr(s_.p?.ovr)}</td><td>${pLink(s_.name)}${s_.c ? ' <span class="tag red">C</span>' : ""}</td><td class="mono">${esc(s_.pos || s_.p?.pos || "")}</td><td>${cLink(s_.p?.club || "")}</td></tr>`).join("")}</tbody></table></div>
    ${elig.length ? `<h4 style="margin-top:18px">Eligible, not called up</h4><p class="hint">${elig.slice(0, 12).map(p => `${pLink(p.name)} ${p.ovr}`).join(" · ")}${elig.length > 12 ? ` and ${elig.length - 12} more` : ""}</p>` : ""}</div>
   </div>`;
@@ -1131,6 +1134,7 @@ V.edit = (kind, id) => {
           <input type="search" id="ntq" placeholder="Search eligible players" aria-label="Search eligible players">
           <div class="ntlist" id="ntel">${el.map(p => row(p, "callup")).join("") || `<p class="hint">No one else is eligible right now.</p>`}</div></div>
       </div>
+      ${kitEditor(n, nt.kits, {name: "", number: 10})}
       ${isStaff(me()) ? mgrPick(nt.manager || "", n, true) : ""}
       ${tacticsForm({name: n, lineup: nt.lineup, tactics: nt.tactics}, sq, true)}
       <div class="actions"><button class="btn" type="submit">Save changes</button><span class="status" role="status"></span></div>
@@ -1144,6 +1148,7 @@ V.edit = (kind, id) => {
       <div class="card"><h3>Logo</h3><div class="imgrow">${crest(c.name)}<label class="file">Upload a logo<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label></div><p class="hint">A square picture with a transparent background works best.</p></div>
       <div class="card"><h3>Club colour</h3><label class="fld">Colour<input type="color" name="color" value="${esc(c.color || "#2346b0")}"></label><p class="hint">Used for the crest and the stickers of everyone at the club.</p></div>
       <div class="card"><h3>About the club</h3><textarea name="about" rows="5" maxlength="600" placeholder="Stadium, nickname, history…">${esc(c.about || "")}</textarea></div>
+      ${kitEditor(c.name, c.kits, (() => { const q = D.players.find(x => norm(x.club) === norm(c.name) && x.num); return q ? {name: q.shirt || q.name.split(/\s+/).slice(-1)[0], number: q.num} : {name: "", number: 10}; })())}
       ${mgrPick(c.manager || "", c.name, false)}
       ${tacticsForm(c)}
       <div class="actions"><button class="btn big" type="submit">Save changes</button><span class="status" role="status"></span></div></form>`;
@@ -1181,6 +1186,8 @@ V.edit = (kind, id) => {
       ${inp("value", "Market value in €", p.value, "number", 'min="0" step="100000"')}
       ${inp("nation", "Nation", p.nation, "text", "", "Two nations? Write Japan / USA.")}
       ${inp("height", "Height", p.height, "text", 'placeholder="5\'11"')}
+      ${inp("number", "Club shirt number", p.num ?? "", "number", 'min="1" max="99"', "Shows on his shirt in sims and on the site.")}
+      ${inp("shirt_name", "Name on the shirt", p.shirt || "", "text", `maxlength="16" placeholder="${esc(p.name.split(/\s+/).slice(-1)[0])}"`, "Leave empty to use his last name.")}
       ${inp("birthday", "Birthday", p.birthday, "text", 'placeholder="07-21"', "Month-day, like 07-21.")}</div></div>
     <div class="card"><h3>Rating and stats</h3><p class="hint" style="margin:0 0 6px">What should happen to his overall rating when you change his stats?</p>
       <fieldset class="ticks radio ovrmode">${[["", `Server default (${OVR_MODES[D.ovr_default || "follow"][0].toLowerCase()})`], ["follow", OVR_MODES.follow[0]], ["attributes", OVR_MODES.attributes[0]], ["manual", OVR_MODES.manual[0]]].map(([v, l]) => `<label class="tick"><input type="radio" name="ovr_mode" value="${v}" ${(p.om || "") === v ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}
@@ -1578,6 +1585,7 @@ function bindEdit() {
     form.addEventListener("input", prev); form.addEventListener("change", prev); prev();
   }
   if (form.dataset.kind === "player") bindCurve(form, D.players.find(x => x.id === form.dataset.id));
+  bindKitEditor(form);
   if (form.dataset.kind === "player") {
     const sw = document.querySelector(".nt-switch"), cs = form.querySelector(".nt-custom");
     if (sw) sw.querySelectorAll("button").forEach(b => b.onclick = () => { sw.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); form.classList.toggle("nt-mode", b.dataset.ntm === "nt"); scrollTo({top: 0, behavior: "smooth"}); });
@@ -1623,6 +1631,7 @@ function bindEdit() {
         const js = x => { try { return JSON.parse(x || "[]"); } catch (e) { return []; } };
         changes.lineup = {formation: v.custom ? (v.fname || "Custom") : v.formation, shape, players: shape.map((_, i) => v[String(i)] || ""), roles: js(v.roles), inst: js(v.inst)}; }
       else if (k.startsWith("tac_")) { (changes.tactics ||= {})[k.slice(4)] = v; }
+      else if (k === "kits") { try { changes.kits = JSON.parse(v); } catch (e) {} }
       else if (k === "traits" || k === "playstyles") { const p = D.players.find(x => x.id === form.dataset.id); const known = k === "traits" ? Object.values(D.meta?.traits || {}).flat() : Object.keys(D.meta?.playstyles || {}); changes[k] = [...v, ...(p ? p[k].filter(t => !known.includes(t)) : [])]; }
       else changes[k] = v;
     }
@@ -2387,11 +2396,21 @@ function utMatch(r) {
     const of = ds.filter((d, i) => t.players[i].pos !== "GK"), lo = Math.min(...of), hi = Math.max(...of);
     return t.players.map((p, i) => ({p, home, d: hi > lo ? (ds[i] - lo) / (hi - lo) : .5, lat: 8 + xy[i][0] * .84, bx: home ? 4 + ds[i] * 42 : 96 - ds[i] * 42, by: 8 + xy[i][0] * .84})); };
   const H = place(m.home, true), A = place(m.away, false), all = [...H, ...A];
-  const dot = (d, i) => `<span class="um-p ${d.home ? "h" : "a"}" id="ump${i}" style="left:${d.bx}%;top:${d.by}%" title="${esc(d.p.name)}"><i>${esc(d.p.pos)}</i><b>${esc(d.p.name.split(/\s+/).slice(-1)[0])}</b></span>`;
+  const [KH, KA] = r.site ? matchKits(m.home.name, m.away.name) : [{...kitsOf(m.home.name).home, ...(UT.st && UT.st.club ? {c1: UT.st.club.c1 || "#d8b45a", c2: UT.st.club.c2 || "#11141b", num: UT.st.club.c2 || "#11141b", c3: UT.st.club.c2 || "#11141b"} : {})}, kitsOf(m.away.name).away];
+  const abbr = n => { const w = String(n || "").replace(/^(FC|AC|AS|SS|RC|1\.|SC|CF)\s+/i, "").split(/\s+/).filter(Boolean); return (w.length > 1 && w[0].length <= 3 && /^[A-Z]+$/.test(w[0]) ? w[0] : w.length > 1 ? (w[0].slice(0, 2) + w[1][0]) : (w[0] || "???").slice(0, 3)).toUpperCase(); };
+  const numOf = (d, k) => { const q = D.players && D.players.find(x => x.name === d.p.name); const nt = q && q.nt && Object.keys(D.nations || {}).some(n => norm(n) === norm(d.home ? m.home.name : m.away.name)); return (q && (nt ? q.nt.number : q.num)) || ""; };
+  all.forEach((d, i) => { d.no = numOf(d) || ""; });
+  const dot = (d, i) => `<span class="um-p ${d.home ? "h" : "a"}${d.p.pos === "GK" ? " gk" : ""}" id="ump${i}" style="left:${d.bx}%;top:${d.by}%" title="${esc(d.p.name)}"><i style="${d.p.pos === "GK" ? `background:${d.home ? "#f2c230" : "#25c4a0"};color:#111;border-color:#111` : kitDot(d.home ? KH : KA)}">${esc(String(d.no || d.p.pos))}</i><b>${esc(d.p.name.replace(/ \(.*\)$/, "").split(/\s+/).slice(-1)[0])}</b></span>`;
+  const banner = (kind, title, sub, s) => { const b = $("#um-ban"); if (!b) return; const k = s === 0 ? KH : KA;
+    b.innerHTML = `<div class="ub ub-${kind}" style="--k1:${k.c1};--k2:${k.num}"><span class="ub-tag">${kind === "goal" ? "GOAL" : kind === "red" ? "RED CARD" : kind === "yellow" ? "YELLOW CARD" : esc(kind)}</span><span class="ub-team">${esc(abbr(s === 0 ? m.home.name : m.away.name))}</span><span class="ub-txt"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></div>`;
+    b.classList.remove("show"); void b.offsetWidth; b.classList.add("show"); };
   const pitchSvg = `<svg class="um-lines" viewBox="0 0 100 60" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="58" /><line x1="50" y1="1" x2="50" y2="59"/><circle cx="50" cy="30" r="8"/><rect x="1" y="16" width="15" height="28"/><rect x="84" y="16" width="15" height="28"/><rect x="1" y="24" width="5" height="12"/><rect x="94" y="24" width="5" height="12"/><circle cx="50" cy="30" r=".6" class="f"/></svg>`;
-  M.innerHTML = `<div class="ut-match"><div class="um-board"><span class="um-team h">${esc(m.home.name)}<small>${m.home.rating ? m.home.rating + " rated" : esc(m.home.sub || "")}</small></span><span class="um-score" id="um-sc">0 – 0</span><span class="um-team a">${esc(m.away.name)}<small>${m.away.rating ? m.away.rating + " rated" : esc(m.away.sub || "")}</small></span></div>
-    <div class="um-clock"><span id="um-min">0'</span><div class="bar"><i id="um-bar" style="width:0"></i></div><span class="um-speed"><button data-sp="1" class="on">1×</button><button data-sp="3">3×</button><button data-sp="99">Skip</button></span></div>
-    <div class="um-pitch2" id="um-pitch">${pitchSvg}${all.map(dot).join("")}<span class="um-ball" id="um-ball"></span><div class="um-goal" id="um-goal">GOAL!</div></div>
+  M.innerHTML = `<div class="ut-match fifa"><div class="um-head"><div class="um-bug"><span class="ug-clock" id="um-min">0:00</span><span class="ug-t" style="--k:${KH.c1};--kn:${KH.num}"><i></i>${esc(abbr(m.home.name))}</span><span class="ug-sc" id="um-sc">0 - 0</span><span class="ug-t a" style="--k:${KA.c1};--kn:${KA.num}">${esc(abbr(m.away.name))}<i></i></span></div>
+      <div class="um-meta"><b>${esc(m.home.name)}</b> v <b>${esc(m.away.name)}</b>${r.comp ? ` <span>· ${esc(r.comp)}</span>` : ""}</div>
+      <span class="um-speed"><button data-sp="1" class="on">1×</button><button data-sp="3">3×</button><button data-sp="99">Skip ⏭</button></span></div>
+    <div class="um-clock"><div class="bar"><i id="um-bar" style="width:0"></i><span class="um-ht"></span></div></div>
+    <div class="um-pitch2" id="um-pitch">${pitchSvg}${all.map(dot).join("")}<span class="um-ball" id="um-ball"></span><div class="um-goal" id="um-goal">GOAL!</div><div class="um-ban" id="um-ban"></div>
+      <div class="um-poss"><span style="--k:${KH.c1}" id="um-ph">50%</span><em>Possession</em><span style="--k:${KA.c1}" id="um-pa">50%</span></div></div>
     <div class="um-feed" id="um-feed"><p class="ev-info"><span>0'</span> Kick-off. ${esc(m.home.name)} get us under way.</p></div><div id="um-end"></div></div>`;
   let pi = 0, min = 0, sp = 1, sc = [0, 0], i = 0, poss = Math.random() < .5 ? 0 : 1, carrier = null;
   M.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { sp = +b.dataset.sp; M.querySelectorAll("[data-sp]").forEach(x => x.classList.toggle("on", x === b)); });
@@ -2416,9 +2435,10 @@ function utMatch(r) {
   const line = e => e.t === "goal" ? `⚽ <b>GOAL!</b> ${esc(e.who)} scores for ${esc(side(e.s))}${e.ast ? `, set up by ${esc(e.ast)}` : ""}.` : e.t === "save" ? `🧤 ${esc(e.who)} shoots, and ${esc(e.gk)} saves.` : e.t === "miss" ? `🎯 ${esc(e.who)} goes for goal, just wide.` : `🟨 ${esc(e.who)} is booked.`;
   const tick = () => {
     if (!$("#um-min")) return;
-    min += 1; $("#um-min").textContent = Math.min(90, min) + "'"; $("#um-bar").style.width = Math.min(100, min / 90 * 100) + "%";
+    min += 1; $("#um-min").textContent = (Math.min(90, min) < 10 ? "0" : "") + Math.min(90, min) + ":" + String(Math.floor(Math.random() * 60)).padStart(2, "0"); $("#um-bar").style.width = Math.min(100, min / 90 * 100) + "%";
+    if (min % 5 === 0 && $("#um-ph")) { const ph = Math.round(m.stats[0].poss + (Math.random() - .5) * 8 * (1 - min / 90)); $("#um-ph").textContent = ph + "%"; $("#um-pa").textContent = (100 - ph) + "%"; }
     if (min === 46 && sp < 99) SFX.whistle(0, .35), SFX.whistle(.45, .5);
-    if (min === 46) feed.insertAdjacentHTML("afterbegin", `<p class="ev-info"><span>HT</span> Half time: ${sc[0]} – ${sc[1]}.</p>`);
+    if (min === 46) { feed.insertAdjacentHTML("afterbegin", `<p class="ev-info"><span>HT</span> Half time: ${sc[0]} – ${sc[1]}.</p>`); if (sp < 99) banner("HALF TIME", `${m.home.name} ${sc[0]} - ${sc[1]} ${m.away.name}`, "", 0); }
     if (Math.random() < .3) { const np = Math.random() < (m.stats[0].poss / 100) ? 0 : 1; if (np !== poss) { poss = np; } }
     advance(); const c = nearest(poss); if (c) { bX = c.x; bY = c.y; toPlayer(c); }
     let had = false, pause = 0;
@@ -2430,7 +2450,8 @@ function utMatch(r) {
         if (e.t === "goal") { bX = 50; bY = 50; poss = 1 - e.s; } else { poss = 1 - e.s; bX = e.s === 0 ? 88 : 12; } }
       else if (shooter) toPlayer(shooter);
       if (sp < 99) { if (e.t === "goal") SFX.cheer(0, 2.4); else if (e.t === "save" || e.t === "miss") SFX.ooh(); }
-      if (e.t === "goal") { sc[e.s]++; $("#um-sc").textContent = `${sc[0]} – ${sc[1]}`; $("#um-sc").classList.remove("flash"); void $("#um-sc").offsetWidth; $("#um-sc").classList.add("flash");
+      if (sp < 99) { if (e.t === "goal") banner("goal", e.who.replace(/ \(.*\)$/, ""), `${e.min}'${e.ast ? " · Assist: " + e.ast.replace(/ \(.*\)$/, "") : ""}`, e.s); else if (e.t === "card") banner(/red/i.test(e.who) ? "red" : "yellow", e.who, `${e.min}'`, e.s); }
+      if (e.t === "goal") { sc[e.s]++; $("#um-sc").textContent = `${sc[0]} - ${sc[1]}`; $("#um-sc").classList.remove("flash"); void $("#um-sc").offsetWidth; $("#um-sc").classList.add("flash");
         const g = $("#um-goal"); g.textContent = `GOAL! ${e.who.split(/\s+/).slice(-1)[0]}`; g.classList.remove("show"); void g.offsetWidth; g.classList.add("show"); }
       if (!r.plays) feed.insertAdjacentHTML("afterbegin", `<p class="ev-${e.t}"><span>${e.min}'</span> ${line(e)}</p>`);
     }
@@ -2443,9 +2464,17 @@ function utMatch(r) {
     SFX.whistle(0, .25); SFX.whistle(.35, .25); SFX.whistle(.7, .7); if ((r.evoUps || []).length) SFX.arp(1.5);
     const res = r.site ? [esc(r.comp || "Full time"), "draw"] : r.result === "W" ? ["You win", "win"] : r.result === "D" ? ["A draw", "draw"] : ["You lose", "loss"];
     const rows = t => t.players.slice().sort((a, b) => b.r - a.r).map(p => `<li class="${p.name === m.motm ? "is-motm" : ""}"><span class="mono">${esc(p.pos)}</span><b>${esc(p.name)}</b><em class="rt r${p.r >= 8 ? "h" : p.r >= 7 ? "m" : p.r >= 6 ? "n" : "l"}">${p.r.toFixed(1)}</em></li>`).join("");
-    const st = (l, a, b) => { const t = (+a || 0) + (+b || 0) || 1; return `<div class="um-st"><b>${a}</b><div><small>${l}</small><span class="um-split"><i style="width:${(+a || 0) / t * 100}%"></i></span></div><b>${b}</b></div>`; };
-    $("#um-end").innerHTML = `<div class="um-ft ${res[1]}"><div><small>Full time · ${res[0]}</small><b class="um-ftsc"><em>${esc(m.home.name)}</em> ${(m.score || sc)[0]} – ${(m.score || sc)[1]} <em>${esc(m.away.name)}</em></b></div><span>${r.site ? "" : r.paid ? `<span class="coin"></span> +${coins(r.coins)}` : "No coins this time"}</span></div>
-      <div class="um-stats2">${st("Possession", m.stats[0].poss, m.stats[1].poss)}${st("Shots", m.stats[0].sh, m.stats[1].sh)}${st("On target", m.stats[0].sot, m.stats[1].sot)}
+    const st = (l, a, b) => { const x = +a || 0, y = +b || 0, t = x + y || 1; return `<div class="um-st fs"><b class="${x > y ? "lead" : ""}">${a}</b><div><small>${l}</small><span class="fs-bars"><span><i style="width:${x / t * 100}%;background:${KH.c1}"></i></span><span><i style="width:${y / t * 100}%;background:${KA.c1}"></i></span></span></div><b class="${y > x ? "lead" : ""}">${b}</b></div>`; };
+    const FS = m.score || sc, gl = (m.allEv ? m.allEv.filter(e => /goal/.test(e.t)).map(e => ({s: e.side === "away" ? 1 : 0, who: e.who || "", min: e.min || 0, og: e.t === "own_goal", pen: e.t === "pen_goal"})) : m.events.filter(e => e.t === "goal").map(e => ({s: e.s, who: e.who, min: e.min})));
+    const scorers = s0 => { const by = {}; gl.filter(g => g.s === s0).forEach(g => (by[g.who.replace(/ \(.*\)$/, "")] ||= []).push(g.min + "'" + (g.pen ? " (P)" : g.og ? " (OG)" : ""))); return Object.entries(by).map(([n, mm]) => `<li>⚽ ${esc(n)} <small>${mm.join(", ")}</small></li>`).join(""); };
+    const crestOr = (n, k) => { const c = clubByName[norm(n)]; return c && c.logo ? `<img class="mf-crest" src="${esc(c.logo)}" alt="">` : `<span class="mf-crest">${shirtSvg(k, {size: 58})}</span>`; };
+    $("#um-end").innerHTML = `<div class="mf-head ${res[1]}" style="--kh:${KH.c1};--ka:${KA.c1}"><div class="mf-top"><span>FULL TIME</span>${r.comp || !r.site ? `<em>${esc(r.site ? r.comp : res[0])}</em>` : ""}</div>
+        <div class="mf-row"><div class="mf-side">${crestOr(m.home.name, KH)}<b>${esc(m.home.name)}</b><ul>${scorers(0)}</ul></div>
+          <div class="mf-score"><b>${FS[0]}</b><i>-</i><b>${FS[1]}</b>${r.pens ? `<small>${r.pens[0]} - ${r.pens[1]} on penalties</small>` : ""}</div>
+          <div class="mf-side a">${crestOr(m.away.name, KA)}<b>${esc(m.away.name)}</b><ul>${scorers(1)}</ul></div></div>
+        ${r.site ? "" : `<div class="mf-pay">${r.paid ? `<span class="coin"></span> +${coins(r.coins)}` : "No coins this time"}</div>`}</div>
+      <h4 class="mf-h">Match facts</h4>
+      <div class="um-stats2 mf-stats">${st("Possession", m.stats[0].poss, m.stats[1].poss)}${st("Shots", m.stats[0].sh, m.stats[1].sh)}${st("On target", m.stats[0].sot, m.stats[1].sot)}
         ${m.more ? (() => { const H = m.more.home || {}, A = m.more.away || {}, pct = x => x.passes ? Math.round((x.passes_ok || 0) / x.passes * 100) : 0;
           return st("Passes", H.passes || 0, A.passes || 0) + st("Pass accuracy %", pct(H), pct(A)) + st("Tackles won", H.tackles_won || 0, A.tackles_won || 0) + st("Corners", H.corners || 0, A.corners || 0) + st("Fouls", H.fouls || 0, A.fouls || 0) + st("Offsides", H.offsides || 0, A.offsides || 0) + st("Yellow cards", H.yellows || 0, A.yellows || 0) + st("Red cards", H.reds || 0, A.reds || 0); })() : ""}</div>
       ${m.allEv ? `<div class="um-tl"><h4>Timeline</h4>${m.allEv.filter(e => ["goal", "pen_goal", "own_goal", "yellow", "red", "sub"].includes(e.t)).map(e => `<div class="um-tle ${e.side === "away" ? "aw" : "hm"}"><b>${e.min || 0}'</b> ${{goal: "⚽", pen_goal: "⚽ (pen)", own_goal: "⚽ (og)", yellow: "🟨", red: "🟥", sub: "🔁"}[e.t]} ${e.t === "sub" ? `${esc(e.on || "")} <small>for ${esc(e.off || "")}</small>` : esc(e.who || "")}${e.assist ? ` <small>assist ${esc(e.assist)}</small>` : ""}</div>`).join("") || `<p class="hint">Nothing to note.</p>`}</div>` : ""}
@@ -2454,7 +2483,8 @@ function utMatch(r) {
           return `<div class="scroll"><table class="tbl um-pst"><thead><tr><th>${esc(sd === "home" ? m.home.name : m.away.name)}</th><th class="n">Rtg</th><th class="n">G</th><th class="n">A</th><th class="n" title="Shots (on target)">Sh</th><th class="n" title="Key passes">KP</th><th class="n" title="Passes completed / attempted">Pass</th><th class="n" title="Tackles won">Tkl</th><th class="n" title="Interceptions">Int</th><th class="n" title="Dribbles won">Drb</th><th class="n" title="Aerials won">Air</th><th class="n" title="Saves">Sv</th></tr></thead><tbody>
             ${L.map(([n, , r, g, a]) => { const x = m.pst[n] || []; return `<tr class="${n === m.motm ? "is-motm" : ""}"><td>${esc(n.replace(/ \(.*\)$/, ""))}</td><td class="n"><b>${(+r).toFixed(1)}</b></td><td class="n">${g || ""}</td><td class="n">${a || ""}</td><td class="n">${x[0] ? `${x[0]} (${x[1]})` : ""}</td><td class="n">${x[2] || ""}</td><td class="n">${x[3] ? `${x[4]}/${x[3]}` : ""}</td><td class="n">${x[5] || ""}</td><td class="n">${x[6] || ""}</td><td class="n">${x[7] || ""}</td><td class="n">${x[10] || ""}</td><td class="n">${x[8] || ""}</td></tr>`; }).join("")}</tbody></table></div>`; };
         return `<details class="um-more" open><summary>Player stats</summary>${tbl("home")}${tbl("away")}</details>`; })() : ""}
-      <p class="um-motm">⭐ Man of the match: <b>${esc(m.motm)}</b></p>
+      ${m.motm ? (() => { const mp = [...m.home.players.map(p => [p, 0]), ...m.away.players.map(p => [p, 1])].find(([p]) => p.name === m.motm); const k = mp && mp[1] ? KA : KH, q = D.players && D.players.find(x => x.name === m.motm);
+        return `<div class="mf-motm" style="--k1:${k.c1};--k2:${k.num}"><div class="mf-motm-l"><small>PLAYER OF THE MATCH</small><b>${esc(m.motm.replace(/ \(.*\)$/, ""))}</b><span>${esc(mp ? (mp[1] ? m.away.name : m.home.name) : "")}${mp ? ` · ${esc(mp[0].pos)}` : ""}</span></div>${mp ? `<em>${mp[0].r.toFixed(1)}</em>` : ""}${q && q.num ? `<span class="mf-motm-s">${shirtSvg(k, {back: true, number: q.num, name: q.shirt || q.name.split(/\s+/).slice(-1)[0], size: 84})}</span>` : ""}</div>`; })() : ""}
       ${r.pens ? `<p class="um-pay"><span>Penalties <b>${r.pens[0]}–${r.pens[1]}</b></span></p>` : ""}${r.round ? `<p class="um-pay"><span>${esc(r.round)}: <b>${r.result === "W" ? (r.champion ? "🏆 Champions!" : "through to the next round") : "knocked out"}</b></span></p>` : ""}
       ${r.pay ? `<p class="um-pay">${[["Result", r.pay.base], ["Goals", r.pay.goals], ["Clean sheet", r.pay.cs], ["🔥 Upset bonus", r.pay.upset], ["🪜 Ladder first win", r.ladderBonus]].filter(x => x[1]).map(([l, v]) => `<span>${l} <b>+${coins(v)}</b></span>`).join("")}</p>` : ""}
       ${r.brPts ? `<p class="um-pay"><span>🎖️ Battle Rank <b>+${r.brPts} pts</b></span>${r.dblXp ? `<span>⚡ Double XP win</span>` : ""}${(r.brUp || []).map(t => `<span>Reached <b>${esc(t)}</b>!</span>`).join("")}</p>` : ""}
@@ -3282,8 +3312,34 @@ V.updates = () => {
   const tag = {new: "New", improved: "Better", fixed: "Fixed"};
   return `<h1 class="page">Update Log</h1><p class="lead">Everything that's changed on the site, newest first. Versions read big.small.fix: the first number goes up for a new tab or a whole new system, the middle one for new features, and the last one for fixes.</p>
     <div class="upd">${UPD.slice().reverse().map((u, i) => `<article class="card upd-v${i === 0 ? " latest" : ""}"><header><span class="upd-num">V.${esc(u.v)}</span><h2>${esc(u.title)}</h2>${i === 0 ? `<span class="upd-now">Latest</span>` : ""}</header>
-      <ul>${u.items.map(([t, x]) => `<li><span class="upd-tag t-${esc(t)}">${tag[t] || esc(t)}</span>${esc(x)}</li>`).join("")}</ul></article>`).join("")}</div>`;
+      <ul>${u.items.map(([t, x]) => `<li><span class="upd-tag t-${esc(t)}">${tag[t] || esc(t)}</span>${esc(x)}</li>`).join("")}</ul>
+      ${isStaff(me()) && D.api ? `<div class="upd-post"><button type="button" class="btn ghostbtn" data-updpost="${esc(u.v)}">📣 Post in Discord</button><div class="upd-compose" hidden></div></div>` : ""}</article>`).join("")}</div>`;
 };
+// a ready-to-post Discord message for an Update Log entry: what's new, explained, with the pings
+function updDraft(u) {
+  const grp = {new: [], improved: [], fixed: []}; u.items.forEach(([t, x]) => (grp[t === "fix" || t === "fixed" ? "fixed" : t === "new" ? "new" : "improved"]).push(x));
+  const n = u.items.length, lead = grp.new[0] || u.items[0][1];
+  return [`# 📣 SSA Archive update · V.${u.v}`, `## ${u.title}`,
+    `Quick rundown of what just went live on the site${n > 1 ? ` (${n} changes)` : ""}. The headline: ${lead.charAt(0).toLowerCase() + lead.slice(1).replace(/\.$/, "")}.`,
+    grp.new.length ? `**🆕 What's new**\n${grp.new.map(x => `- ${x}`).join("\n")}` : "",
+    grp.improved.length ? `**✨ Better**\n${grp.improved.map(x => `- ${x}`).join("\n")}` : "",
+    grp.fixed.length ? `**🔧 Fixed**\n${grp.fixed.map(x => `- ${x}`).join("\n")}` : "",
+    `Everything's in the Update Log on the site. Shout if anything looks off.`,
+    `<@333560511885213697> <@433756483101130752> <@701138485666512966>`].filter(Boolean).join("\n\n");
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-updpost]"); if (!b) return;
+  const u = (UPD || []).find(x => x.v === b.dataset.updpost), box = b.parentElement.querySelector(".upd-compose"); if (!u || !box) return;
+  if (!box.hidden) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = `<p class="hint">Goes to <b>#ssa-updates</b> and pings sooin, izzy and mob. Edit anything before posting.</p><textarea rows="14" maxlength="6000">${esc(updDraft(u))}</textarea>
+    <p><button type="button" class="btn" data-updgo>Post in Discord</button> <span class="status hint" role="status"></span></p>`;
+  box.querySelector("[data-updgo]").onclick = async () => { const st = box.querySelector(".status"), go = box.querySelector("[data-updgo]");
+    if (!confirm("Post this in #ssa-updates now?")) return; go.disabled = true; st.textContent = "Sending…";
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: "announce", label: `Post V.${u.v} in Discord`, changes: {_announce: {text: box.querySelector("textarea").value}}})});
+      st.textContent = "Sent. Kairo posts it within a minute or two while the bot is online."; }
+    catch (err) { st.textContent = err.message; go.disabled = false; } };
+});
 
 /* ---------------- mini-games: penalties, higher or lower, guess the player (all decided by the Worker) ---------------- */
 const MG_INFO = {
@@ -3878,6 +3934,105 @@ function bindMpick(root) {
   });
 }
 // pick a manager from everyone on the site instead of typing the name
+/* ---------------- Shirts: kits for clubs and national teams ---------------- */
+const KIT_PATS = [["plain", "Plain"], ["stripes", "Stripes"], ["thin", "Thin stripes"], ["pinstripe", "Pinstripes"], ["hoops", "Hoops"], ["band", "Chest band"], ["halves", "Halves"], ["quarters", "Quarters"], ["sash", "Sash"], ["chevron", "Chevron"], ["checks", "Checks"], ["gradient", "Fade"]];
+const KIT_FONTS = [["classic", "Classic", "'Big Shoulders Display',Impact,sans-serif"], ["block", "Block", "Impact,'Arial Black',sans-serif"], ["twente", "Twente", "'SSA Twente'"], ["milan", "Milan", "'SSA Milan'"], ["denmark", "Denmark", "'SSA Denmark'"], ["ea", "EA Sports", "'SSA EA'"]];
+const kitFont = f => (KIT_FONTS.find(x => x[0] === f) || KIT_FONTS[0])[2];
+function toHex(c) { if (/^#[0-9a-f]{6}$/i.test(c || "")) return c; try { const x = document.createElement("canvas").getContext("2d"); x.fillStyle = c || "#888"; const v = x.fillStyle; if (/^#/.test(v)) return v;
+  const m = v.match(/\d+/g); return "#" + m.slice(0, 3).map(n => (+n).toString(16).padStart(2, "0")).join(""); } catch (e) { return "#888888"; } }
+const kLum = h => { h = toHex(h); const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return .2126 * r + .7152 * g + .0722 * b; };
+// a team's kits: saved ones, or a sensible home/away made from the club colour
+function kitsOf(team) {
+  const c = clubByName[norm(team)], n = !c && D.nations && Object.keys(D.nations).find(k => norm(k) === norm(team)), saved = (c ? c.kits : n ? D.nations[n].kits : null) || {};
+  const col = toHex(clubColor(team)), ink = kLum(col) > .6 ? "#111111" : "#ffffff";
+  return {home: {c1: col, c2: ink, c3: ink, num: ink, pattern: "plain", font: "classic", collar: "crew", sleeves: col, shorts: kLum(col) > .6 ? "#111111" : "#ffffff", socks: col, sponsor: "", ...(saved.home || {})},
+    away: {c1: "#f4f4f4", c2: col, c3: col, num: col, pattern: "plain", font: "classic", collar: "v", sleeves: "#f4f4f4", shorts: "#f4f4f4", socks: "#f4f4f4", sponsor: "", ...(saved.away || {})},
+    ...(saved.third ? {third: saved.third} : {})};
+}
+// which kit each side wears: home kit for the home side; the away side switches if the colours clash
+function matchKits(home, away) {
+  const H = kitsOf(home), A = kitsOf(away), dist = (a, b) => { a = toHex(a); b = toHex(b); return [1, 3, 5].reduce((t, i) => t + Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)), 0); };
+  let ak = A.home; if (dist(H.home.c1, ak.c1) < 140) ak = dist(H.home.c1, A.away.c1) >= 140 || !A.third ? A.away : A.third;
+  return [H.home, ak];
+}
+let KITN = 0;
+function shirtSvg(k, o = {}) {
+  k = k || {}; const id = "kt" + (KITN++), c1 = k.c1 || "#ddd", c2 = k.c2 || "#222", c3 = k.c3 || c2, sl = k.sleeves || c1, back = !!o.back, sz = o.size || 160;
+  const body = "M32 10 L16 18 L2 42 L16 52 L24 42 L24 112 Q60 118 96 112 L96 42 L104 52 L118 42 L104 18 L88 10 Q60 26 32 10Z";
+  const P = {plain: "", stripes: [0, 1, 2, 3, 4].map(i => `<rect x="${14 + i * 20}" y="0" width="10" height="130" fill="${c2}"/>`).join(""),
+    thin: [...Array(12)].map((_, i) => `<rect x="${4 + i * 10}" y="0" width="4" height="130" fill="${c2}"/>`).join(""),
+    pinstripe: [...Array(20)].map((_, i) => `<rect x="${3 + i * 6}" y="0" width="1.2" height="130" fill="${c2}" opacity=".8"/>`).join(""),
+    hoops: [0, 1, 2, 3, 4].map(i => `<rect x="0" y="${22 + i * 20}" width="120" height="10" fill="${c2}"/>`).join(""),
+    band: `<rect x="0" y="44" width="120" height="18" fill="${c2}"/>`, halves: `<rect x="60" y="0" width="60" height="130" fill="${c2}"/>`,
+    quarters: `<rect x="60" y="0" width="60" height="60" fill="${c2}"/><rect x="0" y="60" width="60" height="70" fill="${c2}"/>`,
+    sash: `<path d="M${back ? 120 : 0} 14 L${back ? 92 : 28} 14 L${back ? 0 : 120} 104 L${back ? 0 : 120} 130 L${back ? 28 : 92} 130Z" fill="${c2}"/>`.replace(/L(\d+) 130 L(\d+) 130Z/, (m) => m),
+    chevron: `<path d="M0 26 L60 62 L120 26 L120 44 L60 80 L0 44Z" fill="${c2}"/>`,
+    checks: [...Array(6)].flatMap((_, r) => [...Array(6)].map((_, c) => (r + c) % 2 ? `<rect x="${c * 20}" y="${10 + r * 20}" width="20" height="20" fill="${c2}"/>` : "")).join(""),
+    gradient: `<rect width="120" height="130" fill="url(#${id}g)"/>`}[k.pattern || "plain"] || "";
+  const collar = back ? `<path d="M40 10 Q60 18 80 10" stroke="${c3}" stroke-width="5" fill="none"/>` : k.collar === "v" ? `<path d="M40 11 L60 32 L80 11" stroke="${c3}" stroke-width="5" fill="none" stroke-linejoin="round"/>`
+    : k.collar === "polo" ? `<path d="M40 10 L48 26 L60 18 L72 26 L80 10" fill="${c3}"/><path d="M60 18 L60 34" stroke="${c3}" stroke-width="2"/>` : `<path d="M38 10 Q60 30 82 10" stroke="${c3}" stroke-width="5" fill="none"/>`;
+  const font = kitFont(k.font), name = String(o.name || "").toUpperCase().slice(0, 14), num = o.number != null && o.number !== "" ? String(o.number) : "";
+  const txt = back ? `${name ? `<text x="60" y="40" text-anchor="middle" font-family="${esc(font)}" font-size="${name.length > 9 ? 9 : 11}" font-weight="700" letter-spacing="1" fill="${k.num || c2}">${esc(name)}</text>` : ""}
+      ${num ? `<text x="60" y="${name ? 92 : 86}" text-anchor="middle" font-family="${esc(font)}" font-size="46" font-weight="800" fill="${k.num || c2}" stroke="${kLum(k.num || c2) > .5 ? "rgba(0,0,0,.25)" : "rgba(255,255,255,.25)"}" stroke-width=".6">${esc(num)}</text>` : ""}`
+    : `${k.sponsor ? `<text x="60" y="66" text-anchor="middle" font-family="'Big Shoulders Display',Impact,sans-serif" font-size="${k.sponsor.length > 12 ? 9 : 13}" font-weight="900" letter-spacing=".5" fill="${k.num || c2}">${esc(k.sponsor.toUpperCase())}</text>` : ""}
+      ${o.crest ? `<image href="${esc(o.crest)}" x="72" y="28" width="14" height="14"/>` : `<circle cx="79" cy="35" r="5" fill="${k.num || c2}" opacity=".85"/>`}${num && o.frontNum ? `<text x="41" y="40" text-anchor="middle" font-family="${esc(font)}" font-size="13" font-weight="800" fill="${k.num || c2}">${esc(num)}</text>` : ""}`;
+  return `<svg class="shirt" viewBox="0 0 120 124" width="${sz}" height="${sz * 124 / 120}" role="img" aria-label="${esc(o.label || "Shirt")}"><defs><clipPath id="${id}"><path d="${body}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+    <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".25" stop-color="#fff" stop-opacity=".08"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset=".8" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs>
+    <g clip-path="url(#${id})"><rect width="120" height="130" fill="${c1}"/>${P}<path d="M2 42 L16 18 L32 10 L24 42 L24 52 L16 52Z" fill="${sl}"/><path d="M118 42 L104 18 L88 10 L96 42 L96 52 L104 52Z" fill="${sl}"/>
+    <path d="M2 42 L16 52 L19 47 L6 38Z" fill="${c3}"/><path d="M118 42 L104 52 L101 47 L114 38Z" fill="${c3}"/>${txt}<rect width="120" height="130" fill="url(#${id}s)"/></g>
+    ${collar}<path d="${body}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/></svg>`;
+}
+// small round token for the pitch in the kit's colours
+const kitDot = k => `background:${k.pattern === "stripes" || k.pattern === "thin" ? `repeating-linear-gradient(90deg,${k.c1} 0 4px,${k.c2} 4px 8px)` : k.pattern === "hoops" ? `repeating-linear-gradient(0deg,${k.c1} 0 4px,${k.c2} 4px 8px)` : k.pattern === "halves" ? `linear-gradient(90deg,${k.c1} 50%,${k.c2} 50%)` : k.c1};color:${k.num};border-color:${k.c3 || k.c2}`;
+// the editor: three kits, each with colours, pattern, collar, font and sponsor, previewed front and back
+function kitEditor(team, kits, sample) {
+  const K = {home: kitsOf(team).home, away: kitsOf(team).away, third: (kits && kits.third) || null, ...(kits || {})};
+  return `<div class="card kited" data-team="${esc(team)}"><h3>Shirts</h3><p class="hint" style="margin:0 0 10px">Design the kits ${esc(team)} wear in sims and on the site. In a match the away side switches kits by itself if the colours clash.</p>
+    <input type="hidden" name="kits" value="${esc(JSON.stringify(kits || {}))}">
+    <div class="seg kit-tabs">${["home", "away", "third"].map((w, i) => `<button type="button" data-kw="${w}" class="${i ? "" : "on"}">${w[0].toUpperCase() + w.slice(1)}</button>`).join("")}</div>
+    <div class="kit-body"><div class="kit-prev"></div><div class="kit-form"></div></div>
+    <p class="hint">Preview name and number: <input class="kit-sn" value="${esc(sample.name || "")}" maxlength="14" style="width:140px"> <input class="kit-sno" type="number" min="1" max="99" value="${esc(sample.number || 10)}" style="width:70px"></p></div>`;
+}
+function bindKitEditor(form) {
+  const box = form.querySelector(".kited"); if (!box) return;
+  const hid = box.querySelector("input[name=kits]"), team = box.dataset.team, base = kitsOf(team);
+  let K = {}; try { K = JSON.parse(hid.value || "{}"); } catch (e) {}
+  const cur = {home: {...base.home, ...(K.home || {})}, away: {...base.away, ...(K.away || {})}, third: K.third ? {...base.away, ...K.third} : null};
+  let w = "home";
+  const save = () => { const o = {home: cur.home, away: cur.away}; if (cur.third) o.third = cur.third; hid.value = JSON.stringify(o); hid.dispatchEvent(new Event("change")); };
+  const col = (k, l) => `<label class="kc"><input type="color" data-kk="${k}" value="${toHex(cur[w][k])}"><span>${l}</span></label>`;
+  const draw = () => {
+    const k = cur[w], nm = box.querySelector(".kit-sn").value, no = box.querySelector(".kit-sno").value;
+    box.querySelector(".kit-prev").innerHTML = k ? `<figure>${shirtSvg(k, {size: 170, label: "Front"})}<figcaption>Front</figcaption></figure><figure>${shirtSvg(k, {back: true, name: nm, number: no, size: 170, label: "Back"})}<figcaption>Back</figcaption></figure>
+      <figure class="kit-full"><span style="background:${k.shorts}"></span><span style="background:${k.socks}"></span><figcaption>Shorts and socks</figcaption></figure>` : `<p class="hint">No third kit yet.</p>`;
+    box.querySelector(".kit-form").innerHTML = !k ? `<button type="button" class="btn" data-kadd>Add a third kit</button>` : `
+      <div class="kit-cols">${col("c1", "Main")}${col("c2", "Pattern")}${col("c3", "Trim")}${col("sleeves", "Sleeves")}${col("num", "Name and number")}${col("shorts", "Shorts")}${col("socks", "Socks")}</div>
+      <div class="kit-pats">${KIT_PATS.map(([p, l]) => `<button type="button" data-kp="${p}" class="${k.pattern === p ? "on" : ""}" title="${l}">${shirtSvg({...k, pattern: p, sponsor: ""}, {size: 46})}<small>${l}</small></button>`).join("")}</div>
+      <div class="fgrid"><label class="fld">Collar<select data-ks="collar">${[["crew", "Round"], ["v", "V-neck"], ["polo", "Polo"]].map(([v, l]) => `<option value="${v}"${k.collar === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+        <label class="fld">Name and number font<select data-ks="font">${KIT_FONTS.map(([v, l, f]) => `<option value="${v}"${k.font === v ? " selected" : ""} style="font-family:${f}">${l}</option>`).join("")}</select></label>
+        <label class="fld">Sponsor<input data-ks="sponsor" maxlength="24" value="${esc(k.sponsor || "")}" placeholder="Optional"></label></div>
+      ${w === "third" ? `<button type="button" class="ghost sm" data-kdel>Remove the third kit</button>` : ""}<button type="button" class="ghost sm" data-kreset>Reset this kit</button>`;
+    box.querySelectorAll("[data-kk]").forEach(i => i.oninput = () => { cur[w][i.dataset.kk] = i.value; save(); drawPrev(); });
+    box.querySelectorAll("[data-kp]").forEach(b => b.onclick = () => { cur[w].pattern = b.dataset.kp; save(); draw(); });
+    box.querySelectorAll("[data-ks]").forEach(i => i.oninput = i.onchange = () => { cur[w][i.dataset.ks] = i.value; save(); drawPrev(); });
+    const add = box.querySelector("[data-kadd]"); if (add) add.onclick = () => { cur.third = {...base.away, c1: "#1b1b1b", sleeves: "#1b1b1b", c2: base.home.c1, c3: base.home.c1, num: base.home.c1, shorts: "#1b1b1b", socks: "#1b1b1b"}; save(); draw(); };
+    const del = box.querySelector("[data-kdel]"); if (del) del.onclick = () => { cur.third = null; save(); draw(); };
+    const rs = box.querySelector("[data-kreset]"); if (rs) rs.onclick = () => { cur[w] = {...(w === "home" ? base.home : base.away)}; save(); draw(); };
+  };
+  const drawPrev = () => { const k = cur[w]; if (!k) return; const f = box.querySelectorAll(".kit-prev svg"); const nm = box.querySelector(".kit-sn").value, no = box.querySelector(".kit-sno").value;
+    if (f[0]) f[0].outerHTML = shirtSvg(k, {size: 170}); const f2 = box.querySelectorAll(".kit-prev svg")[1]; if (f2) f2.outerHTML = shirtSvg(k, {back: true, name: nm, number: no, size: 170});
+    const ss = box.querySelectorAll(".kit-full span"); if (ss[0]) { ss[0].style.background = k.shorts; ss[1].style.background = k.socks; } };
+  box.querySelectorAll("[data-kw]").forEach(b => b.onclick = () => { w = b.dataset.kw; box.querySelectorAll("[data-kw]").forEach(x => x.classList.toggle("on", x === b)); draw(); });
+  box.querySelector(".kit-sn").oninput = box.querySelector(".kit-sno").oninput = drawPrev;
+  draw();
+}
+// kits shown on club and national team pages
+function kitShowcase(team, sample) {
+  const K = kitsOf(team), crestUrl = (clubByName[norm(team)] || {}).logo || "";
+  return `<div class="card kitshow"><h3>Shirts</h3><div class="kitshow-row">${["home", "away", "third"].filter(w => K[w]).map(w => `<figure>${shirtSvg(K[w], {size: 130, crest: crestUrl, label: w + " kit"})}<figcaption>${w[0].toUpperCase() + w.slice(1)}</figcaption></figure>`).join("")}
+    ${sample ? `<figure>${shirtSvg(K.home, {back: true, name: sample.name, number: sample.number, size: 130})}<figcaption>${esc(sample.name)}</figcaption></figure>` : ""}</div></div>`;
+}
+
 /* ---------------- Add a club (staff) ---------------- */
 V.addclub = () => {
   const u = me();

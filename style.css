@@ -2546,3 +2546,64 @@ form.edit.nt-mode>*:not(.nt-only):not(.actions){display:none}
 .nt-rate[hidden]{display:none}
 .pl-nt{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}.pl-nt b{font:800 22px var(--disp)}.pl-nt span{display:flex;flex-direction:column}.pl-nt small{color:var(--mute);font-size:12px}
 .nt-head{display:block!important}.nt-head h3{margin-bottom:4px}
+/* shirts */
+.shirt{display:block;filter:drop-shadow(0 10px 14px rgba(0,0,0,.25))}
+.kited .kit-tabs{margin-bottom:12px}
+.kit-body{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}@media (max-width:860px){.kit-body{grid-template-columns:1fr}}
+.kit-prev{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:14px;border-radius:14px;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--blue) 12%,var(--sheet)),var(--sheet));border:1px solid var(--line)}
+.kit-prev figure,.kitshow figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}.kit-prev figcaption,.kitshow figcaption{font-size:12px;color:var(--mute);font-weight:600;text-transform:capitalize}
+.kit-full{flex-direction:row!important;flex-wrap:wrap;width:100%;justify-content:center}.kit-full span{width:46px;height:26px;border-radius:6px;border:1px solid var(--line)}.kit-full figcaption{width:100%;text-align:center}
+.kit-cols{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.kc{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--mute);font-weight:600}.kc input{width:44px;height:36px;padding:2px;border-radius:8px;border:1px solid var(--line);background:none;cursor:pointer}
+.kit-pats{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin-bottom:12px}
+.kit-pats button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);cursor:pointer;color:inherit}.kit-pats button.on{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 35%,transparent)}
+.kit-pats small{font-size:10.5px}.kit-pats .shirt{filter:none}
+.kitshow-row{display:flex;flex-wrap:wrap;gap:18px;justify-content:flex-start}
+/* ===== FIFA-style match viewer ===== */
+.ut-match.fifa{--fg:#fff;background:#0b0f1a;color:#eef2ff;border-radius:18px;padding:14px;box-shadow:0 30px 70px -30px #000}
+.fifa .um-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.um-bug{display:flex;align-items:stretch;height:38px;border-radius:6px;overflow:hidden;font:800 17px/1 var(--disp);letter-spacing:.02em;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.ug-clock{display:grid;place-items:center;padding:0 12px;background:#14d0ff;color:#04121c;font-variant-numeric:tabular-nums;min-width:62px}
+.ug-t{display:flex;align-items:center;gap:8px;padding:0 12px;background:#1a1f2e;color:#fff}.ug-t i{width:6px;align-self:stretch;margin:6px 0;border-radius:2px;background:var(--k);box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.ug-sc{display:grid;place-items:center;padding:0 14px;background:#fff;color:#0b0f1a;font-size:20px;font-variant-numeric:tabular-nums;min-width:66px}.ug-sc.flash{animation:scflash .8s}
+@keyframes scflash{0%,100%{background:#fff}30%{background:#ffe14d;transform:scale(1.08)}}
+.um-meta{color:#9aa6c4;font-size:13px}.um-meta b{color:#fff}
+.fifa .um-speed{margin-left:auto}.fifa .um-speed button{background:#1a1f2e;color:#cfd8f5;border:1px solid #2a3248}.fifa .um-speed button.on{background:#14d0ff;color:#04121c;border-color:#14d0ff}
+.fifa .um-clock{margin-bottom:8px}.fifa .um-clock .bar{position:relative;height:4px;background:#1a1f2e;border-radius:4px}.fifa .um-clock .bar i{background:linear-gradient(90deg,#14d0ff,#7cf29a)}
+.um-ht{position:absolute;left:50%;top:-3px;width:2px;height:10px;background:#4b5677}
+.fifa .um-pitch2{background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.07),transparent 70%),repeating-linear-gradient(90deg,#2e8b3e 0 5%,#329744 5% 10%);box-shadow:inset 0 0 60px rgba(0,0,0,.45)}
+.fifa .um-lines rect,.fifa .um-lines line,.fifa .um-lines circle{stroke:rgba(255,255,255,.75)}
+.fifa .um-p i{width:24px;height:24px;font-size:10px;font-weight:900;border:2px solid;box-shadow:0 3px 6px rgba(0,0,0,.5);font-family:var(--disp)}
+.fifa .um-p b{font-size:10px;font-weight:700;background:rgba(0,0,0,.45);padding:0 4px;border-radius:3px;margin-top:2px}
+.fifa .um-ball{box-shadow:0 0 0 2px rgba(0,0,0,.3),0 0 12px #fff}
+.um-poss{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;font:700 11px var(--sans);color:#fff;z-index:3}
+.um-poss span{padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.55);box-shadow:inset 3px 0 var(--k)}.um-poss em{font-style:normal;opacity:.75}
+.fifa .um-goal{font-style:italic;letter-spacing:.04em;background:linear-gradient(90deg,transparent,rgba(0,0,0,.35),transparent);-webkit-text-stroke:1px rgba(0,0,0,.3)}
+.um-ban{position:absolute;left:12px;bottom:34px;z-index:5;pointer-events:none;opacity:0}
+.um-ban.show{animation:ubIn 3.2s cubic-bezier(.2,.8,.2,1)}
+@keyframes ubIn{0%{opacity:0;transform:translateX(-40px)}10%{opacity:1;transform:none}85%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-20px)}}
+.ub{display:flex;align-items:stretch;height:46px;border-radius:6px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.5);font-family:var(--disp)}
+.ub-tag{display:grid;place-items:center;padding:0 14px;background:#14d0ff;color:#04121c;font-weight:900;font-size:15px;letter-spacing:.06em}
+.ub-goal .ub-tag{background:#ffe14d}.ub-yellow .ub-tag{background:#ffd23f}.ub-red .ub-tag{background:#e8333c;color:#fff}
+.ub-team{display:grid;place-items:center;padding:0 12px;background:var(--k1);color:var(--k2);font-weight:900;font-size:15px}
+.ub-txt{display:flex;flex-direction:column;justify-content:center;padding:0 16px;background:#fff;color:#0b0f1a;min-width:160px}.ub-txt b{font-size:17px;font-weight:900}.ub-txt small{font:600 12px var(--sans);color:#5a6380}
+.fifa .um-feed{background:#121726;border-color:#222a3e;color:#cfd8f5}.fifa .um-feed p span{color:#14d0ff}
+/* full time: match facts */
+.mf-head{margin-top:12px;border-radius:14px;overflow:hidden;background:linear-gradient(100deg,color-mix(in srgb,var(--kh) 45%,#0b0f1a) 0%,#0b0f1a 38%,#0b0f1a 62%,color-mix(in srgb,var(--ka) 45%,#0b0f1a) 100%);color:#fff;padding:16px 18px;position:relative}
+.mf-top{display:flex;justify-content:center;gap:10px;align-items:center;font:900 13px var(--disp);letter-spacing:.2em}.mf-top span{background:#14d0ff;color:#04121c;padding:3px 10px;border-radius:3px}.mf-top em{font-style:normal;opacity:.8;letter-spacing:.04em}
+.mf-row{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:start;margin-top:12px}
+.mf-side{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.mf-side>b{font:800 18px var(--disp)}
+.mf-crest{width:64px;height:64px;object-fit:contain;display:grid;place-items:center}
+.mf-side ul{list-style:none;margin:0;padding:0;font-size:13px;display:grid;gap:2px}.mf-side small{opacity:.7}
+.mf-score{display:flex;align-items:center;gap:10px;font:900 54px/1 var(--disp);padding-top:14px;flex-wrap:wrap;justify-content:center}.mf-score i{font-style:normal;opacity:.6;font-size:40px}.mf-score small{width:100%;text-align:center;font:600 12px var(--sans);opacity:.8}
+.mf-pay{text-align:center;margin-top:10px;font-weight:800;display:flex;justify-content:center;gap:6px;align-items:center}
+.mf-head.win::after,.mf-head.loss::after,.mf-head.draw::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:#1fae55}.mf-head.loss::after{background:#e03a3a}.mf-head.draw::after{background:#ffd23f}
+.mf-h{margin:18px 0 8px;font:900 14px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.um-st.fs{grid-template-columns:52px 1fr 52px}.um-st.fs>b{font-size:20px;opacity:.75}.um-st.fs>b.lead{opacity:1}
+.fs-bars{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}.fs-bars>span{height:6px;border-radius:4px;background:var(--line);overflow:hidden;display:flex}.fs-bars>span:first-child{justify-content:flex-end}.fs-bars i{display:block;height:100%;border-radius:4px}
+.mf-motm{display:flex;align-items:center;gap:16px;margin:16px 0;padding:14px 18px;border-radius:14px;background:linear-gradient(110deg,var(--k1),color-mix(in srgb,var(--k1) 40%,#0b0f1a));color:#fff;position:relative;overflow:hidden}
+.mf-motm-l{display:flex;flex-direction:column;flex:1}.mf-motm small{font:900 11px var(--disp);letter-spacing:.18em;opacity:.85}.mf-motm b{font:900 26px var(--disp)}.mf-motm span{font-size:13px;opacity:.85}
+.mf-motm>em{font:900 40px var(--disp);font-style:normal;background:#ffe14d;color:#0b0f1a;padding:4px 12px;border-radius:8px}
+.mf-motm-s .shirt{filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+@media (max-width:640px){.um-bug{height:32px;font-size:14px}.mf-score{font-size:40px}.mf-crest{width:46px;height:46px}.um-ban{left:6px;bottom:28px;transform-origin:left}.ub{height:38px}.ub-txt{min-width:110px}.ub-txt b{font-size:14px}.fifa .um-p i{width:18px;height:18px;font-size:8px}}
+.fifa .um-clock{display:block}.fifa .um-clock .bar{width:100%;flex:none}
+.upd-post{margin-top:10px}.upd-compose{margin-top:10px}.upd-compose textarea{width:100%;font:13px/1.5 ui-monospace,Menlo,monospace}

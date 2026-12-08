@@ -1884,5 +1884,43 @@
     "Unclaim anything you own (OCs, clubs, national teams and managers) from its page or your profile. It becomes claimable again"
    ]
   ]
+ },
+ {
+  "v": "15.3.0",
+  "title": "Shirts, national teams and a FIFA-style match viewer",
+  "items": [
+   [
+    "new",
+    "Shirt editor: design home, away and third kits for every club and national team (colours, 12 patterns, collar, sleeves, shorts, socks, sponsor and a kit font for names and numbers), previewed front and back"
+   ],
+   [
+    "new",
+    "Kits show on club and national team pages, and players with a shirt number get their shirt on their page"
+   ],
+   [
+    "new",
+    "Club shirt number and name on the shirt in the player editor"
+   ],
+   [
+    "new",
+    "National team switch in the player editor: which nation he plays for (or retired from international football), his position and shirt number for his country, his own international rating and attributes, and his caps, goals and debut"
+   ],
+   [
+    "new",
+    "International sims use each player's national team rating, attributes and position"
+   ],
+   [
+    "improved",
+    "Match viewer redone in a FIFA style: broadcast scoreboard, players in their kits with shirt numbers, live possession, and goal, card and half-time banners"
+   ],
+   [
+    "improved",
+    "New full-time screen: match facts with scorers under each side, stat bars in the teams' colours and a Player of the Match card"
+   ],
+   [
+    "new",
+    "Staff can post any Update Log entry in #ssa-updates with a Post in Discord button"
+   ]
+  ]
  }
 ]
