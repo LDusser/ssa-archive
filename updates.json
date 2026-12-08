@@ -1802,6 +1802,18 @@
    [
     "new",
     "Managers belong to whoever runs their club automatically. You can give a manager to someone else, and anyone can claim a manager nobody plays"
+   ],
+   [
+    "new",
+    "Known managers got their career history filled in automatically from the trophy cabinet and the archive"
+   ],
+   [
+    "improved",
+    "Trusted players and rivalries are picked from lists (several at once) and link to their pages"
+   ],
+   [
+    "improved",
+    "Top of SSA: the No. 1 spots shimmer and glow, and everything animates when you hover over it"
    ]
   ]
  }
