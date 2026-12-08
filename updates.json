@@ -2146,5 +2146,15 @@
     "Players retired from international football, or committed to another nation, no longer show as eligible"
    ]
   ]
+ },
+ {
+  "v": "15.8.6",
+  "title": "Transfer insider posts",
+  "items": [
+   [
+    "new",
+    "Big deals now get an automatic transfer-insider post in #media from Enzo Ravelli, SSA's own insider: \"here we go\" style posts for fees way above value, €80M+ deals, record signings and players rated 86 or higher"
+   ]
+  ]
  }
 ]
