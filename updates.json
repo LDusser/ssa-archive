@@ -1940,5 +1940,19 @@
     "Role for his country, name on his national team shirt, handling the pressure and a description of what he's like for his country"
    ]
   ]
+ },
+ {
+  "v": "15.3.2",
+  "title": "More shirt fonts",
+  "items": [
+   [
+    "new",
+    "35 name and number fonts in the shirt editor, including Barcelona, AC Milan, Man United, Man City, Chelsea, Aston Villa, Al Hilal, Flamengo, Corinthians, Colo-Colo, Germany, England, Spain, Italy, Croatia, Brazil, Copa América and World Cup fonts"
+   ],
+   [
+    "fixed",
+    "Shirt numbers use the font's own numbers"
+   ]
+  ]
  }
 ]
