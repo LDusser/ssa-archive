@@ -2270,5 +2270,19 @@
     "Action shots can be framed on the edit page: drag the picture or use the zoom, left-to-right and top-to-bottom sliders. A live preview of the full-time card shows where the score box sits. Result cards and here-we-go posts use the framing"
    ]
   ]
+ },
+ {
+  "v": "15.8.14",
+  "title": "Player edits fixed",
+  "items": [
+   [
+    "fix",
+    "Player edits from the site weren't saving and came back with \"Not saved\". This started with the national team editor and is fixed. Edits that failed since then need to be sent again"
+   ],
+   [
+    "improved",
+    "Action shots: the edit page now says which pictures work and how big they can be. Pictures are always saved as JPEG so big PNGs don't fail"
+   ]
+  ]
  }
 ]

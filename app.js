@@ -1007,7 +1007,7 @@ async function api(path, opts = {}) {
   if (!r.ok) throw new Error(j.error || "Something went wrong (" + r.status + ").");
   return j;
 }
-function shrink(file, max = 640) {
+function shrink(file, max = 640, jpeg = false) {
   return new Promise((res, rej) => {
     if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return rej(new Error("Pick a png, jpg, webp or gif picture."));
     const img = new Image(), url = URL.createObjectURL(file);
@@ -1016,7 +1016,7 @@ function shrink(file, max = 640) {
       c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      res(file.type === "image/png" ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", .86));
+      res(file.type === "image/png" && !jpeg ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", .86));
     };
     img.onerror = () => rej(new Error("That picture couldn't be read."));
     img.src = url;
@@ -1491,7 +1491,7 @@ V.edit = (kind, id) => {
         <label class="fld">Left to right<input type="range" class="act-x" min="0" max="100" step="1" value="${(p.actpos || {}).x ?? 50}"></label>
         <label class="fld">Top to bottom<input type="range" class="act-y" min="0" max="100" step="1" value="${(p.actpos || {}).y ?? 25}"></label>
         <button type="button" class="opt sm act-reset">Reset framing</button>
-        ${p.act ? `<label class="opt sm"><input type="checkbox" name="_act_rm"> Remove it</label>` : ""}</div></div><p class="hint">A wide picture of them celebrating or in action, landscape works best. It's the background of their full-time cards on Home and their "here we go" transfer posts. Without one, the faceclaim is used. Drag the preview or use the sliders to frame it. The box at the bottom shows where the score sits.</p></div>
+        ${p.act ? `<label class="opt sm"><input type="checkbox" name="_act_rm"> Remove it</label>` : ""}</div></div><p class="hint">A wide picture of them celebrating or in action, landscape works best. It's the background of their full-time cards on Home and their "here we go" transfer posts. Without one, the faceclaim is used. Any png, jpg or webp works: it's shrunk to 1400 pixels on its longest side and saved as a JPEG before it's sent, and it has to end up under 1.2 MB, which almost every picture does. Drag the preview or use the sliders to frame it. The box at the bottom shows where the score sits.</p></div>
     <div class="card"><h3>Position</h3><div class="fgrid">${posSel}${footSel}</div>${altBox}</div>
     <div class="card"><h3>Details</h3><div class="fgrid">
       ${inp("ovr", "Overall rating", p.ovr, "number", 'min="40" max="99"', "40 to 99. If his rating follows his attributes, it updates by itself.")}
@@ -1998,7 +1998,7 @@ function bindEdit() {
     crop.onpointerup = crop.onpointercancel = () => { drag = null; crop.classList.remove("drag"); };
     paint();
     if (actIn) actIn.onchange = async e => { const f = e.target.files[0]; if (!f) return;
-      try { form._action = await shrink(f, 1400); img.src = form._action; img.hidden = false; crop.querySelector(".act-empty").hidden = true; crop.classList.remove("empty"); X.value = 50; Y.value = 25; Z.value = 1; paint(); form._actpos = {x: 50, y: 25, z: 1}; }
+      try { form._action = await shrink(f, 1400, true); if (form._action.length > 1_550_000) throw new Error("That picture is still over 1.2 MB after shrinking. Try a smaller or less detailed one."); img.src = form._action; img.hidden = false; crop.querySelector(".act-empty").hidden = true; crop.classList.remove("empty"); X.value = 50; Y.value = 25; Z.value = 1; paint(); form._actpos = {x: 50, y: 25, z: 1}; }
       catch (err) { form.querySelector(".status").textContent = err.message; } };
   }
   const fileIn = form.querySelector('input[type=file]');
