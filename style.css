@@ -2657,3 +2657,6 @@ form.edit.nt-mode>*:not(.nt-only):not(.actions){display:none}
 @font-face{font-family:'Kit England 22/23';src:url(kitfont-england23.otf) format('opentype');font-display:swap}
 @font-face{font-family:'Kit England World Cup 2022';src:url(kitfont-england22.ttf) format('truetype');font-display:swap}
 @font-face{font-family:'Kit Spain Euro 2024';src:url(kitfont-espana.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Man United 07/08';src:url(kitfont-manutd08.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Man United 15/16';src:url(kitfont-manutd16.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Kit Man City UCL 23/24';src:url(kitfont-mancity.otf) format('opentype');font-display:swap}
