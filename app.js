@@ -155,13 +155,17 @@ function matchCard(m) {
 }
 /* Home: a full-time graphic per result, the match's star in the background */
 const ftAbbr = n => CLUB_ABBR[norm(n)] || CLUB_ABBR[norm(String(n || "").replace(/\s*\(.*\)$/, ""))] || String(n || "").replace(/[^A-Za-zÀ-ÿ]/g, "").slice(0, 3).toUpperCase();
-const ftShort = n => { const w = String(n || "").replace(/["'“”‘’][^"'“”‘’]*["'“”‘’]/g, " ").trim().split(/\s+/).filter(Boolean); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : (w[0] || n); };
+const ftShort = n => { if (/^NPC\b/.test(String(n || ""))) return String(n).replace(/\s*\(.*\)\s*$/, ""); const w = String(n || "").replace(/["'“”‘’][^"'“”‘’]*["'“”‘’]/g, " ").trim().split(/\s+/).filter(Boolean); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : (w[0] || n); };
 // the latest games in story order: games played in the same sitting (cups get simmed in batches) are ranked by how far into the competition they are, so a final beats a league-phase game simmed after it
 const stageW = c => { c = String(c || ""); return /\bfinal\b/i.test(c) && !/semi|quarter/i.test(c) ? 100 : /semi/i.test(c) ? 90 : /quarter/i.test(c) ? 80 : /round of 16|last 16/i.test(c) ? 70 : /play-?off/i.test(c) ? 60 : /league phase|group/i.test(c) ? 10 + (+(c.match(/MD\s*(\d+)/i) || [0, 0])[1]) : 50; };
 function latestGames(n) {
   const day = m => Math.floor((m.t || 0) / 43200);
   return D.matches.slice().sort((a, b) => day(b) - day(a) || stageW(b.comp) - stageW(a.comp) || (b.t || 0) - (a.t || 0)).slice(0, n);
 }
+const ftCompLogo = comp => { const c = String(comp || ""), lg = LEAGUES.find(l => c.toLowerCase().startsWith(l.toLowerCase()));
+  const key = /champions league/i.test(c) ? "ucl" : /europa league/i.test(c) ? "uel" : /conference league/i.test(c) ? "uecl" : /fa cup/i.test(c) ? "facup" : /efl cup|carabao|league cup/i.test(c) ? "eflcup"
+    : /copa del rey/i.test(c) ? "copadelrey" : /coppa italia/i.test(c) ? "coppaitalia" : /dfb/i.test(c) ? "dfbpokal" : /coupe de france/i.test(c) ? "coupedefrance" : /kupas|turkish cup/i.test(c) ? "turkiyekupasi" : "";
+  return key ? cupIcon(key) : lg ? lgFlag(lg) : "⚽"; };
 function ftCard(m) {
   const motm = typeof m.motm === "string" ? m.motm : (m.motm || {}).name || "";
   const goals = m.events.filter(e => /goal/.test(e.t)), win = m.score.home > m.score.away ? "home" : m.score.away > m.score.home ? "away" : "";
@@ -175,9 +179,9 @@ function ftCard(m) {
     <span class="ft-bg${hero ? "" : " none"}"${hero ? ` style="background-image:url('${esc(hero.img)}')"` : ""}>${hero ? "" : `<span class="ft-wm">${crest(side === "away" ? m.away : m.home)}</span>`}</span>
     <span class="ft-top"><span class="ft-comp">${esc(m.comp)}</span><span class="ft-date">${date(m.t)}</span></span>
     ${motm ? `<span class="ft-potm">★ ${esc(ftShort(motm))}</span>` : ""}
-    <span class="ft-box"><span class="ft-row"><span class="ft-team">${crest(m.home)}<b>${esc(ftAbbr(m.home))}</b></span>
+    <span class="ft-box" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}"><span class="ft-logo">${ftCompLogo(m.comp)}</span><span class="ft-row"><span class="ft-team">${crest(m.home)}<b title="${esc(m.home)}">${esc(m.home)}</b></span>
       <span class="ft-mid"><span class="ft-score">${m.score.home}<i>-</i>${m.score.away}</span><small>FULL-TIME</small></span>
-      <span class="ft-team">${crest(m.away)}<b>${esc(ftAbbr(m.away))}</b></span></span>
+      <span class="ft-team">${crest(m.away)}<b title="${esc(m.away)}">${esc(m.away)}</b></span></span>
       <span class="ft-ev"><ul class="h">${line("home")}</ul><ul class="a">${line("away")}</ul></span></span></a>`;
 }
 const latestStats = () => { const ks = Object.keys(D.stats || {}); return ks.length ? [ks[ks.length - 1], (D.stats[ks[ks.length - 1]] || []).filter(r => !(findP(r.name) || {}).npc)] : [null, []]; };

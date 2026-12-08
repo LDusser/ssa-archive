@@ -2224,5 +2224,19 @@
     "Players page: a third view called Cards, which shows every OC as their base Ultimate Team card. Your choice of view is remembered in Settings"
    ]
   ]
+ },
+ {
+  "v": "15.8.11",
+  "title": "Full-time cards",
+  "items": [
+   [
+    "improved",
+    "Full-time cards on Home: the competition's logo sits in the middle of the top line, and the frame is drawn in each team's colour, home on the left and away on the right"
+   ],
+   [
+    "improved",
+    "Full-time cards: full club names, crests and score lined up, scorer lists centred, and placeholder scorers shown as NPC"
+   ]
+  ]
  }
 ]

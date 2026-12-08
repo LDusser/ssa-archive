@@ -3101,3 +3101,21 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .plc-grid.cards{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:16px 10px;justify-items:center}
 .plc-fut{display:block;text-decoration:none;transition:transform .2s}.plc-fut:hover{transform:translateY(-4px)}
 .plc-grid.cards>.plc{width:176px}
+/* full-time box: a line in each team's colour, the competition logo breaking the top line */
+.ft-box{position:relative;border:0!important;background:linear-gradient(180deg,rgba(8,9,14,.15),rgba(8,9,14,.55));border-radius:18px 18px 0 0;padding:26px 14px 14px;margin:0 14px 0}
+.ft-box::before,.ft-box::after{content:"";position:absolute;top:0;bottom:0;width:calc(50% - 26px);border-top:2px solid;pointer-events:none}
+.ft-box::before{left:0;border-left:2px solid;border-color:var(--hc);border-top-left-radius:18px}
+.ft-box::after{right:0;border-right:2px solid;border-color:var(--ac);border-top-right-radius:18px}
+.ft-logo{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:40px;height:40px;display:grid;place-items:center;font-size:22px}
+.ft-logo .lg-logo,.ft-logo img{width:36px!important;height:36px!important;object-fit:contain;padding:3px;border-radius:9px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.ft-team{min-width:0}.ft-team b{font:900 13px/1.15 var(--disp)!important;letter-spacing:.03em;text-transform:uppercase;text-align:center;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ft-row{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important}
+.ft{padding-bottom:0}
+.ft-row{align-items:start!important}
+.ft-team{gap:8px}.ft-team .crest,.ft-team img.crest.logo{width:58px!important;height:58px!important;margin:0!important;object-fit:contain}
+.ft-mid{gap:4px}.ft-score{height:58px;line-height:58px!important;font-variant-numeric:tabular-nums;justify-content:center}
+.ft-ev{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:0 14px}
+.ft-ev li{overflow:hidden}.ft-ev .h li{justify-content:flex-end}.ft-ev .a li{justify-content:flex-start}
+.ft-who{min-width:0}
+.ft-box{box-sizing:border-box;width:auto;min-width:0}
+.ft-top,.ft-potm{box-sizing:border-box}
