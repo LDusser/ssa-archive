@@ -74,27 +74,37 @@ function sticker(p) {
 }
 // title odds: play out the rest of the season 5,000 times from points per game and goal difference per game
 const _odds = {};
-function titleOdds(l) {
-  const T = D.tables[l] || [], key = l + "|" + (D.built || "") + "|" + T.map(r => r.PTS + "/" + r.P).join(","); if (_odds[key]) return _odds[key];
-  if (!T.some(r => r.P)) return {};
-  const n = T.length, tot = {"Premier League": 38, "La Liga": 38, "Serie A": 38, "Bundesliga": 34, "Ligue 1": 34, "Süperlig": 34}[l] || Math.max(...T.map(r => r.P || 0)), out = {}; if (n < 2) return out;
+const LEAGUE_GAMES = {"Premier League": 38, "La Liga": 38, "Serie A": 38, "Bundesliga": 34, "Ligue 1": 34, "Süperlig": 34};
+const LEAGUE_INFO = {"Premier League": ["England", "🏴"], "La Liga": ["Spain", "🇪🇸"], "Serie A": ["Italy", "🇮🇹"], "Bundesliga": ["Germany", "🇩🇪"], "Ligue 1": ["France", "🇫🇷"], "Süperlig": ["Türkiye", "🇹🇷"]};
+// play out the rest of a league season 5,000 times: title, top four, expected points and the likely range for every club
+const _sims = {};
+function seasonSim(l) {
+  const T0 = D.tables[l] || [], mp = Math.max(0, ...T0.map(r => r.P || 0)), T = T0.filter(r => r.P || !mp);   // clubs added on the site without games yet sit out
+  const key = l + "|" + (D.built || "") + "|" + T.map(r => r.PTS + "/" + r.P).join(","); if (_sims[key]) return _sims[key];
+  const n = T.length, tot = LEAGUE_GAMES[l] || mp, out = {teams: {}, gw: mp, tot, n, done: false};
+  if (!n || !mp) return (_sims[key] = out);
   const rem = T.map(r => Math.max(0, tot - (r.P || 0))), top = Math.max(...T.map(r => r.PTS));
-  if (rem.every(x => !x)) { out[T[0].team] = 100; return (_odds[key] = out); }
-  const live = T.map((r, i) => r.PTS + 3 * rem[i] >= top);
   const pr = T.map(r => { const P = Math.max(1, r.P || 0), ppg = (r.PTS + 1.4 * 3) / (P + 3), q = .6 * ppg + .4 * (1.4 + (r.GD || 0) / P * .5);
     const d = .25, w = Math.min(.85, Math.max(.04, (q - d) / 3)); return [w, w + d]; });
   let seed = 0; for (const c of key) seed = (seed * 31 + c.charCodeAt(0)) | 0;
   const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const wins = new Array(n).fill(0), N = 5000;
-  for (let k = 0; k < N; k++) { let best = -1, bp = -1, bg = -1e9;
-    for (let i = 0; i < n; i++) { if (!live[i]) continue; let p = T[i].PTS, g = T[i].GD || 0;
+  const N = rem.every(x => !x) ? 1 : 5000, title = new Array(n).fill(0), t4 = new Array(n).fill(0), last = new Array(n).fill(0), sum = new Array(n).fill(0), pos = T.map(() => new Array(n).fill(0)), all = T.map(() => []);
+  for (let k = 0; k < N; k++) { const fin = T.map((r, i) => { let p = r.PTS, g = r.GD || 0;
       for (let j = 0; j < rem[i]; j++) { const x = rnd(); if (x < pr[i][0]) { p += 3; g += 1; } else if (x < pr[i][1]) p += 1; else g -= 1; }
-      if (p > bp || (p === bp && g > bg)) { best = i; bp = p; bg = g; } }
-    wins[best]++; }
-  T.forEach((r, i) => { out[r.team] = !live[i] ? "out" : wins[i] / N * 100; });
-  // clinched: nobody else can catch them
-  const L = T[0]; if (T.slice(1).every((r, i) => r.PTS + 3 * rem[i + 1] < L.PTS)) out[L.team] = 100;
-  return (_odds[key] = out);
+      sum[i] += p; if (k % 10 === 0) all[i].push(p); return [i, p, g]; }).sort((a, b) => b[1] - a[1] || b[2] - a[2]);
+    fin.forEach(([i], place) => { pos[i][place]++; if (place === 0) title[i]++; if (place < 4) t4[i]++; if (place === n - 1) last[i]++; }); }
+  T.forEach((r, i) => { const a = all[i].sort((x, y) => x - y), q = f => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * f))] : r.PTS;
+    out.teams[r.team] = {title: title[i] / N * 100, top4: t4[i] / N * 100, last: last[i] / N * 100, exp: sum[i] / N, lo: q(.1), hi: q(.9), max: r.PTS + 3 * rem[i], rem: rem[i],
+      live: r.PTS + 3 * rem[i] >= top, pos: pos[i].map(x => x / N * 100)}; });
+  const L = T[0]; if (T.slice(1).every((r, i) => r.PTS + 3 * rem[i + 1] < L.PTS)) { out.clinched = L.team; Object.values(out.teams).forEach(t => t.title = 0); out.teams[L.team].title = 100; }
+  out.done = rem.every(x => !x);
+  return (_sims[key] = out);
+}
+function titleOdds(l) {   // {club: % or "out"} for the home page
+  const S = seasonSim(l), o = {}; if (!S.gw) return o;
+  if (S.done) { o[(D.tables[l] || [])[0].team] = 100; return o; }
+  for (const [t, x] of Object.entries(S.teams)) o[t] = !x.live ? "out" : x.title;
+  return o;
 }
 function crest(name) {
   const cc = clubByName[norm(name)];
@@ -554,14 +564,78 @@ function favClub() {
   <div class="strip">${squad.slice(0, 8).map(sticker).join("")}</div></div>`;
 }
 
+/* ---------------- League tables: Europe overview and a page per league ---------------- */
+const lgStatus = (l, S) => { const T = D.tables[l] || []; if (!S.gw) return ["Not started", "mute"]; if (S.done) return ["Season over", "mute"]; if (S.clinched) return ["Champions crowned", "gold"];
+  const o = Object.entries(S.teams).filter(([, x]) => x.title >= 1).sort((a, b) => b[1].title - a[1].title);
+  if (o.length && o[0][1].title >= 90) return ["Runaway leader", "hot"]; if (o.length >= 3 && o[2][1].title >= 10) return ["Three-way race", "warm"]; if (o.length >= 2 && o[1][1].title >= 20) return ["Two-horse race", "warm"]; return ["Leader in control", "cool"]; };
+const lpct = x => x >= 99.5 && x < 100 ? ">99%" : x > 0 && x < 1 ? "<1%" : Math.round(x) + "%";
+function lgRows(l) { const T0 = D.tables[l] || [], mp = Math.max(0, ...T0.map(r => r.P || 0)); return T0.filter(r => r.P || !mp); }
+function lgStats(l) { const [ss, rows] = latestStats(); return (rows || []).filter(r => r.league === l); }
+function lgChips(cur) { return `<nav class="lg-nav"><a class="${cur ? "" : "on"}" href="#/leagues">🌍 Overview</a>${LEAGUES.map(l => `<a class="${l === cur ? "on" : ""}" href="#/leagues/${slug(l)}"><span>${(LEAGUE_INFO[l] || ["", "🏆"])[1]}</span>${esc(l)}</a>`).join("")}</nav>`; }
+
 V.leagues = (lg) => {
-  const cur = LEAGUES.find(l => slug(l) === lg) || LEAGUES[0];
-  const arch = Object.keys(D.tables_archive || {});
-  return `<h1 class="page">League tables</h1><p class="sub">Season ${esc(D.season)}. The top four qualify for the Champions League.</p>
-  <div class="chips">${LEAGUES.map(l => `<a class="${l === cur ? "on" : ""}" href="#/leagues/${slug(l)}">${l}</a>`).join("")}</div>
-  <div class="card">${D.tables[cur] ? leagueTable(D.tables[cur]) : '<div class="empty">No table yet.</div>'}</div>
-  ${arch.map(s => D.tables_archive[s][cur] ? `<h2 class="sec">${esc(s)} final table</h2><div class="card">${leagueTable(D.tables_archive[s][cur])}</div>` : "").join("")}`;
+  if (lg) return lgPage(LEAGUES.find(l => slug(l) === lg) || LEAGUES[0]);
+  const L = LEAGUES.filter(l => (D.tables[l] || []).length), sims = Object.fromEntries(L.map(l => [l, seasonSim(l)]));
+  const all = L.flatMap(l => lgRows(l).filter(r => r.P).map(r => ({...r, l})));
+  const board = (title, sub, list, fmt) => `<div class="lgb"><h4>${title}<small>${sub}</small></h4>${list.slice(0, 5).map((r, i) => `<a class="lgb-r" href="#/leagues/${slug(r.l)}"><span class="lgb-n">${i + 1}</span>${crest(r.team)}<span class="lgb-t"><b>${esc(r.team)}</b><small>${esc(r.l)}</small></span><em>${fmt(r)}</em></a>`).join("")}</div>`;
+  const [ss, srows] = latestStats(), pl = (srows || []).filter(r => LEAGUES.includes(r.league));
+  const pboard = (title, key, fmt = v => v, min = 0) => `<div class="lgb"><h4>${title}<small>${esc(ss || "")} · all leagues</small></h4>${pl.filter(r => r[key] && r.apps >= min).sort((a, b) => b[key] - a[key] || a.apps - b.apps).slice(0, 5).map((r, i) => `<a class="lgb-r" href="#/player/${encodeURIComponent((findP(r.name) || {}).id || r.name)}"><span class="lgb-n">${i + 1}</span>${crest(r.club)}<span class="lgb-t"><b>${esc(r.name)}</b><small>${esc(r.club)} · ${esc(r.league)}</small></span><em>${fmt(r[key])}</em></a>`).join("")}</div>`;
+  const fav = L.map(l => { const S = sims[l], t = (D.tables[l] || [])[0]; return t ? {l, team: t.team, o: S.clinched ? 100 : (S.teams[t.team] || {}).title || 0} : null; }).filter(Boolean).sort((a, b) => b.o - a.o);
+  return `<section class="lg-hero"><div class="lg-hero-t"><small>Season ${esc(D.season)}</small><h1>Europe's leagues</h1><p>Every table in SSA, the title races, the odds and the numbers behind them. The odds come from playing out the rest of each season 5,000 times.</p></div>
+    <div class="lg-strip">${L.map(l => { const S = sims[l], t = (D.tables[l] || [])[0], o = S.clinched ? 100 : (S.teams[t.team] || {}).title || 0, p = S.tot ? S.gw / S.tot : 0;
+      return `<a class="lg-tile" href="#/leagues/${slug(l)}" style="--tc:${clubColor(t.team)}"><span class="lg-flag">${(LEAGUE_INFO[l] || ["", "🏆"])[1]}</span><b>${esc(l)}</b>
+        <span class="lg-ring" style="--p:${p * 100}"><i>${S.gw}</i><small>/${S.tot}</small></span><span class="lg-lead">${crest(t.team)}<span><small>Leader</small><b>${esc(t.team)}</b></span><em>${S.clinched ? "🏆" : lpct(o)}</em></span></a>`; }).join("")}</div></section>
+  ${lgChips("")}
+  <h2 class="sec">Title races</h2>
+  <div class="lg-races">${L.map(l => { const S = sims[l], T = lgRows(l), [st, sc] = lgStatus(l, S), top = T[0], sp = lgStats(l).filter(r => r.goals).sort((a, b) => b.goals - a.goals)[0];
+    return `<article class="lgr" style="--tc:${clubColor(top.team)}"><header><a href="#/leagues/${slug(l)}"><span>${(LEAGUE_INFO[l] || ["", "🏆"])[1]}</span><b>${esc(l)}</b></a><span class="lg-st ${sc}">${st}</span></header>
+      <table class="lgr-t"><thead><tr><th></th><th>Club</th><th class="n">Pts</th><th class="n">Title</th><th class="n">Top 4</th></tr></thead><tbody>${T.slice(0, 5).map((r, i) => { const x = S.teams[r.team] || {};
+        return `<tr><td class="n">${i + 1}</td><td><span class="cc-in">${crest(r.team)}${cLink(r.team)}</span></td><td class="n"><b>${r.PTS}</b></td><td class="n"><span class="odd t" style="--w:${x.title || 0}%">${x.live === false ? "–" : lpct(x.title || 0)}</span></td><td class="n"><span class="odd f" style="--w:${x.top4 || 0}%">${lpct(x.top4 || 0)}</span></td></tr>`; }).join("")}</tbody></table>
+      <footer>${sp ? `<span>👟 ${pLink(sp.name)} <b>${sp.goals}</b></span>` : "<span></span>"}<a href="#/leagues/${slug(l)}">Full table →</a></footer></article>`; }).join("")}</div>
+  <h2 class="sec">Who's winning what</h2>
+  <div class="lg-fav">${fav.map(f => `<a class="lg-favr" href="#/leagues/${slug(f.l)}" style="--tc:${clubColor(f.team)}">${crest(f.team)}<span><b>${esc(f.team)}</b><small>${esc(f.l)}</small></span><span class="lg-favbar"><i style="width:${f.o}%"></i></span><em>${f.o >= 100 ? "Champions" : lpct(f.o)}</em></a>`).join("")}</div>
+  <h2 class="sec">Across Europe</h2>
+  <div class="lg-boards">
+    ${board("Most points per game", "every league", all.slice().sort((a, b) => b.PTS / b.P - a.PTS / a.P), r => (r.PTS / r.P).toFixed(2))}
+    ${board("Best attack", "goals per game", all.slice().sort((a, b) => b.GF / b.P - a.GF / a.P), r => (r.GF / r.P).toFixed(2))}
+    ${board("Meanest defence", "goals against per game", all.slice().sort((a, b) => a.GA / a.P - b.GA / b.P), r => (r.GA / r.P).toFixed(2))}
+    ${board("Biggest goal difference", "", all.slice().sort((a, b) => b.GD - a.GD), r => (r.GD > 0 ? "+" : "") + r.GD)}
+    ${pboard("Golden Boot", "goals")}${pboard("Most assists", "assists")}</div>
+  <h2 class="sec">League by league</h2>
+  <div class="lg-cmp scroll"><table class="tbl"><thead><tr><th>League</th><th class="n">Played</th><th class="n">Goals per game</th><th>Leader</th><th class="n">Gap at the top</th><th class="n">Title odds</th></tr></thead><tbody>${L.map(l => { const T = lgRows(l), S = sims[l], g = T.reduce((a, r) => a + (r.GF || 0), 0), p = T.reduce((a, r) => a + (r.P || 0), 0);
+    return `<tr><td><a href="#/leagues/${slug(l)}">${(LEAGUE_INFO[l] || ["", ""])[1]} ${esc(l)}</a></td><td class="n">${S.gw}/${S.tot}</td><td class="n">${p ? (g / p * 2).toFixed(2) : "–"}</td><td><span class="cc-in">${crest(T[0].team)} ${cLink(T[0].team)}</span></td><td class="n">${T[1] ? T[0].PTS - T[1].PTS : "–"} pts</td><td class="n">${S.clinched ? "🏆" : lpct((S.teams[T[0].team] || {}).title || 0)}</td></tr>`; }).join("")}</tbody></table></div>`;
 };
+
+function lgPage(l) {
+  const T = lgRows(l), S = seasonSim(l), arch = Object.keys(D.tables_archive || {}), st = lgStats(l), [stt, sc] = lgStatus(l, S);
+  if (!T.length) return `${lgChips(l)}<div class="empty">No table for ${esc(l)} yet.</div>`;
+  const top = T[0], n = T.length, g = T.reduce((a, r) => a + (r.GF || 0), 0), p = T.reduce((a, r) => a + (r.P || 0), 0);
+  const maxP = Math.max(...T.map(r => (S.teams[r.team] || {}).hi || r.PTS), 1), minP = Math.min(...T.map(r => r.PTS));
+  const ld = (title, key, fmt = v => v, min = 0) => `<div class="lgb"><h4>${title}</h4>${st.filter(r => r[key] && r.apps >= min).sort((a, b) => b[key] - a[key] || a.apps - b.apps).slice(0, 5).map((r, i) => `<a class="lgb-r" href="#/player/${encodeURIComponent((findP(r.name) || {}).id || r.name)}"><span class="lgb-n">${i + 1}</span>${crest(r.club)}<span class="lgb-t"><b>${esc(r.name)}</b><small>${esc(r.club)}</small></span><em>${fmt(r[key])}</em></a>`).join("") || `<p class="hint">Nothing yet.</p>`}</div>`;
+  const zone = i => i === 0 ? "z-1" : i < 4 ? "z-ucl" : "";
+  return `${lgChips(l)}
+  <section class="lgp-head" style="--tc:${clubColor(top.team)}"><div class="lgp-t"><span class="lgp-flag">${(LEAGUE_INFO[l] || ["", "🏆"])[1]}</span><div><small>${esc((LEAGUE_INFO[l] || [""])[0])} · Season ${esc(D.season)}</small><h1>${esc(l)}</h1></div><span class="lg-st ${sc}">${stt}</span></div>
+    <div class="lgp-prog"><span>Gameweek <b>${S.gw}</b> of ${S.tot}</span><div><i style="width:${S.tot ? S.gw / S.tot * 100 : 0}%"></i></div><span>${Math.max(0, S.tot - S.gw)} to go</span></div>
+    <div class="lgp-sum">
+      <div class="lgp-k lead">${crest(top.team)}<span><small>Leader</small><b>${esc(top.team)}</b><em>${top.PTS} pts · ${S.clinched ? "Champions" : lpct((S.teams[top.team] || {}).title || 0) + " to win it"}</em></span></div>
+      <div class="lgp-k"><small>Gap to 2nd</small><b>${T[1] ? top.PTS - T[1].PTS : 0}</b><em>points</em></div>
+      <div class="lgp-k"><small>Goals per game</small><b>${p ? (g / p * 2).toFixed(2) : "–"}</b><em>in ${p / 2 | 0} games</em></div>
+      <div class="lgp-k"><small>Top scorer</small>${(() => { const x = st.filter(r => r.goals).sort((a, b) => b.goals - a.goals)[0]; return x ? `<b>${x.goals}</b><em>${pLink(x.name)}</em>` : "<b>–</b>"; })()}</div></div></section>
+  <div class="card lgp-table"><div class="scroll"><table class="tbl lgt"><thead><tr><th class="pos">#</th><th>Club</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GF</th><th class="n">GA</th><th class="n">GD</th><th class="n">Pts</th><th class="n" title="Average final points in the simulations">Proj.</th><th class="n">Title</th><th class="n">Top 4</th></tr></thead><tbody>
+    ${(D.tables[l] || []).map((r, i) => { const x = S.teams[r.team] || {}; if (!r.P && S.gw) return `<tr class="lgt-new"><td class="pos"><span>–</span></td><td class="clubcell"><span class="cc-in">${crest(r.team)}<span class="cc-name">${cLink(r.team)}</span></span></td><td class="n mute" colspan="11">No league games on record yet</td></tr>`; return `<tr class="${zone(i)}${SET.club && norm(r.team) === norm(SET.club) ? " fav" : ""}"><td class="pos"><span>${i + 1}</span></td><td class="clubcell"><span class="cc-in">${crest(r.team)}<span class="cc-name">${cLink(r.team)}</span></span></td>
+      <td class="n">${r.P}</td><td class="n">${r.W}</td><td class="n">${r.D}</td><td class="n">${r.L}</td><td class="n">${r.GF}</td><td class="n">${r.GA}</td><td class="n gd ${r.GD > 0 ? "up" : r.GD < 0 ? "dn" : ""}">${r.GD > 0 ? "+" : ""}${r.GD}</td><td class="n pts">${r.PTS}</td>
+      <td class="n mute">${x.exp ? Math.round(x.exp) : "–"}</td><td class="n"><span class="odd t" style="--w:${x.title || 0}%">${x.live === false ? "Out" : lpct(x.title || 0)}</span></td><td class="n"><span class="odd f" style="--w:${x.top4 || 0}%">${lpct(x.top4 || 0)}</span></td></tr>`; }).join("")}</tbody></table></div>
+    <p class="lgt-key"><span><i class="k1"></i>Leader</span><span><i class="k2"></i>Champions League places</span><span class="mute">Proj. = average final points over 5,000 simulated finishes</span></p></div>
+  ${S.done ? "" : `<div class="grid g2 lgp-two">
+    <div class="card"><h3>Where they'll finish</h3><p class="hint" style="margin:0 0 10px">Chance of finishing in each place. Darker means more likely.</p><div class="scroll"><table class="lgh"><thead><tr><th></th>${T.map((_, i) => `<th>${i + 1}</th>`).join("")}</tr></thead><tbody>
+      ${T.map(r => { const x = S.teams[r.team] || {pos: []}; return `<tr><th>${crest(r.team)}<span>${esc(r.team)}</span></th>${T.map((_, i) => { const v = x.pos[i] || 0; return `<td style="--a:${Math.min(1, v / 70)}" title="${esc(r.team)}: ${lpct(v)} to finish ${i + 1}">${v >= 1 ? Math.round(v) : ""}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div></div>
+    <div class="card"><h3>Points by the end</h3><p class="hint" style="margin:0 0 10px">The bar runs from a bad run-in to a great one (the middle 80% of simulations). The dot is the average, the line is where they are now.</p>
+      <div class="lgpp">${T.map(r => { const x = S.teams[r.team] || {}, X = v => (v - minP) / Math.max(1, maxP - minP) * 100;
+        return `<div class="lgpp-r"><span class="lgpp-n">${crest(r.team)}<b>${esc(r.team)}</b></span><span class="lgpp-b"><i class="now" style="left:${X(r.PTS)}%"></i><i class="rng" style="left:${X(x.lo || r.PTS)}%;width:${X(x.hi || r.PTS) - X(x.lo || r.PTS)}%;background:${clubColor(r.team)}"></i><i class="dot" style="left:${X(x.exp || r.PTS)}%"></i></span><em>${Math.round(x.lo || r.PTS)}–${Math.round(x.hi || r.PTS)}</em></div>`; }).join("")}</div></div></div>`}
+  <h2 class="sec">${esc(l)} leaders</h2>
+  <div class="lg-boards">${ld("Goals", "goals")}${ld("Assists", "assists")}${ld("Average rating", "rating", v => v.toFixed(2), 10)}${ld("Clean sheets", "cs")}</div>
+  ${arch.filter(s => D.tables_archive[s][l]).length ? `<h2 class="sec">Past seasons</h2>${arch.filter(s => D.tables_archive[s][l]).reverse().map(s => `<details class="card lg-past"><summary><b>${esc(s)}</b> · Champions: ${crest(D.tables_archive[s][l][0].team)} ${esc(D.tables_archive[s][l][0].team)}</summary>${leagueTable(D.tables_archive[s][l])}</details>`).join("")}` : ""}`;
+}
 
 V.clubs = () => {
   const by = {};

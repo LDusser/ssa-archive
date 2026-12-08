@@ -1962,5 +1962,27 @@
     "Real-life shirts for every SSA club and national team: their real colours and patterns (Barcelona stripes, Croatia checks, Monaco's diagonal and more) redone with SSA sponsors and fonts. Teams wear them in sims until someone designs their own, and the shirt editor has a Use these button"
    ]
   ]
+ },
+ {
+  "v": "15.4.0",
+  "title": "League tables, rebuilt",
+  "items": [
+   [
+    "new",
+    "League tables overview: Europe's leagues with each league's gameweek, leader and title odds, every title race with title and top-four odds, who's winning what, cross-league leaderboards (points per game, attack, defence, goal difference, Golden Boot, assists) and a league-by-league comparison"
+   ],
+   [
+    "new",
+    "A page for every league: gameweek progress, the leader, gap to second, goals per game and top scorer, then the table with projected points, title odds and top-four odds"
+   ],
+   [
+    "new",
+    "Where they'll finish: the chance of every club ending up in every place, plus a points-by-the-end chart showing each club's likely final points range"
+   ],
+   [
+    "new",
+    "League leaders for goals, assists, average rating and clean sheets, and past seasons' final tables with their champions"
+   ]
+  ]
  }
 ]
