@@ -295,7 +295,7 @@ function bestFits(p) {
     const team = ((f.sa - 70) * 4 + (lgSize > 1 ? (1 - (lgRank - 1) / (lgSize - 1)) * 30 : 15)) * role;
     const impact = f.sa - f.sb;
     const need = starts && !f.replaced ? 12 : starts && f.replaced && r - f.replaced[1] >= 5 ? 6 : 0;     // fills a hole (an NPC slot) or is a clear upgrade
-    const overall = indiv * .45 + team * .3 + impact * 9 + need + (afford ? 0 : -15);
+    const overall = indiv * .45 + team * .3 + Math.max(-2, Math.min(impact, 2.5)) * 8 + need + (afford ? 0 : -15);   // one signing rarely lifts a side by more than a couple of points, so a club full of holes can't win every list
     return {c, f, starts, pos, r, mark, rank, depthN: depth.length, fresh, lgRank, lgSize, afford, indiv, team, impact, overall};
   });
 }
@@ -4648,12 +4648,12 @@ function bulkRun() {
   if (!ps.length) { out.innerHTML = `<p class="hint">None of your OCs match that filter.</p>`; return; }
   const key = {overall: "overall", team: "team", indiv: "indiv", impact: "impact", afford: "overall"}[PROF.sort];
   out.innerHTML = `<div class="bulk" id="bk-list"></div><p class="hint" id="bk-prog">Checking 0 of ${ps.length}…</p>`;
-  let i = 0; const run = PROF.run = Symbol(), used = {};
+  let i = 0; const run = PROF.run = Symbol(), used = {}, usedPos = {};
   const step = () => {
     if (PROF.run !== run || !$("#bk-list")) return;
-    const pen = x => (used[x.c.id] || 0) * (key === "overall" ? 15 : key === "team" ? 10 : 4);
+    const pen = x => (used[x.c.id] || 0) * (key === "overall" ? 30 : key === "team" ? 22 : key === "indiv" ? 12 : 4) + (usedPos[x.c.id + "|" + x.pos] ? (key === "impact" ? 3 : 25) : 0);
     const p = ps[i], rows = bestFits(p).filter(x => PROF.sort !== "afford" || x.afford).sort((a, b) => (b[key] - pen(b)) - (a[key] - pen(a))).slice(0, 3);
-    rows.forEach(x => used[x.c.id] = (used[x.c.id] || 0) + 1);
+    rows.forEach((x, k) => { used[x.c.id] = (used[x.c.id] || 0) + (k === 0 ? 1.4 : .7); if (k === 0 && x.starts) usedPos[x.c.id + "|" + x.pos] = 1; });
     const tag = x => x.starts ? (x.f.v[1] === "Starts" ? `<span class="vt first">Starts</span>` : `<span class="vt rotation">Rotation</span>`) : x.f.v[1] === "The Foden trap" ? `<span class="vt trap">Foden trap</span>` : `<span class="vt backup">Backup</span>`;
     $("#bk-list").insertAdjacentHTML("beforeend", `<div class="bulk-row"><div class="bulk-p">${sticker(p)}<div><b>${esc(p.name)}</b><small>${p.ovr} ${esc(p.pos)} · ${esc(p.club)}</small><a class="ghostlink" href="#/fit/${encodeURIComponent(p.id)}/best" style="margin:0">All clubs</a></div></div>
       <ol class="bulk-fits">${rows.map(x => `<li><a href="#/fit/${encodeURIComponent(p.id)}/${encodeURIComponent(x.c.id)}">${crest(x.c.name)}<span><b>${esc(x.c.name)}</b> ${tag(x)}<small>${x.starts ? `starts at ${x.pos} (${x.r})` : `${x.pos} ${x.r ?? ""}, #${x.rank} there`} · team ${x.f.sb.toFixed(1)} → ${x.f.sa.toFixed(1)}${x.afford ? "" : ` · <span class="neg">can't afford</span>`}</small></span></a></li>`).join("") || `<li class="hint">No club fits.</li>`}</ol></div>`);
