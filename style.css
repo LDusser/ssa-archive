@@ -3169,3 +3169,4 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .act-ctl .fld{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.act-ctl input[type=range]{width:100%}
 .act-ctl .opt{align-self:flex-start}
 .act-empty[hidden],.act-img[hidden]{display:none!important}
+.plc-foot .plc-tag{position:static;order:-1;align-self:flex-start;margin-bottom:3px}

@@ -79,8 +79,7 @@ function pcard(p) {
   return `<a class="plc plc-${t}${mine_ ? " mine" : ""}${p.retired ? " ret" : ""}" style="--clubc:${clubColor(p.club)}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}">
     <span class="plc-art${p.img ? "" : " none"}"${p.img ? ` style="background-image:url('${esc(p.img)}')"` : ""}>${p.img ? "" : `<span class="plc-ini">${esc(ini)}</span>${fa ? "" : `<span class="plc-wm">${crest(p.club)}</span>`}`}</span>
     <span class="plc-top"><span class="plc-ovr"><b>${p.ovr ?? "–"}</b><small>${esc(p.pos || "")}</small></span><span class="plc-nat">${natSplit(p.nation).slice(0, 2).map(n => flagImg(n)).join("")}</span></span>
-    ${mine_ ? `<span class="plc-tag you">Yours</span>` : p.retired ? `<span class="plc-tag">Retired</span>` : p.for_sale ? `<span class="plc-tag sale">For sale</span>` : ""}
-    <span class="plc-foot"><b>${esc(p.name)}</b><span class="plc-club">${fa ? "🆓" : crest(p.club)}<span>${esc(p.club || "Free Agent")}</span></span></span></a>`;
+    <span class="plc-foot">${mine_ ? `<span class="plc-tag you">Yours</span>` : p.retired ? `<span class="plc-tag">Retired</span>` : p.for_sale ? `<span class="plc-tag sale">For sale</span>` : ""}<b>${esc(p.name)}</b><span class="plc-club">${fa ? "🆓" : crest(p.club)}<span>${esc(p.club || "Free Agent")}</span></span></span></a>`;
 }
 // title odds: play out the rest of the season 5,000 times from points per game and goal difference per game
 const _odds = {};
