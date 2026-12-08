@@ -3990,15 +3990,31 @@ function matchKits(home, away) {
   let ak = A.home; if (dist(H.home.c1, ak.c1) < 140) ak = dist(H.home.c1, A.away.c1) >= 140 || !A.third ? A.away : A.third;
   return [H.home, ak];
 }
-// shirt sponsors with their own logos (Wani is real; the others are made up for SSA)
+// shirt sponsors and kit makers (Wani is real; the rest are made up for SSA). mark: the small badge for the top left; draw: the full chest wordmark
+const WANI_MARK = (c, id, w = 12) => `<defs><mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${w * 1.133}"><image href="sponsor-wani.png" width="${w}" height="${w * 1.133}"/></mask></defs><rect width="${w}" height="${w * 1.133}" fill="${c}" mask="url(#${id}m)"/>`;
+const SF = "'Big Shoulders Display',Impact,sans-serif";
 const SPONSORS = {
-  wani: {name: "Wani", sub: "", draw: (c, id) => `<defs><mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="12" height="13.6"><image href="sponsor-wani.png" width="12" height="13.6"/></mask></defs><rect width="12" height="13.6" fill="${c}" mask="url(#${id}m)"/><text x="15" y="11" font-family="'Big Shoulders Display',Impact,sans-serif" font-weight="900" font-size="12.5" letter-spacing="1.2" fill="${c}">WANI</text>`, w: 58, h: 14},
-  voltra: {name: "Voltra Energy", draw: c => `<path d="M7 0 L13.5 3.75 L13.5 11.25 L7 15 L0.5 11.25 L0.5 3.75Z" fill="none" stroke="${c}" stroke-width="1.6"/><path d="M8 2.6 L4 8.4 L6.8 8.4 L5.8 12.6 L10 6.6 L7.2 6.6Z" fill="${c}"/><text x="17" y="11.6" font-family="'Big Shoulders Display',Impact,sans-serif" font-style="italic" font-weight="900" font-size="12.5" letter-spacing=".4" fill="${c}">VOLTRA</text>`, w: 74, h: 15},
-  novair: {name: "Novair", draw: c => `<path d="M0 10 C6 9 11 4 22 1 C16 5 12 9 9 13 C7 11 4 10.4 0 10Z" fill="${c}"/><path d="M10 13.6 C14 10 19 8 25 7.4 C20 9.6 16.6 12 14.6 14.6Z" fill="${c}" opacity=".7"/><text x="27" y="12" font-family="'Big Shoulders Display',Impact,sans-serif" font-weight="800" font-size="11.5" letter-spacing="2" fill="${c}">NOVAIR</text>`, w: 86, h: 15},
-  halden: {name: "Halden Bank", draw: c => `<path d="M0 5 L6 1 L12 5 L12 7.2 L6 3.2 L0 7.2Z M0 9.4 L6 5.4 L12 9.4 L12 11.6 L6 7.6 L0 11.6Z M0 13.8 L6 9.8 L12 13.8 L12 16 L6 12 L0 16Z" fill="${c}"/><text x="15.5" y="10.4" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="10.5" letter-spacing="1.4" fill="${c}">HALDEN</text><text x="15.8" y="16" font-family="Arial,sans-serif" font-weight="700" font-size="4.2" letter-spacing="2.4" fill="${c}">BANK</text>`, w: 68, h: 16}};
+  wani: {name: "Wani", mark: (c, id) => WANI_MARK(c, id + "k", 14), mw: 14, mh: 15.9,
+    draw: (c, id) => `${WANI_MARK(c, id, 12)}<text x="15" y="11" font-family="${SF}" font-weight="900" font-size="12.5" letter-spacing="1.2" fill="${c}">WANI</text>`, w: 58, h: 14},
+  voltra: {name: "Voltra Energy", mark: c => `<path d="M7 0 L13.5 3.75 L13.5 11.25 L7 15 L0.5 11.25 L0.5 3.75Z" fill="none" stroke="${c}" stroke-width="1.6"/><path d="M8 2.6 L4 8.4 L6.8 8.4 L5.8 12.6 L10 6.6 L7.2 6.6Z" fill="${c}"/>`, mw: 14, mh: 15,
+    draw: c => `${SPONSORS.voltra.mark(c)}<text x="17" y="11.6" font-family="${SF}" font-style="italic" font-weight="900" font-size="12.5" letter-spacing=".4" fill="${c}">VOLTRA</text>`, w: 74, h: 15},
+  novair: {name: "Novair", mark: c => `<path d="M0 10 C6 9 11 4 22 1 C16 5 12 9 9 13 C7 11 4 10.4 0 10Z" fill="${c}"/><path d="M10 13.6 C14 10 19 8 25 7.4 C20 9.6 16.6 12 14.6 14.6Z" fill="${c}" opacity=".7"/>`, mw: 25, mh: 15,
+    draw: c => `${SPONSORS.novair.mark(c)}<text x="27" y="12" font-family="${SF}" font-weight="800" font-size="11.5" letter-spacing="2" fill="${c}">NOVAIR</text>`, w: 86, h: 15},
+  halden: {name: "Halden Bank", mark: c => `<path d="M0 5 L6 1 L12 5 L12 7.2 L6 3.2 L0 7.2Z M0 9.4 L6 5.4 L12 9.4 L12 11.6 L6 7.6 L0 11.6Z M0 13.8 L6 9.8 L12 13.8 L12 16 L6 12 L0 16Z" fill="${c}"/>`, mw: 12, mh: 16,
+    draw: c => `${SPONSORS.halden.mark(c)}<text x="15.5" y="10.4" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="10.5" letter-spacing="1.4" fill="${c}">HALDEN</text><text x="15.8" y="16" font-family="Arial,sans-serif" font-weight="700" font-size="4.2" letter-spacing="2.4" fill="${c}">BANK</text>`, w: 68, h: 16},
+  orbitel: {name: "Orbitel", mark: c => `<circle cx="7" cy="7.5" r="3.2" fill="${c}"/><ellipse cx="7" cy="7.5" rx="7" ry="2.6" fill="none" stroke="${c}" stroke-width="1.3" transform="rotate(-25 7 7.5)"/>`, mw: 14, mh: 15,
+    draw: c => `${SPONSORS.orbitel.mark(c)}<text x="17" y="11.5" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="11.5" letter-spacing=".2" fill="${c}">orbitel</text>`, w: 58, h: 15},
+  kaiju: {name: "Kaiju Games", mark: c => `<path d="M1 14 L1 6 L4 2 L5.5 6 L7 1 L8.5 6 L10 2 L13 6 L13 14 L9 14 L9 10 L5 10 L5 14Z" fill="${c}"/>`, mw: 14, mh: 15,
+    draw: c => `${SPONSORS.kaiju.mark(c)}<text x="17" y="10" font-family="${SF}" font-weight="900" font-size="11" letter-spacing="1.6" fill="${c}">KAIJU</text><text x="17.4" y="15.4" font-family="Arial,sans-serif" font-weight="700" font-size="4.4" letter-spacing="2.6" fill="${c}">GAMES</text>`, w: 54, h: 16},
+  aurelia: {name: "Aurelia Motors", mark: c => `<path d="M7 1 L13 14 L10.2 14 L7 6.6 L3.8 14 L1 14Z" fill="${c}"/><rect x="4.2" y="9.6" width="5.6" height="1.6" fill="${c}"/>`, mw: 14, mh: 15,
+    draw: c => `${SPONSORS.aurelia.mark(c)}<text x="17" y="10.6" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="700" font-size="11" letter-spacing=".6" fill="${c}">Aurelia</text><text x="17.4" y="15.6" font-family="Arial,sans-serif" font-weight="700" font-size="4" letter-spacing="2.4" fill="${c}">MOTORS</text>`, w: 62, h: 16}};
 function sponsorMark(key, color, cx, cy, maxW, id) {
   const S = SPONSORS[key]; if (!S) return ""; const sc = Math.min(maxW / S.w, 1.6);
   return `<g transform="translate(${cx - S.w * sc / 2} ${cy - S.h * sc / 2}) scale(${sc})">${S.draw(color, id)}</g>`;
+}
+function makerMark(key, color, cx, cy, size, id) {   // small badge, top left of the chest
+  const S = SPONSORS[key]; if (!S) return ""; const sc = size / Math.max(S.mw, S.mh);
+  return `<g transform="translate(${cx - S.mw * sc / 2} ${cy - S.mh * sc / 2}) scale(${sc})">${S.mark(color, id)}</g>`;
 }
 let KITN = 0;
 function shirtSvg(k, o = {}) {
@@ -4020,7 +4036,8 @@ function shirtSvg(k, o = {}) {
   const txt = back ? `${name ? `<text x="60" y="40" text-anchor="middle" font-family="${esc(font)}" font-size="${name.length > 9 ? 9 : 11}" font-weight="${/Kit'|'Kit /.test(font) ? 400 : 700}" letter-spacing="1" fill="${k.num || c2}">${esc(name)}</text>` : ""}
       ${num ? `<text x="60" y="${name ? 92 : 86}" text-anchor="middle" font-family="${esc(font)}" font-size="${/Kit'|'Kit /.test(font) ? 50 : 46}" font-weight="${/Kit'|'Kit /.test(font) ? 400 : 800}" fill="${k.num || c2}" stroke="${kLum(k.num || c2) > .5 ? "rgba(0,0,0,.25)" : "rgba(255,255,255,.25)"}" stroke-width=".6">${esc(num)}</text>` : ""}`
     : `${k.spon && SPONSORS[k.spon] ? sponsorMark(k.spon, k.num || c2, 60, 62, 46, id) : k.sponsor ? `<text x="60" y="66" text-anchor="middle" font-family="'Big Shoulders Display',Impact,sans-serif" font-size="${k.sponsor.length > 12 ? 9 : 13}" font-weight="900" letter-spacing=".5" fill="${k.num || c2}">${esc(k.sponsor.toUpperCase())}</text>` : ""}
-      ${o.crest ? `<image href="${esc(o.crest)}" x="72" y="28" width="14" height="14"/>` : `<circle cx="79" cy="35" r="5" fill="${k.num || c2}" opacity=".85"/>`}${num && o.frontNum ? `<text x="41" y="40" text-anchor="middle" font-family="${esc(font)}" font-size="13" font-weight="${/Kit'|'Kit /.test(font) ? 400 : 800}" fill="${k.num || c2}">${esc(num)}</text>` : ""}`;
+      ${k.maker && SPONSORS[k.maker] ? makerMark(k.maker, k.num || c2, 41, 35, 10, id + "mk") : ""}
+      ${o.crest ? `<image href="${esc(o.crest)}" x="72" y="28" width="14" height="14"/>` : `<path d="M74 29 L84 29 L84 36 Q84 41 79 43 Q74 41 74 36Z" fill="${k.num || c2}" opacity=".9"/>`}${num && o.frontNum ? `<text x="41" y="40" text-anchor="middle" font-family="${esc(font)}" font-size="13" font-weight="${/Kit'|'Kit /.test(font) ? 400 : 800}" fill="${k.num || c2}">${esc(num)}</text>` : ""}`;
   return `<svg class="shirt" viewBox="0 0 120 124" width="${sz}" height="${sz * 124 / 120}" role="img" aria-label="${esc(o.label || "Shirt")}"><defs><clipPath id="${id}"><path d="${body}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
     <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".25" stop-color="#fff" stop-opacity=".08"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset=".8" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs>
     <g clip-path="url(#${id})"><rect width="120" height="130" fill="${c1}"/>${P}<path d="M2 42 L16 18 L32 10 L24 42 L24 52 L16 52Z" fill="${sl}"/><path d="M118 42 L104 18 L88 10 L96 42 L96 52 L104 52Z" fill="${sl}"/>
@@ -4048,19 +4065,22 @@ function bindKitEditor(form) {
   const col = (k, l) => `<label class="kc"><input type="color" data-kk="${k}" value="${toHex(cur[w][k])}"><span>${l}</span></label>`;
   const draw = () => {
     const k = cur[w], nm = box.querySelector(".kit-sn").value, no = box.querySelector(".kit-sno").value;
-    box.querySelector(".kit-prev").innerHTML = k ? `<figure>${shirtSvg(k, {size: 170, label: "Front"})}<figcaption>Front</figcaption></figure><figure>${shirtSvg(k, {back: true, name: nm, number: no, size: 170, label: "Back"})}<figcaption>Back</figcaption></figure>
+    const crestU = (clubByName[norm(team)] || {}).logo || "";
+    box.querySelector(".kit-prev").innerHTML = k ? `<figure>${shirtSvg(k, {size: 170, label: "Front", crest: crestU})}<figcaption>Front</figcaption></figure><figure>${shirtSvg(k, {back: true, name: nm, number: no, size: 170, label: "Back"})}<figcaption>Back</figcaption></figure>
       <figure class="kit-full"><span style="background:${k.shorts}"></span><span style="background:${k.socks}"></span><figcaption>Shorts and socks</figcaption></figure>` : `<p class="hint">No third kit yet.</p>`;
     box.querySelector(".kit-form").innerHTML = !k ? `<button type="button" class="btn" data-kadd>Add a third kit</button>` : `
       <div class="kit-cols">${col("c1", "Main")}${col("c2", "Pattern")}${col("c3", "Trim")}${col("sleeves", "Sleeves")}${col("num", "Name and number")}${col("shorts", "Shorts")}${col("socks", "Socks")}</div>
-      <div class="kit-pats">${KIT_PATS.map(([p, l]) => `<button type="button" data-kp="${p}" class="${k.pattern === p ? "on" : ""}" title="${l}">${shirtSvg({...k, pattern: p, sponsor: "", spon: ""}, {size: 46})}<small>${l}</small></button>`).join("")}</div>
+      <div class="kit-pats">${KIT_PATS.map(([p, l]) => `<button type="button" data-kp="${p}" class="${k.pattern === p ? "on" : ""}" title="${l}">${shirtSvg({...k, pattern: p, sponsor: "", spon: "", maker: ""}, {size: 46})}<small>${l}</small></button>`).join("")}</div>
       <p class="kit-lab">Name and number font</p><div class="kit-fonts">${KIT_FONTS.map(([v, l, f]) => `<button type="button" data-kf="${v}" class="${k.font === v ? "on" : ""}"><span style="font-family:${esc(f)}">10</span><small>${l}</small></button>`).join("")}</div>
       <div class="fgrid"><label class="fld">Collar<select data-ks="collar">${[["crew", "Round"], ["v", "V-neck"], ["polo", "Polo"]].map(([v, l]) => `<option value="${v}"${k.collar === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
 
         <label class="fld">Sponsor text<input data-ks="sponsor" maxlength="24" value="${esc(k.sponsor || "")}" placeholder="Only if no sponsor logo"></label></div>
-      <p class="kit-lab">Sponsor</p><div class="kit-spons"><button type="button" data-ksp="" class="${k.spon ? "" : "on"}"><span class="ksp-none">None</span><small>No logo</small></button>${Object.entries(SPONSORS).map(([key, S]) => `<button type="button" data-ksp="${key}" class="${k.spon === key ? "on" : ""}"><svg viewBox="0 0 100 22" width="104" height="23">${sponsorMark(key, "currentColor", 50, 11, 94, "sp" + key)}</svg><small>${esc(S.name)}</small></button>`).join("")}</div>
+      <p class="kit-lab">Kit maker <small class="mute">(small logo, top left of the chest)</small></p><div class="kit-spons mk"><button type="button" data-kmk="" class="${k.maker ? "" : "on"}"><span class="ksp-none">None</span><small>No logo</small></button>${Object.entries(SPONSORS).map(([key, S]) => `<button type="button" data-kmk="${key}" class="${k.maker === key ? "on" : ""}"><svg viewBox="0 0 30 22" width="40" height="29">${makerMark(key, "currentColor", 15, 11, 18, "mk" + key)}</svg><small>${esc(S.name)}</small></button>`).join("")}</div>
+      <p class="kit-lab">Chest sponsor</p><div class="kit-spons"><button type="button" data-ksp="" class="${k.spon ? "" : "on"}"><span class="ksp-none">None</span><small>Text or nothing</small></button>${Object.entries(SPONSORS).map(([key, S]) => `<button type="button" data-ksp="${key}" class="${k.spon === key ? "on" : ""}"><svg viewBox="0 0 100 22" width="104" height="23">${sponsorMark(key, "currentColor", 50, 11, 94, "sp" + key)}</svg><small>${esc(S.name)}</small></button>`).join("")}</div>
       ${w === "third" ? `<button type="button" class="ghost sm" data-kdel>Remove the third kit</button>` : ""}<button type="button" class="ghost sm" data-kreset>Reset this kit</button>`;
     box.querySelectorAll("[data-kk]").forEach(i => i.oninput = () => { cur[w][i.dataset.kk] = i.value; save(); drawPrev(); });
     box.querySelectorAll("[data-kp]").forEach(b => b.onclick = () => { cur[w].pattern = b.dataset.kp; save(); draw(); });
+    box.querySelectorAll("[data-kmk]").forEach(b => b.onclick = () => { cur[w].maker = b.dataset.kmk; box.querySelectorAll("[data-kmk]").forEach(x => x.classList.toggle("on", x === b)); save(); drawPrev(); });
     box.querySelectorAll("[data-ksp]").forEach(b => b.onclick = () => { cur[w].spon = b.dataset.ksp; box.querySelectorAll("[data-ksp]").forEach(x => x.classList.toggle("on", x === b)); save(); drawPrev(); });
     box.querySelectorAll("[data-kf]").forEach(b => b.onclick = () => { cur[w].font = b.dataset.kf; box.querySelectorAll("[data-kf]").forEach(x => x.classList.toggle("on", x === b)); save(); drawPrev(); });
     box.querySelectorAll("[data-ks]").forEach(i => i.oninput = i.onchange = () => { cur[w][i.dataset.ks] = i.value; save(); drawPrev(); });
@@ -4069,7 +4089,7 @@ function bindKitEditor(form) {
     const rs = box.querySelector("[data-kreset]"); if (rs) rs.onclick = () => { cur[w] = {...(w === "home" ? base.home : base.away)}; save(); draw(); };
   };
   const drawPrev = () => { const k = cur[w]; if (!k) return; const f = box.querySelectorAll(".kit-prev svg"); const nm = box.querySelector(".kit-sn").value, no = box.querySelector(".kit-sno").value;
-    if (f[0]) f[0].outerHTML = shirtSvg(k, {size: 170}); const f2 = box.querySelectorAll(".kit-prev svg")[1]; if (f2) f2.outerHTML = shirtSvg(k, {back: true, name: nm, number: no, size: 170});
+    if (f[0]) f[0].outerHTML = shirtSvg(k, {size: 170, crest: (clubByName[norm(team)] || {}).logo || ""}); const f2 = box.querySelectorAll(".kit-prev svg")[1]; if (f2) f2.outerHTML = shirtSvg(k, {back: true, name: nm, number: no, size: 170});
     const ss = box.querySelectorAll(".kit-full span"); if (ss[0]) { ss[0].style.background = k.shorts; ss[1].style.background = k.socks; } };
   box.querySelectorAll("[data-kw]").forEach(b => b.onclick = () => { w = b.dataset.kw; box.querySelectorAll("[data-kw]").forEach(x => x.classList.toggle("on", x === b)); draw(); });
   box.querySelector(".kit-sn").oninput = box.querySelector(".kit-sno").oninput = drawPrev;
