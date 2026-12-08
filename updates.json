@@ -2291,7 +2291,7 @@
   "items": [
    [
     "new",
-    "Every result card can open its full stats and its replay. Click the score, FULL-TIME or anywhere on the card for the full-time screen with match facts, the timeline, ratings and player stats. The small ▶ in the bottom-left corner plays the whole sim back minute by minute"
+    "Clicking a result opens its match page: a full-time header with both crests, the score and the scorers, plus tabs like FIFA's: Summary (timeline and player of the match), Stats (every match fact with bars in both teams' colours), Ratings, Line-ups, Player stats and Commentary. The replay only plays when you press ▶"
    ],
    [
     "fix",
@@ -2318,6 +2318,16 @@
    [
     "new",
     "Stats page: new boards for goals + assists, goals per game, most games and red cards. Filter by attackers, midfielders, defenders or keepers. A full sortable table of everyone is at the bottom"
+   ]
+  ]
+ },
+ {
+  "v": "15.8.17",
+  "title": "Small text fix",
+  "items": [
+   [
+    "fix",
+    "Small labels on the newer pages (tags, buttons, chips, stats labels) were showing in the wrong size or font. They now use the site font at the size they were meant to"
    ]
   ]
  }

@@ -173,11 +173,11 @@ function stCard(m) {
   const T = m.ts || {}, h = T.home || {}, a = T.away || {}, ph = m.poss != null ? Math.round(m.poss) : null;
   const rows = [["Shots", h.shots, a.shots], ["On target", h.sot, a.sot], ["Possession", ph != null ? ph + "%" : null, ph != null ? 100 - ph + "%" : null]].filter(r => r[1] != null && r[2] != null);
   const hi = (x, y) => { const nx = parseFloat(x), ny = parseFloat(y); return nx > ny ? " hi" : ""; };
-  return `<div class="st" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}"><a class="ft-link" href="${m.id ? `#/sim/${encodeURIComponent(m.id)}/facts` : "#/results"}" aria-label="Full stats: ${esc(m.home)} v ${esc(m.away)}"></a>
+  return `<div class="st" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}"><a class="ft-link" href="${m.id ? `#/match/${encodeURIComponent(m.id)}` : "#/results"}" aria-label="Full stats: ${esc(m.home)} v ${esc(m.away)}"></a>
     <span class="ft-bg${img ? "" : " none"}" style="${img ? `background-image:url('${esc(img)}');${actStyle(ipos)}` : `--tc:${clubColor(win === "away" ? m.away : m.home)}`}">${img ? "" : `<span class="ft-wm">${crest(win === "away" ? m.away : m.home)}</span>`}</span>
     <span class="st-logo">${ftCompLogo(m.comp)}</span>${motm ? `<span class="ft-potm st-potm">★ ${ftPL(motm, esc(ftShort(motm)))}</span>` : ""}
     <span class="st-box"><span class="st-date">${date(m.t)} · ${esc(m.comp)}</span>
-      <span class="st-row"><span class="st-crest">${ftCL(m.home, crest(m.home))}</span>${m.id ? `<a class="ft-pl ft-go st-score" href="#/sim/${encodeURIComponent(m.id)}/facts" title="Full stats">` : `<span class="st-score">`}${m.score.home}<i>-</i>${m.score.away}${m.id ? "</a>" : "</span>"}<span class="st-crest">${ftCL(m.away, crest(m.away))}</span></span>
+      <span class="st-row"><span class="st-crest">${ftCL(m.home, crest(m.home))}</span>${m.id ? `<a class="ft-pl ft-go st-score" href="#/match/${encodeURIComponent(m.id)}" title="Full stats">` : `<span class="st-score">`}${m.score.home}<i>-</i>${m.score.away}${m.id ? "</a>" : "</span>"}<span class="st-crest">${ftCL(m.away, crest(m.away))}</span></span>
       ${rows.length ? `<span class="st-stats">${rows.map(([l, x, y]) => `<span class="st-v${hi(x, y)}">${x}</span><span class="st-l">${l}</span><span class="st-v${hi(y, x)}">${y}</span>`).join("")}</span>` : ""}</span></div>`;
 }
 const actStyle = ap => ap ? `background-position:${+ap.x}% ${+ap.y}%;transform-origin:${+ap.x}% ${+ap.y}%;--z:${+ap.z || 1}` : "";
@@ -199,12 +199,12 @@ function ftCard(m) {
   const tc = clubColor(win === "away" ? m.away : m.home);
   const line = sd => m.events.filter(e => e.side === sd && (/goal/.test(e.t) || e.t === "red")).map(e => { const ic = e.t === "red" ? "🟥" : /own/.test(e.t) ? "⚽<sup>OG</sup>" : "⚽";
     return sd === "home" ? `<li><span class="ft-min">${e.min}'</span><span class="ft-who">${ftPL(e.who, esc(ftShort(e.who)))}</span><span class="ft-ic">${ic}</span></li>` : `<li><span class="ft-ic">${ic}</span><span class="ft-who">${ftPL(e.who, esc(ftShort(e.who)))}</span><span class="ft-min">${e.min}'</span></li>`; }).join("");
-  return `<div class="ft" style="--tc:${tc}"><a class="ft-link" href="${m.id ? `#/sim/${encodeURIComponent(m.id)}/facts` : "#/results"}" aria-label="Full stats: ${esc(m.home)} v ${esc(m.away)}"></a>
+  return `<div class="ft" style="--tc:${tc}"><a class="ft-link" href="${m.id ? `#/match/${encodeURIComponent(m.id)}` : "#/results"}" aria-label="Full stats: ${esc(m.home)} v ${esc(m.away)}"></a>
     <span class="ft-bg${hero ? "" : " none"}"${hero ? ` style="background-image:url('${esc(hero.img)}');${actStyle(hero.pos)}"` : ""}>${hero ? "" : `<span class="ft-wm">${crest(side === "away" ? m.away : m.home)}</span>`}</span>
     <span class="ft-top"><span class="ft-comp">${esc(m.comp)}</span><span class="ft-date">${date(m.t)}</span></span>
     ${motm ? `<span class="ft-potm">★ ${ftPL(motm, esc(ftShort(motm)))}</span>` : ""}
     <span class="ft-box" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}"><span class="ft-logo">${ftCompLogo(m.comp)}</span><span class="ft-row"><span class="ft-team">${crest(m.home)}<b title="${esc(m.home)}">${ftCL(m.home, esc(m.home))}</b></span>
-      <span class="ft-mid">${m.id ? `<a class="ft-pl ft-go" href="#/sim/${encodeURIComponent(m.id)}/facts" title="Full stats">` : ""}<span class="ft-score">${m.score.home}<i>-</i>${m.score.away}</span><small>FULL-TIME</small>${m.id ? "</a>" : ""}</span>
+      <span class="ft-mid">${m.id ? `<a class="ft-pl ft-go" href="#/match/${encodeURIComponent(m.id)}" title="Full stats">` : ""}<span class="ft-score">${m.score.home}<i>-</i>${m.score.away}</span><small>FULL-TIME</small>${m.id ? "</a>" : ""}</span>
       <span class="ft-team">${crest(m.away)}<b title="${esc(m.away)}">${ftCL(m.away, esc(m.away))}</b></span></span>
       <span class="ft-ev"><ul class="h">${line("home")}</ul><ul class="a">${line("away")}</ul></span></span></div>`;
 }
@@ -1255,6 +1255,49 @@ V.stats = () => {
         ${rows.length > L.length ? `<p class="pl-more"><button class="btn" type="button" id="sx-more">Show more</button></p>` : ""}`; })()}</div>`;
 };
 
+/* ---------------- One match: FIFA-style full-time page with tabs ---------------- */
+let MT = "sum";
+V.match = id => {
+  const m = (D.matches || []).find(x => x.id === decodeURIComponent(id || ""));
+  if (!m) return `<div class="empty">That match isn't in the archive. <a href="#/results">Back to results</a></div>`;
+  const hc = clubColor(m.home), ac = clubColor(m.away), T = m.ts || {home: {}, away: {}}, H = T.home || {}, A = T.away || {}, ph = m.poss != null ? Math.round(m.poss) : null;
+  const motm = typeof m.motm === "string" ? m.motm : (m.motm || {}).name || "", nm = n => String(n || "").replace(/\s*\(.*\)$/, "");
+  const ev = (m.events || []).slice().sort((a, b) => (a.min || 0) - (b.min || 0));
+  const ic = e => ({goal: "⚽", pen_goal: "⚽ (P)", own_goal: "⚽ (OG)", yellow: "🟨", red: "🟥", sub: "🔁"})[e.t] || "•";
+  const scorers = sd => ev.filter(e => e.side === sd && /goal/.test(e.t)).map(e => `<li>${ftPL(e.who, esc(nm(e.who)))} <span>${e.min}'${e.t === "pen_goal" ? " (P)" : e.t === "own_goal" ? " (OG)" : ""}</span></li>`).join("");
+  const rt = sd => (m.rt || []).filter(r => r[1] === sd).sort((a, b) => b[2] - a[2]);
+  const rc = r => r >= 8 ? "h" : r >= 7 ? "m" : r >= 6 ? "n" : "l";
+  const pct = x => x.passes ? Math.round((x.passes_ok || 0) / x.passes * 100) : 0;
+  const bar = (l, a, b, suf = "") => { const x = +a || 0, y = +b || 0, t = x + y || 1; return `<div class="mt-st"><b class="${x > y ? "lead" : ""}">${a}${suf}</b><div><small>${l}</small><span class="mt-bars"><span><i style="width:${x / t * 100}%;background:${hc}"></i></span><span><i style="width:${y / t * 100}%;background:${ac}"></i></span></span></div><b class="${y > x ? "lead" : ""}">${b}${suf}</b></div>`; };
+  const stats = [ph != null ? bar("Possession", ph, 100 - ph, "%") : "", bar("Shots", H.shots || 0, A.shots || 0), bar("Shots on target", H.sot || 0, A.sot || 0), bar("Passes", H.passes || 0, A.passes || 0), bar("Pass accuracy", pct(H), pct(A), "%"),
+    bar("Tackles won", H.tackles_won || 0, A.tackles_won || 0), bar("Corners", H.corners || 0, A.corners || 0), bar("Fouls", H.fouls || 0, A.fouls || 0), bar("Offsides", H.offsides || 0, A.offsides || 0), bar("Yellow cards", H.yellows || 0, A.yellows || 0), bar("Red cards", H.reds || 0, A.reds || 0)].join("");
+  const sh = sd => (m.shapes || {})[sd] || [], xi = sd => (m.xi || {})[sd] || [];
+  const lineup = sd => { const s_ = sh(sd), R = Object.fromEntries(rt(sd).map(r => [r[0], r[2]]));
+    return `<div class="mt-lu"><h4>${crest(sd === "home" ? m.home : m.away)} ${esc(sd === "home" ? m.home : m.away)}${s_[0] ? ` <small>${esc(s_[0])}</small>` : ""}</h4><ul>${xi(sd).map((n, i) => `<li><span class="mono">${esc((s_[1] || [])[i] || (findP(n) || {}).pos || "")}</span><b>${ftPL(n, esc(nm(n)))}</b>${R[n] != null ? `<em class="rt r${rc(R[n])}">${(+R[n]).toFixed(1)}</em>` : ""}${n === motm ? " ★" : ""}</li>`).join("") || `<li class="mute">No line-up saved.</li>`}</ul></div>`; };
+  const ratings = sd => `<div class="mt-lu"><h4>${crest(sd === "home" ? m.home : m.away)} ${esc(sd === "home" ? m.home : m.away)}</h4><ul>${rt(sd).map(([n, , r, g, a]) => `<li class="${n === motm ? "mt-potm" : ""}"><em class="rt r${rc(r)}">${(+r).toFixed(1)}</em><b>${ftPL(n, esc(nm(n)))}</b><span class="mt-ga">${"⚽".repeat(g || 0)}${"🅰️".repeat(a || 0)}</span>${n === motm ? `<span class="mt-star">★ POTM</span>` : ""}</li>`).join("") || `<li class="mute">No ratings.</li>`}</ul></div>`;
+  const pst = sd => { const L = rt(sd); if (!m.pst || !L.length) return ""; return `<div class="scroll"><table class="tbl mt-pst"><thead><tr><th>${esc(sd === "home" ? m.home : m.away)}</th><th class="n">Rtg</th><th class="n">G</th><th class="n">A</th><th class="n" title="Shots (on target)">Sh</th><th class="n" title="Key passes">KP</th><th class="n" title="Passes completed / attempted">Pass</th><th class="n" title="Tackles won">Tkl</th><th class="n" title="Interceptions">Int</th><th class="n" title="Dribbles won">Drb</th><th class="n" title="Aerials won">Air</th><th class="n" title="Saves">Sv</th></tr></thead><tbody>
+    ${L.map(([n, , r, g, a]) => { const x = m.pst[n] || []; return `<tr class="${n === motm ? "is-motm" : ""}"><td>${ftPL(n, esc(nm(n)))}</td><td class="n"><b>${(+r).toFixed(1)}</b></td><td class="n">${g || ""}</td><td class="n">${a || ""}</td><td class="n">${x[0] ? `${x[0]} (${x[1]})` : ""}</td><td class="n">${x[2] || ""}</td><td class="n">${x[3] ? `${x[4]}/${x[3]}` : ""}</td><td class="n">${x[5] || ""}</td><td class="n">${x[6] || ""}</td><td class="n">${x[7] || ""}</td><td class="n">${x[10] || ""}</td><td class="n">${x[8] || ""}</td></tr>`; }).join("")}</tbody></table></div>`; };
+  const mp = motm && findP(motm), mrt = (m.rt || []).find(r => r[0] === motm);
+  const tabs = [["sum", "Summary"], ["stats", "Stats"], ["rt", "Ratings"], ["lu", "Line-ups"], ["ps", "Player stats"], ["com", "Commentary"]].filter(([k]) => k !== "com" || (m.plays || []).length).filter(([k]) => k !== "ps" || (m.pst && (m.rt || []).length));
+  if (!tabs.some(([k]) => k === MT)) MT = "sum";
+  const tl = ev.filter(e => ["goal", "pen_goal", "own_goal", "yellow", "red", "sub"].includes(e.t)).map(e => `<li class="${e.side === "away" ? "a" : "h"} t-${e.t}"><span class="mt-min">${e.min || 0}'</span><span class="mt-ev">${ic(e)} ${e.t === "sub" ? `${ftPL(e.on, esc(nm(e.on)))} <small>for ${esc(nm(e.off))}</small>` : ftPL(e.who, esc(nm(e.who)))}${e.assist ? ` <small>assist ${esc(nm(e.assist))}</small>` : ""}</span></li>`).join("");
+  return `<p class="mt-back"><a href="#/results">← Results</a></p>
+  <section class="mt-head" style="--hc:${hc};--ac:${ac}"><div class="mt-top"><span class="mt-comp">${ftCompLogo(m.comp)}<b>${esc(m.comp || "Friendly")}</b></span><span>${date(m.t)}${m.weather ? ` · ${esc(m.weather)}` : ""}</span></div>
+    <div class="mt-row"><div class="mt-side">${ftCL(m.home, crest(m.home))}<b>${ftCL(m.home, esc(m.home))}</b><ul>${scorers("home")}</ul></div>
+      <div class="mt-score"><b>${m.score.home}</b><i>-</i><b>${m.score.away}</b><span class="mt-ft">FULL-TIME</span></div>
+      <div class="mt-side">${ftCL(m.away, crest(m.away))}<b>${ftCL(m.away, esc(m.away))}</b><ul>${scorers("away")}</ul></div></div>
+    <div class="mt-acts"><a class="btn" href="#/sim/${encodeURIComponent(m.id)}">▶ Watch replay</a></div></section>
+  <nav class="seg mt-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-mt="${k}" class="${MT === k ? "on" : ""}">${l}</button>`).join("")}</nav>
+  <div class="mt-pane" data-p="sum"${MT === "sum" ? "" : " hidden"}><div class="mt-sum">
+    <div class="card"><h3>Timeline</h3><ul class="mt-tl">${tl || `<li class="mute">Nothing logged.</li>`}</ul></div>
+    <div class="mt-sumr">${motm ? `<a class="card mt-motm" ${mp ? `href="#/player/${encodeURIComponent(mp.id)}"` : ""} style="--tc:${clubColor(mp ? mp.club : m.home)}">${mp && (mp.act || mp.img) ? `<span class="mt-motm-pic" style="background-image:url('${esc(mp.act || mp.img)}')"></span>` : ""}<span class="mt-motm-t"><small>PLAYER OF THE MATCH</small><b>${esc(nm(motm))}</b>${mrt ? `<em>${(+mrt[2]).toFixed(1)} rating${mrt[3] ? ` · ${mrt[3]} goal${mrt[3] > 1 ? "s" : ""}` : ""}${mrt[4] ? ` · ${mrt[4]} assist${mrt[4] > 1 ? "s" : ""}` : ""}</em>` : ""}</span></a>` : ""}
+      <div class="card"><h3>Key stats</h3>${[ph != null ? bar("Possession", ph, 100 - ph, "%") : "", bar("Shots", H.shots || 0, A.shots || 0), bar("Shots on target", H.sot || 0, A.sot || 0)].join("")}</div></div></div></div>
+  <div class="mt-pane" data-p="stats"${MT === "stats" ? "" : " hidden"}><div class="card mt-stats"><div class="mt-stats-h"><span>${crest(m.home)} ${esc(m.home)}</span><span>${esc(m.away)} ${crest(m.away)}</span></div>${stats}</div></div>
+  <div class="mt-pane" data-p="rt"${MT === "rt" ? "" : " hidden"}><div class="mt-two">${ratings("home")}${ratings("away")}</div></div>
+  <div class="mt-pane" data-p="lu"${MT === "lu" ? "" : " hidden"}><div class="mt-two">${lineup("home")}${lineup("away")}</div></div>
+  <div class="mt-pane" data-p="ps"${MT === "ps" ? "" : " hidden"}><div class="card">${pst("home")}${pst("away")}</div></div>
+  <div class="mt-pane" data-p="com"${MT === "com" ? "" : " hidden"}><div class="card mt-com">${(m.plays || []).filter(p => p[1] !== "info" || true).map(([mi, k, t]) => `<p class="k-${k}"><span>${mi}'</span>${esc(String(t).replace(/^\S+\s+\d+'\s*/, "")).replace(/\n/g, "<br>")}</p>`).join("")}</div></div>`;
+};
 let RES_N = 24;
 const RF = {comp: "", stage: "", q: ""};
 const RES_COMPS = ["Champions League", "Europa League", "Conference League", ...LEAGUES, "FA Cup", "EFL Cup", "Copa del Rey", "Coppa Italia", "DFB-Pokal", "Coupe de France", "Türkiye Kupası"];
@@ -3397,7 +3440,7 @@ V.sim = (id, mode) => {
     const facts = mode === "facts";
     setTimeout(() => { if (!UT.pool) utLoad().catch(() => {}); const mute = facts && window.SFX && SFX.on; utMatch({...simMatchR(m), onDone: () => { if (SIMBACK) history.back(); else location.hash = facts ? "#/results" : "#/sim"; }});
       if (facts) { const sk = document.querySelector('.um-speed [data-sp="99"]'); if (sk) sk.click(); } }, 30);
-    return `<p><a href="#/${facts ? "results" : "sim"}">← ${facts ? "Results" : "Simulation"}</a> · ${facts ? `<a href="#/sim/${encodeURIComponent(m.id)}">▶ Watch the replay</a>` : `<a href="#/sim/${encodeURIComponent(m.id)}/facts">📊 Skip to the full stats</a>`}</p><div id="ut-modal" hidden></div><p class="hint">${facts ? "Full stats for" : "Replaying"} ${esc(m.home)} v ${esc(m.away)}…</p>`;
+    return `<p><a href="#/${facts ? "results" : "sim"}">← ${facts ? "Results" : "Simulation"}</a> · ${facts ? `<a href="#/sim/${encodeURIComponent(m.id)}">▶ Watch the replay</a>` : `<a href="#/match/${encodeURIComponent(m.id)}">📊 Skip to the full stats</a>`}</p><div id="ut-modal" hidden></div><p class="hint">${facts ? "Full stats for" : "Replaying"} ${esc(m.home)} v ${esc(m.away)}…</p>`;
   }
   SIMF ||= [{home: "", away: "", comp: "", stage: ""}];
   const opt = (v, cur) => `<option${v === cur ? " selected" : ""}>${esc(v)}</option>`, teams = simTeams();
@@ -5078,6 +5121,7 @@ function route() {
   const u_ = me(), nm = $("#nav-me");
   if (nm) nm.innerHTML = u_ ? `${u_.avatar ? `<img src="${esc(u_.avatar)}" alt="">` : `<span class="nav-av">${esc((u_.name || "?")[0].toUpperCase())}</span>`}<span>${esc(u_.name)}</span>` : (D.api ? "Log in" : "Profile");
   $("#nav").classList.remove("open"); $("#burger").setAttribute("aria-expanded", "false");
+  if (page === "match") document.querySelectorAll(".mt-tabs button").forEach(b => b.onclick = () => { MT = b.dataset.mt; document.querySelectorAll(".mt-tabs button").forEach(x => x.classList.toggle("on", x === b)); document.querySelectorAll(".mt-pane").forEach(p => p.hidden = p.dataset.p !== MT); });
   if (page === "results") {
     drawResults();
     document.querySelectorAll(".res-comps button").forEach(b => b.onclick = () => { RF.comp = b.dataset.c; RES_N = 24; document.querySelectorAll(".res-comps button").forEach(x => x.classList.toggle("on", x === b)); drawResults(); });
