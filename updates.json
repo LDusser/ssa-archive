@@ -2132,5 +2132,19 @@
     "Each league lists the real clubs nobody runs yet in a fold-out, and staff can add one with a click"
    ]
   ]
+ },
+ {
+  "v": "15.8.5",
+  "title": "National team ratings on the site",
+  "items": [
+   [
+    "fixed",
+    "National team pages, the squad editor, the lineup picker and head-to-head now use each player's international rating, stats and position, with his club rating shown underneath when it's different"
+   ],
+   [
+    "fixed",
+    "Players retired from international football, or committed to another nation, no longer show as eligible"
+   ]
+  ]
  }
 ]

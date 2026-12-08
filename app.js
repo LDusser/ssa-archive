@@ -928,10 +928,13 @@ function me() {
 const isStaff = u => !!u && (D.staff || []).includes(u.id);
 const canPlayer = p => { const u = me(); return !!(D.api && u && (isStaff(u) || p.o === u.id)); };
 const canNation = n => { const u = me(), nt = D.nations[n]; return !!(D.api && u && nt && (isStaff(u) || (nt.m && nt.m === u.id))); };
-function ntSquad(n) { const seen = new Set(); return (D.nations[n]?.squad || []).map(r => findP(r.name)).filter(p => p && !p.retired && !seen.has(p.id) && seen.add(p.id)).sort((a, b) => b.ovr - a.ovr); }
+// a player as his national team sees him: his own international rating, stats and position when he has them
+function ntView(p) { if (!p) return p; const v = p.nt || {}; if (!v.custom && !v.pos) return p;
+  return {...p, ovr: v.custom && v.ovr ? v.ovr : p.ovr, attrs: v.custom && v.attrs ? {...(p.attrs || {}), ...v.attrs} : p.attrs, pos: v.pos || p.pos, alt: v.pos && v.pos !== p.pos ? [p.pos, ...(p.alt || []).filter(a => a !== v.pos)] : p.alt, clubOvr: p.ovr, isNt: true}; }
+function ntSquad(n) { const seen = new Set(); return (D.nations[n]?.squad || []).map(r => ntView(findP(r.name))).filter(p => p && !p.retired && !seen.has(p.id) && seen.add(p.id)).sort((a, b) => b.ovr - a.ovr); }
 function ntEligible(n) {
   const called = new Set(Object.values(D.nations).flatMap(x => x.squad.map(r => { const p = findP(r.name); return p ? p.id : norm(r.name); })));
-  return D.players.filter(p => !p.retired && !called.has(p.id) && natSplit(p.nation).some(x => natKey(x) === natKey(n))).sort((a, b) => b.ovr - a.ovr);
+  return D.players.filter(p => !p.retired && !p.npc && !called.has(p.id) && !(p.nt || {}).retired && (!(p.nt || {}).nation || natKey(p.nt.nation) === natKey(n)) && natSplit(p.nation).some(x => natKey(x) === natKey(n))).map(ntView).sort((a, b) => b.ovr - a.ovr);
 }
 const canClub = c => { const u = me(); return !!(D.api && u && (isStaff(u) || c.m === u.id)); };
 async function api(path, opts = {}) {
@@ -1225,7 +1228,7 @@ V.nations = (n) => {
   const names = Object.keys(D.nations || {}).filter(k => D.nations[k].squad.length).sort((a, b) => D.nations[b].squad.length - D.nations[a].squad.length);
   const cur = n ? decodeURIComponent(n) : names[0], nt = D.nations[cur];
   if (!nt) return `<h1 class="page">National teams</h1><div class="empty">No national team called ${esc(cur || "")}.</div>`;
-  const sq = (nt.squad || []).map(s_ => ({...s_, p: findP(s_.name)})).sort((a, b) => (b.p?.ovr || 0) - (a.p?.ovr || 0));
+  const sq = (nt.squad || []).map(s_ => ({...s_, p: ntView(findP(s_.name))})).sort((a, b) => (b.p?.ovr || 0) - (a.p?.ovr || 0));
   const named = ntSquad(cur), elig = ntEligible(cur);
   const [xi, f] = named.length ? currentXi({name: cur, lineup: nt.lineup}, named) : [[], ""];
   const shape = xi.map(x => x[0]), ps = xi.map(x => x[1] ? x[1][0] : null);
@@ -1238,7 +1241,7 @@ V.nations = (n) => {
   <div class="grid g2">
    ${named.length ? `<div class="card"><h3><span>${nt.lineup ? "Lineup" : "Best XI"}</span><span class="mono">${esc(f || "")}</span></h3>${pitchView(shape, ps, false)}${nt.lineup ? "" : `<p class="hint">No lineup saved yet, so this is the strongest XI from the squad.</p>`}</div>` : ""}
    ${kitShowcase(cur)}
-   <div class="card"><h3>Squad</h3><div class="scroll"><table class="tbl"><thead><tr><th>OVR</th><th>Player</th><th>Pos</th><th>Club</th></tr></thead><tbody>${sq.map(s_ => `<tr><td>${ovr(s_.p?.ovr)}</td><td>${pLink(s_.name)}${s_.c ? ' <span class="tag red">C</span>' : ""}</td><td class="mono">${esc(s_.pos || s_.p?.pos || "")}</td><td>${cLink(s_.p?.club || "")}</td></tr>`).join("")}</tbody></table></div>
+   <div class="card"><h3>Squad</h3><div class="scroll"><table class="tbl"><thead><tr><th>OVR</th><th>Player</th><th>Pos</th><th>Club</th></tr></thead><tbody>${sq.map(s_ => `<tr><td>${ovr(s_.p?.ovr)}${s_.p && s_.p.isNt && s_.p.clubOvr !== s_.p.ovr ? `<small class="nt-co" title="His club rating">club ${s_.p.clubOvr}</small>` : ""}</td><td>${pLink(s_.name)}${s_.c ? ' <span class="tag red">C</span>' : ""}</td><td class="mono">${esc((s_.p && s_.p.isNt && (s_.p.nt || {}).pos) || s_.pos || s_.p?.pos || "")}</td><td>${cLink(s_.p?.club || "")}</td></tr>`).join("")}</tbody></table></div>
    ${elig.length ? `<h4 style="margin-top:18px">Eligible, not called up</h4><p class="hint">${elig.slice(0, 12).map(p => `${pLink(p.name)} ${p.ovr}`).join(" · ")}${elig.length > 12 ? ` and ${elig.length - 12} more` : ""}</p>` : ""}</div>
   </div>`;
 };
@@ -3427,8 +3430,8 @@ const H2H_SHAPE = ["GK", "RB", "CB", "CB", "LB", "CM", "CM", "CM", "RW", "ST", "
 function h2hSquad(mode, name) {
   if (mode === "clubs") return D.players.filter(p => !p.retired && norm(p.club) === norm(name));
   const nt = (D.nations || {})[name];
-  if (nt && (nt.squad || []).length) { const set = new Set(nt.squad.map(x => norm(x.name))); const L = D.players.filter(p => set.has(norm(p.name))); if (L.length >= 5) return L; }
-  return D.players.filter(p => !p.retired && (p.nation || "").split(/\s*[\/,&]\s*/).some(n => norm(n) === norm(name)));
+  if (nt && (nt.squad || []).length) { const set = new Set(nt.squad.map(x => norm(x.name))); const L = D.players.filter(p => set.has(norm(p.name))).map(ntView); if (L.length >= 5) return L; }
+  return D.players.filter(p => !p.retired && (p.nation || "").split(/\s*[\/,&]\s*/).some(n => norm(n) === norm(name))).map(ntView);
 }
 function bestXI(pool) {      // best overall: try every player in every slot, take the strongest fits first, nobody twice
   const fit = (p, pos) => { if ((pos === "GK") !== (p.pos === "GK")) return -1; const r = fitJ(p, pos)[0]; return r != null ? r : p.ovr - 25; };

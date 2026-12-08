@@ -2953,3 +2953,4 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .yc-box .ycc-list{flex:0 1 auto;grid-auto-rows:auto;align-content:start;max-height:410px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;overscroll-behavior:contain}
 .yc-box .ycc-list::-webkit-scrollbar{width:6px}.yc-box .ycc-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
 .ycc-t b{white-space:nowrap;display:block;-webkit-line-clamp:unset;text-overflow:ellipsis}
+.nt-co{display:block;font-size:10.5px;color:var(--mute);font-weight:600}
