@@ -3049,3 +3049,37 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .nw.nw3{min-height:380px}.nw3 .nw-i:not(.big) .nw-t{height:72px;box-sizing:border-box}
 .act-row{align-items:center;flex-wrap:wrap}
 .act-prev{display:grid;place-items:center;width:240px;aspect-ratio:16/9;border-radius:12px;border:1px dashed var(--line);background:#141722 center/cover no-repeat;color:var(--mute);font-size:12.5px;text-align:center}
+
+/* Players page */
+.pl-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+.pl-hero .sub{margin-bottom:0}
+.pl-stats{display:flex;gap:8px;flex-wrap:wrap}
+.pl-stats span{display:flex;flex-direction:column;align-items:center;min-width:82px;padding:10px 14px;border-radius:14px;background:var(--sheet);border:1px solid var(--line)}
+.pl-stats b{font:900 24px/1 var(--disp)}.pl-stats small{font-size:11.5px;color:var(--mute);font-weight:600;margin-top:4px}
+.pl-filters{padding:12px;border-radius:16px;background:var(--sheet);border:1px solid var(--line);align-items:center}
+.pl-ret{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.plc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:14px}
+:root[data-stksize=small] .plc-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}:root[data-stksize=large] .plc-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.plc{--tier:#b0753c;position:relative;display:block;aspect-ratio:3/4;border-radius:16px;overflow:hidden;text-decoration:none;color:#fff;background:#11131b;isolation:isolate;
+  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--tier) 70%,transparent),0 8px 22px rgba(0,0,0,.25);transition:transform .2s,box-shadow .2s}
+.plc-silver{--tier:#c3cad6}.plc-gold{--tier:#f5b301}
+.plc:hover{transform:translateY(-4px);box-shadow:0 0 0 2px var(--tier),0 14px 30px rgba(0,0,0,.35)}
+.plc.mine{box-shadow:0 0 0 3px var(--blue),0 8px 22px rgba(0,0,0,.25)}
+.plc.ret .plc-art{filter:grayscale(1)}
+.plc-art{position:absolute;inset:0;z-index:-2;background:center 22%/cover no-repeat;transition:transform .4s}.plc:hover .plc-art{transform:scale(1.05)}
+.plc-art.none{background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--clubc) 70%,#11131b),#11131b 75%);display:grid;place-items:center}
+.plc-ini{font:900 64px var(--disp);color:rgba(255,255,255,.85);margin-bottom:30%}
+.plc-wm{position:absolute;right:-20px;top:-14px;opacity:.18}.plc-wm .crest,.plc-wm img.crest.logo{width:120px!important;height:120px!important}
+.plc::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,transparent 26%,transparent 50%,rgba(6,7,12,.92) 84%)}
+.plc-top{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;align-items:flex-start}
+.plc-ovr{display:flex;flex-direction:column;align-items:center;min-width:46px;padding:5px 6px 4px;border-radius:11px;background:var(--tier);color:#14100a;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.plc-bronze .plc-ovr{color:#fff}
+.plc-ovr b{font:900 24px/1 var(--disp)}.plc-ovr small{font:800 10.5px var(--sans);letter-spacing:.04em;margin-top:2px}
+.plc-nat{display:flex;gap:4px}.plc-nat img,.plc-nat .flag{width:22px!important;height:auto;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.plc-tag{position:absolute;left:10px;top:66px;font:800 10.5px var(--sans);padding:3px 8px;border-radius:99px;background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
+.plc-tag.you{background:var(--blue)}.plc-tag.sale{background:#c22b36}.plc-tag.free{background:rgba(31,174,85,.85)}
+.plc-foot{position:absolute;left:0;right:0;bottom:0;padding:12px;display:flex;flex-direction:column;gap:5px}
+.plc-foot>b{font:800 16px/1.15 var(--disp);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.plc-club{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.8);min-width:0}.plc-club span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plc-club .crest,.plc-club img.crest.logo{width:16px!important;height:16px!important;flex:0 0 16px}
+.plc-foot::before{content:"";height:3px;width:34px;border-radius:3px;background:var(--clubc);margin-bottom:2px}

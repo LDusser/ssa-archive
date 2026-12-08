@@ -2206,5 +2206,19 @@
     "OCs can have an action shot: a wide picture of them celebrating or in action, uploaded from their edit page. It's used as the background of their full-time cards on Home and their \"here we go\" transfer posts, and the faceclaim is the fallback"
    ]
   ]
+ },
+ {
+  "v": "15.8.10",
+  "title": "Players page refresh",
+  "items": [
+   [
+    "improved",
+    "Players page redesign: full-picture cards with a gold, silver or bronze rating badge, flags, the club crest and a club-colour accent. Your own OCs are outlined in blue, with Yours, For sale and Retired tags. OCs without a picture get their initials on their club's colours"
+   ],
+   [
+    "new",
+    "Players page: a sort menu (highest rated, most valuable, youngest, A to Z) and a header with active, 90+, unclaimed and your own counts"
+   ]
+  ]
  }
 ]

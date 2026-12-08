@@ -72,6 +72,16 @@ function sticker(p) {
     <div class="stk-face${p.img ? " has-img" : ""}" style="--club:${clubColor(p.club)}${p.img ? `;background-image:url('${esc(p.img)}')` : ""}"><span class="stk-ovr">${p.ovr ?? "–"}<small>${esc(p.pos || "")}</small></span>${p.img ? "" : `<span class="stk-ini">${esc(ini)}</span>`}<span class="stk-nat">${natHtml(p.nation, SET.nat === "flag" ? "flag" : "code", 2)}</span></div>
     <div class="stk-name">${esc(p.name)}</div><div class="stk-club">${esc(p.club || "Free Agent")}</div></div></a>`;
 }
+// Players page card: full portrait, rating and position, club and nation
+function pcard(p) {
+  const ini = (p.name || "?").replace(/["“”].*?["“”]/g, " ").split(/\s+/).filter(w => /^[A-Za-zÀ-ÿ]/.test(w)).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  const t = p.ovr >= 90 ? "gold" : p.ovr >= 80 ? "silver" : "bronze", u_ = me(), mine_ = u_ && p.o && p.o === u_.id, fa = !p.club || p.club === "Free Agent";
+  return `<a class="plc plc-${t}${mine_ ? " mine" : ""}${p.retired ? " ret" : ""}" style="--clubc:${clubColor(p.club)}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}">
+    <span class="plc-art${p.img ? "" : " none"}"${p.img ? ` style="background-image:url('${esc(p.img)}')"` : ""}>${p.img ? "" : `<span class="plc-ini">${esc(ini)}</span>${fa ? "" : `<span class="plc-wm">${crest(p.club)}</span>`}`}</span>
+    <span class="plc-top"><span class="plc-ovr"><b>${p.ovr ?? "–"}</b><small>${esc(p.pos || "")}</small></span><span class="plc-nat">${natSplit(p.nation).slice(0, 2).map(n => flagImg(n)).join("")}</span></span>
+    ${mine_ ? `<span class="plc-tag you">Yours</span>` : p.retired ? `<span class="plc-tag">Retired</span>` : p.for_sale ? `<span class="plc-tag sale">For sale</span>` : ""}
+    <span class="plc-foot"><b>${esc(p.name)}</b><span class="plc-club">${fa ? "🆓" : crest(p.club)}<span>${esc(p.club || "Free Agent")}</span></span></span></a>`;
+}
 // title odds: play out the rest of the season 5,000 times from points per game and goal difference per game
 const _odds = {};
 const LEAGUE_GAMES = new Proxy({}, {get: () => 38});   // every SSA league runs 38 gameweeks
@@ -985,14 +995,17 @@ function shrink(file, max = 640) {
 let PS = {q: "", pos: "", league: SET.league === "FA" ? "" : SET.league, nation: "", own: "", sort: "ovr", dir: -1, ret: false, view: SET.view};
 V.players = () => {
   const nations = [...new Set(D.players.flatMap(p => natSplit(p.nation).map(natName)))].sort();
-  return `<h1 class="page">Players</h1><p class="sub">Every footballer in SSA. Gold stickers are rated 90 and up, silver 80 to 89.</p>
-  <div class="filters">
+  const act = D.players.filter(p => !p.retired), u_ = me(), mineN = u_ ? act.filter(p => p.o === u_.id).length : 0;
+  return `<header class="pl-hero"><div><h1 class="page">Players</h1><p class="sub">Every footballer in SSA. Gold cards are rated 90 and up, silver 80 to 89.</p></div>
+    <div class="pl-stats"><span><b>${act.length}</b><small>active</small></span><span><b>${act.filter(p => p.ovr >= 90).length}</b><small>rated 90+</small></span><span><b>${act.filter(p => !p.o).length}</b><small>unclaimed</small></span>${u_ ? `<span><b>${mineN}</b><small>yours</small></span>` : ""}</div></header>
+  <div class="filters pl-filters">
     <input id="f-q" placeholder="Search a player, club or nation…" value="${esc(PS.q)}">
     <select id="f-pos"><option value="">All positions</option>${POS_ORDER.map(p => `<option ${PS.pos === p ? "selected" : ""}>${p}</option>`).join("")}</select>
     <select id="f-league"><option value="">All leagues</option>${LEAGUES.map(l => `<option ${PS.league === l ? "selected" : ""}>${l}</option>`).join("")}<option value="FA" ${PS.league === "FA" ? "selected" : ""}>Free agents</option></select>
     <select id="f-nation"><option value="">All nations</option>${nations.map(n => `<option ${PS.nation === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
     <select id="f-own" aria-label="Claimed or unclaimed"><option value="">Claimed and unclaimed</option><option value="un" ${PS.own === "un" ? "selected" : ""}>Unclaimed only</option><option value="cl" ${PS.own === "cl" ? "selected" : ""}>Claimed only</option></select>
-    <label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="f-ret" ${PS.ret ? "checked" : ""}> Show retired</label>
+    <select id="f-sort" aria-label="Sort by">${[["ovr", -1, "Highest rated"], ["value", -1, "Most valuable"], ["age", 1, "Youngest"], ["name", 1, "A to Z"]].map(([k, d, l]) => `<option value="${k}|${d}" ${PS.sort === k && PS.dir === d ? "selected" : ""}>${l}</option>`).join("")}</select>
+    <label class="pl-ret"><input type="checkbox" id="f-ret" ${PS.ret ? "checked" : ""}> Show retired</label>
     <span class="seg"><button data-v="album" class="${PS.view === "album" ? "on" : ""}">Album</button><button data-v="table" class="${PS.view === "table" ? "on" : ""}">Table</button></span>
   </div><div id="plist"></div>`;
 };
@@ -1001,7 +1014,7 @@ function morePlayers() {   // keeps adding players as you scroll, or with the bu
   const body = $("#pl-body"); if (!body) return;
   const next = PL.list.slice(PL.shown, PL.shown + PL.step); if (!next.length) return;
   if (PL.shown === 0 && PS.view !== "album") body.innerHTML = "";
-  if (PS.view === "album") body.insertAdjacentHTML("beforeend", next.map(sticker).join(""));
+  if (PS.view === "album") body.insertAdjacentHTML("beforeend", next.map(pcard).join(""));
   else { const t = document.createElement("tbody"); t.innerHTML = playerTable(next, {}).match(/<tbody>([\s\S]*)<\/tbody>/)[1]; body.append(...t.children); }
   PL.shown += next.length;
   $("#pl-n").textContent = `Showing ${PL.shown}`;
@@ -1021,7 +1034,7 @@ function drawPlayers() {
   PL.list = list; PL.shown = Math.min(list.length, PL.step);
   const lgNote = PS.league ? ` · only ${PS.league === "FA" ? "free agents" : esc(PS.league)} <a href="#" id="pl-all">show every league</a>` : "";
   const head = `<p class="mute pl-count" style="margin:0 0 10px"><span id="pl-n"></span> of ${list.length} player${list.length === 1 ? "" : "s"}${lgNote}${PS.ret ? "" : " · retired players hidden"}</p>`;
-  $("#plist").innerHTML = (PS.view === "album" ? head + `<div class="album" id="pl-body">${list.length ? "" : '<div class="empty">No players match these filters.</div>'}</div>`
+  $("#plist").innerHTML = (PS.view === "album" ? head + `<div class="plc-grid" id="pl-body">${list.length ? "" : '<div class="empty">No players match these filters.</div>'}</div>`
     : `<div class="card">${head}${playerTable([], {sortable: true, sortKey: k})}</div>`) + `<div class="pl-more" id="pl-more"><button class="btn" type="button">Show more</button></div>`;
   if (PS.view !== "album") $("#plist tbody").id = "pl-body";
   PL.shown = 0; morePlayers();
@@ -4957,6 +4970,7 @@ function route() {
     $("#f-nation").onchange = e => { PS.nation = e.target.value; drawPlayers(); };
     $("#f-ret").onchange = e => { PS.ret = e.target.checked; drawPlayers(); };
     $("#f-own").onchange = e => { PS.own = e.target.value; drawPlayers(); };
+    $("#f-sort").onchange = e => { const [k, d] = e.target.value.split("|"); PS.sort = k; PS.dir = +d; drawPlayers(); };
     document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { PS.view = SET.view = b.dataset.v; saveSet(); document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); drawPlayers(); });
   }
   if (page === "settings") {
