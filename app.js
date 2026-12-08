@@ -440,9 +440,9 @@ function overview() {
     if (!items.length) return `<article class="tp tp-${kind}"><header><h3>${title}</h3></header><p class="mute">Nothing yet.</p></article>`;
     const [a, ...rest] = items;
     return `<article class="tp tp-${kind}" style="--tc:${a.color}"><header><div><h3>${title}</h3><small>${sub}</small></div>${link}</header>
-      <a class="tp-hero" href="${esc(a.href)}"><span class="tp-crown" aria-hidden="true">♛</span><span class="tp-art">${a.art}</span>
+      <a class="tp-hero" href="${esc(a.href)}" data-k="${esc(kind + ":" + a.name)}" data-v="${esc(String(a.val))}"><span class="tp-crown" aria-hidden="true">♛</span><span class="tp-art">${a.art}</span>
         <span class="tp-hn"><small>No. 1</small><b>${esc(a.name)}</b><em>${a.sub}</em></span><span class="tp-big"><b>${a.val}</b><small>${esc(a.lbl)}</small></span></a>
-      <ol class="tp-list" start="2">${rest.map((x, i) => `<li><a href="${esc(x.href)}" style="--rc:${x.color}">${medal(i + 1)}<span class="tp-ico">${x.ico}</span><span class="tp-nm"><b>${esc(x.name)}</b><small>${x.sub}</small></span><span class="tp-v">${x.val}</span></a></li>`).join("")}</ol></article>`;
+      <ol class="tp-list" start="2">${rest.map((x, i) => `<li><a href="${esc(x.href)}" style="--rc:${x.color}" data-k="${esc(kind + ":" + x.name)}" data-v="${esc(String(x.val))}">${medal(i + 1)}<span class="tp-ico">${x.ico}</span><span class="tp-nm"><b>${esc(x.name)}</b><small>${x.sub}</small></span><span class="tp-v">${x.val}</span></a></li>`).join("")}</ol></article>`;
   };
   const P = OVW.players.map(p => ({name: p.name, href: `#/player/${encodeURIComponent(p.id)}`, color: clubColor(p.club), art: pic(p), ico: pic(p),
     sub: `${esc(p.pos || "")} · ${esc(p.club || "Free Agent")}`, val: p.ovr, lbl: "overall"}));
@@ -452,12 +452,34 @@ function overview() {
     art: `<span class="tp-pic mgr">${ini(m.name)}</span>`, ico: `<span class="tp-pic mgr">${ini(m.name)}</span>`, sub: `${esc(m.club || "No club")}${m.tier ? ` · Tier ${esc(m.tier)}` : ""}`, val: m.ovr ?? "–", lbl: "manager rating"}));
   const N = OVW.nations.map(x => ({name: x.k, href: `#/nations/${encodeURIComponent(x.k)}`, color: "var(--blue)", art: `<span class="tp-flag">${flagImg(x.k)}</span>`, ico: `<span class="tp-flag sm">${flagImg(x.k)}</span>`,
     sub: `${x.mgr ? esc(x.mgr) : "No manager"} · ${x.n} called up`, val: x.r.toFixed(1), lbl: "team rating"}));
-  return `<section class="tops"><div class="tops-hd"><h2>Top of SSA</h2><p>Who's on top right now. Updates with every change on the site.</p></div>
+  return `<section class="tops"><div class="tops-hd"><h2>Top of SSA</h2><span class="tops-live" title="Checks for new data every 30 seconds"><i></i>LIVE</span><p id="tops-when">Updated ${new Date(D.built * 1000).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"})}</p></div>
     <div class="tops-grid">${board("pl", "Players", "by overall rating", `<a class="tp-more" href="#/players">All players</a>`, P)}
       ${board("cl", "Clubs", "by best-XI rating", `<a class="tp-more" href="#/clubs">All clubs</a>`, C)}
       ${board("mg", "Managers", "by manager rating", `<a class="tp-more" href="#/managers">All managers</a>`, M)}
       ${board("nt", "National teams", "by best-XI rating", `<a class="tp-more" href="#/nations">All nations</a>`, N)}</div></section>`;
 }
+
+// live: while Home is open, pick up new data and redraw the boards, marking who moved
+async function topsLive() {
+  if (document.visibilityState !== "visible" || !document.querySelector(".tops")) return;
+  let d; try { d = await fetch("data.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.json()); } catch (e) { return; }
+  if (!d || d.hash === D.hash) return;
+  const snap = () => { const o = {}; document.querySelectorAll(".tops [data-k]").forEach(el => { const [k] = el.dataset.k.split(":"); (o[k] ||= []).push([el.dataset.k, el.dataset.v]); }); return o; };
+  const before = snap(); D = d; idx(); OVW = null; MGRS = null;
+  const old = document.querySelector(".tops"); if (!old) return;
+  const tmp = document.createElement("div"); tmp.innerHTML = overview(); old.replaceWith(tmp.firstElementChild);
+  const after = snap();
+  for (const [b, rows] of Object.entries(after)) rows.forEach(([k, v], i) => {
+    const el = document.querySelector(`.tops [data-k="${CSS.escape(k)}"]`); if (!el) return;
+    const j = (before[b] || []).findIndex(([k2]) => k2 === k), was = j >= 0 ? before[b][j][1] : null;
+    const at = el.querySelector(".tp-v") || el.querySelector(".tp-big"), put = h => at ? at.insertAdjacentHTML("afterbegin", h) : el.insertAdjacentHTML("beforeend", h);
+    if (j < 0) put(`<span class="tp-mv new" title="New in the top 5">NEW</span>`);
+    else if (j !== i) put(`<span class="tp-mv ${j > i ? "up" : "down"}" title="${j > i ? "Up" : "Down"} ${Math.abs(j - i)}">${j > i ? "▲" : "▼"}${Math.abs(j - i)}</span>`);
+    if (j >= 0 && was !== v) el.classList.add("tp-bump");
+  });
+}
+setInterval(topsLive, 30e3);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") topsLive(); });
 
 function favClub() {
   const c = SET.club && D.clubs.find(x => norm(x.name) === norm(SET.club));
