@@ -178,7 +178,7 @@ function latestGames(n) {
 }
 // the stats look: date on top, crests either side of the score, then shots, on target and possession
 function stCard(m) {
-  const motm = typeof m.motm === "string" ? m.motm : (m.motm || {}).name || "", goals = m.events.filter(e => /goal/.test(e.t)), win = m.score.home > m.score.away ? "home" : m.score.away > m.score.home ? "away" : "";
+  const motm = typeof m.motm === "string" ? m.motm : (m.motm || {}).name || "", goals = m.events.filter(e => /goal/.test(e.t)), win = m.score.home > m.score.away ? "home" : m.score.away > m.score.home ? "away" : m.pens ? (m.pens[0] > m.pens[1] ? "home" : "away") : "";
   const cand = [motm, ...goals.filter(e => !win || e.side === win).map(e => e.who), ...goals.map(e => e.who)].filter(Boolean);
   const hn = cand.find(n => (findP(n) || {}).act) || cand.find(n => (findP(n) || {}).img), hp = hn && findP(hn), img = hp && (hp.act || hp.img), ipos = hp && hp.act && hp.actpos;
   const T = m.ts || {}, h = T.home || {}, a = T.away || {}, ph = m.poss != null ? Math.round(m.poss) : null;
@@ -203,7 +203,7 @@ const ftPL = (n, txt) => { const p = !/^NPC\b/.test(n || "") && findP(n); return
 const ftCL = (n, txt) => { const c = clubByName[norm(n)]; return c ? `<a class="ft-pl" href="#/club/${encodeURIComponent(c.id)}">${txt}</a>` : txt; };
 function ftCard(m) {
   const motm = typeof m.motm === "string" ? m.motm : (m.motm || {}).name || "";
-  const goals = m.events.filter(e => /goal/.test(e.t)), win = m.score.home > m.score.away ? "home" : m.score.away > m.score.home ? "away" : "";
+  const goals = m.events.filter(e => /goal/.test(e.t)), win = m.score.home > m.score.away ? "home" : m.score.away > m.score.home ? "away" : m.pens ? (m.pens[0] > m.pens[1] ? "home" : "away") : "";
   const cand = [motm, ...goals.filter(e => !win || e.side === win).map(e => e.who), ...goals.map(e => e.who)].filter(Boolean);
   const heroName = cand.find(n => (findP(n) || {}).act) || cand.find(n => (findP(n) || {}).img);
   const hp = heroName && findP(heroName), hero = hp && {img: hp.act || hp.img, pos: hp.act && hp.actpos}, side = win || "home";
@@ -215,7 +215,7 @@ function ftCard(m) {
     <span class="ft-top"><span class="ft-comp">${esc(m.comp)}</span><span class="ft-date">${date(m.t)}${m.tsim ? " · simmed" : ""}</span></span>
     ${motm ? `<span class="ft-potm">★ ${ftPL(motm, esc(ftShort(motm)))}</span>` : ""}
     <span class="ft-box" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}"><span class="ft-logo">${ftCompLogo(m.comp)}</span><span class="ft-row"><span class="ft-team">${crest(m.home)}<b title="${esc(m.home)}">${ftCL(m.home, esc(m.home))}</b></span>
-      <span class="ft-mid">${m.id ? `<a class="ft-pl ft-go" href="#/match/${encodeURIComponent(m.id)}" title="Full stats">` : ""}<span class="ft-score">${m.score.home}<i>-</i>${m.score.away}</span><small>FULL-TIME</small>${m.id ? "</a>" : ""}</span>
+      <span class="ft-mid">${m.id ? `<a class="ft-pl ft-go" href="#/match/${encodeURIComponent(m.id)}" title="Full stats">` : ""}<span class="ft-score">${m.score.home}<i>-</i>${m.score.away}</span><small>${m.pens ? `${m.pens[0]}–${m.pens[1]} ON PENS` : m.aet ? "AFTER EXTRA TIME" : "FULL-TIME"}</small>${m.id ? "</a>" : ""}</span>
       <span class="ft-team">${crest(m.away)}<b title="${esc(m.away)}">${ftCL(m.away, esc(m.away))}</b></span></span>
       <span class="ft-ev"><ul class="h">${line("home")}</ul><ul class="a">${line("away")}</ul></span></span></div>`;
 }
@@ -1337,7 +1337,7 @@ V.match = id => {
   return `<p class="mt-back"><a href="#/results">← Results</a></p>
   <section class="mt-head" style="--hc:${hc};--ac:${ac}"><div class="mt-top"><span class="mt-comp">${ftCompLogo(m.comp)}<b>${esc(m.comp || "Friendly")}</b></span><span>${date(m.t)}${m.weather ? ` · ${esc(m.weather)}` : ""}</span></div>
     <div class="mt-row"><div class="mt-side">${ftCL(m.home, crest(m.home))}<b>${ftCL(m.home, esc(m.home))}</b><ul>${scorers("home")}</ul></div>
-      <div class="mt-score"><b>${m.score.home}</b><i>-</i><b>${m.score.away}</b><span class="mt-ft">FULL-TIME</span></div>
+      <div class="mt-score"><b>${m.score.home}</b><i>-</i><b>${m.score.away}</b><span class="mt-ft">${m.pens ? `${m.pens[0]}–${m.pens[1]} ON PENS` : m.aet ? "AFTER EXTRA TIME" : "FULL-TIME"}</span></div>
       <div class="mt-side">${ftCL(m.away, crest(m.away))}<b>${ftCL(m.away, esc(m.away))}</b><ul>${scorers("away")}</ul></div></div>
     <div class="mt-acts"><a class="btn" href="#/sim/${encodeURIComponent(m.id)}">▶ Watch replay</a></div></section>
   <nav class="seg mt-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-mt="${k}" class="${MT === k ? "on" : ""}">${l}</button>`).join("")}</nav>
@@ -5353,7 +5353,7 @@ function flagsHtml() {
       <div class="flg-chips">${g.ovr && g.dO ? `<span class="${g.dO > 0 ? "up" : "dn"}">Rating ${g.ovr[0] ?? "–"} → <b>${g.ovr[1]}</b> (${g.dO > 0 ? "+" : ""}${g.dO})</span>` : ""}${g.pot && g.dP ? `<span class="${g.dP > 0 ? "up" : "dn"}">Potential ${g.pot[0] ?? "–"} → <b>${g.pot[1]}</b></span>` : ""}
         ${g.ad.slice(0, 6).map(([k, x, y, d]) => `<span class="${d >= 8 ? "big" : d > 0 ? "up" : "dn"}">${esc((CH_ATTR || {})[k] || k)} ${x ?? "–"} → <b>${y}</b></span>`).join("")}${g.ad.length > 6 ? `<span>+${g.ad.length - 6} more</span>` : ""}</div></div></article>`; };
   const nNew = F.filter(g => g.t > seen).length;
-  return `<details class="flg-box"${nNew ? " open" : ""}><summary>🚩 Big stat changes <span class="nav-badge">${F.length}</span>${nNew ? ` <span class="flg-new">${nNew} new</span>` : ""} <span class="mute">last two weeks · only you see this</span> <button type="button" class="opt sm" id="flg-seen">Mark all as seen</button></summary>
+  return `<details class="flg-box"${nNew ? " open" : ""}><summary><span class="flg-ttl">🚩 <b>Big stat changes</b><span class="flg-n">${F.length}</span>${nNew ? `<span class="flg-new">${nNew} new</span>` : ""}</span><span class="flg-sub">Last two weeks · only you see this</span>${nNew ? `<button type="button" class="opt sm" id="flg-seen">Mark all as seen</button>` : ""}<span class="flg-chev" aria-hidden="true">▾</span></summary>
     <p class="hint">Edits where a rating jumps by 3 or more, potential by 4 or more, any attribute by 8 or more, lots of attributes at once, or someone crosses 90. Red is the biggest.</p><div class="flg-list">${F.map(card).join("")}</div></details>`;
 }
 document.addEventListener("click", e => { if (e.target && e.target.id === "flg-seen") { e.preventDefault(); try { localStorage.setItem("ssa-flags-seen", String(Math.floor(Date.now() / 1000))); } catch (x) {} route(); } });
