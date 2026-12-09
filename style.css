@@ -3608,3 +3608,30 @@ html:root .bd-page .fld select,html:root .bd-page select{height:44px;box-sizing:
 html:root .bd-page .bd-staff p{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
 html:root .bd-page .bd-staff .fld{margin:0}
 html:root .bd-page .opt{background:rgba(255,255,255,.05);color:var(--gt);border:1px solid var(--gl);border-radius:12px}
+/* ---- title races themed per league ---- */
+.rc.rc-th{--l1:#1b1f2e;--l2:#0d0f18;--la:#9fb3ff;--lp:none;color:#fff;border:1px solid color-mix(in srgb,var(--la) 30%,transparent);border-radius:20px;padding:18px;
+  background:var(--lp),linear-gradient(155deg,var(--l1),var(--l2));box-shadow:0 18px 36px -20px rgba(0,0,0,.7)}
+.rc.rc-th::before{height:3px;background:linear-gradient(90deg,var(--la),transparent 85%)}
+.rc-th[data-lg=premier-league]{--l1:#3d0a45;--l2:#1a0420;--la:#00ff85;--lp:radial-gradient(ellipse at 100% 0%,rgba(233,0,82,.35),transparent 55%),repeating-linear-gradient(120deg,rgba(255,255,255,.025) 0 2px,transparent 2px 16px)}
+.rc-th[data-lg=la-liga]{--l1:#2a1414;--l2:#120a0a;--la:#ff4b44;--lp:radial-gradient(ellipse at 100% 0%,rgba(255,75,68,.32),transparent 55%),radial-gradient(circle at 10% 110%,rgba(255,200,60,.12),transparent 45%)}
+.rc-th[data-lg=serie-a]{--l1:#0b2350;--l2:#06122b;--la:#3ee0c8;--lp:radial-gradient(ellipse at 100% 0%,rgba(62,224,200,.25),transparent 55%),repeating-linear-gradient(60deg,rgba(255,255,255,.025) 0 2px,transparent 2px 18px)}
+.rc-th[data-lg=bundesliga]{--l1:#3a0509;--l2:#140203;--la:#ff2e3b;--lp:radial-gradient(ellipse at 100% 0%,rgba(255,46,59,.32),transparent 55%),repeating-linear-gradient(90deg,rgba(255,255,255,.02) 0 1px,transparent 1px 14px)}
+.rc-th[data-lg=ligue-1]{--l1:#0a1d3f;--l2:#050c1c;--la:#dae025;--lp:radial-gradient(ellipse at 100% 0%,rgba(218,224,37,.22),transparent 55%),radial-gradient(circle at 0% 100%,rgba(80,140,255,.18),transparent 50%)}
+.rc-th[data-lg=superlig]{--l1:#36090c;--l2:#120304;--la:#ff8a3d;--lp:radial-gradient(ellipse at 100% 0%,rgba(255,138,61,.3),transparent 55%),repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 2px,transparent 2px 18px)}
+.rc-th header{align-items:center}
+.rc-th h3{display:flex;align-items:center;gap:10px;color:#fff;font:900 20px var(--disp)}
+.rc-th h3 .lg-logo,.rc-th h3 img{width:30px;height:30px;padding:4px;border-radius:9px;background:#fff;object-fit:contain;box-sizing:border-box}
+.rc-th header a{color:var(--la);font-weight:800;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--la) 14%,transparent)}
+.rc-th .rc-lead{position:relative;overflow:hidden;margin:14px 0 12px;padding:12px 14px;border-radius:16px;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--clubc) 38%,transparent),rgba(255,255,255,.04) 75%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.rc-th .rc-lead small{color:var(--la);letter-spacing:.14em;text-transform:uppercase;font-size:10px}
+.rc-th .rc-lead b{color:#fff}.rc-th .rc-lead span{color:rgba(255,255,255,.62)}
+.rc-th .rc-lead .crest,.rc-th .rc-lead img.crest.logo{filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+.rc-th .rc-lead:has(.rc-odds.won){background:linear-gradient(110deg,rgba(245,197,66,.28),color-mix(in srgb,var(--clubc) 20%,transparent) 60%,rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px rgba(245,197,66,.55),0 10px 30px -14px rgba(245,197,66,.6)}
+.rc-th .rc-odds{background:rgba(255,255,255,.08);color:rgba(255,255,255,.65);border-radius:12px}.rc-th .rc-odds b{color:#fff}
+.rc-th .rc-odds.won{color:#1c1300;background:linear-gradient(180deg,#fbe7a8,#e2b552 60%,#a8761c);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.rc-th .rc-list li{padding:4px 6px;border-radius:10px}.rc-th .rc-list li:hover{background:rgba(255,255,255,.05)}
+.rc-th .rc-n{color:rgba(255,255,255,.45)}.rc-th .rc-t,.rc-th .rc-t a{color:#fff}
+.rc-th .rc-bar{background:rgba(255,255,255,.1)}
+.rc-th .rc-g{color:color-mix(in srgb,var(--la) 55%,#ff8080)}
+.rc-th .rc-o{background:color-mix(in srgb,var(--la) 18%,transparent);color:var(--la)}.rc-th .rc-o.out{background:none;color:rgba(255,255,255,.4)}

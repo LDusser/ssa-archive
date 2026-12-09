@@ -523,7 +523,7 @@ V.home = () => {
   // title races: leader, gaps, a points bar and title odds
   const race = l => { const R = (D.tables[l] || []).slice(0, 5); if (!R.length) return ""; const top = R[0].PTS || 1, odds = titleOdds(l);
     const pc = t => { const o = odds[t]; return o == null ? "" : o === "out" ? `<span class="rc-o out" title="Can't win the league any more">Out</span>` : `<span class="rc-o" title="Chance to win the league">${o >= 99.5 && o < 100 ? ">99" : o < 1 ? "<1" : Math.round(o)}%</span>`; };
-    return `<article class="rc" style="--clubc:${clubColor(R[0].team)}"><header><h3>${lgFlag(l)} ${esc(l)}</h3><a href="#/leagues/${slug(l)}">Table</a></header>
+    return `<article class="rc rc-th" data-lg="${slug(l)}" style="--clubc:${clubColor(R[0].team)}"><header><h3>${lgFlag(l)} ${esc(l)}</h3><a href="#/leagues/${slug(l)}">Table</a></header>
       <div class="rc-lead">${crest(R[0].team)}<div><small>Leaders</small><b>${cLink(R[0].team)}</b><span>${R[0].PTS} pts · ${R[0].P} played · GD ${R[0].GD > 0 ? "+" : ""}${R[0].GD}</span></div>${odds[R[0].team] === 100 ? `<em class="rc-odds won">Champions</em>` : odds[R[0].team] != null ? `<em class="rc-odds"><b>${odds[R[0].team] >= 99.5 ? ">99" : Math.round(odds[R[0].team])}%</b>title odds</em>` : ""}</div>
       <ol class="rc-list" start="2">${R.slice(1).map((r, i) => `<li><span class="rc-n">${i + 2}</span>${crest(r.team)}<span class="rc-t">${cLink(r.team)}</span><span class="rc-bar"><i style="width:${Math.max(8, r.PTS / top * 100)}%;background:${clubColor(r.team)}"></i></span><span class="rc-g">${r.PTS - top}</span>${pc(r.team)}</li>`).join("")}</ol></article>`; };
   // cups: where each competition stands

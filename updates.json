@@ -2534,5 +2534,15 @@
     "The Ballon d'Or trophy on the page is now a custom render made for SSA, and the ceremony controls match the black and gold style"
    ]
   ]
+ },
+ {
+  "v": "15.9.8",
+  "title": "Themed title races",
+  "items": [
+   [
+    "improved",
+    "The title races on the Home page are themed after each league's colours, and a league's champions get a gold leader card"
+   ]
+  ]
  }
 ]
