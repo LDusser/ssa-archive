@@ -161,8 +161,16 @@ const ftShort = n => { if (/^NPC\b/.test(String(n || ""))) return String(n).repl
 // the latest games in story order: games played in the same sitting (cups get simmed in batches) are ranked by how far into the competition they are, so a final beats a league-phase game simmed after it
 const stageW = c => { c = String(c || ""); return /\bfinal\b/i.test(c) && !/semi|quarter/i.test(c) ? 100 : /semi/i.test(c) ? 90 : /quarter/i.test(c) ? 80 : /round of 16|last 16/i.test(c) ? 70 : /play-?off/i.test(c) ? 60 : /league phase|group/i.test(c) ? 10 + (+(c.match(/MD\s*(\d+)/i) || [0, 0])[1]) : 50; };
 const gameDay = m => Math.floor((m.t || 0) / 43200);
+// league games played by the table sim: the score (and scorers when one gameweek was simmed), no replay
+let _LGR = null;
+function lgResults() {
+  if (_LGR && _LGR.b === D.built) return _LGR.list;
+  const list = (D.lgres || []).map(x => ({home: x.home, away: x.away, comp: `${x.league} Matchday ${x.gw}`, score: {home: x.s[0], away: x.s[1]}, t: x.t, motm: "", id: null, tsim: true, rt: [],
+    events: ["home", "away"].flatMap(sd => ((x.scorers || {})[sd] || []).map(([who, min]) => ({t: "goal", side: sd, who, min})))}));
+  _LGR = {b: D.built, list}; return list;
+}
 function latestGames(n) {
-  const all = D.matches.slice().sort((a, b) => gameDay(b) - gameDay(a) || stageW(b.comp) - stageW(a.comp) || (b.t || 0) - (a.t || 0));
+  const all = D.matches.concat(lgResults()).sort((a, b) => gameDay(b) - gameDay(a) || stageW(b.comp) - stageW(a.comp) || (b.t || 0) - (a.t || 0));
   if (!n) return all;
   // staff can pick which games of the latest sitting go on Home; picks from an older sitting are ignored once newer games are played
   const newest = Math.max(0, ...all.map(m => m.t || 0)), pins = (D.home_pins || []).map(id => all.find(m => m.id === id)).filter(m => m && newest - (m.t || 0) < 43200);
@@ -204,7 +212,7 @@ function ftCard(m) {
     return sd === "home" ? `<li><span class="ft-min">${e.min}'</span><span class="ft-who">${ftPL(e.who, esc(ftShort(e.who)))}</span><span class="ft-ic">${ic}</span></li>` : `<li><span class="ft-ic">${ic}</span><span class="ft-who">${ftPL(e.who, esc(ftShort(e.who)))}</span><span class="ft-min">${e.min}'</span></li>`; }).join("");
   return `<div class="ft" style="--tc:${tc}"><a class="ft-link" href="${m.id ? `#/match/${encodeURIComponent(m.id)}` : "#/results"}" aria-label="Full stats: ${esc(m.home)} v ${esc(m.away)}"></a>
     <span class="ft-bg${hero ? "" : " none"}"${hero ? ` style="background-image:url('${esc(hero.img)}');${actStyle(hero.pos)}"` : ""}>${hero ? "" : `<span class="ft-wm">${crest(side === "away" ? m.away : m.home)}</span>`}</span>
-    <span class="ft-top"><span class="ft-comp">${esc(m.comp)}</span><span class="ft-date">${date(m.t)}</span></span>
+    <span class="ft-top"><span class="ft-comp">${esc(m.comp)}</span><span class="ft-date">${date(m.t)}${m.tsim ? " · simmed" : ""}</span></span>
     ${motm ? `<span class="ft-potm">★ ${ftPL(motm, esc(ftShort(motm)))}</span>` : ""}
     <span class="ft-box" style="--hc:${clubColor(m.home)};--ac:${clubColor(m.away)}"><span class="ft-logo">${ftCompLogo(m.comp)}</span><span class="ft-row"><span class="ft-team">${crest(m.home)}<b title="${esc(m.home)}">${ftCL(m.home, esc(m.home))}</b></span>
       <span class="ft-mid">${m.id ? `<a class="ft-pl ft-go" href="#/match/${encodeURIComponent(m.id)}" title="Full stats">` : ""}<span class="ft-score">${m.score.home}<i>-</i>${m.score.away}</span><small>FULL-TIME</small>${m.id ? "</a>" : ""}</span>
@@ -1413,7 +1421,7 @@ const resComp = m => RES_COMPS.find(c => String(m.comp || "").toLowerCase().star
 const resStage = m => { const c = String(m.comp || ""), w = stageW(c); return w === 100 ? "final" : w >= 60 ? "ko" : /league phase|group/i.test(c) ? "lp" : LEAGUES.includes(resComp(m)) ? "league" : "other"; };
 const RES_STAGES = [["", "All stages"], ["lp", "League phase"], ["ko", "Knockouts"], ["final", "Finals"], ["league", "League games"], ["other", "Friendlies & others"]];
 function resFiltered() { const q = norm(RF.q); return latestGames(0).filter(m => (!RF.comp || resComp(m) === RF.comp) && (!RF.stage || resStage(m) === RF.stage || (RF.stage === "ko" && resStage(m) === "final")) && (!q || norm(m.home + " " + m.away).includes(q))); }
-V.results = () => { RES_N = 24; const comps = [...new Set(D.matches.map(resComp))].sort((a, b) => (RES_COMPS.indexOf(a) + 1 || 99) - (RES_COMPS.indexOf(b) + 1 || 99));
+V.results = () => { RES_N = 24; const comps = [...new Set(D.matches.concat(lgResults()).map(resComp))].sort((a, b) => (RES_COMPS.indexOf(a) + 1 || 99) - (RES_COMPS.indexOf(b) + 1 || 99));
   return `<header class="pl-hero"><div><h1 class="page">Results</h1><p class="sub">Every game simmed on the site or in the server, newest first.${isStaff(me()) ? " Staff: pin up to 3 games to choose which of the latest ones go on Home." : ""}</p></div>
   <span class="seg res-seg"><button type="button" data-rv="ft" class="${SET.resview !== "stats" ? "on" : ""}">Full-time</button><button type="button" data-rv="stats" class="${SET.resview === "stats" ? "on" : ""}">Stats</button></span></header>
   <nav class="res-comps"><button type="button" data-c="" class="${RF.comp ? "" : "on"}">🌍 All</button>${comps.map(c => `<button type="button" data-c="${esc(c)}" class="${RF.comp === c ? "on" : ""}"><span>${c === "Friendlies" || c === "Other" ? "⚽" : ftCompLogo(c)}</span>${esc(c)}</button>`).join("")}</nav>
@@ -2216,7 +2224,8 @@ const TOT_INFO = {totw: ["Team of the Week", "The best XI from a round of games.
 const compBase = c => String(c || "").replace(/\s*[·|-]\s*.*$/, "").replace(/\b(Final|Semi-Final|Quarter-Final|Round of \d+|Group [A-H]|Opening day|Title decider|Derby)\b.*$/i, "").trim() || c;
 function totBoost(kind, r, i) { if (kind === "tots") return i < 3 ? 5 : 4; if (kind === "tott") return r >= 8.3 ? 4 : 3; return r >= 8.5 ? 3 : r >= 8 ? 2 : 1; }
 function totCandidates() {
-  const agg = {}, add = (name, r, g, a, apps, cs, club) => { const p = findP(name); if (!p || p.retired) return; const x = agg[p.id] ||= {p, rs: 0, apps: 0, g: 0, a: 0, cs: 0, club: club || p.club}; x.rs += r * apps; x.apps += apps; x.g += g || 0; x.a += a || 0; x.cs += cs || 0; };
+  // Süperlig OCs stay out of the awards unless that league is picked on its own
+  const agg = {}, add = (name, r, g, a, apps, cs, club) => { const p = findP(name); if (!p || p.retired) return; const lc = clubByName[norm(club || p.club)]; if (lc && lc.league === "Süperlig" && TOT.league !== "Süperlig") return; const x = agg[p.id] ||= {p, rs: 0, apps: 0, g: 0, a: 0, cs: 0, club: club || p.club}; x.rs += r * apps; x.apps += apps; x.g += g || 0; x.a += a || 0; x.cs += cs || 0; };
   let label = "", minApps = 1;
   if (TOT.kind === "tots") {
     const ss = Object.keys(D.stats || {}); const s = TOT.season || ss[ss.length - 1]; label = `${s}${TOT.league ? " · " + TOT.league : ""}`;
