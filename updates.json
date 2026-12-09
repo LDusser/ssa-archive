@@ -2758,5 +2758,23 @@
     "Journalists' votes for the Kopa, Yashin, Johan Cruyff Trophy and Club of the Year are more varied: one standout season still usually wins, but the runners-up get a real share of the points instead of the vote being near unanimous"
    ]
   ]
+ },
+ {
+  "v": "15.12.4",
+  "title": "The top 3 in one go",
+  "items": [
+   [
+    "changed",
+    "The Ballon d'Or top 3 is now one sequence: 3rd place, then 2nd, then the winner. Before each name, their season plays out on screen (games, goals, assists or clean sheets, average rating, trophies won)"
+   ],
+   [
+    "improved",
+    "A new podium for the Ballon d'Or results: gold, silver and bronze steps, with the trophy over the winner"
+   ],
+   [
+    "fixed",
+    "The results on the page stay hidden until the reveal has played on your screen, so nothing gets spoiled before the animation"
+   ]
+  ]
  }
 ]

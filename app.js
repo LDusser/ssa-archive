@@ -1552,8 +1552,10 @@ function bdResult(B, k) {
   const unit = k === "goldenboot" ? "goals" : k === "playmaker" ? "assists" : "pts";
   if (k === "bdor") {
     const top = rows.slice(0, 3), rest = rows.slice(3), last = bdStepsShown(B).filter(x => x.startsWith("bdor:")).pop();
-    return `<article class="bd-res bd-big"><header><span class="bd-ic">🏆</span><div><h3>Ballon d'Or ${esc(B.season)}</h3><small>${BD_DESC.bdor}</small></div>${last ? `<button class="opt sm bd-replay" type="button" data-bdreplay="${last}">▶ Replay</button>` : ""}</header>
-      <div class="bd-podium">${[1, 0, 2].map(i => { const r = top[i]; return `<div class="bd-pod p${i + 1}${r ? "" : " hidden"}">${r ? `${bdFace(r[0], true)}<b>${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small><em>${r[1]} pts</em>` : `<span class="bd-face none">?</span><b>Still to come</b>`}<i>${i + 1}</i></div>`; }).join("")}</div>
+    const rk = ["1st", "2nd", "3rd"];
+    return `<article class="bd-res bd-big bd-gala"><header><img class="bd-hd-ball" src="bdor-trophy.png" alt=""><div><h3>Ballon d'Or ${esc(B.season)}</h3><small>${BD_DESC.bdor}</small></div>${last ? `<button class="opt sm bd-replay" type="button" data-bdreplay="${last}">▶ Replay</button>` : ""}</header>
+      <div class="bd-stage${top[0] ? " crowned" : ""}">
+      <div class="bd-podium">${[1, 0, 2].map(i => { const r = top[i]; return `<div class="bd-pod p${i + 1}${r ? "" : " hidden"}"><div class="bd-pod-card">${i === 0 && r ? `<img class="bd-crown" src="bdor-trophy.png" alt="">` : ""}<span class="bd-rank">${rk[i]}</span>${r ? `${bdFace(r[0], true)}<b class="bd-pn">${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small><span class="bd-pts"><b>${r[1].toLocaleString("en-GB")}</b> pts</span>` : `<span class="bd-face none">?</span><b class="bd-pn">Still to come</b><small>&nbsp;</small><span class="bd-pts ghost">— pts</span>`}</div><div class="bd-plinth"><i>${i + 1}</i></div></div>`; }).join("")}</div></div>
       <ol class="bd-list" start="4">${rest.map((r, i) => `<li${r ? "" : ` class="bd-q"`}><span class="bd-n">${i + 4}</span>${r ? `${bdFace(r[0])}<span class="bd-t"><b>${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small></span><em>${r[1]} pts</em>` : `<span class="bd-face none">?</span><span class="bd-t"><b>Still to come</b></span>`}</li>`).join("")}</ol></article>`;
   }
   if (k === "socrates") { const w0 = rows[0]; return w0 ? `<article class="bd-res"><header><span class="bd-ic">🤝</span><div><h3>Sócrates Award ${esc(B.season)}</h3><small>${BD_DESC.socrates}</small></div><button class="opt sm bd-replay" type="button" data-bdreplay="socrates">▶ Replay</button></header>
@@ -1563,8 +1565,26 @@ function bdResult(B, k) {
     ${w ? `<div class="bd-win">${bdFace(w[0], true)}<span class="bd-t"><small>Winner</small><b>${bdName(w[0])}</b><em>${bdSub(B, w[0], k)}</em></span><span class="bd-pts"><b>${w[1]}</b><small>${unit}</small></span></div>` : ""}
     <ol class="bd-list" start="2">${rows.slice(1, 5).map((r, i) => `<li><span class="bd-n">${i + 2}</span>${bdFace(r[0])}<span class="bd-t"><b>${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small></span><em>${r[1]} ${unit}</em></li>`).join("")}</ol></article>`;
 }
+function bdSeenFor(B) {      // how many steps this browser has already watched; anything after that stays hidden until it plays
+  if (!B || !B.steps) return 0; const now = B.step || 0, key = "bd-seen-" + B.season + (B.test ? "-test" : "");
+  let seen = 0; try { seen = +(localStorage.getItem(key) || 0); } catch (e) { return now; }
+  return now <= seen ? now : (seen > 0 || now <= 3 ? seen : now - 1);
+}
+const BD_RANGE = {"bdor:11": [10, 30], "bdor:6": [5, 10], "bdor:5": [4, 5], "bdor:4": [3, 4], "bdor:top3": [0, 3], "bdor:3": [2, 3], "bdor:2": [1, 2], "bdor:1": [0, 1]};
+function bdMasked(B) {
+  const upto = BD_HOLD ? BD_HOLD.from : (B.step || 0); if (!B || upto >= (B.step || 0)) return B;
+  const M = {...B, revealed: {...(B.revealed || {})}, step: upto};
+  for (const [s] of (B.steps || []).slice(upto, B.step || 0)) {
+    if (s.startsWith("bdor:")) { const rg = BD_RANGE[s]; if (M.revealed.bdor && rg) { M.revealed.bdor = M.revealed.bdor.slice(); for (let i = rg[0]; i < rg[1]; i++) M.revealed.bdor[i] = null; } }
+    else delete M.revealed[s];
+  }
+  if (M.revealed.bdor && !M.revealed.bdor.some(Boolean)) delete M.revealed.bdor;
+  return M;
+}
 V.ballon = () => {
-  const u = me(), staff = can(u, "bdor_run"), bvote = can(u, "bdor_vote"), B = D.bdor && D.bdor.test && !(staff || bvote) ? null : D.bdor;   // a test run is only shown to staff
+  const u = me(), staff = can(u, "bdor_run"), bvote = can(u, "bdor_vote"), B0 = D.bdor && D.bdor.test && !(staff || bvote) ? null : D.bdor;
+  if (B0 && !BD_HOLD && (B0.step || 0) > bdSeenFor(B0) && !document.getElementById("bdrv")) BD_HOLD = {from: bdSeenFor(B0)};
+  const B = B0 ? bdMasked(B0) : B0;   // a test run is only shown to staff
   const hist = {}; (D.timeline || []).filter(x => x.type === "award").forEach(x => { const aw = String(x.text || "").split(" · ")[0].replace(/^[^\p{L}]+/u, "").replace(/\s+\d{2}\/\d{2}$/, "").trim(), s = x.season || "?";
     const L = hist[s] ||= {}; const prev = L[aw]; if (!prev || String(x.who || "").length > String(prev.who || "").length) L[aw] = {who: x.who, club: x.club, note: String(x.text || "").split(" · ").slice(1).join(" · ")}; });
   const seasons = Object.keys(hist).sort().reverse(), order = ["Ballon d'Or", "Kopa Trophy", "Golden Boy", "Yashin Trophy", "Golden Glove", "Gerd Müller Trophy", "Golden Boot", "Playmaker of the Year", "Johan Cruyff Trophy", "Coach of the Year", "Club of the Year", "Sócrates Award"];
@@ -1611,11 +1631,11 @@ async function bdSend(action, extra = {}) { return api("/edit", {method: "POST",
 const BD_STEP_K = s => s.startsWith("bdor:") ? "bdor" : s;
 function bdStepsShown(B) { return (B.steps || []).slice(0, B.step || 0).map(x => x[0]); }
 function bdRevealPlay(B, steps) {
-  if (!steps.length || document.getElementById("bdrv")) return;
+  if (!steps.length || document.getElementById("bdrv")) { if (!steps.length) BD_HOLD = null; return; }
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ov = document.createElement("div"); ov.id = "bdrv"; ov.className = "bdrv" + (reduce ? " still" : ""); document.body.appendChild(ov);
   const wait = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 300) : ms));
-  let skip = false; const after = () => { if (/^#\/ballon/.test(location.hash)) keepY(route); };
+  let skip = false; const after = () => { BD_HOLD = null; if (/^#\/ballon/.test(location.hash)) keepY(route); };
   ov.addEventListener("click", e => { if (e.target.closest(".bdrv-x")) { skip = true; ov.remove(); after(); } });
   const face = n => bdFace(n, true), sub = n => esc(((B.info || {})[n] || {}).club || (findP(n) || {}).club || "");
   const scene = html => { ov.innerHTML = `<button class="bdrv-x" type="button" aria-label="Close">✕</button><div class="bdrv-stage">${html}</div>`; };
@@ -1681,11 +1701,11 @@ async function bdTop3(B, rows, ov, scene, wait, face, sub, confetti, skipped) {
     await wait(big ? 8000 : 4500);
   }
 }
-let BD_WATCH = 0, BD_FAST = false;
+let BD_WATCH = 0, BD_FAST = false, BD_HOLD = null;
 function bdRevealCheck(B) {
   if (!B || !B.steps) return;
   const key = "bd-seen-" + B.season + (B.test ? "-test" : ""), seen = +(localStorage.getItem(key) || 0), now = B.step || 0;
-  if (now > seen) { const sh = bdStepsShown(B); try { localStorage.setItem(key, String(now)); } catch (e) {} if (seen > 0 || now <= 3) bdRevealPlay(B, sh.slice(seen)); else bdRevealPlay(B, sh.slice(-1)); }
+  if (now > seen) { const sh = bdStepsShown(B), from = bdSeenFor(B); try { localStorage.setItem(key, String(now)); } catch (e) {} BD_HOLD = {from}; bdRevealPlay(B, sh.slice(from)); }
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-bdreplay]"); if (b && D.bdor) bdRevealPlay(D.bdor, [b.dataset.bdreplay]); });
 function bindBallon() {
