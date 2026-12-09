@@ -1423,10 +1423,11 @@ async function liveLoad() {
     const d = [a, b].filter(Boolean).sort((x, y) => (y.t || 0) - (x.t || 0))[0] || {matches: []}; LIVE_D = d; LIVE_T = Date.now(); }
   catch (e) { LIVE_D ||= {matches: []}; }
   const n = $("#nav-live"); if (n) n.hidden = !(LIVE_D.matches || []).length;
+  const lb = LIVE_D.bdor; if (lb && (!D.bdor || (D.bdor.season === lb.season && !D.bdor.test && ((lb.step || 0) > (D.bdor.step || 0) || lb.status !== D.bdor.status || JSON.stringify(lb.ballots) !== JSON.stringify(D.bdor.ballots))))) { D.bdor = lb; if (/^#\/ballon/.test(location.hash) && !document.getElementById("bdrv")) keepY(route); }
   if (/^#\/live/.test(location.hash) && !document.querySelector(".lv-roll details[open]")) keepY(route);
 }
-function liveStart() { liveLoad(); clearInterval(LIVE_TICK); LIVE_TICK = setInterval(() => { if (!document.hidden) liveLoad(); }, /^#\/live/.test(location.hash) ? 20000 : 90000); }
-window.addEventListener("hashchange", () => { if (/^#\/live/.test(location.hash)) liveStart(); });
+function liveStart() { liveLoad(); clearInterval(LIVE_TICK); LIVE_TICK = setInterval(() => { if (!document.hidden) liveLoad(); }, /^#\/(live|ballon)/.test(location.hash) ? 20000 : 90000); }
+window.addEventListener("hashchange", () => { if (/^#\/(live|ballon)/.test(location.hash)) liveStart(); });
 const LV_EV = {goal: "⚽", og: "⚽", yellow: "🟨", red: "🟥", card: "🟨", sub: "🔁", corner: "🚩", offside: "🚩", pen_miss: "❌", injury: "🩹", var: "📺"};
 function lvStatRow(label, a, b) { const t = (a || 0) + (b || 0) || 1;
   return `<div class="lv-st"><b>${a ?? 0}</b><span><i class="h" style="width:${(a || 0) / t * 100}%"></i><i class="a" style="width:${(b || 0) / t * 100}%"></i></span><small>${label}</small><b>${b ?? 0}</b></div>`; }
@@ -1546,15 +1547,15 @@ function bdResult(B, k) {
   const rows = (B.revealed || {})[k]; if (!rows) return "";
   const unit = k === "goldenboot" ? "goals" : k === "playmaker" ? "assists" : "pts";
   if (k === "bdor") {
-    const top = rows.slice(0, 3), rest = rows.slice(3);
-    return `<article class="bd-res bd-big"><header><span class="bd-ic">🏆</span><div><h3>Ballon d'Or ${esc(B.season)}</h3><small>${BD_DESC.bdor}</small></div></header>
+    const top = rows.slice(0, 3), rest = rows.slice(3), last = bdStepsShown(B).filter(x => x.startsWith("bdor:")).pop();
+    return `<article class="bd-res bd-big"><header><span class="bd-ic">🏆</span><div><h3>Ballon d'Or ${esc(B.season)}</h3><small>${BD_DESC.bdor}</small></div>${last ? `<button class="opt sm bd-replay" type="button" data-bdreplay="${last}">▶ Replay</button>` : ""}</header>
       <div class="bd-podium">${[1, 0, 2].map(i => { const r = top[i]; return `<div class="bd-pod p${i + 1}${r ? "" : " hidden"}">${r ? `${bdFace(r[0], true)}<b>${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small><em>${r[1]} pts</em>` : `<span class="bd-face none">?</span><b>Still to come</b>`}<i>${i + 1}</i></div>`; }).join("")}</div>
       <ol class="bd-list" start="4">${rest.map((r, i) => `<li${r ? "" : ` class="bd-q"`}><span class="bd-n">${i + 4}</span>${r ? `${bdFace(r[0])}<span class="bd-t"><b>${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small></span><em>${r[1]} pts</em>` : `<span class="bd-face none">?</span><span class="bd-t"><b>Still to come</b></span>`}</li>`).join("")}</ol></article>`;
   }
-  if (k === "socrates") { const w0 = rows[0]; return w0 ? `<article class="bd-res"><header><span class="bd-ic">🤝</span><div><h3>Sócrates Award ${esc(B.season)}</h3><small>${BD_DESC.socrates}</small></div></header>
+  if (k === "socrates") { const w0 = rows[0]; return w0 ? `<article class="bd-res"><header><span class="bd-ic">🤝</span><div><h3>Sócrates Award ${esc(B.season)}</h3><small>${BD_DESC.socrates}</small></div><button class="opt sm bd-replay" type="button" data-bdreplay="socrates">▶ Replay</button></header>
     <div class="bd-win">${bdFace(w0[0], true)}<span class="bd-t"><small>Winner</small><b>${bdName(w0[0])}</b><em>${esc(w0[4] || "")}</em></span></div></article>` : ""; }
   const w = rows[0];
-  return `<article class="bd-res"><header><span class="bd-ic">${BD_ICON[k]}</span><div><h3>${BD_AW[k]} ${esc(B.season)}</h3><small>${BD_DESC[k]}</small></div></header>
+  return `<article class="bd-res"><header><span class="bd-ic">${BD_ICON[k]}</span><div><h3>${BD_AW[k]} ${esc(B.season)}</h3><small>${BD_DESC[k]}</small></div><button class="opt sm bd-replay" type="button" data-bdreplay="${k}">▶ Replay</button></header>
     ${w ? `<div class="bd-win">${bdFace(w[0], true)}<span class="bd-t"><small>Winner</small><b>${bdName(w[0])}</b><em>${bdSub(B, w[0], k)}</em></span><span class="bd-pts"><b>${w[1]}</b><small>${unit}</small></span></div>` : ""}
     <ol class="bd-list" start="2">${rows.slice(1, 5).map((r, i) => `<li><span class="bd-n">${i + 2}</span>${bdFace(r[0])}<span class="bd-t"><b>${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small></span><em>${r[1]} ${unit}</em></li>`).join("")}</ol></article>`;
 }
@@ -1602,7 +1603,60 @@ V.ballon = () => {
     <h2 class="sec bd-sec">Past winners</h2><div class="bd-past">${past || `<div class="empty card">No awards recorded yet.</div>`}</div></div>`;
 };
 async function bdSend(action, extra = {}) { return api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: "bdor", label: "Ballon d'Or", changes: {_bdor: {action, ...extra}}})}); }
+/* ---------------- Ballon d'Or reveals, staged like the real night ---------------- */
+const BD_STEP_K = s => s.startsWith("bdor:") ? "bdor" : s;
+function bdStepsShown(B) { return (B.steps || []).slice(0, B.step || 0).map(x => x[0]); }
+function bdRevealPlay(B, steps) {
+  if (!steps.length || document.getElementById("bdrv")) return;
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ov = document.createElement("div"); ov.id = "bdrv"; ov.className = "bdrv" + (reduce ? " still" : ""); document.body.appendChild(ov);
+  const wait = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 300) : ms));
+  let skip = false; ov.addEventListener("click", e => { if (e.target.closest(".bdrv-x")) { skip = true; ov.remove(); } });
+  const face = n => bdFace(n, true), sub = n => esc(((B.info || {})[n] || {}).club || (findP(n) || {}).club || "");
+  const scene = html => { ov.innerHTML = `<button class="bdrv-x" type="button" aria-label="Close">✕</button><div class="bdrv-stage">${html}</div>`; };
+  const confetti = () => { if (reduce) return; const c = document.createElement("div"); c.className = "bdrv-conf"; c.innerHTML = Array.from({length: 60}, (_, i) => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * .8}s;animation-duration:${2.2 + Math.random() * 1.6}s;--r:${Math.random() * 720 - 360}deg;background:${["#fbe7a8", "#e2b552", "#fff", "#a8761c"][i % 4]}"></i>`).join(""); ov.appendChild(c); };
+  (async () => {
+    for (const s of steps) {
+      if (skip) return;
+      const k = BD_STEP_K(s), rows = (B.revealed || {})[k] || [], name = (B.steps.find(x => x[0] === s) || [])[1] || s;
+      if (s === "bdor:11" || s === "bdor:4") {
+        const [lo, hi] = s === "bdor:11" ? [10, 30] : [3, 10];
+        scene(`<p class="bdrv-kick">Ballon d'Or ${esc(B.season)}</p><h2 class="bdrv-title">${s === "bdor:11" ? "30th to 11th" : "10th to 4th"}</h2><ol class="bdrv-list"></ol>`);
+        const ol = ov.querySelector(".bdrv-list"); await wait(1200);
+        for (let i = hi - 1; i >= lo; i--) { if (skip) return; const r = rows[i]; if (!r) continue;
+          ol.insertAdjacentHTML("afterbegin", `<li class="bdrv-li"><span>${i + 1}</span>${face(r[0])}<b>${esc(r[0])}</b><small>${sub(r[0])}</small><em>${r[1]} pts</em></li>`); await wait(s === "bdor:11" ? 420 : 900); }
+        await wait(2600); continue;
+      }
+      const place = s.startsWith("bdor:") ? +s.split(":")[1] : 0, r = place ? rows[place - 1] : rows[0];
+      if (!r) continue;
+      const big = place === 1, title = place ? (place === 1 ? "The Ballon d'Or" : place === 2 ? "Second place" : "Third place") : (BD_AW[k] || name);
+      scene(`${big ? `<img class="bdrv-trophy" src="bdor-trophy.png" alt="">` : `<span class="bdrv-ic">${place ? (place === 2 ? "🥈" : "🥉") : BD_ICON[k] || "🏆"}</span>`}
+        <p class="bdrv-kick">${esc(B.season)}${place ? " · Ballon d'Or" : ""}</p><h2 class="bdrv-title">${esc(title)}</h2>${!place && BD_DESC[k] ? `<p class="bdrv-desc">${esc(BD_DESC[k])}</p>` : ""}
+        <div class="bdrv-noms"></div><p class="bdrv-drum">${big ? `The Ballon d'Or ${esc(B.season)} goes to…` : "And the winner is…"}</p><div class="bdrv-win"></div>`);
+      const noms = ov.querySelector(".bdrv-noms"), cand = k === "socrates" ? [] : (place ? [] : rows.slice(0, 4).map(x => x[0]).sort(() => Math.random() - .5));
+      await wait(1400);
+      for (const n of cand) { if (skip) return; noms.insertAdjacentHTML("beforeend", `<span class="bdrv-nom">${face(n)}<b>${esc(n)}</b></span>`); await wait(600); }
+      if (cand.length) await wait(900);
+      ov.querySelector(".bdrv-drum").classList.add("on"); await wait(big ? 3800 : 2200);
+      if (skip) return;
+      noms.classList.add("gone");
+      const pts = k === "goldenboot" ? `${r[1]} goals` : k === "playmaker" ? `${r[1]} assists` : k === "socrates" ? esc(r[4] || "") : `${r[1]} pts`;
+      ov.querySelector(".bdrv-win").innerHTML = `<div class="bdrv-card${big ? " gold" : ""}">${face(r[0])}<b>${esc(r[0])}</b><small>${sub(r[0])}</small><em>${pts}</em></div>`;
+      ov.classList.add("flash"); setTimeout(() => ov.classList.remove("flash"), 900);
+      if (big || !place) confetti();
+      await wait(big ? 7000 : 4200);
+    }
+    if (!skip) { ov.classList.add("out"); await wait(600); ov.remove(); }
+  })();
+}
+function bdRevealCheck(B) {
+  if (!B || !B.steps) return;
+  const key = "bd-seen-" + B.season + (B.test ? "-test" : ""), seen = +(localStorage.getItem(key) || 0), now = B.step || 0;
+  if (now > seen) { const sh = bdStepsShown(B); try { localStorage.setItem(key, String(now)); } catch (e) {} if (seen > 0 || now <= 3) bdRevealPlay(B, sh.slice(seen)); else bdRevealPlay(B, sh.slice(-1)); }
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-bdreplay]"); if (b && D.bdor) bdRevealPlay(D.bdor, [b.dataset.bdreplay]); });
 function bindBallon() {
+  bdRevealCheck(D.bdor && D.bdor.test && !isStaff(me()) ? null : D.bdor);
   const st = t => { const e = $("#bd-st"); if (e) e.textContent = t; };
   document.querySelectorAll("[data-bdn]").forEach(b => b.onclick = () => { const k = b.dataset.bdk, n = b.dataset.bdn, cur = (BDV[k] ||= Array(k === "bdor" ? 10 : 3).fill("")), i = cur.indexOf(n);
     if (i >= 0) cur[i] = ""; else { const j = cur.indexOf(""); if (j < 0) return; cur[j] = n; } keepY(route); });
