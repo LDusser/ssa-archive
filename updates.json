@@ -2686,5 +2686,23 @@
     "Managers' pictures on the Ballon d'Or ballots now sit in the same square as everyone else's instead of spilling over"
    ]
   ]
+ },
+ {
+  "v": "15.11.2",
+  "title": "Ballon d'Or reveals, live and staged",
+  "items": [
+   [
+    "new",
+    "Ballon d'Or reveals now play out on the site like the real night: a spotlight, the award, the nominees, a pause for \"and the winner is…\", then the winner with a gold flash. The places from 30th down count in one by one, and the Ballon d'Or itself rises in before the name drops, with confetti. Every revealed award has a ▶ Replay button"
+   ],
+   [
+    "improved",
+    "The ceremony now reaches everyone's browser on its own while you're on the Ballon d'Or page, so new reveals and vote counts appear without reloading"
+   ],
+   [
+    "improved",
+    "Once the Sócrates Award is chosen it's locked too"
+   ]
+  ]
  }
 ]

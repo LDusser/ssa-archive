@@ -3871,3 +3871,4 @@ html:root .bd-page .bd-test-l{display:inline-flex;align-items:center;gap:6px;hei
 @keyframes bdFlash{from{opacity:1}to{opacity:0}}
 @keyframes bdBeam{from{opacity:.5;transform:translateX(-50%) rotate(-4deg)}to{opacity:1;transform:translateX(-50%) rotate(4deg)}}
 @keyframes bdFall{to{transform:translateY(110vh) rotate(var(--r))}}
+@media (max-height:900px){.bdrv-trophy{width:min(170px,24vh)}.bdrv-card.gold .bd-face{width:140px;height:140px}.bdrv-card .bd-face{width:120px;height:120px}.bdrv-title{font-size:clamp(34px,6vw,64px)}.bdrv-stage{gap:6px}}
