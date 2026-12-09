@@ -85,7 +85,7 @@ function pcard(p) {
 const _odds = {};
 const LEAGUE_GAMES = new Proxy({}, {get: () => 38});
 // European places per league, the same as the coloured bars in the sheet: [Champions League, Europa League, Conference League]
-const EURO_Q = {"Premier League": [4, 2, 2], "La Liga": [5, 2, 1], "Bundesliga": [4, 1, 1], "Ligue 1": [4, 1, 1], "Serie A": [4, 1, 1], "Süperlig": [2, 1, 1]};
+const EURO_Q = {"Premier League": [4, 2, 2], "La Liga": [4, 2, 2], "Bundesliga": [4, 1, 1], "Ligue 1": [4, 1, 1], "Serie A": [4, 1, 1], "Süperlig": [2, 1, 1]};
 const euroZone = (l, i) => { const [u, e, c] = EURO_Q[l] || [4, 0, 0]; return i < u ? "ucl" : i < u + e ? "uel" : i < u + e + c ? "uecl" : ""; };   // every SSA league runs 38 gameweeks
 const LEAGUE_INFO = {"Premier League": ["England", "🏴"], "La Liga": ["Spain", "🇪🇸"], "Serie A": ["Italy", "🇮🇹"], "Bundesliga": ["Germany", "🇩🇪"], "Ligue 1": ["France", "🇫🇷"], "Süperlig": ["Türkiye", "🇹🇷"]};
 // play out the rest of a league season 5,000 times: title, top four, expected points and the likely range for every club
