@@ -2630,5 +2630,15 @@
     "Chained dribbles: the bot now counts how many dribbles in a row a player has just won. The second one gets the full-speed bonus on its own, but from the third on it gets harder each time, more so for players with low stamina or Tires Easily. The chain ends as soon as he passes, shoots or anything else happens"
    ]
   ]
+ },
+ {
+  "v": "15.10.7",
+  "title": "Crosses count the runner, not his first touch",
+  "items": [
+   [
+    "improved",
+    "/moment pass now weighs the receiver against his marker. On crosses and long balls it's the aerial battle (heading, jumping, strength and movement against heading, jumping, strength and awareness); on through balls it's the run (movement and pace against awareness and pace). A cross no longer counts the receiver's first touch, since it's met with a header or a volley"
+   ]
+  ]
  }
 ]

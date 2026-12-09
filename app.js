@@ -1479,6 +1479,7 @@ V.rolls = () => {
       ["Kind (base chance)", "short pass 88% · one-two 66% · switch of play 62% · long ball 58% · backheel / flick 50% · through ball 48% · cross 45% · lofted through ball 40%"],
       ["Passer", "uses the stat for the pass (short passing, long passing, crossing, vision) and every point above 75 adds 0.8"],
       ["Interceptor", "every point of his defending above 75 takes off 0.5"],
+      ["Receiver v marker", "crosses and long balls: the receiver's heading, jumping, strength and off-the-ball movement against the marker's heading, jumping, strength and awareness (up to ±12). Through balls: off-the-ball movement and pace against awareness and pace. A cross ignores the receiver's first touch"],
       ["Pressure", "none +5 · light 0 · heavy −12"],
       ["Through balls", "a very good roll (half the target or under) puts the receiver in on goal, so use one-on-one on the shot"]]),
     sec("dribble", "🏃", "/moment dribble", "Take him on. Win and he's past; lose and the defender takes it, or sometimes fouls him.", [
