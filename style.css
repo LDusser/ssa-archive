@@ -3504,3 +3504,10 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .kt-winner small{display:block;font:800 11px var(--sans);opacity:.75}.kt-winner b{font:900 20px/1.1 var(--disp)}.kt-winner a{color:inherit;text-decoration:none}
 @media (max-width:700px){.kt-top{flex-wrap:wrap}.kt-winner{margin-left:0;width:100%}}
 .kt-top .kt-winner small{color:#5a3d00;margin:0}
+
+/* back to natural tile sizes */
+.kt-wrap .kt,.kt-wrap .kt-final .kt{height:auto;display:block}
+.kt-wrap .kt-final .kt{padding:16px}
+.kt-wrap .kt-final .kt-r{font-size:1.08em}
+.kt-wrap .kt-note{min-height:0}
+.kt-wrap .kt-note{display:block;text-align:center}
