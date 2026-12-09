@@ -1414,6 +1414,102 @@ V.changes = (kind, id) => {
         return `<tr><td class="adm-f">${esc(pos)}</td><td${a !== b ? ` class="adm-old"` : ""}>${o ? `${esc(o[0].name)} <small>${a}</small>` : "NPC"}</td><td${a !== b ? ` class="adm-to"` : ""}>${n ? `${esc(n[0].name)} <small>${b}</small>` : "NPC"}</td><td class="adm-d">${a != null && b != null && a !== b ? `<span class="${b > a ? "up" : "down"}">${b > a ? "▲ +" : "▼ "}${b - a}</span>` : ""}</td></tr>`; }).join("")}</tbody></table></div></div>
     <div class="card" style="margin-top:14px"><h3>Every change</h3><ul class="ch-feed">${ev.map(evRow).join("") || `<li class="mute">Nothing changed in this time.</li>`}</ul></div>${note}`;
 };
+/* ---------------- Live: follows the match running in Discord (live.json, pushed by Kairo about once a minute) ---------------- */
+let LIVE_D = null, LIVE_T = 0, LIVE_TICK = null, LIVE_SEL = "";
+async function liveLoad() {
+  try { const d = await fetch("live.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : {matches: []}); LIVE_D = d; LIVE_T = Date.now(); }
+  catch (e) { LIVE_D ||= {matches: []}; }
+  const n = $("#nav-live"); if (n) n.hidden = !(LIVE_D.matches || []).length;
+  if (/^#\/live/.test(location.hash) && !document.querySelector(".lv-roll details[open]")) keepY(route);
+}
+function liveStart() { liveLoad(); clearInterval(LIVE_TICK); LIVE_TICK = setInterval(() => { if (!document.hidden) liveLoad(); }, /^#\/live/.test(location.hash) ? 20000 : 90000); }
+window.addEventListener("hashchange", () => { if (/^#\/live/.test(location.hash)) liveStart(); });
+const LV_EV = {goal: "⚽", og: "⚽", yellow: "🟨", red: "🟥", card: "🟨", sub: "🔁", corner: "🚩", offside: "🚩", pen_miss: "❌", injury: "🩹", var: "📺"};
+function lvStatRow(label, a, b) { const t = (a || 0) + (b || 0) || 1;
+  return `<div class="lv-st"><b>${a ?? 0}</b><span><i class="h" style="width:${(a || 0) / t * 100}%"></i><i class="a" style="width:${(b || 0) / t * 100}%"></i></span><small>${label}</small><b>${b ?? 0}</b></div>`; }
+function lvMatch(m) {
+  const hc = clubColor(m.home), ac = clubColor(m.away), ts = m.tstats || {}, H = ts.home || {}, A = ts.away || {};
+  const evs = (m.events || []).slice().reverse();
+  const evRow = e => { const side = e.side === "away" ? "a" : "h", ic = LV_EV[e.t] || "•", who = e.who ? pLink(e.who) : "";
+    return `<li class="lv-ev ${side}"><span class="lv-min">${e.min ?? ""}'</span><span class="lv-ic">${ic}</span><span>${who}${e.t === "og" ? " (own goal)" : ""}${e.assist ? `<small>assist ${pLink(e.assist)}</small>` : ""}${e.off ? `<small>off ${esc(e.off)}</small>` : ""}</span></li>`; };
+  const scorers = side => (m.events || []).filter(e => (e.t === "goal" || e.t === "og") && e.side === side).map(e => `${esc(String(e.who || "").split(" ").slice(-1)[0])} ${e.min}'`).join(", ");
+  const lineup = side => { const L = (m.players || {})[side] || [], ps = m.pstats || {};
+    return `<ul class="lv-xi">${(Array.isArray(L) ? L : Object.keys(L)).map(n => { const s = ps[n] || {}, off = (m.sent_off || []).includes(n);
+      return `<li${off ? ` class="off"` : ""}>${pLink(n)}${s.g ? `<span>${"⚽".repeat(Math.min(s.g, 4))}</span>` : ""}${s.a ? `<span>🅰️${s.a > 1 ? "×" + s.a : ""}</span>` : ""}${s.yc ? "<span>🟨</span>" : ""}${s.rc || off ? "<span>🟥</span>" : ""}</li>`; }).join("")}</ul>`; };
+  const rolls = (m.rolls || []).slice().reverse();
+  const rollRow = r => { const ok = !/LOST|MISSED|SAVED|BLOCKED|OFF TARGET|BEATEN|DISPOSSESSED|CLEARED|INTERCEPT|MISTIMED|OFFSIDE!/i.test(r.head || ""), pct = Math.max(0, Math.min(100, r.target));
+    return `<details class="lv-roll ${ok ? "ok" : "no"}"><summary><span class="lv-min">${r.min ?? ""}'</span><span class="lv-rt"><b>${esc(r.head || "")}</b><small>${esc(String(r.title || "").replace(/^\S*\d+'\s*/, ""))}</small></span>
+      <span class="lv-dice"><span class="lv-bar"><i style="width:${pct}%"></i><em style="left:${Math.max(0, Math.min(100, r.roll))}%"></em></span><small>rolled <b>${r.roll}</b> · needed ≤ ${r.target}</small></span></summary>
+      ${r.text ? `<p>${esc(r.text)}</p>` : ""}${(r.factors || []).length ? `<div class="lv-fx">${r.factors.map(f => `<span>${esc(f)}</span>`).join("")}</div>` : ""}</details>`; };
+  return `<article class="lv-match" style="--hc:${hc};--ac:${ac}">
+    <div class="lv-board"><div class="lv-comp">${ftCompLogo(m.comp)}<span>${esc(m.comp || "Match")}</span><span class="lv-pill"><i></i>LIVE · ${m.minute ? m.minute + "'" : "Kick-off"}</span></div>
+      <div class="lv-teams"><div class="lv-tm">${crest(m.home)}<b>${cLink(m.home)}</b><small>${scorers("home")}</small></div>
+        <div class="lv-sc"><b>${m.score.home}</b><span>–</span><b>${m.score.away}</b></div>
+        <div class="lv-tm">${crest(m.away)}<b>${cLink(m.away)}</b><small>${scorers("away")}</small></div></div>
+      <p class="lv-meta">${[m.referee ? `${esc(m.referee)} referee` : "", m.weather ? esc(m.weather) : ""].filter(Boolean).join(" · ")}</p></div>
+    <div class="lv-grid">
+      <section class="card"><h3>Match stats</h3>${lvStatRow("Shots", H.shots, A.shots)}${lvStatRow("On target", H.sot, A.sot)}${lvStatRow("Corners", H.corners, A.corners)}${lvStatRow("Fouls", H.fouls, A.fouls)}${lvStatRow("Yellow cards", H.yellows, A.yellows)}${lvStatRow("Tackles won", H.tackles_won, A.tackles_won)}${lvStatRow("Dribbles won", H.dribbles_won, A.dribbles_won)}${lvStatRow("Passes completed", H.passes_ok, A.passes_ok)}</section>
+      <section class="card"><h3>Events</h3>${evs.length ? `<ul class="lv-evs">${evs.map(evRow).join("")}</ul>` : `<p class="hint">Nothing yet.</p>`}</section>
+      <section class="card lv-rolls"><h3>Every roll <small class="mute">newest first · tap one for the factors</small></h3>${rolls.length ? rolls.map(rollRow).join("") : `<p class="hint">No rolls yet. Every /moment command shows up here.</p>`}</section>
+      <section class="card"><h3>Line-ups</h3><div class="lv-xis"><div><h4>${esc(m.home)}</h4>${lineup("home")}</div><div><h4>${esc(m.away)}</h4>${lineup("away")}</div></div></section>
+    </div></article>`;
+}
+V.live = () => {
+  if (!LIVE_D) { liveStart(); return `<h1 class="page">Live</h1><div class="empty">Loading the live match…</div>`; }
+  const L = LIVE_D.matches || [], ago = LIVE_D.t ? Math.max(0, Math.round(Date.now() / 1000 - LIVE_D.t)) : null;
+  const head = `<h1 class="page">Live</h1><p class="lead">Follows the match running in Discord. Kairo sends an update about once a minute, and this page refreshes on its own.${ago != null ? ` <span class="mute">Last update ${ago < 90 ? ago + "s" : Math.round(ago / 60) + " min"} ago.</span>` : ""} <a href="#/rolls">How the rolls work</a></p>`;
+  if (!L.length) return head + `<div class="empty">No match is being played right now. <a href="#/results">See the latest results</a>.</div>`;
+  return head + L.map(lvMatch).join("");
+};
+/* ---------------- How rolls work: every /moment command and what changes the odds ---------------- */
+V.rolls = () => {
+  const sec = (id, icon, cmd, what, rows, tip) => `<section class="rg-card" id="rg-${id}"><header><span class="rg-ic">${icon}</span><div><code>${esc(cmd)}</code><p>${what}</p></div></header>
+    <table class="rg-t"><tbody>${rows.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join("")}</tbody></table>${tip ? `<p class="rg-tip">💡 ${tip}</p>` : ""}</section>`;
+  const cards = [
+    sec("goal", "⚽", "/moment goal", "A shot. Goal if the roll is at or under the target; otherwise it's saved, blocked or off target.", [
+      ["Distance (base chance)", "tap-in 92% · close range (penalty spot) 70% · inside the box (angled) 52% · edge of the box 32% · long range 16% · screamer 30m+ 8%"],
+      ["Shooter", "finishing (shot power for power shots, long shots from long range, volleys for volleys, heading for headers): every point above 75 adds about 0.9"],
+      ["Keeper", "every point of the keeper's rating above 75 takes off about 0.7. Leave it empty in a live match and the other team's keeper is used"],
+      ["Pressure", "none: free shot +4 · light 0 · heavy: defender closing −10 · under a challenge −16. Empty counts as 0"],
+      ["Angle", "central +3 · slight angle 0 · tight angle −14. Empty counts as 0"],
+      ["One-on-one", "+12, only when it's ticked"],
+      ["Other", "weak foot −7 (−14 with Avoids Using Weaker Foot) · matching trait bonus (Places Shots, Shoots With Power…) · Big Game Player +4 in big games · form and negative traits"]],
+      "Pick distance, pressure and angle from what's actually in the RP. A defender on his shoulder is at least light pressure."),
+    sec("pass", "🎯", "/moment pass", "Does the pass find its man? Add an interceptor if a defender is trying to cut it out.", [
+      ["Kind (base chance)", "short pass 88% · one-two 66% · switch of play 62% · long ball 58% · backheel / flick 50% · through ball 48% · cross 45% · lofted through ball 40%"],
+      ["Passer", "uses the stat for the pass (short passing, long passing, crossing, vision) and every point above 75 adds 0.8"],
+      ["Interceptor", "every point of his defending above 75 takes off 0.5"],
+      ["Pressure", "none +5 · light 0 · heavy −12"],
+      ["Through balls", "a very good roll (half the target or under) puts the receiver in on goal, so use one-on-one on the shot"]]),
+    sec("dribble", "🏃", "/moment dribble", "Take him on. Win and he's past; lose and the defender takes it, or sometimes fouls him.", [
+      ["Moves", "knock and run: dribbling + pace, plus a pace race · stepovers, elastico: dribbling + agility · roulette, feint, cut inside: dribbling + agility/balance · nutmeg: ball control + composure · skill + strength: strength + ball control"],
+      ["Challenge", "open space +10 · jockeying −3 (pace moves +4) · pressing tight 0 (skills +5, pace −4) · physical: attacker uses strength/balance · sliding in (pace and strength moves −4) · double teamed −15 · recovering from behind +14 plus a pace race"],
+      ["Foul when he loses it", "very rare in open space or against a jockey, fairly likely when pressing tight, physical or recovering, likely on a slide. Dives Into Tackles and Clumsy Tackler make it likelier, Does Not Dive Into Tackles less likely"],
+      ["In the box", "a foul becomes a penalty shout, then /moment foul decides"]]),
+    sec("tackle", "🛡️", "/moment tackle", "The defender goes for the ball.", [
+      ["Style", "standing tackle: standing tackle vs dribbling · sliding tackle +6: sliding tackle vs dribbling · shoulder to shoulder: strength + defending vs strength + ball control/dribbling · interception / poke: interceptions vs ball control"],
+      ["Recovering", "he's already been beaten and is chasing: −14 (−20 for a shoulder to shoulder) plus a pace race"],
+      ["Fouls", "a lost slide can be a foul (mistimed), and so can a lost tackle by someone with Dives Into Tackles or Clumsy Tackler"]]),
+    sec("header", "🦒", "/moment header", "An aerial duel. The winner can head it on or use /moment goal with a header.", [
+      ["Stats", "heading for both, plus the situation (corner, cross, goal kick, free kick)"]],
+      "For a corner: /match event corner, then /moment pass (cross), then /moment header, then /moment goal with a header."),
+    sec("foul", "🟨", "/moment foul", "The referee's call: foul, advantage, card, penalty, second yellows.", [
+      ["Kind", "shoulder barge is the mildest; late challenges, elbows and high feet are the most likely to be punished"],
+      ["Referee", "lenient −10 · normal · strict +10. The match's referee is used when it's empty"],
+      ["Other", "last man, from behind and the zone all count. Choose dive to check for simulation"]]),
+    sec("fk", "🎯", "/moment freekick", "Shoot or cross from a free kick.", [
+      ["Shot", "starts at 30% from 18m and drops about 1.1 per metre further out, plus free-kick accuracy and minus the keeper. Tries Long Range Free Kicks, Hits Free Kicks With Power and Curls Ball each add 6"],
+      ["Cross into the box", "55% plus crossing, then /moment header"]]),
+    sec("pen", "🥅", "/moment penalty", "A minigame: the taker and the keeper both pick a spot in secret.", [["How it works", "both sides pick a spot in secret, and the result comes from those picks, the taker's penalties stat and his nerves (Penalty Choker −12)"]]),
+    sec("off", "🚩", "/moment offside", "Was he offside?", [["Chance of offside", "clearly onside 8% · level 35% · very tight 50% · looked offside 85%. Likes To Beat Offside Trap −8"]]),
+    sec("var", "📺", "/moment var", "Does the decision stand?", [["Overturn chance", "15% plus 7% for every point of how clear it was (1 to 10)"]]),
+  ];
+  return `<h1 class="page">How rolls work</h1><p class="lead">Every <code>/moment</code> command rolls a number from 1 to 100. If it's at or under the target, it works. The target starts from a base chance and moves with the stats, the situation and the traits. Everything below is what the bot actually uses.</p>
+    <div class="rg-gen card"><b>Always in play:</b> current form (good form adds to the stats, poor form takes away), negative traits like Inconsistent, Bottles Big Games, Tires Easily (70'+) and Crumbles When Behind, and a 1–3 is a critical success while 98–100 is a critical fail.</div>
+    <nav class="rg-nav">${cards.map(c => { const m = c.match(/id="rg-(\w+)".*?<code>([^<]+)/s); return m ? `<a href="#/rolls" data-rg="${m[1]}">${esc(m[2].replace("/moment ", ""))}</a>` : ""; }).join("")}</nav>
+    <div class="rg-grid">${cards.join("")}</div>`;
+};
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-rg]"); if (a) { e.preventDefault(); const t = document.getElementById("rg-" + a.dataset.rg); if (t) t.scrollIntoView({behavior: "smooth", block: "start"}); } });
 /* ---------------- Ballon d'Or: the awards night, the vote and every past winner ---------------- */
 const BD_AW = {club: "Club of the Year", coach: "Coach of the Year", playmaker: "Playmaker of the Year", goldenboot: "Gerd Müller Trophy", yashin: "Yashin Trophy", kopa: "Kopa Trophy", bdor: "Ballon d'Or"};
 const BD_DESC = {club: "The best club of the season", coach: "The best manager of the season", playmaker: "Most league assists", goldenboot: "Most league goals", yashin: "The best goalkeeper", kopa: "The best player aged 21 or under", bdor: "The best player in the world"};
@@ -5505,5 +5601,5 @@ fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
     const to = SET.start === "club" ? (fav ? `#/club/${encodeURIComponent(fav.id)}` : "") : `#/${SET.start}`;
     if (to) { history.replaceState(null, "", to); }
   }
-  route();
+  route(); liveStart();
 }).catch(e => { $("#app").innerHTML = `<div class="empty">Couldn't load the archive (${esc(e.message)}).</div>`; });
