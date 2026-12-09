@@ -3798,3 +3798,4 @@ a.nav-top.nav-live[hidden]{display:none!important}
 .flg-chev{grid-column:3;grid-row:1/3;font-size:14px;color:var(--mute);transition:transform .15s}
 .flg-box[open] .flg-chev{transform:rotate(180deg)}
 .flg-box>p.hint{margin-top:0}
+.flg-box>summary .opt{background:transparent;border:1px solid var(--line);color:inherit;font-weight:700}.flg-box>summary .opt:hover{border-color:#ef3b52}
