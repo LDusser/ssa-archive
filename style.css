@@ -3598,3 +3598,4 @@ img.bd-mini-ball{width:14px;height:15px;object-fit:contain;background:none;borde
 .bd-page .opt{background:rgba(255,255,255,.05);color:var(--gt);border:1px solid var(--gl);border-radius:12px}
 .bd-page .opt:hover{border-color:var(--g2)}
 .bd-page .status{color:var(--gm)}
+.bd-page .bd-sec{color:var(--g2)}

@@ -2528,6 +2528,10 @@
    [
     "improved",
     "The Ballon d'Or page has a new black and gold look: a golden ball in the header, gold winner cards for every season with the Ballon d'Or winner up top and every other award as its own tile. Every season now shows its Ballon d'Or winner the same way, and award names no longer repeat the season"
+   ],
+   [
+    "improved",
+    "The Ballon d'Or trophy on the page is now a custom render made for SSA, and the ceremony controls match the black and gold style"
    ]
   ]
  }
