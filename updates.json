@@ -2734,5 +2734,19 @@
     "During the Ballon d'Or reveals there's no more waiting a minute or two: after you press Reveal, it lands and plays within a few seconds, on your screen and on everyone else's watching the page"
    ]
   ]
+ },
+ {
+  "v": "15.12.2",
+  "title": "Ballon d'Or points like the real thing",
+  "items": [
+   [
+    "changed",
+    "The awards are now voted on by about 100 journalists (5 from each RP media outlet), each with their own ballot and their own opinions, so the points spread out more like the real Ballon d'Or and the totals look like it too (the winner usually ends up with over 1,000). The site's votes still count for half"
+   ],
+   [
+    "fixed",
+    "OCs without a picture show the site's placeholder in the ceremony, and the ceremony never uses action shots"
+   ]
+  ]
  }
 ]
