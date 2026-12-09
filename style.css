@@ -3425,3 +3425,10 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .bd-season ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.bd-season li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;padding:5px 6px;border-radius:8px;font-size:13.5px}
 .bd-season li:nth-child(odd){background:color-mix(in srgb,var(--ink,#888) 4%,transparent)}.bd-season li span{color:var(--mute)}.bd-season li small{grid-column:2;color:var(--mute);font-size:11.5px}
 @media (max-width:600px){.bd-ballots{grid-template-columns:1fr}.bd-hero h1{font-size:40px}.bd-podium{grid-template-columns:1fr}}
+
+.held-list{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.held-m{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line,#d8dce8);border-radius:12px;cursor:pointer;opacity:.6;max-width:640px}
+.held-m.on{opacity:1;border-color:var(--accent,#2a4bb8);background:color-mix(in srgb,var(--accent,#2a4bb8) 6%,transparent)}
+.held-m img,.held-m .crest{width:24px;height:24px}
+.held-m span{color:var(--mute,#7a8199);font-size:.85em}
+.held-m small{margin-left:auto;color:var(--mute,#7a8199)}

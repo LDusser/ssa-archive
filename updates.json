@@ -2503,7 +2503,11 @@
   "items": [
    [
     "new",
-    "On the Simulation page, staff can now sim matches that were held back from a gameweek sim later on. Pick the league and the matches: they're simmed like a normal season sim, so the table, player stats and Results all update. Matches you held back are filled in for you"
+    "On the Simulation page, staff can now sim matches that were held back from a gameweek sim later on. Pick the league and tick the held matches you want: they're simmed like a normal season sim, so the table, player stats and Results all update"
+   ],
+   [
+    "fixed",
+    "Picking a club in the sim forms no longer jumps you back to the top of the page"
    ]
   ]
  }
