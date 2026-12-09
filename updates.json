@@ -2624,6 +2624,10 @@
    [
     "new",
     "/moment dribble has a new coming_off option for what the dribbler has just come out of: beating a man at full speed, riding a tackle off balance, escaping a 2 on 1, receiving it under pressure, a heavy touch, or winning the ball back. Each one changes the odds, and his balance, agility, composure or ball control can soften the bad ones"
+   ],
+   [
+    "new",
+    "Chained dribbles: the bot now counts how many dribbles in a row a player has just won. The second one gets the full-speed bonus on its own, but from the third on it gets harder each time, more so for players with low stamina or Tires Easily. The chain ends as soon as he passes, shoots or anything else happens"
    ]
   ]
  }
