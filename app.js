@@ -3640,7 +3640,18 @@ V.cups = (k) => {
       prev = wait.length || Math.max(1, Math.floor(prev / 2)); st = nx;
     }
   }
-  const bracket = koStages.length ? `<h2 class="sec">Knockouts</h2><div class="cup-bracket">${koStages.map(st => `<div class="cup-col"><h4>${esc(st)}</h4>${c.fixtures.filter(f => f.stage === st).map(fxRow).join("")}</div>`).join("")}${ghost.join("")}${c.champion ? `<div class="cup-col"><h4>Champions</h4><div class="cup-champ">🏆 ${cLink(c.champion)}</div></div>` : ""}</div>` : "";
+  // one card per tie: both legs side by side, the aggregate, and the team that went through highlighted
+  const tieCards = st => { const fs = c.fixtures.filter(f => f.stage === st), groups = [];
+    fs.forEach(f => { const key = [f.home, f.away].sort().join("|") + (f.tie != null ? "#" + f.tie : ""); let g = groups.find(x => x.key === key); if (!g) groups.push(g = {key, legs: []}); g.legs.push(f); });
+    return groups.map(g => { const L = g.legs.sort((a, b) => (a.leg || 1) - (b.leg || 1)), A = L[0].home, B = L[0].away, two = L.length > 1 || L[0].leg;
+      const goals = (f, t) => f.score ? (f.home === t ? f.score[0] : f.score[1]) : null, played = L.filter(f => f.score);
+      const agg = t => played.reduce((x, f) => x + goals(f, t), 0), last = L[L.length - 1], done = played.length === L.length && (L.length > 1 || !L[0].leg || L[0].leg === 2);
+      let win = null; if (done) { const a = agg(A), b = agg(B); win = a > b ? A : b > a ? B : last.pens ? (last.pens[0] > last.pens[1] ? last.home : last.away) : null; }
+      const cell = (f, t) => f && f.score ? (f.mid ? `<a href="#/match/${encodeURIComponent(f.mid)}" title="${esc(f.home)} ${f.score[0]}–${f.score[1]} ${esc(f.away)}">${goals(f, t)}</a>` : goals(f, t)) : "–";
+      const row = t => `<div class="kt-r${win === t ? " win" : win ? " out" : ""}">${crest(t)}<span class="kt-n" title="${esc(t)}">${cLink(t)}</span>${two ? L.map(f => `<span class="kt-s">${cell(f, t)}</span>`).join("") + (L.length < 2 ? `<span class="kt-s">–</span>` : "") : ""}<b class="kt-agg">${played.length ? (two ? agg(t) : cell(L[0], t)) : "–"}</b></div>`;
+      const note = [last.pens ? `${last.pens[0]}–${last.pens[1]} on pens` : last.aet ? "after extra time" : "", !done && played.length ? "2nd leg to play" : !played.length ? "to play" : ""].filter(Boolean).join(" · ");
+      return `<div class="kt${done ? "" : " open"}">${two ? `<div class="kt-h"><span></span><span>1st</span><span>2nd</span><span>Agg</span></div>` : ""}${row(A)}${row(B)}${note ? `<small class="kt-note">${note}</small>` : ""}</div>`; }).join(""); };
+  const bracket = koStages.length ? `<h2 class="sec">Knockouts</h2><div class="cup-bracket kt-bracket">${koStages.map(st => `<div class="cup-col"><h4>${esc(st)}</h4><div class="kt-col">${tieCards(st)}</div></div>`).join("")}${ghost.join("")}${c.champion ? `<div class="cup-col"><h4>Champions</h4><div class="kt-col"><div class="kt-champ">${crest(c.champion)}<small>🏆 Champions</small><b>${cLink(c.champion)}</b></div></div></div>` : ""}</div>` : "";
   const mdStages = stages.filter(s => s.startsWith("League Phase"));
   const mds = mdStages.length ? `<h2 class="sec">League phase results</h2><div class="cup-mds">${mdStages.map(st => `<div class="card"><h4>${esc(st.replace("League Phase MD", "Matchday "))}</h4>${c.fixtures.filter(f => f.stage === st).map(fxRow).join("")}</div>`).join("")}</div>` : "";
   return `<h1 class="page">Cups & Europe</h1><p class="lead">${esc(d.season || "")} · every match is played by Kairo's match engine. Click a result to watch it.${d.seeded ? ` European places and seeding come from the ${esc(d.seeded)} final tables.` : ""}</p>

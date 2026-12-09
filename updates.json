@@ -2364,5 +2364,19 @@
     "Stats page: switch between League, Europe, Domestic cups and All competitions. Europe can be narrowed to the Champions League, Europa League or Conference League, and cups to any single domestic cup. All competitions adds them together. The boards, totals and full table follow your choice"
    ]
   ]
+ },
+ {
+  "v": "15.8.21",
+  "title": "Cup brackets",
+  "items": [
+   [
+    "improved",
+    "Knockout brackets show one card per tie, with full club names, crests, both legs side by side and the aggregate. The team that went through is highlighted, and penalties and extra time are noted. Click a leg's score to open that match"
+   ],
+   [
+    "fix",
+    "Cup pages: the Champions box in the header no longer runs \"Champions\" into the club name, and the champion card at the end of the bracket isn't cut off any more"
+   ]
+  ]
  }
 ]
