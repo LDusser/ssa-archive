@@ -1529,14 +1529,15 @@ document.addEventListener("click", e => { const a = e.target.closest && e.target
 const BD_AW = {socrates: "Sócrates Award", club: "Club of the Year", coach: "Johan Cruyff Trophy", playmaker: "Playmaker of the Year", goldenboot: "Gerd Müller Trophy", yashin: "Yashin Trophy", kopa: "Kopa Trophy", bdor: "Ballon d'Or"};
 const BD_DESC = {socrates: "For what they did off the pitch, chosen by staff", club: "The best club of the season", coach: "The best manager of the season", playmaker: "Most league assists", goldenboot: "Most league goals", yashin: "The best goalkeeper", kopa: "The best player aged 21 or under", bdor: "The best player in the world"};
 const BD_ICON = {socrates: "🤝", club: "🏟️", coach: "🧑‍💼", playmaker: "🎯", goldenboot: "👟", yashin: "🧤", kopa: "🌟", bdor: "🏆"};
-let BDV = {}, BDSL = null, BDSENT = {};
+let BDV = {}, BDSL = null, BDSENT = {}, BDSOC = false;
 function bdFace(n, big) { const p = findP(n), c = clubByName[norm(n)];
   if (c) return `<span class="bd-face crest-face">${crest(c.name)}</span>`;
   const m = !p && managersAll().find(x => norm(x.shown || x.name) === norm(n));
   if (m) return `<span class="bd-face">${mgrFace(m)}</span>`;
   return `<span class="bd-face${p && (p.act || p.img) ? "" : " none"}"${p && (p.act || p.img) ? ` style="background-image:url('${esc(big && p.act ? p.act : p.img || p.act)}')"` : ""}>${p && (p.act || p.img) ? "" : esc(String(n).replace(/["“”].*?["“”]/g, " ").split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase())}</span>`; }
 function bdSocForm(B) { const S = B.socrates_set || {};
-  return `<div class="bd-soc"><h3>🤝 Sócrates Award</h3><p class="hint">Not voted on: staff choose who gets it for what they did off the pitch (charity, community, standing up for something). Leave it empty to skip it.</p>
+  if (S.name || BDSOC) return `<div class="bd-soc"><h3>🤝 Sócrates Award</h3><p class="bd-locked">🔒 Chosen and locked${S.name ? `: <b>${esc(S.name)}</b>${S.note ? ` · ${esc(S.note)}` : ""}` : ". It shows here in a minute or two."} It's revealed first on the night.</p></div>`;
+  return `<div class="bd-soc"><h3>🤝 Sócrates Award</h3><p class="hint">Not voted on: staff choose who gets it for what they did off the pitch (charity, community, standing up for something). Leave it empty to skip it. Once it's saved it's locked.</p>
     <p class="bd-sl-add"><input id="bd-soc-n" list="bd-soc-dl" placeholder="Who gets it" value="${esc(S.name || "")}"><datalist id="bd-soc-dl">${D.players.filter(p => !p.retired && !p.npc).map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
     <input id="bd-soc-why" placeholder="What for, in a line" value="${esc(S.note || "")}" style="max-width:none;flex:2"><button class="opt" type="button" id="bd-soc-save">Save</button></p></div>`; }
 function bdName(n) { const p = findP(n), c = clubByName[norm(n)]; return p ? pLink(n) : c ? cLink(c.name) : esc(n); }
@@ -1612,7 +1613,9 @@ function bindBallon() {
   document.querySelectorAll("[data-slx]").forEach(b => b.onclick = () => { BDSL.names.splice(+b.dataset.slx, 1); keepY(route); });
   const ab = $("#bd-sl-addb"); if (ab) ab.onclick = () => { const v = $("#bd-sl-q").value.trim(), p = D.players.find(x => norm(x.name) === norm(v)); if (!p) { alertBox("Pick an OC from the list."); return; } if (!BDSL.names.includes(p.name) && BDSL.names.length < 30) BDSL.names.push(p.name); keepY(route); };
   go("#bd-sl-save", () => bdSend("shortlist", {names: BDSL.names}));
-  go("#bd-soc-save", () => bdSend("socrates", {name: $("#bd-soc-n").value, note: $("#bd-soc-why").value}));
+  go("#bd-soc-save", async () => { if (!$("#bd-soc-n").value.trim()) throw new Error("Pick who gets it first.");
+    if (!confirm(`Give the Sócrates Award to ${$("#bd-soc-n").value.trim()}? Once it's saved it's locked and can't be changed.`)) throw new Error("Not saved.");
+    await bdSend("socrates", {name: $("#bd-soc-n").value, note: $("#bd-soc-why").value}); BDSOC = true; keepY(route); });
   go("#bd-start", async () => { if (!confirm(`Open the vote with these ${BDSL.names.length}? The shortlist is saved first and locked after.`)) throw new Error("Not opened."); await bdSend("shortlist", {names: BDSL.names}); return bdSend("start"); });
   go("#bd-open", () => bdSend("open", {season: $("#bd-season").value, test: !!($("#bd-test") && $("#bd-test").checked)}));
   go("#bd-close", () => { if (!confirm("Close voting? The media votes are cast and everything is counted. Nobody can vote after this.")) throw new Error("Not closed."); return bdSend("close"); });
