@@ -2465,7 +2465,7 @@
   "items": [
    [
     "improved",
-    "/moment tackle now rolls the stats that fit the style: standing tackle against dribbling, sliding tackle against dribbling, shoulder to shoulder is strength against strength, and interception / poke is interceptions against ball control. Before, every style used defending against dribbling"
+    "/moment tackle now rolls the stats that fit the style: standing tackle and sliding tackle use those tackling stats against dribbling, shoulder to shoulder is strength and defending against strength, ball control and dribbling, and interception / poke is interceptions against ball control. Before, every style used defending against dribbling"
    ]
   ]
  },
