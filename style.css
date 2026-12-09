@@ -3872,3 +3872,9 @@ html:root .bd-page .bd-test-l{display:inline-flex;align-items:center;gap:6px;hei
 @keyframes bdBeam{from{opacity:.5;transform:translateX(-50%) rotate(-4deg)}to{opacity:1;transform:translateX(-50%) rotate(4deg)}}
 @keyframes bdFall{to{transform:translateY(110vh) rotate(var(--r))}}
 @media (max-height:900px){.bdrv-trophy{width:min(170px,24vh)}.bdrv-card.gold .bd-face{width:140px;height:140px}.bdrv-card .bd-face{width:120px;height:120px}.bdrv-title{font-size:clamp(34px,6vw,64px)}.bdrv-stage{gap:6px}}
+/* permissions (sooin only) */
+.perm-add h3,.perm-card h3{margin:0 0 6px}.perm-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;margin-top:14px}
+.perm-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}.perm-card header small{color:var(--muted)}
+.perm-ticks{display:flex;flex-direction:column;gap:6px}.perm-tick{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+.perm-tick:has(input:checked){border-color:var(--accent,#e2b552);background:color-mix(in srgb,var(--accent,#e2b552) 10%,transparent)}
+.perm-tick input{margin-top:3px}.perm-tick span{display:flex;flex-direction:column}.perm-tick small{color:var(--muted);font-size:12px}.perm-save{margin:10px 0 0}

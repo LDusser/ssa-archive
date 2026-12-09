@@ -1029,6 +1029,9 @@ function me() {
   } catch (e) { return null; }
 }
 const isStaff = u => !!u && (D.staff || []).includes(u.id);
+const PERM_KEYS = [["bdor_vote", "Vote on the Ballon d'Or", "Cast the top-10 staff ballot for the Ballon d'Or itself"], ["bdor_run", "Run the Ballon d'Or ceremony", "Edit the shortlist, choose the Sócrates Award, open and close voting, reveal the awards"],
+  ["claims", "Approve claims", "Approve or turn down claims for OCs, clubs, managers and national teams"], ["updates", "Post updates", "Post updates on the site"], ["home", "Pick the games on Home", "Pin the games shown on Home"]];
+const can = (u, k) => !!u && (isStaff(u) || (((D.perms || {})[u.id] || {}).perms || []).includes(k));
 const canPlayer = p => { const u = me(); return !!(D.api && u && (isStaff(u) || p.o === u.id)); };
 const canNation = n => { const u = me(), nt = D.nations[n]; return !!(D.api && u && nt && (isStaff(u) || (nt.m && nt.m === u.id))); };
 // a player as his national team sees him: his own international rating, stats and position when he has them
@@ -1560,7 +1563,7 @@ function bdResult(B, k) {
     <ol class="bd-list" start="2">${rows.slice(1, 5).map((r, i) => `<li><span class="bd-n">${i + 2}</span>${bdFace(r[0])}<span class="bd-t"><b>${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small></span><em>${r[1]} ${unit}</em></li>`).join("")}</ol></article>`;
 }
 V.ballon = () => {
-  const u = me(), staff = isStaff(u), B = D.bdor && D.bdor.test && !staff ? null : D.bdor;   // a test run is only shown to staff
+  const u = me(), staff = can(u, "bdor_run"), bvote = can(u, "bdor_vote"), B = D.bdor && D.bdor.test && !(staff || bvote) ? null : D.bdor;   // a test run is only shown to staff
   const hist = {}; (D.timeline || []).filter(x => x.type === "award").forEach(x => { const aw = String(x.text || "").split(" · ")[0].replace(/^[^\p{L}]+/u, "").replace(/\s+\d{2}\/\d{2}$/, "").trim(), s = x.season || "?";
     const L = hist[s] ||= {}; const prev = L[aw]; if (!prev || String(x.who || "").length > String(prev.who || "").length) L[aw] = {who: x.who, club: x.club, note: String(x.text || "").split(" · ").slice(1).join(" · ")}; });
   const seasons = Object.keys(hist).sort().reverse(), order = ["Ballon d'Or", "Kopa Trophy", "Golden Boy", "Yashin Trophy", "Golden Glove", "Gerd Müller Trophy", "Golden Boot", "Playmaker of the Year", "Johan Cruyff Trophy", "Coach of the Year", "Club of the Year", "Sócrates Award"];
@@ -1574,7 +1577,7 @@ V.ballon = () => {
   const mine = B && u ? (B.voters || []).includes(String(u.id)) : false;
   const ballot = B && B.status === "voting" ? `<section class="bd-vote"><h2 class="sec">Cast your votes</h2><p class="hint">${u ? `Pick your top three for each award. A 1st place is worth 5 points, 2nd 3 and 3rd 1. The RP media's votes count for half, and everyone's votes on the site for the other half. ${mine ? "<b>You've voted.</b> You can change your picks until voting closes." : ""}` : `<a href="${esc(D.api || "#")}/login">Log in with Discord</a> to vote.`}</p>
       <div class="bd-ballots">${voteAw.map(k => { const N = B.nominees[k], nP = k === "bdor" ? 10 : 3, cur = BDV[k] || Array(nP).fill(""), ord = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
-        if (k === "bdor" && !staff) return `<article class="bd-ballot bd-big-ballot"><header><span class="bd-ic">${BD_ICON[k]}</span><div><h3>${BD_AW[k]}</h3><small>${N.length} nominees · voted on by staff and ${B.outlets.length} media outlets</small></div></header><p class="hint">Staff rank their top 10 for the Ballon d'Or itself. You can vote on every other award.</p><div class="bd-noms">${N.map(n => `<div class="bd-nom">${bdFace(n)}<span><b>${esc(n)}</b><small>${bdSub(B, n, k)}</small></span></div>`).join("")}</div></article>`;
+        if (k === "bdor" && !bvote) return `<article class="bd-ballot bd-big-ballot"><header><span class="bd-ic">${BD_ICON[k]}</span><div><h3>${BD_AW[k]}</h3><small>${N.length} nominees · voted on by staff and ${B.outlets.length} media outlets</small></div></header><p class="hint">Staff rank their top 10 for the Ballon d'Or itself. You can vote on every other award.</p><div class="bd-noms">${N.map(n => `<div class="bd-nom">${bdFace(n)}<span><b>${esc(n)}</b><small>${bdSub(B, n, k)}</small></span></div>`).join("")}</div></article>`;
         const done = u && (((B.voted || {})[k] || []).includes(String(u.id)) || BDSENT[k]);
         if (done) return `<article class="bd-ballot bd-done${k === "bdor" ? " bd-big-ballot" : ""}"><header><span class="bd-ic">${BD_ICON[k]}</span><div><h3>${BD_AW[k]}</h3><small>${N.length} nominees · ${(B.ballots || {})[k] || 0} ballot${((B.ballots || {})[k] || 0) === 1 ? "" : "s"} so far</small></div></header><p class="bd-locked">🔒 Your vote is in and locked.${BDV[k] && BDV[k].some(Boolean) ? ` Your picks: ${BDV[k].filter(Boolean).map((n, i) => `<b>${i + 1}.</b> ${esc(n)}`).join(" · ")}` : ""}</p></article>`;
         return `<article class="bd-ballot${k === "bdor" ? " bd-big-ballot" : ""}"><header><span class="bd-ic">${BD_ICON[k]}</span><div><h3>${BD_AW[k]}${k === "bdor" ? " <small class=\"bd-staffonly\">staff ballot</small>" : ""}</h3><small>${N.length} nominees · ${(B.ballots || {})[k] || 0} ballot${((B.ballots || {})[k] || 0) === 1 ? "" : "s"} so far${k === "bdor" ? " · rank your top 10" : ""}</small></div></header>
@@ -1656,7 +1659,7 @@ function bdRevealCheck(B) {
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-bdreplay]"); if (b && D.bdor) bdRevealPlay(D.bdor, [b.dataset.bdreplay]); });
 function bindBallon() {
-  bdRevealCheck(D.bdor && D.bdor.test && !isStaff(me()) ? null : D.bdor);
+  bdRevealCheck(D.bdor && D.bdor.test && !(can(me(), "bdor_run") || can(me(), "bdor_vote")) ? null : D.bdor);
   const st = t => { const e = $("#bd-st"); if (e) e.textContent = t; };
   document.querySelectorAll("[data-bdn]").forEach(b => b.onclick = () => { const k = b.dataset.bdk, n = b.dataset.bdn, cur = (BDV[k] ||= Array(k === "bdor" ? 10 : 3).fill("")), i = cur.indexOf(n);
     if (i >= 0) cur[i] = ""; else { const j = cur.indexOf(""); if (j < 0) return; cur[j] = n; } keepY(route); });
@@ -5472,7 +5475,7 @@ V.admin = () => {
 V.approvals = () => {
   const u = me();
   if (!u) return `<h1 class="page">Approvals</h1><p class="sub">Log in with Discord to see your claims and edits.</p>${D.api ? `<a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>` : ""}`;
-  const staff = isStaff(u), all = D.claims || [], mine = all.filter(c => c.user.id === u.id);
+  const staff = can(u, "claims"), isOwn = u.id === ADMIN_ID, all = D.claims || [], mine = all.filter(c => c.user.id === u.id);
   const link = c => c.kind === "player" ? `#/player/${encodeURIComponent(c.id)}` : c.id.startsWith("manager:") ? `#/manager/${encodeURIComponent(c.id.slice(8))}` : c.id.startsWith("nation:") ? `#/nations/${encodeURIComponent(c.id.slice(7))}` : `#/club/${encodeURIComponent(c.id)}`;
   const what = c => c.kind === "player" ? "OC" : c.id.startsWith("manager:") ? "manager" : c.id.startsWith("nation:") ? "national team" : "club";
   const face = c => { if (c.kind === "player") { const p = D.players.find(x => x.id === c.id); return p && p.img && !p.noface ? `<span class="appr-face" style="background-image:url('${esc(p.img)}')"></span>` : `<span class="appr-face none">🙋</span>`; }
@@ -5487,9 +5490,9 @@ V.approvals = () => {
         <h3><a href="${link(c)}">${esc(c.label)}</a></h3><p class="appr-who">${acts ? `Claimed by <b>${esc(c.user.name)}</b>` : "Waiting for staff"}</p>
         ${c.note ? `<p class="appr-note">“${esc(c.note)}”</p>` : ""}</div>
       ${acts ? `<div class="claim-acts appr-acts"><button class="btn" type="button" data-decide="1">✓ Approve</button><button class="opt" type="button" data-decide="0">Turn down</button><span class="status" role="status"></span></div>` : ""}</article>`; };
-  const tabs = staff ? [["queue", "Waiting for you", all.length], ["mine", "Your requests", mine.length]] : [["mine", "Your requests", mine.length]];
+  const tabs = (staff ? [["queue", "Waiting for you", all.length], ["mine", "Your requests", mine.length]] : [["mine", "Your requests", mine.length]]).concat(isOwn ? [["perms", "Permissions", 0]] : []);
   const T = APPR.tab && tabs.some(t => t[0] === APPR.tab) ? APPR.tab : tabs[0][0];
-  const body = T === "queue"
+  const body = T === "perms" ? permsHtml() : T === "queue"
     ? (all.length ? `<div class="appr-list">${all.slice().sort((a, b) => a.t - b.t).map(c => card(c, true)).join("")}</div>` : `<div class="empty card">Nothing waiting. New claims show up here.</div>`)
     : `${mine.length ? `<h2 class="sec">Your claims</h2><div class="appr-list">${mine.map(c => card(c, false)).join("")}</div>` : ""}
        <h2 class="sec">Your recent edits</h2><div class="card" id="mine"><p class="hint">Loading…</p></div>`;
@@ -5499,6 +5502,30 @@ V.approvals = () => {
     ${body}`;
 };
 let APPR = {tab: ""};
+function permsHtml() {
+  const P = D.perms || {}, ids = Object.keys(P);
+  const known = {}; D.players.forEach(p => { if (p.o && !p.npc) (known[p.o] ||= []).push(p.name); });
+  const row = id => { const x = P[id] || {}; return `<article class="perm-card card" data-pid="${esc(id)}"><header><div><h3>${esc(x.name || id)}</h3><small>${esc(id)}${known[id] ? " · " + esc(known[id].slice(0, 3).join(", ")) : ""}</small></div><button class="opt sm" type="button" data-permdel="${esc(id)}">Remove all</button></header>
+    <div class="perm-ticks">${PERM_KEYS.map(([k, l, h]) => `<label class="perm-tick"><input type="checkbox" data-permk="${k}"${(x.perms || []).includes(k) ? " checked" : ""}><span><b>${esc(l)}</b><small>${esc(h)}</small></span></label>`).join("")}</div>
+    <p class="perm-save"><button class="btn sm" type="button" data-permsave="${esc(id)}">Save</button> <span class="status" role="status"></span></p></article>`; };
+  return `<p class="hint">Give one person a single job on the site without making them staff. Staff can already do all of these. Changes take a minute or two to show for them.</p>
+    <div class="card perm-add"><h3>Give someone a permission</h3><p class="bd-sl-add"><input id="perm-who" list="perm-dl" placeholder="Discord ID, or pick an OC's owner"><datalist id="perm-dl">${Object.entries(known).filter(([id]) => !P[id] && !(D.staff || []).includes(id)).map(([id, n]) => `<option value="${esc(id)}">${esc(n.slice(0, 3).join(", "))}</option>`).join("")}</datalist><input id="perm-name" placeholder="Name to show (optional)"><button class="btn" type="button" id="perm-addb">Add</button></p><span class="status" id="perm-st"></span></div>
+    ${ids.length ? `<div class="perm-list">${ids.map(row).join("")}</div>` : `<div class="empty card">Nobody has extra permissions yet.</div>`}`;
+}
+async function permSend(uid, name, perms, st) {
+  if (st) st.textContent = "Saving…";
+  const r = await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: "perms", label: "Permissions", changes: {_perms: {uid, name, perms}}})});
+  if (r && !r.error) { D.perms = D.perms || {}; if (perms.length) D.perms[uid] = {name: name || (D.perms[uid] || {}).name || uid, perms}; else delete D.perms[uid]; if (st) st.textContent = "Sent. It goes live in a minute or two."; setTimeout(route, 700); }
+  else if (st) st.textContent = (r && r.error) || "Couldn't save that.";
+}
+document.addEventListener("click", e => {
+  const t = e.target; if (!t.closest) return;
+  const sv = t.closest("[data-permsave]"); if (sv) { const card = sv.closest(".perm-card"), id = sv.dataset.permsave; permSend(id, (D.perms[id] || {}).name, [...card.querySelectorAll("[data-permk]:checked")].map(x => x.dataset.permk), card.querySelector(".status")); return; }
+  const dl = t.closest("[data-permdel]"); if (dl) { permSend(dl.dataset.permdel, "", [], dl.closest(".perm-card").querySelector(".status")); return; }
+  if (t.closest("#perm-addb")) { const id = ($("#perm-who").value || "").replace(/\D/g, ""), st = $("#perm-st"); if (!id) { st.textContent = "Enter their Discord ID."; return; }
+    if ((D.staff || []).includes(id)) { st.textContent = "They're staff already, so they can do all of this."; return; }
+    D.perms = D.perms || {}; D.perms[id] = D.perms[id] || {name: ($("#perm-name").value || "").trim() || id, perms: [], draft: true}; APPR.tab = "perms"; route(); }
+});
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-apprtab]"); if (b) { APPR.tab = b.dataset.apprtab; route(); } });
 
 /* ---------------- profile: what you own, plus best fit for all your OCs at once ---------------- */
@@ -5648,7 +5675,7 @@ function route() {
     const q = $("#admq"); if (q) q.onchange = () => { ADM.q = q.value; route(); }; const rr = $("#admre"); if (rr) rr.onclick = () => { ADM.items = null; route(); }; }
   const an = document.getElementById("nav-admin"); if (an) an.hidden = !isAdmin();
   if (an && isAdmin() && CHG) { const seen = +(localStorage.getItem("ssa-flags-seen") || 0), nn = statFlags().filter(g => g.t > seen).length; an.innerHTML = `Changelog${nn ? ` <span class="nav-badge" title="Big stat changes">🚩${nn}</span>` : ""}`; }
-  const ap = document.getElementById("nav-appr"); if (ap) { const u2 = me(), n2 = u2 ? (isStaff(u2) ? (D.claims || []).length : (D.claims || []).filter(c => c.user.id === u2.id).length) : 0;
+  const ap = document.getElementById("nav-appr"); if (ap) { const u2 = me(), n2 = u2 ? (can(u2, "claims") ? (D.claims || []).length : (D.claims || []).filter(c => c.user.id === u2.id).length) : 0;
     ap.hidden = !u2; ap.innerHTML = `Approvals${n2 ? ` <span class="nav-badge">${n2}</span>` : ""}`; }
   bindClaims();
   if (page === "fit") {
