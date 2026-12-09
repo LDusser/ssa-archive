@@ -2776,5 +2776,15 @@
     "The results on the page stay hidden until the reveal has played on your screen, so nothing gets spoiled before the animation"
    ]
   ]
+ },
+ {
+  "v": "15.12.5",
+  "title": "Staff Ballon d'Or ballots",
+  "items": [
+   [
+    "changed",
+    "Each staff ballot for the Ballon d'Or now counts as three journalists' ballots (1st place = 45 points, 10th = 3), however many staff vote"
+   ]
+  ]
  }
 ]
