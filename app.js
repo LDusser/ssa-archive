@@ -1632,6 +1632,7 @@ function bdRevealPlay(B, steps) {
           ol.insertAdjacentHTML("afterbegin", `<li class="bdrv-li"><span>${i + 1}</span>${face(r[0])}<b>${esc(r[0])}</b><small>${sub(r[0])}</small><em>${r[1]} pts</em></li>`); await wait(s === "bdor:11" ? 420 : 900); }
         await wait(2600); continue;
       }
+      if (s === "bdor:top3") { await bdTop3(B, rows, ov, scene, wait, face, sub, confetti, () => skip); continue; }
       const place = s.startsWith("bdor:") ? +s.split(":")[1] : 0, r = place ? rows[place - 1] : rows[0];
       if (!r) continue;
       const big = place === 1, title = place ? (place === 1 ? "The Ballon d'Or" : ["", "", "Second place", "Third place", "Fourth place", "Fifth place"][place]) : (BD_AW[k] || name);
@@ -1653,6 +1654,32 @@ function bdRevealPlay(B, steps) {
     }
     if (!skip) { ov.classList.add("out"); await wait(600); ov.remove(); after(); }
   })();
+}
+async function bdTop3(B, rows, ov, scene, wait, face, sub, confetti, skipped) {
+  // one sequence, like the end of the real night: 3rd, then 2nd, then the winner. Each one's season plays out first, then the name
+  for (const place of [3, 2, 1]) {
+    if (skipped()) return; const r = rows[place - 1]; if (!r) continue;
+    const x = (B.info || {})[r[0]] || {}, big = place === 1, gk = x.pos === "GK", def = ["CB", "LB", "RB", "LWB", "RWB"].includes(x.pos);
+    const stats = [[x.apps, "games"], gk ? null : [x.g, "goals"], gk ? null : [x.a, "assists"], gk || def ? [x.cs, "clean sheets"] : null, [x.rat ? Number(x.rat).toFixed(2) : "", "average rating"]].filter(v => v && v[0] !== undefined && v[0] !== "" && v[0] !== null);
+    scene(`${big ? `<img class="bdrv-trophy sm" src="bdor-trophy.png" alt="">` : `<span class="bdrv-ic">${place === 2 ? "🥈" : "🥉"}</span>`}
+      <p class="bdrv-kick">${esc(B.season)} · Ballon d'Or</p><h2 class="bdrv-title">${big ? "The winner" : place === 2 ? "Second place" : "Third place"}</h2>
+      <p class="bdrv-desc">${esc(x.pos || "")}${x.pos ? " · " : ""}their season</p>
+      <div class="bdrv-stats"></div><div class="bdrv-tro"></div>
+      <p class="bdrv-drum">${big ? `The Ballon d'Or ${esc(B.season)} goes to…` : place === 2 ? "In second place…" : "In third place…"}</p><div class="bdrv-win"></div>`);
+    await wait(1500);
+    const box = ov.querySelector(".bdrv-stats");
+    for (const [v, l] of stats) { if (skipped()) return; box.insertAdjacentHTML("beforeend", `<div class="bdrv-stat"><b>${esc(String(v))}</b><small>${esc(l)}</small></div>`); await wait(big ? 1000 : 750); }
+    const tro = (x.tro || []).filter(Boolean);
+    if (tro.length) { ov.querySelector(".bdrv-tro").innerHTML = `<span>🏆 Won</span>${tro.map(t => `<b>${esc(t)}</b>`).join("")}`; await wait(1500); }
+    if (skipped()) return;
+    ov.querySelector(".bdrv-drum").classList.add("on"); await wait(big ? 3800 : 2400);
+    if (skipped()) return;
+    ov.querySelector(".bdrv-stats").classList.add("dim"); ov.querySelector(".bdrv-tro").classList.add("dim");
+    ov.querySelector(".bdrv-win").innerHTML = `<div class="bdrv-card${big ? " gold" : ""}">${face(r[0])}<b>${esc(r[0])}</b><small>${sub(r[0])}</small><em>${r[1]} pts</em></div>`;
+    ov.classList.add("flash"); setTimeout(() => ov.classList.remove("flash"), 900);
+    if (big) confetti();
+    await wait(big ? 8000 : 4500);
+  }
 }
 let BD_WATCH = 0, BD_FAST = false;
 function bdRevealCheck(B) {

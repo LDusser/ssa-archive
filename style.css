@@ -3878,3 +3878,10 @@ html:root .bd-page .bd-test-l{display:inline-flex;align-items:center;gap:6px;hei
 .perm-ticks{display:flex;flex-direction:column;gap:6px}.perm-tick{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;border:1px solid var(--line);cursor:pointer}
 .perm-tick:has(input:checked){border-color:var(--accent,#e2b552);background:color-mix(in srgb,var(--accent,#e2b552) 10%,transparent)}
 .perm-tick input{margin-top:3px}.perm-tick span{display:flex;flex-direction:column}.perm-tick small{color:var(--muted);font-size:12px}.perm-save{margin:10px 0 0}
+.bdrv-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:8px;transition:opacity .6s,transform .6s}
+.bdrv-stat{display:flex;flex-direction:column;align-items:center;min-width:110px;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(226,181,82,.3);animation:bdPop .55s cubic-bezier(.2,.9,.2,1.2) both}
+.bdrv-stat b{font:900 clamp(28px,4vw,44px)/1 var(--disp);color:#fbe7a8}.bdrv-stat small{margin-top:4px;color:rgba(243,234,214,.65);font-size:12px}
+.bdrv-tro{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;min-height:0;transition:opacity .6s}.bdrv-tro:empty{display:none}
+.bdrv-tro span{color:#e2b552;font-weight:800;font-size:13px}.bdrv-tro b{padding:5px 12px;border-radius:999px;background:rgba(226,181,82,.16);border:1px solid rgba(226,181,82,.4);font-size:13px;animation:bdUp .5s both}
+.bdrv-stats.dim,.bdrv-tro.dim{opacity:.35;transform:scale(.92)}
+.bdrv-trophy.sm{width:min(150px,20vh)}
