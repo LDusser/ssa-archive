@@ -2510,5 +2510,15 @@
     "Picking a club in the sim forms no longer jumps you back to the top of the page"
    ]
   ]
+ },
+ {
+  "v": "15.9.6",
+  "title": "Themed knockout brackets",
+  "items": [
+   [
+    "improved",
+    "Knockout brackets on the Cups & Europe page are restyled and themed after each competition: starry navy for the Champions League, orange for the Europa League, green for the Conference League, and each domestic cup in its own colours. The team that went through is marked in the competition's colour, and the final stands out"
+   ]
+  ]
  }
 ]

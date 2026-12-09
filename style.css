@@ -3432,3 +3432,45 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .held-m img,.held-m .crest{width:24px;height:24px}
 .held-m span{color:var(--mute,#7a8199);font-size:.85em}
 .held-m small{margin-left:auto;color:var(--mute,#7a8199)}
+
+/* ---- knockout bracket, themed per competition ---- */
+.kt-wrap{--k1:#151a2b;--k2:#0d1020;--ka:#9fb3ff;--kt:#fff;--kp:none;position:relative;margin:26px 0 10px;padding:22px 22px 26px;border-radius:22px;color:var(--kt);
+  background:var(--kp),linear-gradient(150deg,var(--k1),var(--k2));box-shadow:0 18px 40px -18px rgba(0,0,0,.55);overflow:hidden;isolation:isolate}
+.kt-wrap::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,color-mix(in srgb,var(--ka) 70%,transparent),transparent 45%,color-mix(in srgb,var(--ka) 35%,transparent));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.kt-wrap[data-th="ucl"]{--k1:#0b1a5c;--k2:#050a2b;--ka:#c9d6ff;--kp:radial-gradient(circle at 12% 18%,rgba(255,255,255,.18) 0 1px,transparent 2px) 0 0/46px 46px,radial-gradient(circle at 70% 60%,rgba(255,255,255,.12) 0 1px,transparent 2px) 0 0/73px 73px,radial-gradient(ellipse at 85% -10%,rgba(120,150,255,.35),transparent 55%)}
+.kt-wrap[data-th="uel"]{--k1:#2a1606;--k2:#0f0f10;--ka:#ff7a1a;--kp:radial-gradient(ellipse at 90% -10%,rgba(255,110,20,.35),transparent 55%),repeating-linear-gradient(135deg,rgba(255,122,26,.05) 0 2px,transparent 2px 18px)}
+.kt-wrap[data-th="uecl"]{--k1:#06301c;--k2:#04140c;--ka:#2bff88;--kp:radial-gradient(ellipse at 90% -10%,rgba(43,255,136,.25),transparent 55%),repeating-linear-gradient(45deg,rgba(43,255,136,.05) 0 2px,transparent 2px 20px)}
+.kt-wrap[data-th="facup"]{--k1:#0c2350;--k2:#071431;--ka:#e8c66a;--kp:radial-gradient(ellipse at 90% -10%,rgba(232,198,106,.25),transparent 55%)}
+.kt-wrap[data-th="eflcup"]{--k1:#0b3b26;--k2:#06180f;--ka:#7fe36d;--kp:radial-gradient(ellipse at 90% -10%,rgba(127,227,109,.22),transparent 55%)}
+.kt-wrap[data-th="copadelrey"]{--k1:#5a0b14;--k2:#22050a;--ka:#ffc93c;--kp:radial-gradient(ellipse at 90% -10%,rgba(255,201,60,.28),transparent 55%)}
+.kt-wrap[data-th="coppaitalia"]{--k1:#0d3324;--k2:#130b0d;--ka:#7be0a8;--kp:linear-gradient(90deg,rgba(0,146,70,.25),transparent 30%,transparent 70%,rgba(206,43,55,.25))}
+.kt-wrap[data-th="dfbpokal"]{--k1:#1c1c1c;--k2:#090909;--ka:#f5c518;--kp:radial-gradient(ellipse at 90% -10%,rgba(245,197,24,.25),transparent 55%)}
+.kt-wrap[data-th="coupedefrance"]{--k1:#0a2a6b;--k2:#0a1230;--ka:#ff5b67;--kp:linear-gradient(90deg,rgba(0,85,164,.3),transparent 35%,transparent 65%,rgba(239,65,53,.22))}
+.kt-wrap[data-th="turkiyekupasi"]{--k1:#5c0a10;--k2:#1d0507;--ka:#ff6b73;--kp:radial-gradient(ellipse at 90% -10%,rgba(255,107,115,.25),transparent 55%)}
+.kt-top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.kt-top h2{margin:0;font:900 28px/1 var(--disp);color:var(--kt)}.kt-top small{display:block;color:color-mix(in srgb,var(--ka) 80%,#fff);font:700 13px var(--sans);margin-bottom:4px}
+.kt-logo{width:54px;height:54px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.08);font-size:30px}
+.kt-logo img{width:40px!important;height:40px!important;object-fit:contain;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ka) 40%,transparent))}
+.kt-wrap[data-th="ucl"] .kt-logo img{filter:brightness(0) invert(1) drop-shadow(0 0 10px rgba(160,180,255,.6))}
+.kt-wrap .cup-col h4{color:var(--ka);font:800 12px var(--sans);text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.kt-wrap .cup-col h4::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--ka) 50%,transparent),transparent)}
+.kt-wrap .kt{position:relative;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:10px 12px;backdrop-filter:blur(6px);transition:border-color .15s}
+.kt-wrap .kt:hover{border-color:color-mix(in srgb,var(--ka) 55%,transparent)}
+.kt-wrap .kt.open{border-style:dashed}
+.kt-wrap .cup-col:not(:last-child) .kt::after{content:"";position:absolute;right:-19px;top:50%;width:18px;height:1px;background:color-mix(in srgb,var(--ka) 45%,transparent)}
+.kt-wrap .kt-h{color:rgba(255,255,255,.45)}
+.kt-wrap .kt-r{padding:5px 6px 5px 8px;position:relative}
+.kt-wrap .kt-n a,.kt-wrap .kt-n{color:var(--kt)}
+.kt-wrap .kt-s{color:rgba(255,255,255,.55)}.kt-wrap .kt-s a:hover{color:var(--ka)}
+.kt-wrap .kt-agg{background:rgba(255,255,255,.08);color:var(--kt)}
+.kt-wrap .kt-r.win{background:linear-gradient(90deg,color-mix(in srgb,var(--ka) 16%,transparent),transparent 80%)}
+.kt-wrap .kt-r.win::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;border-radius:3px;background:var(--ka)}
+.kt-wrap .kt-r.win .kt-agg{background:var(--ka);color:#0b0d18}
+.kt-wrap .kt-r.out{opacity:.5}
+.kt-wrap .kt-note{color:rgba(255,255,255,.5)}
+.kt-wrap .cup-fx.ghost{background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.15);border-radius:14px;color:rgba(255,255,255,.6)}
+.kt-wrap .kt-final .kt{padding:16px 16px;border-color:color-mix(in srgb,var(--ka) 55%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--ka) 20%,transparent),0 14px 40px -12px color-mix(in srgb,var(--ka) 45%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--ka) 14%,rgba(255,255,255,.05)),rgba(255,255,255,.03))}
+.kt-wrap .kt-final .kt-r{font-size:1.08em}
+.kt-wrap .kt-final h4{font-size:14px}
+.kt-wrap .kt-champ{background:linear-gradient(150deg,color-mix(in srgb,var(--ka) 90%,#fff),color-mix(in srgb,var(--ka) 55%,#000));color:#0b0d18}
