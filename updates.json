@@ -2616,5 +2616,15 @@
     "/moment freekick can now be played as a pass too: whipped to the far post, low driven cross, chip to the back post, short pass or lay-off, quick free kick, switch of play and long ball forward, alongside the cross into the box. Name a receiver and a defender trying to cut it out, and the bot tells you what to roll next. Free kicks can now be taken from up to 70m out"
    ]
   ]
+ },
+ {
+  "v": "15.10.6",
+  "title": "Dribbles remember what just happened",
+  "items": [
+   [
+    "new",
+    "/moment dribble has a new coming_off option for what the dribbler has just come out of: beating a man at full speed, riding a tackle off balance, escaping a 2 on 1, receiving it under pressure, a heavy touch, or winning the ball back. Each one changes the odds, and his balance, agility, composure or ball control can soften the bad ones"
+   ]
+  ]
  }
 ]
