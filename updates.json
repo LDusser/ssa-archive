@@ -2344,5 +2344,15 @@
     "Clubs and OCs have a 📈 What changed button. For a club it shows the team rating then and now, why it moved (arrivals, departures, rating changes, who came into or dropped out of the XI, formation and manager changes), the best XI slot by slot, and every change with who made it. For an OC it shows the rating then and now, every attribute before and after, and their full history. Pick 24 hours, 7 days, 30 days or everything"
    ]
   ]
+ },
+ {
+  "v": "15.8.19",
+  "title": "How the table moved",
+  "items": [
+   [
+    "new",
+    "League pages show how teams moved since the last round of games. A new ± column in the table marks places gained or lost, and a \"Since gameweek X\" card shows who climbed, who dropped, the best run of results, how the title odds shifted, and whether the leader changed or how the gap moved"
+   ]
+  ]
  }
 ]
