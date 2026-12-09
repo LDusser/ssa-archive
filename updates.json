@@ -2468,5 +2468,15 @@
     "/moment tackle now rolls the stats that fit the style: standing tackle against dribbling, sliding tackle against dribbling, shoulder to shoulder is strength against strength, and interception / poke is interceptions against ball control. Before, every style used defending against dribbling"
    ]
   ]
+ },
+ {
+  "v": "15.9.3",
+  "title": "Recovery tackles",
+  "items": [
+   [
+    "new",
+    "/moment tackle has a new recovering option for a defender who has already been beaten and is chasing back. It makes the tackle harder, a shoulder to shoulder even more so, and adds a pace race between the two"
+   ]
+  ]
  }
 ]
