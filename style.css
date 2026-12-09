@@ -3802,3 +3802,16 @@ a.nav-top.nav-live[hidden]{display:none!important}
 
 html:root .bd-page .bd-test-l{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;cursor:pointer}
 .bd-test-banner{margin:0 0 8px;padding:10px 14px;border-radius:12px;background:rgba(124,155,255,.12);border:1px dashed rgba(124,155,255,.5);color:var(--gt,#fff)}
+
+.bd-sl{margin:0 0 18px;padding:18px}
+.bd-sl-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:6px}
+.bd-sl-list li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(226,181,82,.12)}
+.bd-sl-list .bd-face{width:40px;height:40px;border-radius:10px;font-size:12px}.bd-sl-list .bd-t{flex:1;display:flex;flex-direction:column;min-width:0}
+.bd-sl-list .bd-t small{color:var(--gm,var(--mute));font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-sl-add{display:flex;gap:8px;align-items:center;margin:12px 0}.bd-sl-add input{flex:1;max-width:360px}
+.bd-big-ballot{grid-column:1/-1}.bd-staffonly{font:700 11px var(--sans);padding:2px 8px;border-radius:99px;background:rgba(226,181,82,.18);color:#e2b552;vertical-align:middle}
+.bd-big-ballot .bd-noms{max-height:none}
+.bd-page .bd-sl{background:linear-gradient(160deg,rgba(30,25,14,.92),rgba(12,11,8,.94));border:1px solid var(--gl);color:var(--gt);border-radius:20px}
+.bd-page .bd-sl .bd-t b,.bd-page .bd-sl .bd-t b a{color:var(--gt)}
+.bd-page .bd-sl input{height:44px;box-sizing:border-box;background:rgba(255,255,255,.05);color:var(--gt);border:1px solid var(--gl);border-radius:12px;padding:0 14px;font:600 14px var(--sans)}
+.bd-page .bd-sl .opt{background:rgba(255,255,255,.05);color:var(--gt);border:1px solid var(--gl)}

@@ -2650,5 +2650,23 @@
     "Staff can now start the Ballon d'Or ceremony as a test run. It works exactly like the real one, with nominees, votes, the media's ballots and the reveals, but only staff can see it, nothing is posted in #media and no winners are added to the history"
    ]
   ]
+ },
+ {
+  "v": "15.11.0",
+  "title": "A real Ballon d'Or vote",
+  "items": [
+   [
+    "new",
+    "The Ballon d'Or ceremony now starts with a shortlist of 30: the bot recommends one, with each nominee's case (goals, assists, rating, clean sheets and what they won), and staff can remove or add anyone before the vote opens"
+   ],
+   [
+    "new",
+    "The Ballon d'Or itself is voted on by staff, who each rank a top 10. Everyone can still vote on the other awards"
+   ],
+   [
+    "improved",
+    "The 20 RP media outlets now vote like real journalists, each with its own taste: some love goalscorers, some creators or defenders, some trophies, and many lean towards their own league or nation. Their ballots differ from each other, and they count for half of the result"
+   ]
+  ]
  }
 ]
