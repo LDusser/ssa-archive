@@ -2247,7 +2247,7 @@ function totCandidates() {
     label = TOT.days === "all" ? "every played match" : `played matches, last ${TOT.days} days`;
     (D.matches || []).filter(m => (m.t || 0) >= since).forEach(m => (m.rt || []).forEach(([n, side, r, g, a]) => add(n, r, g, a, 1, 0, m[side])));
   }
-  const list = Object.values(agg).filter(x => x.apps >= minApps).map(x => { const r = x.rs / x.apps; return {...x, r, score: r * 10 + 1.4 * (x.g + .6 * x.a) / x.apps + (x.p.pos === "GK" || ["CB", "LB", "RB"].includes(x.p.pos) ? 1.2 * x.cs / x.apps : 0)}; });
+  const list = Object.values(agg).filter(x => x.apps >= minApps).map(x => { const r = x.rs / x.apps; return {...x, r, score: r * 10 + (TOT.kind === "tots" ? 6 : 2.5) * (x.g + .7 * x.a) / x.apps + (x.p.pos === "GK" || ["CB", "LB", "RB", "LWB", "RWB"].includes(x.p.pos) ? (TOT.kind === "tots" ? 4 : 1.5) * x.cs / x.apps : 0)}; });
   return {list, label};
 }
 // individual awards for whatever the selection is: player of the week / season / tournament and the rest
@@ -2274,7 +2274,12 @@ function totBuild() {
   const F = D.meta?.formations || {}, forms = ["4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "4-3-3 (attacking)", "3-4-3"].filter(f => F[f]);
   const pseudo = list.map(x => ({...x.p, ovr: Math.round(x.score), _x: x}));
   let best = null;
-  for (const f of forms) { const xi = pickXi(pseudo, F[f]), sc = xi.reduce((t, [, s_]) => t + (s_ ? s_[1] : 50), 0); if (!best || sc > best[0]) best = [sc, f, xi]; }
+  // award teams only use a player in his own position or one of his listed other positions (no striker at CM)
+  const pickTot = shape => { const pairs = []; shape.forEach((pos, i) => pseudo.forEach(p => { const [r, m] = fitJ(p, pos); if (r != null && (m === "✅" || m === "🔁")) pairs.push([r, i, p, m]); }));
+    pairs.sort((a, b) => b[0] - a[0]); const slots = shape.map(() => null), used = new Set();
+    for (const [r, i, p, m] of pairs) if (!slots[i] && !used.has(p.id)) { slots[i] = [p, r, m]; used.add(p.id); }
+    return shape.map((pos, i) => [pos, slots[i]]); };
+  for (const f of forms) { const xi = pickTot(F[f]), sc = xi.reduce((t, [, s_]) => t + (s_ ? s_[1] : 50), 0); if (!best || sc > best[0]) best = [sc, f, xi]; }
   const [, form, xi] = best, used = new Set(xi.filter(x => x[1]).map(x => x[1][0].id));
   const bench = pseudo.filter(q => !used.has(q.id)).sort((a, b) => b._x.score - a._x.score).slice(0, 7).map(q => q._x);
   const order = xi.filter(x => x[1]).map(x => x[1][0]._x).sort((a, b) => b.score - a.score);
