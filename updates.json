@@ -2714,5 +2714,15 @@
     "The Ballon d'Or ranking is now revealed in this order: 30th to 11th together, then 10th to 6th together, then 5th, 4th, 3rd, 2nd and the winner each on their own, with their own spotlight moment on the site and their own post in #media"
    ]
   ]
+ },
+ {
+  "v": "15.12.0",
+  "title": "Permissions",
+  "items": [
+   [
+    "new",
+    "sooin can now give someone a single job on the site without making them staff: voting on the Ballon d'Or, running the Ballon d'Or ceremony, approving claims, posting updates or picking the games on Home. It's under Approvals → Permissions"
+   ]
+  ]
  }
 ]
