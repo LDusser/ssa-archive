@@ -1426,10 +1426,10 @@ async function liveLoad() {
     const d = [a, b].filter(Boolean).sort((x, y) => (y.t || 0) - (x.t || 0))[0] || {matches: []}; LIVE_D = d; LIVE_T = Date.now(); }
   catch (e) { LIVE_D ||= {matches: []}; }
   const n = $("#nav-live"); if (n) n.hidden = !(LIVE_D.matches || []).length;
-  const lb = LIVE_D.bdor; if (lb && (!D.bdor || (D.bdor.season === lb.season && !D.bdor.test && ((lb.step || 0) > (D.bdor.step || 0) || lb.status !== D.bdor.status || JSON.stringify(lb.ballots) !== JSON.stringify(D.bdor.ballots))))) { D.bdor = lb; if (/^#\/ballon/.test(location.hash) && !document.getElementById("bdrv")) keepY(route); }
+  const lb = LIVE_D.bdor, lbOk = lb && (!lb.test || can(me(), "bdor_run") || can(me(), "bdor_vote")); if (lbOk && (!D.bdor || (D.bdor.season === lb.season && !!D.bdor.test === !!lb.test && ((lb.step || 0) > (D.bdor.step || 0) || lb.status !== D.bdor.status || JSON.stringify(lb.ballots) !== JSON.stringify(D.bdor.ballots))))) { D.bdor = lb; if (/^#\/ballon/.test(location.hash) && !document.getElementById("bdrv")) keepY(route); }
   if (/^#\/live/.test(location.hash) && !document.querySelector(".lv-roll details[open]")) keepY(route);
 }
-function liveStart() { liveLoad(); clearInterval(LIVE_TICK); LIVE_TICK = setInterval(() => { if (!document.hidden) liveLoad(); }, /^#\/(live|ballon)/.test(location.hash) ? 20000 : 90000); }
+function liveStart() { liveLoad(); clearInterval(LIVE_TICK); LIVE_TICK = setInterval(() => { if (!document.hidden) liveLoad(); }, /^#\/ballon/.test(location.hash) && D.bdor && D.bdor.status === "revealing" ? 4000 : /^#\/(live|ballon)/.test(location.hash) ? 20000 : 90000); }
 window.addEventListener("hashchange", () => { if (/^#\/(live|ballon)/.test(location.hash)) liveStart(); });
 const LV_EV = {goal: "⚽", og: "⚽", yellow: "🟨", red: "🟥", card: "🟨", sub: "🔁", corner: "🚩", offside: "🚩", pen_miss: "❌", injury: "🩹", var: "📺"};
 function lvStatRow(label, a, b) { const t = (a || 0) + (b || 0) || 1;
@@ -1614,7 +1614,8 @@ function bdRevealPlay(B, steps) {
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ov = document.createElement("div"); ov.id = "bdrv"; ov.className = "bdrv" + (reduce ? " still" : ""); document.body.appendChild(ov);
   const wait = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 300) : ms));
-  let skip = false; ov.addEventListener("click", e => { if (e.target.closest(".bdrv-x")) { skip = true; ov.remove(); } });
+  let skip = false; const after = () => { if (/^#\/ballon/.test(location.hash)) keepY(route); };
+  ov.addEventListener("click", e => { if (e.target.closest(".bdrv-x")) { skip = true; ov.remove(); after(); } });
   const face = n => bdFace(n, true), sub = n => esc(((B.info || {})[n] || {}).club || (findP(n) || {}).club || "");
   const scene = html => { ov.innerHTML = `<button class="bdrv-x" type="button" aria-label="Close">✕</button><div class="bdrv-stage">${html}</div>`; };
   const confetti = () => { if (reduce) return; const c = document.createElement("div"); c.className = "bdrv-conf"; c.innerHTML = Array.from({length: 60}, (_, i) => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * .8}s;animation-duration:${2.2 + Math.random() * 1.6}s;--r:${Math.random() * 720 - 360}deg;background:${["#fbe7a8", "#e2b552", "#fff", "#a8761c"][i % 4]}"></i>`).join(""); ov.appendChild(c); };
@@ -1649,9 +1650,10 @@ function bdRevealPlay(B, steps) {
       if (big || !place) confetti();
       await wait(big ? 7000 : 4200);
     }
-    if (!skip) { ov.classList.add("out"); await wait(600); ov.remove(); }
+    if (!skip) { ov.classList.add("out"); await wait(600); ov.remove(); after(); }
   })();
 }
+let BD_WATCH = 0, BD_FAST = false;
 function bdRevealCheck(B) {
   if (!B || !B.steps) return;
   const key = "bd-seen-" + B.season + (B.test ? "-test" : ""), seen = +(localStorage.getItem(key) || 0), now = B.step || 0;
@@ -1659,6 +1661,7 @@ function bdRevealCheck(B) {
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-bdreplay]"); if (b && D.bdor) bdRevealPlay(D.bdor, [b.dataset.bdreplay]); });
 function bindBallon() {
+  const fastNow = !!(D.bdor && D.bdor.status === "revealing"); if (fastNow !== BD_FAST) { BD_FAST = fastNow; liveStart(); }
   bdRevealCheck(D.bdor && D.bdor.test && !(can(me(), "bdor_run") || can(me(), "bdor_vote")) ? null : D.bdor);
   const st = t => { const e = $("#bd-st"); if (e) e.textContent = t; };
   document.querySelectorAll("[data-bdn]").forEach(b => b.onclick = () => { const k = b.dataset.bdk, n = b.dataset.bdn, cur = (BDV[k] ||= Array(k === "bdor" ? 10 : 3).fill("")), i = cur.indexOf(n);
@@ -1676,7 +1679,12 @@ function bindBallon() {
   go("#bd-start", async () => { if (!confirm(`Open the vote with these ${BDSL.names.length}? The shortlist is saved first and locked after.`)) throw new Error("Not opened."); await bdSend("shortlist", {names: BDSL.names}); return bdSend("start"); });
   go("#bd-open", () => bdSend("open", {season: $("#bd-season").value, test: !!($("#bd-test") && $("#bd-test").checked)}));
   go("#bd-close", () => { if (!confirm("Close voting? The media votes are cast and everything is counted. Nobody can vote after this.")) throw new Error("Not closed."); return bdSend("close"); });
-  go("#bd-reveal", () => bdSend("reveal", {post: $("#bd-post") ? $("#bd-post").checked : true}));
+  const rv = $("#bd-reveal"); if (rv) rv.onclick = async () => {     // no waiting around: send it, then watch for it to land and play it
+    rv.disabled = true; const from = (D.bdor && D.bdor.step) || 0; st("Revealing…");
+    try { await bdSend("reveal", {post: $("#bd-post") ? $("#bd-post").checked : true}); } catch (e) { st(e.message); rv.disabled = false; return; }
+    const t0 = Date.now(); clearInterval(BD_WATCH);
+    BD_WATCH = setInterval(async () => { await liveLoad(); if ((D.bdor && D.bdor.step || 0) > from) { clearInterval(BD_WATCH); liveStart(); }
+      else if (Date.now() - t0 > 90000) { clearInterval(BD_WATCH); st("It's taking longer than usual. It'll show up on its own."); } }, 2000); };
   go("#bd-reset", () => { if (!confirm(D.bdor && D.bdor.test ? "Clear the test run?" : "Clear this ceremony? Votes and results are thrown away. Winners already revealed stay in the history.")) throw new Error("Not cleared."); return bdSend("reset"); });
 }
 let RES_N = 24;
