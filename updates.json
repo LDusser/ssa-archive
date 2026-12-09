@@ -2592,5 +2592,19 @@
     "/moment tackle has a new second_defender option for a 2 on 1, when two players press and go for the ball together. It makes winning the ball much more likely, depending on the second defender's tackling. If it fails, the attacker beats them both, or sometimes goes down between them for a possible foul. The How rolls work page explains it"
    ]
   ]
+ },
+ {
+  "v": "15.10.4",
+  "title": "Fouls that match the new tackles and dribbles",
+  "items": [
+   [
+    "new",
+    "/moment foul has three new kinds to match the new tackle and dribble situations: sandwiched (2 on 1), barge from behind (recovering) and clipped while chasing back. The ones from behind are punished harder"
+   ],
+   [
+    "improved",
+    "When a tackle or dribble ends in a possible foul, the bot now shows the exact /moment foul to run next: which kind, who fouled who, and whether it was from behind or in the box"
+   ]
+  ]
  }
 ]

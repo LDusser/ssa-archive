@@ -1495,7 +1495,8 @@ V.rolls = () => {
       ["Stats", "heading for both, plus the situation (corner, cross, goal kick, free kick)"]],
       "For a corner: /match event corner, then /moment pass (cross), then /moment header, then /moment goal with a header."),
     sec("foul", "🟨", "/moment foul", "The referee's call: foul, advantage, card, penalty, second yellows.", [
-      ["Kind", "shoulder barge is the mildest; late challenges, elbows and high feet are the most likely to be punished"],
+      ["Kind", "shoulder barge is the mildest; late challenges, elbows and high feet are the most likely to be punished. For the newer situations there's sandwiched (2 on 1), barge from behind (recovering) and clipped while chasing back"],
+      ["Ready-made line", "when a tackle or dribble ends in a possible foul, the bot now shows the exact /moment foul to run: the kind, who fouled who, from behind and in the box"],
       ["Referee", "lenient −10 · normal · strict +10. The match's referee is used when it's empty"],
       ["Other", "last man, from behind and the zone all count. Choose dive to check for simulation"]]),
     sec("fk", "🎯", "/moment freekick", "Shoot or cross from a free kick.", [
