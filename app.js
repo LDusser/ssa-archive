@@ -5327,7 +5327,7 @@ function statFlags(days = 14) {
   ev.slice().sort((x, y) => x.t - y.t).forEach(e => { let g = G.find(x => x.id === e.id && x.by === e.by && Math.abs(x.t - e.t) < 900); if (!g) G.push(g = {id: e.id, n: e.n, by: e.by || "?", t: e.t, ovr: null, pot: null, at: {}});
     g.t = Math.max(g.t, e.t); if (e.f === "ovr") g.ovr = g.ovr ? [g.ovr[0], e.b] : [e.a, e.b]; else if (e.f === "pot") g.pot = g.pot ? [g.pot[0], e.b] : [e.a, e.b]; else { const k = e.f.slice(2); g.at[k] = g.at[k] ? [g.at[k][0], e.b] : [e.a, e.b]; } });
   return G.map(g => { const dO = g.ovr && g.ovr[0] != null ? g.ovr[1] - g.ovr[0] : 0, dP = g.pot && g.pot[0] != null ? g.pot[1] - g.pot[0] : 0;
-      const ad = Object.entries(g.at).map(([k, [x, y]]) => [k, x, y, (y || 0) - (x || 0)]).filter(x => x[3]).sort((x, y) => y[3] - x[3]);
+      const ad = Object.entries(g.at).filter(([, [x]]) => x != null).map(([k, [x, y]]) => [k, x, y, (y || 0) - (x || 0)]).filter(x => x[3]).sort((x, y) => y[3] - x[3]);   // stats filled in for the first time aren't jumps
       const up = ad.filter(x => x[3] > 0).reduce((t, x) => t + x[3], 0), big = ad.filter(x => x[3] >= 8);
       const sc = dO * 3 + Math.max(0, dP) * 1.5 + up * 0.5 + big.length * 4 + (g.ovr && g.ovr[1] >= 90 && g.ovr[0] < 90 ? 6 : 0);
       return {...g, dO, dP, ad, up, big, sc, lvl: sc >= 20 || dO >= 5 ? "red" : sc >= 9 || dO >= 3 || big.length ? "amber" : ""}; })
@@ -5687,4 +5687,5 @@ fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
     if (to) { history.replaceState(null, "", to); }
   }
   route(); liveStart();
+  if (isAdmin() && !CHG) fetch("changes.json?x=" + Date.now(), {cache: "no-cache"}).then(r => r.json()).then(j => { CHG ||= j; const an = $("#nav-admin"), seen = +(localStorage.getItem("ssa-flags-seen") || 0), nn = statFlags().filter(g => g.t > seen).length; if (an && nn) an.innerHTML = `Changelog <span class="nav-badge" title="Big stat changes">🚩${nn}</span>`; }).catch(() => {});
 }).catch(e => { $("#app").innerHTML = `<div class="empty">Couldn't load the archive (${esc(e.message)}).</div>`; });
