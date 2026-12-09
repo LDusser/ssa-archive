@@ -1489,6 +1489,7 @@ V.rolls = () => {
     sec("tackle", "🛡️", "/moment tackle", "The defender goes for the ball.", [
       ["Style", "standing tackle: standing tackle vs dribbling · sliding tackle +6: sliding tackle vs dribbling · shoulder to shoulder: strength + defending vs strength + ball control/dribbling · interception / poke: interceptions vs ball control"],
       ["Recovering", "he's already been beaten and is chasing: −14 (−20 for a shoulder to shoulder) plus a pace race"],
+      ["2 on 1", "add a second defender pressing at the same time: +10, plus up to +8 or −6 from his tackling for that style (−4 if he's a Lazy Presser or Doesn't Track Back). If they lose, the attacker beats them both, or now and then goes down between them for a possible foul"],
       ["Fouls", "a lost slide can be a foul (mistimed), and so can a lost tackle by someone with Dives Into Tackles or Clumsy Tackler"]]),
     sec("header", "🦒", "/moment header", "An aerial duel. The winner can head it on or use /moment goal with a header.", [
       ["Stats", "heading for both, plus the situation (corner, cross, goal kick, free kick)"]],
