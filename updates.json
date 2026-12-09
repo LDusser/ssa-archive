@@ -2704,5 +2704,15 @@
     "Once the Sócrates Award is chosen it's locked too"
    ]
   ]
+ },
+ {
+  "v": "15.11.3",
+  "title": "Ballon d'Or top 5 revealed one by one",
+  "items": [
+   [
+    "changed",
+    "The Ballon d'Or ranking is now revealed in this order: 30th to 11th together, then 10th to 6th together, then 5th, 4th, 3rd, 2nd and the winner each on their own, with their own spotlight moment on the site and their own post in #media"
+   ]
+  ]
  }
 ]

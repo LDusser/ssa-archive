@@ -1619,9 +1619,9 @@ function bdRevealPlay(B, steps) {
     for (const s of steps) {
       if (skip) return;
       const k = BD_STEP_K(s), rows = (B.revealed || {})[k] || [], name = (B.steps.find(x => x[0] === s) || [])[1] || s;
-      if (s === "bdor:11" || s === "bdor:4") {
-        const [lo, hi] = s === "bdor:11" ? [10, 30] : [3, 10];
-        scene(`<p class="bdrv-kick">Ballon d'Or ${esc(B.season)}</p><h2 class="bdrv-title">${s === "bdor:11" ? "30th to 11th" : "10th to 4th"}</h2><ol class="bdrv-list"></ol>`);
+      if (s === "bdor:11" || s === "bdor:6") {
+        const [lo, hi] = s === "bdor:11" ? [10, 30] : [5, 10];
+        scene(`<p class="bdrv-kick">Ballon d'Or ${esc(B.season)}</p><h2 class="bdrv-title">${s === "bdor:11" ? "30th to 11th" : "10th to 6th"}</h2><ol class="bdrv-list"></ol>`);
         const ol = ov.querySelector(".bdrv-list"); await wait(1200);
         for (let i = hi - 1; i >= lo; i--) { if (skip) return; const r = rows[i]; if (!r) continue;
           ol.insertAdjacentHTML("afterbegin", `<li class="bdrv-li"><span>${i + 1}</span>${face(r[0])}<b>${esc(r[0])}</b><small>${sub(r[0])}</small><em>${r[1]} pts</em></li>`); await wait(s === "bdor:11" ? 420 : 900); }
@@ -1629,10 +1629,10 @@ function bdRevealPlay(B, steps) {
       }
       const place = s.startsWith("bdor:") ? +s.split(":")[1] : 0, r = place ? rows[place - 1] : rows[0];
       if (!r) continue;
-      const big = place === 1, title = place ? (place === 1 ? "The Ballon d'Or" : place === 2 ? "Second place" : "Third place") : (BD_AW[k] || name);
-      scene(`${big ? `<img class="bdrv-trophy" src="bdor-trophy.png" alt="">` : `<span class="bdrv-ic">${place ? (place === 2 ? "🥈" : "🥉") : BD_ICON[k] || "🏆"}</span>`}
+      const big = place === 1, title = place ? (place === 1 ? "The Ballon d'Or" : ["", "", "Second place", "Third place", "Fourth place", "Fifth place"][place]) : (BD_AW[k] || name);
+      scene(`${big ? `<img class="bdrv-trophy" src="bdor-trophy.png" alt="">` : `<span class="bdrv-ic">${place ? (place === 2 ? "🥈" : place === 3 ? "🥉" : "🏅") : BD_ICON[k] || "🏆"}</span>`}
         <p class="bdrv-kick">${esc(B.season)}${place ? " · Ballon d'Or" : ""}</p><h2 class="bdrv-title">${esc(title)}</h2>${!place && BD_DESC[k] ? `<p class="bdrv-desc">${esc(BD_DESC[k])}</p>` : ""}
-        <div class="bdrv-noms"></div><p class="bdrv-drum">${big ? `The Ballon d'Or ${esc(B.season)} goes to…` : "And the winner is…"}</p><div class="bdrv-win"></div>`);
+        <div class="bdrv-noms"></div><p class="bdrv-drum">${big ? `The Ballon d'Or ${esc(B.season)} goes to…` : place ? `In ${["", "", "second", "third", "fourth", "fifth"][place]} place…` : "And the winner is…"}</p><div class="bdrv-win"></div>`);
       const noms = ov.querySelector(".bdrv-noms"), cand = k === "socrates" ? [] : (place ? [] : rows.slice(0, 4).map(x => x[0]).sort(() => Math.random() - .5));
       await wait(1400);
       for (const n of cand) { if (skip) return; noms.insertAdjacentHTML("beforeend", `<span class="bdrv-nom">${face(n)}<b>${esc(n)}</b></span>`); await wait(600); }
