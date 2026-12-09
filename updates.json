@@ -2478,5 +2478,23 @@
     "/moment tackle has a new recovering option for a defender who has already been beaten and is chasing back. It makes the tackle harder, a shoulder to shoulder even more so, and adds a pace race between the two"
    ]
   ]
+ },
+ {
+  "v": "15.9.4",
+  "title": "Dribbling gets more detail",
+  "items": [
+   [
+    "new",
+    "/moment dribble has a new challenge option for how the defender deals with him: jockeying, pressing tight, physical, sliding in, double teamed, recovering from behind, or open space. Each one uses different stats and changes the odds, and some suit certain moves (skills against a tight press, pace against a defender standing off)"
+   ],
+   [
+    "improved",
+    "Each dribbling move now uses the stats that fit it: pace moves use dribbling and pace, skill moves use dribbling and agility or balance, a nutmeg uses ball control and composure, and skill + strength uses strength and ball control"
+   ],
+   [
+    "new",
+    "Fouls from a lost dribble now depend on the challenge (a slide or a barge is far more likely to be a foul than a defender standing off), and a new in the box option turns a foul into a penalty shout"
+   ]
+  ]
  }
 ]
