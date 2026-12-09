@@ -2544,5 +2544,23 @@
     "The title races on the Home page are themed after each league's colours, and a league's champions get a gold leader card"
    ]
   ]
+ },
+ {
+  "v": "15.10.0",
+  "title": "Live matches, the roll guide and undo",
+  "items": [
+   [
+    "new",
+    "New Live page: follow the match being played in Discord with the score, minute, events, match stats, line-ups and every roll with its target and factors. It updates about once a minute, and a red Live button shows in the menu while a match is on"
+   ],
+   [
+    "new",
+    "New How rolls work page under Competitions: every /moment command, the base chances and everything that moves the odds"
+   ],
+   [
+    "new",
+    "Staff can undo the most recent season or held-match sim from the Simulation page. It puts the tables, player stats, Results, the date and ages back as they were"
+   ]
+  ]
  }
 ]
