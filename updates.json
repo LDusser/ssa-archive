@@ -2748,5 +2748,15 @@
     "OCs without a picture show the site's placeholder in the ceremony, and the ceremony never uses action shots"
    ]
   ]
+ },
+ {
+  "v": "15.12.3",
+  "title": "Closer votes for the smaller awards",
+  "items": [
+   [
+    "changed",
+    "Journalists' votes for the Kopa, Yashin, Johan Cruyff Trophy and Club of the Year are more varied: one standout season still usually wins, but the runners-up get a real share of the points instead of the vote being near unanimous"
+   ]
+  ]
  }
 ]
