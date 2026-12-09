@@ -3365,3 +3365,4 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .lgt tr.z-ucl td:first-child,.lgt tr.z-uel td:first-child,.lgt tr.z-uecl td:first-child{box-shadow:inset 3px 0 0 var(--zc)}
 .lgt tr.z-ucl{--zc:#1155cc}.lgt tr.z-uel{--zc:#ff6d01}.lgt tr.z-uecl{--zc:#34a853}
 .lgt-key .k2{background:#1155cc!important}.lgt-key .k3{background:#ff6d01}.lgt-key .k4{background:#34a853}
+.sim-hold{display:flex;gap:8px;align-items:center;flex-wrap:wrap}

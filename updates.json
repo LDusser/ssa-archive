@@ -2392,5 +2392,15 @@
     "The odds column is now called UCL and counts each league's real number of Champions League places, not always the top 4"
    ]
   ]
+ },
+ {
+  "v": "15.8.23",
+  "title": "Sim a gameweek except one match",
+  "items": [
+   [
+    "new",
+    "Simulation page (staff): sim a league's next gameweek except one match you pick. Every other game is played, and the two clubs you chose stay a game behind. Their match is added to Play matches so you can set it up and play it yourself"
+   ]
+  ]
  }
 ]
