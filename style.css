@@ -3474,3 +3474,10 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .kt-wrap .kt-final .kt-r{font-size:1.08em}
 .kt-wrap .kt-final h4{font-size:14px}
 .kt-wrap .kt-champ{background:linear-gradient(150deg,color-mix(in srgb,var(--ka) 90%,#fff),color-mix(in srgb,var(--ka) 55%,#000));color:#0b0d18}
+
+.kt-wrap .kt-bracket{overflow-x:visible}
+.kt-wrap .kt-bracket .cup-col{min-width:0;flex:1 1 0}
+.kt-wrap .kt-final .kt-col{justify-content:center;gap:18px}
+.kt-wrap .kt-final .kt-champ{padding:16px 14px}
+.kt-wrap .kt-final .kt-champ .crest,.kt-wrap .kt-final .kt-champ img.crest.logo{width:56px!important;height:56px!important}
+@media (max-width:900px){.kt-wrap .kt-bracket{overflow-x:auto}.kt-wrap .kt-bracket .cup-col{min-width:250px}}
