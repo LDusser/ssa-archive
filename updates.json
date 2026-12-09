@@ -2430,5 +2430,23 @@
     "Team of the Season counts goals, assists and clean sheets much more, not mostly the average rating, so the season's top scorers and creators make it. Award teams only use OCs in their own or listed positions, so no strikers in central midfield"
    ]
   ]
+ },
+ {
+  "v": "15.9.0",
+  "title": "Ballon d'Or night",
+  "items": [
+   [
+    "new",
+    "New Ballon d'Or page under Competitions: every past winner, season by season, with the Ballon d'Or winner up top and the other awards listed under it"
+   ],
+   [
+    "new",
+    "The awards ceremony: staff open the vote for a season and nominees are picked from the season's stats, league positions and trophies. Everyone logged in votes for their top three in each award: Ballon d'Or (30 nominees), Kopa Trophy, Yashin Trophy, Coach of the Year and Club of the Year. The RP media's votes count for half and the site's votes for the other half"
+   ],
+   [
+    "new",
+    "Staff reveal the awards one by one, from Club of the Year up to the Ballon d'Or podium, with each reveal posted in #media. The Gerd Müller Trophy (most goals) and Playmaker of the Year (most assists) go by the numbers. Winners are added to the history"
+   ]
+  ]
  }
 ]

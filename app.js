@@ -1414,6 +1414,72 @@ V.changes = (kind, id) => {
         return `<tr><td class="adm-f">${esc(pos)}</td><td${a !== b ? ` class="adm-old"` : ""}>${o ? `${esc(o[0].name)} <small>${a}</small>` : "NPC"}</td><td${a !== b ? ` class="adm-to"` : ""}>${n ? `${esc(n[0].name)} <small>${b}</small>` : "NPC"}</td><td class="adm-d">${a != null && b != null && a !== b ? `<span class="${b > a ? "up" : "down"}">${b > a ? "▲ +" : "▼ "}${b - a}</span>` : ""}</td></tr>`; }).join("")}</tbody></table></div></div>
     <div class="card" style="margin-top:14px"><h3>Every change</h3><ul class="ch-feed">${ev.map(evRow).join("") || `<li class="mute">Nothing changed in this time.</li>`}</ul></div>${note}`;
 };
+/* ---------------- Ballon d'Or: the awards night, the vote and every past winner ---------------- */
+const BD_AW = {club: "Club of the Year", coach: "Coach of the Year", playmaker: "Playmaker of the Year", goldenboot: "Gerd Müller Trophy", yashin: "Yashin Trophy", kopa: "Kopa Trophy", bdor: "Ballon d'Or"};
+const BD_DESC = {club: "The best club of the season", coach: "The best manager of the season", playmaker: "Most league assists", goldenboot: "Most league goals", yashin: "The best goalkeeper", kopa: "The best player aged 21 or under", bdor: "The best player in the world"};
+const BD_ICON = {club: "🏟️", coach: "🧑‍💼", playmaker: "🎯", goldenboot: "👟", yashin: "🧤", kopa: "🌟", bdor: "🏆"};
+let BDV = {};
+function bdFace(n, big) { const p = findP(n), c = clubByName[norm(n)];
+  if (c) return `<span class="bd-face crest-face">${crest(c.name)}</span>`;
+  const m = !p && managersAll().find(x => norm(x.shown || x.name) === norm(n));
+  if (m) return `<span class="bd-face">${mgrFace(m)}</span>`;
+  return `<span class="bd-face${p && (p.act || p.img) ? "" : " none"}"${p && (p.act || p.img) ? ` style="background-image:url('${esc(big && p.act ? p.act : p.img || p.act)}')"` : ""}>${p && (p.act || p.img) ? "" : esc(String(n).replace(/["“”].*?["“”]/g, " ").split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase())}</span>`; }
+function bdName(n) { const p = findP(n), c = clubByName[norm(n)]; return p ? pLink(n) : c ? cLink(c.name) : esc(n); }
+function bdSub(B, n, k) { const x = (B.info || {})[n] || {}; return k === "club" ? esc(x.league || "") : k === "coach" ? esc(x.club || "") : [x.club, x.pos].filter(Boolean).map(esc).join(" · "); }
+function bdResult(B, k) {
+  const rows = (B.revealed || {})[k]; if (!rows) return "";
+  const unit = k === "goldenboot" ? "goals" : k === "playmaker" ? "assists" : "pts";
+  if (k === "bdor") {
+    const top = rows.slice(0, 3), rest = rows.slice(3);
+    return `<article class="bd-res bd-big"><header><span class="bd-ic">🏆</span><div><h3>Ballon d'Or ${esc(B.season)}</h3><small>${BD_DESC.bdor}</small></div></header>
+      <div class="bd-podium">${[1, 0, 2].map(i => { const r = top[i]; return `<div class="bd-pod p${i + 1}${r ? "" : " hidden"}">${r ? `${bdFace(r[0], true)}<b>${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small><em>${r[1]} pts</em>` : `<span class="bd-face none">?</span><b>Still to come</b>`}<i>${i + 1}</i></div>`; }).join("")}</div>
+      <ol class="bd-list" start="4">${rest.map((r, i) => `<li${r ? "" : ` class="bd-q"`}><span class="bd-n">${i + 4}</span>${r ? `${bdFace(r[0])}<span class="bd-t"><b>${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small></span><em>${r[1]} pts</em>` : `<span class="bd-face none">?</span><span class="bd-t"><b>Still to come</b></span>`}</li>`).join("")}</ol></article>`;
+  }
+  const w = rows[0];
+  return `<article class="bd-res"><header><span class="bd-ic">${BD_ICON[k]}</span><div><h3>${BD_AW[k]} ${esc(B.season)}</h3><small>${BD_DESC[k]}</small></div></header>
+    ${w ? `<div class="bd-win">${bdFace(w[0], true)}<span class="bd-t"><small>Winner</small><b>${bdName(w[0])}</b><em>${bdSub(B, w[0], k)}</em></span><span class="bd-pts"><b>${w[1]}</b><small>${unit}</small></span></div>` : ""}
+    <ol class="bd-list" start="2">${rows.slice(1, 5).map((r, i) => `<li><span class="bd-n">${i + 2}</span>${bdFace(r[0])}<span class="bd-t"><b>${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small></span><em>${r[1]} ${unit}</em></li>`).join("")}</ol></article>`;
+}
+V.ballon = () => {
+  const B = D.bdor, u = me(), staff = isStaff(u);
+  const hist = {}; (D.timeline || []).filter(x => x.type === "award").forEach(x => { const aw = String(x.text || "").split(" · ")[0].replace(/^[^\p{L}]+/u, "").trim(), s = x.season || "?";
+    const L = hist[s] ||= {}; const prev = L[aw]; if (!prev || String(x.who || "").length > String(prev.who || "").length) L[aw] = {who: x.who, club: x.club, note: String(x.text || "").split(" · ").slice(1).join(" · ")}; });
+  const seasons = Object.keys(hist).sort().reverse(), order = ["Ballon d'Or", "Kopa Trophy", "Golden Boy", "Yashin Trophy", "Golden Glove", "Gerd Müller Trophy", "Golden Boot", "Playmaker of the Year", "Coach of the Year", "Club of the Year"];
+  const past = seasons.map(s => { const L = hist[s], ks = Object.keys(L).sort((a, b) => (order.indexOf(a) + 1 || 50) - (order.indexOf(b) + 1 || 50)), bd = L["Ballon d'Or"];
+    return `<article class="bd-season"><header><h3>${esc(s)}</h3>${bd ? `<span class="bd-s-w">🏆 ${bdName(bd.who)}</span>` : ""}</header>${bd ? `<div class="bd-s-hero">${bdFace(bd.who, true)}<span><small>Ballon d'Or</small><b>${bdName(bd.who)}</b><em>${esc(bd.club || (findP(bd.who) || {}).club || "")}</em></span></div>` : ""}
+      <ul>${ks.filter(k => k !== "Ballon d'Or").map(k => `<li><span>${esc(k)}</span><b>${bdName(L[k].who)}</b>${L[k].note ? `<small>${esc(L[k].note)}</small>` : ""}</li>`).join("")}</ul></article>`; }).join("");
+  const voteAw = B ? Object.keys(B.nominees || {}) : [];
+  const mine = B && u ? (B.voters || []).includes(String(u.id)) : false;
+  const ballot = B && B.status === "voting" ? `<section class="bd-vote"><h2 class="sec">Cast your votes</h2><p class="hint">${u ? `Pick your top three for each award. A 1st place is worth 5 points, 2nd 3 and 3rd 1. The RP media's votes count for half, and everyone's votes on the site for the other half. ${mine ? "<b>You've voted.</b> You can change your picks until voting closes." : ""}` : `<a href="${esc(D.api || "#")}/login">Log in with Discord</a> to vote.`}</p>
+      <div class="bd-ballots">${voteAw.map(k => { const N = B.nominees[k], cur = BDV[k] || ["", "", ""];
+        return `<article class="bd-ballot"><header><span class="bd-ic">${BD_ICON[k]}</span><div><h3>${BD_AW[k]}</h3><small>${N.length} nominees · ${(B.ballots || {})[k] || 0} ballot${((B.ballots || {})[k] || 0) === 1 ? "" : "s"} so far</small></div></header>
+          <div class="bd-noms">${N.map(n => { const i = cur.indexOf(n); return `<button type="button" class="bd-nom${i >= 0 ? " on p" + (i + 1) : ""}" data-bdk="${k}" data-bdn="${esc(n)}">${bdFace(n)}<span><b>${esc(n)}</b><small>${bdSub(B, n, k)}</small></span>${i >= 0 ? `<i>${["1st", "2nd", "3rd"][i]}</i>` : ""}</button>`; }).join("")}</div>
+          ${u ? `<p class="bd-send"><span class="hint">${cur.filter(Boolean).length}/3 picked. Click a nominee to add or remove them.</span><button class="btn sm" type="button" data-bdsend="${k}"${cur.filter(Boolean).length === 3 ? "" : " disabled"}>Send my vote</button> <span class="status" data-bdst="${k}"></span></p>` : ""}</article>`; }).join("")}</div></section>` : "";
+  const nextStep = B && B.status === "revealing" ? (B.steps[B.step] || [])[1] : "";
+  const ctl = staff ? `<div class="card bd-staff"><h3>Run the ceremony</h3>
+      ${!B || B.status === "done" ? `<p class="hint">Opens voting for a season: the nominees come from the season's stats, league positions and trophies. Süperlig OCs are left out.</p><p><label class="fld">Season<select id="bd-season">${Object.keys(D.stats || {}).reverse().map(s => `<option>${esc(s)}</option>`).join("")}</select></label> <button class="btn" id="bd-open" type="button">Open the vote</button></p>` : ""}
+      ${B && B.status === "voting" ? `<p class="hint">${Object.values(B.ballots || {}).reduce((a, b) => Math.max(a, b), 0)} people have voted so far. When you close it, ${B.outlets.length} RP media outlets cast their votes and everything is counted.</p><p><button class="btn" id="bd-close" type="button">Close voting and count</button></p>` : ""}
+      ${B && B.status === "revealing" ? `<p class="hint">Next up: <b>${esc(nextStep)}</b> (${B.step + 1} of ${B.steps.length})</p><p><label class="opt sm"><input type="checkbox" id="bd-post" checked> Post it in #media</label> <button class="btn" id="bd-reveal" type="button">Reveal: ${esc(nextStep)}</button></p>` : ""}
+      ${B ? `<p><button class="opt sm" id="bd-reset" type="button">Clear this ceremony</button> <span class="status" id="bd-st"></span></p>` : `<span class="status" id="bd-st"></span>`}</div>` : "";
+  const revealed = B && Object.keys(B.revealed || {}).length ? `<h2 class="sec">${B.status === "done" ? `The ${esc(B.season)} awards` : "Revealed so far"}</h2><div class="bd-results">${["bdor", "kopa", "yashin", "goldenboot", "playmaker", "coach", "club"].filter(k => (B.revealed || {})[k]).map(k => bdResult(B, k)).join("")}</div>` : "";
+  const status = !B ? "No ceremony running." : B.status === "voting" ? `Voting is open for ${esc(B.season)}.` : B.status === "revealing" ? `Votes are in. The ${esc(B.season)} awards are being revealed.` : `The ${esc(B.season)} awards are done.`;
+  return `<section class="bd-hero"><div><small>SSA awards night</small><h1>Ballon d'Or</h1><p>${status}</p></div><span class="bd-hero-ball" aria-hidden="true">⚽</span></section>
+    ${ctl}${revealed}${ballot}
+    <h2 class="sec">Past winners</h2><div class="bd-past">${past || `<div class="empty card">No awards recorded yet.</div>`}</div>`;
+};
+async function bdSend(action, extra = {}) { return api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: "bdor", label: "Ballon d'Or", changes: {_bdor: {action, ...extra}}})}); }
+function bindBallon() {
+  const st = t => { const e = $("#bd-st"); if (e) e.textContent = t; };
+  document.querySelectorAll("[data-bdn]").forEach(b => b.onclick = () => { const k = b.dataset.bdk, n = b.dataset.bdn, cur = (BDV[k] ||= ["", "", ""]), i = cur.indexOf(n);
+    if (i >= 0) cur[i] = ""; else { const j = cur.indexOf(""); if (j < 0) return; cur[j] = n; } route(); });
+  document.querySelectorAll("[data-bdsend]").forEach(b => b.onclick = async () => { const k = b.dataset.bdsend, s = document.querySelector(`[data-bdst="${k}"]`); b.disabled = true; s.textContent = "Sending…";
+    try { await bdSend("vote", {award: k, picks: BDV[k]}); s.textContent = "Vote sent. It counts once Kairo picks it up, in a minute or two."; } catch (e) { s.textContent = e.message; b.disabled = false; } });
+  const go = (id, fn) => { const b = $(id); if (b) b.onclick = async () => { b.disabled = true; st("Sending…"); try { await fn(); st("Sent. The page updates in a minute or two."); simWatch(); } catch (e) { st(e.message); b.disabled = false; } }; };
+  go("#bd-open", () => bdSend("open", {season: $("#bd-season").value}));
+  go("#bd-close", () => { if (!confirm("Close voting? The media votes are cast and everything is counted. Nobody can vote after this.")) throw new Error("Not closed."); return bdSend("close"); });
+  go("#bd-reveal", () => bdSend("reveal", {post: $("#bd-post") ? $("#bd-post").checked : true}));
+  go("#bd-reset", () => { if (!confirm("Clear this ceremony? Votes and results are thrown away. Winners already revealed stay in the history.")) throw new Error("Not cleared."); return bdSend("reset"); });
+}
 let RES_N = 24;
 const RF = {comp: "", stage: "", q: ""};
 const RES_COMPS = ["Champions League", "Europa League", "Conference League", ...LEAGUES, "FA Cup", "EFL Cup", "Copa del Rey", "Coppa Italia", "DFB-Pokal", "Coupe de France", "Türkiye Kupası"];
@@ -3596,7 +3662,7 @@ async function simWatch(st) {   // keep checking for the new matches, then refre
   SIMWAIT = Date.now(); const h0 = D.hash;
   for (let i = 0; i < 24; i++) {
     await new Promise(r => setTimeout(r, 10000));
-    try { const d = await fetch("data.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.json()); if (d.hash !== h0) { D = d; idx(); SIMWAIT = 0; if (/^#\/(sim|cups)/.test(location.hash) && !/^#\/sim\/./.test(location.hash) && !document.querySelector("#ut-modal:not([hidden])")) route(); alertBox("New results are in."); return; } } catch (e) {}
+    try { const d = await fetch("data.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.json()); if (d.hash !== h0) { D = d; idx(); SIMWAIT = 0; if (/^#\/(sim|cups|ballon)/.test(location.hash) && !/^#\/sim\/./.test(location.hash) && !document.querySelector("#ut-modal:not([hidden])")) route(); alertBox("New results are in."); return; } } catch (e) {}
   }
   SIMWAIT = 0; if (st && document.body.contains(st)) st.textContent = "Still waiting. Is Kairo online? Check your edits in Settings.";
 }
@@ -5317,6 +5383,7 @@ function route() {
   if (nm) nm.innerHTML = u_ ? `${u_.avatar ? `<img src="${esc(u_.avatar)}" alt="">` : `<span class="nav-av">${esc((u_.name || "?")[0].toUpperCase())}</span>`}<span>${esc(u_.name)}</span>` : (D.api ? "Log in" : "Profile");
   $("#nav").classList.remove("open"); $("#burger").setAttribute("aria-expanded", "false");
   if (page === "changes") document.querySelectorAll(".ch-span button").forEach(b => b.onclick = () => { CHP.span = +b.dataset.span; route(); });
+  if (page === "ballon") bindBallon();
   if (page === "match") document.querySelectorAll(".mt-tabs button").forEach(b => b.onclick = () => { MT = b.dataset.mt; document.querySelectorAll(".mt-tabs button").forEach(x => x.classList.toggle("on", x === b)); document.querySelectorAll(".mt-pane").forEach(p => p.hidden = p.dataset.p !== MT); });
   if (page === "results") {
     drawResults();
