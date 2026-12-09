@@ -2395,11 +2395,21 @@
  },
  {
   "v": "15.8.23",
-  "title": "Sim a gameweek except one match",
+  "title": "Sim a gameweek except some matches",
   "items": [
    [
     "new",
-    "Simulation page (staff): sim a league's next gameweek except one match you pick. Every other game is played, and the two clubs you chose stay a game behind. Their match is added to Play matches so you can set it up and play it yourself"
+    "Simulation page (staff): sim a league's next gameweek but hold back as many matches as you like. Every other game is played, the held clubs stay a game behind, and their matches are added to Play matches so you can set them up and play them yourself"
+   ]
+  ]
+ },
+ {
+  "v": "15.8.24",
+  "title": "Tidier Stats filters",
+  "items": [
+   [
+    "improved",
+    "Stats page: all the filters sit in one box, a labelled row each for season, competition, league or cup, and position, and every button is the same size. The boards are three to a row and evenly sized"
    ]
   ]
  }

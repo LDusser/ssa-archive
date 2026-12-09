@@ -1286,11 +1286,12 @@ V.stats = () => {
   const tot = k => rows.reduce((t, r) => t + (r[k] || 0), 0), lgs = [...new Set(base.map(r => r.league))].filter(Boolean);
   return `<header class="pl-hero"><div><h1 class="page">Stats</h1><p class="sub">Season ${esc(SS.season)}, ${scope === "league" ? "league games, from every logged and simulated game" : scope === "europe" ? "Champions League, Europa League and Conference League games" : scope === "cups" ? "domestic cup games" : "every competition: league, Europe and domestic cups"}.</p></div>
     <div class="pl-stats"><span><b>${tot("goals")}</b><small>goals</small></span><span><b>${tot("assists")}</b><small>assists</small></span><span><b>${rows.length}</b><small>footballers</small></span><span><b>${tot("red")}</b><small>red cards</small></span></div></header>
-  <div class="sx-bar-top"><span class="seg">${seasons.map(s => `<button type="button" data-s="${esc(s)}" class="${s === SS.season ? "on" : ""}">${esc(s)}</button>`).join("")}</span>
-    <span class="seg">${[["", "Everyone"], ["att", "Attackers"], ["mid", "Midfielders"], ["def", "Defenders"], ["gk", "Keepers"]].map(([k, l]) => `<button type="button" data-line="${k}" class="${(SS.line || "") === k ? "on" : ""}">${l}</button>`).join("")}</span></div>
-  ${cupSeason ? `<span class="seg sx-scope">${[["league", "🏟️ League"], ["europe", "🌍 Europe"], ["cups", "🏆 Domestic cups"], ["all", "Σ All competitions"]].map(([k, l]) => `<button type="button" data-scope="${k}" class="${scope === k ? "on" : ""}">${l}</button>`).join("")}</span>` : ""}
-  ${scope === "europe" || scope === "cups" ? `<nav class="res-comps"><button type="button" data-sub="" class="${SS.sub ? "" : "on"}">${scope === "europe" ? "🌍 All of Europe" : "🏆 All cups"}</button>${comps.filter(([, c]) => c.kind === (scope === "europe" ? "euro" : "cup")).map(([k, c]) => `<button type="button" data-sub="${esc(k)}" class="${SS.sub === k ? "on" : ""}"><span>${cupIcon(k)}</span>${esc(c.name)}</button>`).join("")}</nav>`
-    : `<nav class="res-comps"><button type="button" data-l="" class="${SS.league ? "" : "on"}">🌍 All leagues</button>${LEAGUES.filter(l => lgs.includes(l)).map(l => `<button type="button" data-l="${esc(l)}" class="${SS.league === l ? "on" : ""}"><span>${lgFlag(l)}</span>${esc(l)}</button>`).join("")}</nav>`}
+  <div class="card sx-filters">
+    <div class="sx-row"><span class="sx-lab">Season</span><nav class="res-comps">${seasons.map(x => `<button type="button" data-s="${esc(x)}" class="${x === SS.season ? "on" : ""}">${esc(x)}</button>`).join("")}</nav></div>
+    ${cupSeason ? `<div class="sx-row"><span class="sx-lab">Competition</span><nav class="res-comps">${[["league", "🏟️", "League"], ["europe", "🌍", "Europe"], ["cups", "🏆", "Domestic cups"], ["all", "Σ", "All competitions"]].map(([k, ic, l]) => `<button type="button" data-scope="${k}" class="${scope === k ? "on" : ""}"><span>${ic}</span>${l}</button>`).join("")}</nav></div>` : ""}
+    <div class="sx-row"><span class="sx-lab">${scope === "europe" ? "Europe" : scope === "cups" ? "Cup" : "League"}</span>${scope === "europe" || scope === "cups" ? `<nav class="res-comps"><button type="button" data-sub="" class="${SS.sub ? "" : "on"}"><span>${scope === "europe" ? "🌍" : "🏆"}</span>${scope === "europe" ? "All of Europe" : "All cups"}</button>${comps.filter(([, c]) => c.kind === (scope === "europe" ? "euro" : "cup")).map(([k, c]) => `<button type="button" data-sub="${esc(k)}" class="${SS.sub === k ? "on" : ""}"><span>${cupIcon(k)}</span>${esc(c.name)}</button>`).join("")}</nav>`
+      : `<nav class="res-comps"><button type="button" data-l="" class="${SS.league ? "" : "on"}"><span>🌍</span>All leagues</button>${LEAGUES.filter(l => lgs.includes(l)).map(l => `<button type="button" data-l="${esc(l)}" class="${SS.league === l ? "on" : ""}"><span>${lgFlag(l)}</span>${esc(l)}</button>`).join("")}</nav>`}</div>
+    <div class="sx-row"><span class="sx-lab">Position</span><nav class="res-comps">${[["", "Everyone"], ["att", "Attackers"], ["mid", "Midfielders"], ["def", "Defenders"], ["gk", "Keepers"]].map(([k, l]) => `<button type="button" data-line="${k}" class="${(SS.line || "") === k ? "on" : ""}">${l}</button>`).join("")}</nav></div></div>
   <div class="sx-grid">${board("Goals", "goals")}${board("Assists", "assists")}${board("Goals + assists", "ga")}${board("Average rating", "rating", {min: 10, fmt: v => (+v).toFixed(2), note: "10+ games"})}
     ${board("Clean sheets", "cs")}${board("Goals per game", "gpg", {min: 10, fmt: v => v.toFixed(2), note: "10+ games"})}${board("Most games", "apps")}${board("Yellow cards", "yel")}${board("Red cards", "red")}</div>
   <h2 class="sec">Everyone</h2><div class="card sx-full">${(() => { const k = SS.sort || "ga", L = rows.slice().sort((a, b) => (b[k] ?? 0) - (a[k] ?? 0)).slice(0, SS.n || 50), H = [["apps", "Apps"], ["goals", "G"], ["assists", "A"], ["ga", "G+A"], ["cs", "CS"], ["yel", "🟨"], ["red", "🟥"], ["rating", "Rtg"]];
@@ -3537,7 +3538,7 @@ function simMatchR(m) {
     score: [m.score ? m.score.home : 0, m.score ? m.score.away : 0], stats: [{poss: ph, sh: ts.home.shots || 0, sot: ts.home.sot || 0}, {poss: 100 - ph, sh: ts.away.shots || 0, sot: ts.away.sot || 0}],
     more: ts, pst: m.pst || {}, rt: m.rt || [], allEv: (m.events || []).slice().sort((a, b) => (a.min || 0) - (b.min || 0)), weather: m.weather || ""}};
 }
-let SIMBACK = false, SIMPREV = "", SIMH = {lg: "", h: "", a: ""};
+let SIMBACK = false, SIMPREV = "", SIMH = {lg: "", pairs: [["", ""]]};
 window.addEventListener("hashchange", e => { const from = (e.oldURL.split("#")[1] || ""); SIMBACK = /^#\/sim\/./.test(location.hash) && !!from && !/^\/sim\/./.test(from); });
 V.sim = (id, mode) => {
   const staff = isStaff(me()), all = (D.matches || []).slice().reverse();
@@ -3567,12 +3568,12 @@ V.sim = (id, mode) => {
       <p class="sim-season"><label>To gameweek <input type="number" id="sim-gw" min="1" max="38" value="${Math.min(38, Math.max(...Object.values(gw), 0) + 1)}"></label>
         <select id="sim-lg"><option value="">All leagues</option>${simLeagues().map(l => `<option>${esc(l)}</option>`).join("")}</select>
         <button class="btn" id="sim-season">Sim the season</button></p>
-      <h3>Sim the gameweek, except one match</h3><p class="hint">Sims every other game in the league's next gameweek and holds back the match you pick, so you can set it up and play it yourself. It's added to Play matches above when the sim is sent.</p>
-      <p class="sim-season sim-hold"><select id="hold-lg">${simLeagues().map(l => `<option${l === SIMH.lg ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>
-        ${(() => { const L = SIMH.lg || simLeagues()[0], T = (D.tables[L] || []).filter(r => r.P || !Math.max(0, ...(D.tables[L] || []).map(x => x.P || 0))).map(r => r.team);
-          return `<select id="hold-h"><option value="">Home team</option>${T.map(t => `<option${t === SIMH.h ? " selected" : ""}>${esc(t)}</option>`).join("")}</select><b>v</b><select id="hold-a"><option value="">Away team</option>${T.map(t => `<option${t === SIMH.a ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>
-          <span class="hint">to gameweek <b>${(gw[L] || 0) + 1}</b></span>`; })()}
-        <button class="btn" id="sim-hold">Sim the rest</button></p></div>` : ""}
+      <h3>Sim the gameweek, except the matches you pick</h3><p class="hint">Sims every other game in the league's next gameweek and holds back the matches you pick, so you can set them up and play them yourself. They're added to Play matches above when the sim is sent.</p>
+      ${(() => { const L = SIMH.lg || simLeagues()[0], T = (D.tables[L] || []).filter(r => r.P || !Math.max(0, ...(D.tables[L] || []).map(x => x.P || 0))).map(r => r.team), used = SIMH.pairs.flat();
+        const sel = (i, k, ph) => `<select data-hold="${i}" data-hk="${k}"><option value="">${ph}</option>${T.map(t => `<option${t === SIMH.pairs[i][k] ? " selected" : ""}${t !== SIMH.pairs[i][k] && used.includes(t) ? " disabled" : ""}>${esc(t)}</option>`).join("")}</select>`;
+        return `<p class="sim-season sim-hold"><select id="hold-lg">${simLeagues().map(l => `<option${l === L ? " selected" : ""}>${esc(l)}</option>`).join("")}</select><span class="hint">next up: gameweek <b>${(gw[L] || 0) + 1}</b></span></p>
+          <div class="sim-holds">${SIMH.pairs.map((p, i) => `<div class="sim-fx">${sel(i, 0, "Home team")}<b>v</b>${sel(i, 1, "Away team")}${SIMH.pairs.length > 1 ? `<button class="opt sm" type="button" data-holddel="${i}">✕</button>` : ""}</div>`).join("")}</div>
+          <p class="sim-btns"><button class="opt" type="button" id="hold-add"${SIMH.pairs.length * 2 + 2 > T.length || SIMH.pairs.length >= 12 ? " disabled" : ""}>+ Hold back another match</button> <button class="btn" id="sim-hold">Sim the rest</button></p>`; })()}</div>` : ""}
     <h2 class="sec">Latest matches</h2>
     <div class="sim-grid">${all.slice(0, 30).map(card).join("") || `<div class="empty">No matches yet.</div>`}</div>
     <p><a href="#/results">All results</a> · <a href="#/leagues">League tables</a> · <a href="#/stats">Stats</a></p>`;
@@ -3599,15 +3600,21 @@ function bindSim() {
     go.disabled = true; st.textContent = "Sending…";
     try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "match", label: fixtures.map(f => `${f.home} v ${f.away}`).join(", ").slice(0, 110), changes: {_sim: {type: "match", fixtures}}})});
       st.textContent = "Kairo is playing it. It shows up here in a minute or two…"; SIMF = null; simWatch(st); } catch (e) { st.textContent = e.message; go.disabled = false; } };
-  const hl = $("#hold-lg"); if (hl) { hl.onchange = () => { SIMH = {lg: hl.value, h: "", a: ""}; route(); }; $("#hold-h").onchange = e => SIMH.h = e.target.value; $("#hold-a").onchange = e => SIMH.a = e.target.value;
-    $("#sim-hold").onclick = async () => { const L = hl.value, h = $("#hold-h").value, aw = $("#hold-a").value, st = $("#sim-st"), b = $("#sim-hold");
-      if (!h || !aw || h === aw) { alertBox("Pick the two clubs of the match you want to keep."); return; }
+  const hl = $("#hold-lg"); if (hl) { hl.onchange = () => { SIMH = {lg: hl.value, pairs: [["", ""]]}; route(); };
+    document.querySelectorAll("[data-hold]").forEach(el => el.onchange = () => { SIMH.lg = hl.value; SIMH.pairs[+el.dataset.hold][+el.dataset.hk] = el.value; route(); });
+    document.querySelectorAll("[data-holddel]").forEach(b => b.onclick = () => { SIMH.pairs.splice(+b.dataset.holddel, 1); route(); });
+    $("#hold-add").onclick = () => { SIMH.lg = hl.value; SIMH.pairs.push(["", ""]); route(); };
+    $("#sim-hold").onclick = async () => { const L = hl.value, st = $("#sim-st"), b = $("#sim-hold"), P = SIMH.pairs.filter(([h, a]) => h || a);
+      if (!P.length || P.some(([h, a]) => !h || !a || h === a)) { alertBox("Pick both clubs for every match you want to keep."); return; }
+      const all = P.flat(); if (new Set(all).size !== all.length) { alertBox("A club can only be in one held match."); return; }
       const gw1 = Math.max(0, ...((D.tables[L] || []).map(r => r.P || 0))) + 1;
       if (gw1 > 38) { alertBox("That league's season is already finished."); return; }
-      if (!confirm(`Sim gameweek ${gw1} of the ${L} except ${h} v ${aw}? Everyone else plays; those two stay a game behind until you play it.`)) return;
+      const list = P.map(([h, a]) => `${h} v ${a}`).join(", ");
+      if (!confirm(`Sim gameweek ${gw1} of the ${L} except ${list}? Everyone else plays; those clubs stay a game behind until you play their matches.`)) return;
       b.disabled = true;
-      try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "season", label: `${L} GW${gw1} except ${h} v ${aw}`.slice(0, 110), changes: {_sim: {type: "season", gw: gw1, league: L, hold: [h, aw]}}})});
-        SIMF = [{home: h, away: aw, comp: L, stage: `Matchday ${gw1}`}]; SIMH = {lg: L, h: "", a: ""}; alertBox(`Sent. Every other ${L} game is being simmed. ${h} v ${aw} is waiting in Play matches, set the line-ups and press Play when you're ready.`); route(); simWatch($("#sim-st")); }
+      try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "season", label: `${L} GW${gw1} except ${P.length} match${P.length > 1 ? "es" : ""}`.slice(0, 110), changes: {_sim: {type: "season", gw: gw1, league: L, hold: all}}})});
+        SIMF = P.map(([h, a]) => ({home: h, away: a, comp: L, stage: `Matchday ${gw1}`})); SIMH = {lg: L, pairs: [["", ""]]};
+        alertBox(`Sent. Every other ${L} game is being simmed. ${list} ${P.length > 1 ? "are" : "is"} waiting in Play matches: set the line-ups and press Play when you're ready.`); route(); simWatch($("#sim-st")); }
       catch (e) { alertBox(e.message); b.disabled = false; } }; }
   const ss = $("#sim-season"); if (ss) ss.onclick = async () => {
     const gw = +$("#sim-gw").value, lg = $("#sim-lg").value, st = $("#sim-st");

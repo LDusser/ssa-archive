@@ -3366,3 +3366,16 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .lgt tr.z-ucl{--zc:#1155cc}.lgt tr.z-uel{--zc:#ff6d01}.lgt tr.z-uecl{--zc:#34a853}
 .lgt-key .k2{background:#1155cc!important}.lgt-key .k3{background:#ff6d01}.lgt-key .k4{background:#34a853}
 .sim-hold{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* Stats filters: one card, one row per filter, every button the same size */
+.sx-filters{display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin-bottom:16px}
+.sx-row{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px}
+.sx-lab{font:700 12px var(--sans);color:var(--mute)}
+.sx-filters .res-comps{margin:0;padding-bottom:2px}
+.sx-filters .res-comps button{height:36px;box-sizing:border-box;padding:0 14px;font-size:13px}
+.res-comps button span{flex:none}
+@media (max-width:640px){.sx-row{grid-template-columns:1fr;gap:4px}}
+.sx-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}@media (max-width:1100px){.sx-grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))!important}}
+.sx-hero{min-height:96px;box-sizing:border-box}
+.sx-list a{min-height:48px;box-sizing:border-box}
+.sim-holds{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.sim-holds .sim-fx{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 40px!important;max-width:760px}.sim-holds .sim-fx .opt{width:36px;height:36px;padding:0;justify-self:start}
