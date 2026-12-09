@@ -2496,5 +2496,15 @@
     "Fouls from a lost dribble now depend on the challenge (a slide or a barge is far more likely to be a foul than a defender standing off), and a new in the box option turns a foul into a penalty shout"
    ]
   ]
+ },
+ {
+  "v": "15.9.5",
+  "title": "Sim held-back matches later",
+  "items": [
+   [
+    "new",
+    "On the Simulation page, staff can now sim matches that were held back from a gameweek sim later on. Pick the league and the matches: they're simmed like a normal season sim, so the table, player stats and Results all update. Matches you held back are filled in for you"
+   ]
+  ]
  }
 ]
