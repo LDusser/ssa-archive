@@ -3599,3 +3599,12 @@ img.bd-mini-ball{width:14px;height:15px;object-fit:contain;background:none;borde
 .bd-page .opt:hover{border-color:var(--g2)}
 .bd-page .status{color:var(--gm)}
 .bd-page .bd-sec{color:var(--g2)}
+/* beat the site-wide button/field designs on the Ballon d'Or page */
+html:root .bd-page .btn{height:44px;margin:0;padding:0 22px;border:0;border-radius:12px;font:800 15px var(--sans);color:#1c1300;text-transform:none;letter-spacing:0;
+  background:linear-gradient(180deg,var(--g1),var(--g2) 55%,var(--g3));box-shadow:0 8px 22px -8px rgba(226,181,82,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+html:root .bd-page .btn.sm{height:36px;padding:0 16px;font-size:13px}
+html:root .bd-page .btn:disabled{opacity:.5}
+html:root .bd-page .fld select,html:root .bd-page select{height:44px;box-sizing:border-box;margin:0;background:rgba(255,255,255,.05);color:var(--gt);border:1px solid var(--gl);border-radius:12px;padding:0 34px 0 14px;font:700 15px var(--sans)}
+html:root .bd-page .bd-staff p{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+html:root .bd-page .bd-staff .fld{margin:0}
+html:root .bd-page .opt{background:rgba(255,255,255,.05);color:var(--gt);border:1px solid var(--gl);border-radius:12px}
