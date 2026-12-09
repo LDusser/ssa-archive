@@ -2668,5 +2668,23 @@
     "The 20 RP media outlets now vote like real journalists, each with its own taste: some love goalscorers, some creators or defenders, some trophies, and many lean towards their own league or nation. Their ballots differ from each other, and they count for half of the result"
    ]
   ]
+ },
+ {
+  "v": "15.11.1",
+  "title": "Every Ballon d'Or award, and locked votes",
+  "items": [
+   [
+    "new",
+    "The Ballon d'Or night now has every award from the real ceremony: the Sócrates Award joins in (staff choose who gets it and why, it isn't voted on), and Coach of the Year is now the Johan Cruyff Trophy"
+   ],
+   [
+    "improved",
+    "Votes are locked once they're sent, so nobody can change their ballot afterwards. The site asks you to confirm before sending"
+   ],
+   [
+    "fixed",
+    "Managers' pictures on the Ballon d'Or ballots now sit in the same square as everyone else's instead of spilling over"
+   ]
+  ]
  }
 ]

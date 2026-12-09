@@ -3819,3 +3819,13 @@ html:root .bd-page .bd-test-l{display:inline-flex;align-items:center;gap:6px;hei
 .tr-crest>*{margin:0!important}
 .tr-crest .crest,.tr-crest img.crest,.tr-crest img.crest.logo{display:block;width:36px!important;height:36px!important;margin:0!important;object-fit:contain;object-position:center;vertical-align:middle}
 .tr-crest .flag{display:block;margin:0!important}
+
+/* Ballon d'Or: manager faces fit the same square as everyone else */
+.bd-face .mg-av{width:100%!important;height:100%!important;border-radius:inherit!important;box-shadow:none!important;font-size:inherit!important}
+.bd-face .mg-av.img{background-size:cover;background-position:center 20%}
+.bd-nom .bd-face{overflow:hidden}
+.bd-locked{margin:4px 0 0;padding:12px 14px;border-radius:12px;background:rgba(226,181,82,.1);border:1px solid rgba(226,181,82,.3);font-size:13.5px;line-height:1.6}
+.bd-done{opacity:.92}
+
+.bd-soc{margin:14px 0;padding:14px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(226,181,82,.18)}.bd-soc h3{margin:0 0 4px;color:var(--g1,#f5c542)}
+.bd-page .bd-soc input{height:44px;box-sizing:border-box;background:rgba(255,255,255,.05);color:var(--gt);border:1px solid var(--gl);border-radius:12px;padding:0 14px;font:600 14px var(--sans)}
