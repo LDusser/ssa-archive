@@ -3696,3 +3696,8 @@ html:root .bd-page .opt{background:rgba(255,255,255,.05);color:var(--gt);border:
 .rg-t th{text-align:left;vertical-align:top;width:120px;padding:7px 10px 7px 0;color:var(--mute);font-weight:700}
 .rg-t td{padding:7px 0;line-height:1.5}.rg-t tr+tr{border-top:1px solid var(--line)}
 .rg-tip{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#f5b301 12%,transparent);font-size:13px}
+a.nav-top.nav-live,a.nav-top.nav-live:hover,a.nav-top.nav-live.on,a.nav-top.nav-live[aria-current]{display:inline-flex;align-items:center;gap:7px;color:#fff!important;background:#d7263d!important;border-radius:99px;padding:5px 12px!important;font-weight:800;box-shadow:none}
+a.nav-top.nav-live[hidden]{display:none!important}
+
+.undo-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--ink,#888) 4%,transparent);flex-wrap:wrap}
+.undo-row span{display:flex;flex-direction:column}.undo-row small{color:var(--mute);font-size:12px}

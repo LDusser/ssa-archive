@@ -3776,7 +3776,10 @@ V.sim = (id, mode) => {
         return `<p class="sim-season sim-hold"><select id="hold-lg">${simLeagues().map(l => `<option${l === L ? " selected" : ""}>${esc(l)}</option>`).join("")}</select><span class="hint">next up: gameweek <b>${(gw[L] || 0) + 1}</b></span></p>
           <div class="sim-holds">${SIMH.pairs.map((p, i) => `<div class="sim-fx">${sel(i, 0, "Home team")}<b>v</b>${sel(i, 1, "Away team")}${SIMH.pairs.length > 1 ? `<button class="opt sm" type="button" data-holddel="${i}">✕</button>` : ""}</div>`).join("")}</div>
           <p class="sim-btns"><button class="opt" type="button" id="hold-add"${SIMH.pairs.length * 2 + 2 > T.length || SIMH.pairs.length >= 12 ? " disabled" : ""}>+ Hold back another match</button> <button class="btn" id="sim-hold">Sim the rest</button></p>`; })()}
-      ${heldHtml(gw)}</div>` : ""}
+      ${heldHtml(gw)}
+      ${(D.sim_undo || []).length ? `<h3>Undo a sim</h3><p class="hint">Puts the tables, player stats, Results, the date and ages back to how they were before the last season or held-match sim. Only the most recent one can be undone; after that, the one before it moves up.</p>
+        <div class="undo-row"><span><b>${esc(D.sim_undo[0].label)}</b><small>${new Date(D.sim_undo[0].t * 1000).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"})}${D.sim_undo[0].by ? " · by " + esc(D.sim_undo[0].by) : ""}</small></span><button class="opt" id="sim-undo" data-id="${esc(D.sim_undo[0].id)}">↶ Undo this sim</button></div>
+        ${D.sim_undo.length > 1 ? `<p class="hint">Earlier: ${D.sim_undo.slice(1).map(x => esc(x.label)).join(" · ")}</p>` : ""}` : ""}</div>` : ""}
     <h2 class="sec">Latest matches</h2>
     <div class="sim-grid">${all.slice(0, 30).map(card).join("") || `<div class="empty">No matches yet.</div>`}</div>
     <p><a href="#/results">All results</a> · <a href="#/leagues">League tables</a> · <a href="#/stats">Stats</a></p>`;
@@ -3819,6 +3822,11 @@ function bindSim() {
         SIMF = P.map(([h, a]) => ({home: h, away: a, comp: L, stage: `Matchday ${gw1}`})); SIMH = {lg: L, pairs: [["", ""]]};
         alertBox(`Sent. Every other ${L} game is being simmed. ${list} ${P.length > 1 ? "are" : "is"} waiting in Play matches: set the line-ups and press Play when you're ready.`); route(); simWatch($("#sim-st")); }
       catch (e) { alertBox(e.message); b.disabled = false; } }; }
+  const un = $("#sim-undo"); if (un) un.onclick = async () => {
+    if (!confirm(`Undo "${D.sim_undo[0].label}"? The tables, player stats, Results, the date and ages go back to how they were before it.`)) return;
+    un.disabled = true;
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "undo", label: ("Undo: " + D.sim_undo[0].label).slice(0, 110), changes: {_sim: {type: "undo", id: un.dataset.id}}})});
+      alertBox("Sent. The sim is being undone; the page updates in a minute or two."); simWatch($("#sim-st")); } catch (e) { alertBox(e.message); un.disabled = false; } };
   const hd = $("#held-lg"); if (hd) { hd.onchange = () => keepY(() => { HELD = {lg: hd.value, pairs: null, off: []}; route(); });
     document.querySelectorAll("[data-held]").forEach(el => el.onchange = () => keepY(() => { HELD.pairs[+el.dataset.held][+el.dataset.hk] = el.value; route(); }));
     document.querySelectorAll("[data-helddel]").forEach(b => b.onclick = () => keepY(() => { HELD.pairs.splice(+b.dataset.helddel, 1); route(); }));
