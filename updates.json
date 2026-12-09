@@ -2458,5 +2458,15 @@
     "Head to Head for clubs and national teams now shows each side's current formation and lineup rating in the overview, plus both current lineups on a pitch. If a team hasn't saved a lineup, it shows their strongest shape instead"
    ]
   ]
+ },
+ {
+  "v": "15.9.2",
+  "title": "Tackle styles use the right stats",
+  "items": [
+   [
+    "improved",
+    "/moment tackle now rolls the stats that fit the style: standing tackle against dribbling, sliding tackle against dribbling, shoulder to shoulder is strength against strength, and interception / poke is interceptions against ball control. Before, every style used defending against dribbling"
+   ]
+  ]
  }
 ]
