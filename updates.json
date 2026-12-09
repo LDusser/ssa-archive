@@ -2572,5 +2572,15 @@
     "The menu bar at the top is redesigned: the main pages sit together in one bar with a small gold-and-blue marker under the page you're on, refresh and settings are round icon buttons, your profile shows as a chip with your picture, and the bar is see-through with a thin gold line underneath. On smaller screens it slims down so it always fits on one line"
    ]
   ]
+ },
+ {
+  "v": "15.10.2",
+  "title": "Approvals tab",
+  "items": [
+   [
+    "new",
+    "New Approvals tab in the menu bar, with a red badge when something's waiting. Staff see every claim waiting for a decision as its own card, with who sent it, their note and whether it's still free, and can approve or turn it down right there. Everyone sees their own claims and recent edits and whether they went through. This moved off the Profile page"
+   ]
+  ]
  }
 ]

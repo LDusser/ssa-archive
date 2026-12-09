@@ -5342,6 +5342,39 @@ V.admin = () => {
     <div class="adm-feed">${list || `<p class="hint">Nothing matches.</p>`}</div>`;
 };
 
+/* ---------------- Approvals: claims waiting for staff, your own requests and your edits ---------------- */
+V.approvals = () => {
+  const u = me();
+  if (!u) return `<h1 class="page">Approvals</h1><p class="sub">Log in with Discord to see your claims and edits.</p>${D.api ? `<a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>` : ""}`;
+  const staff = isStaff(u), all = D.claims || [], mine = all.filter(c => c.user.id === u.id);
+  const link = c => c.kind === "player" ? `#/player/${encodeURIComponent(c.id)}` : c.id.startsWith("manager:") ? `#/manager/${encodeURIComponent(c.id.slice(8))}` : c.id.startsWith("nation:") ? `#/nations/${encodeURIComponent(c.id.slice(7))}` : `#/club/${encodeURIComponent(c.id)}`;
+  const what = c => c.kind === "player" ? "OC" : c.id.startsWith("manager:") ? "manager" : c.id.startsWith("nation:") ? "national team" : "club";
+  const face = c => { if (c.kind === "player") { const p = D.players.find(x => x.id === c.id); return p && p.img && !p.noface ? `<span class="appr-face" style="background-image:url('${esc(p.img)}')"></span>` : `<span class="appr-face none">🙋</span>`; }
+    const cl = D.clubs.find(x => x.id === c.id); return cl ? `<span class="appr-face crest-f">${crest(cl.name)}</span>` : `<span class="appr-face none">${c.id.startsWith("nation:") ? "🌍" : "📋"}</span>`; };
+  const owner = c => { if (c.kind === "player") { const p = D.players.find(x => x.id === c.id); return p && p.o ? ["taken", "Registered to someone else"] : ["free", "Unclaimed"]; }
+    if (c.id.startsWith("manager:")) { const m = managersAll().find(x => x.id === c.id.slice(8)); return m && m.owner ? ["taken", "Played by someone else"] : ["free", "Unclaimed"]; }
+    if (c.id.startsWith("nation:")) return (D.nations[c.id.slice(7)] || {}).m ? ["taken", "Has a manager"] : ["free", "No manager"];
+    const cl = D.clubs.find(x => x.id === c.id); return cl && cl.m ? ["taken", "Has a manager"] : ["free", "No manager"]; };
+  const card = (c, acts) => { const [ok, txt] = owner(c);
+    return `<article class="appr-card claim-row" data-cid="${esc(c.cid)}" data-label="${esc(c.label)}">${face(c)}
+      <div class="appr-body"><div class="appr-top"><span class="appr-kind">${what(c)}</span><span class="appr-own ${ok}">${txt}</span><time>${date(c.t)}</time></div>
+        <h3><a href="${link(c)}">${esc(c.label)}</a></h3><p class="appr-who">${acts ? `Claimed by <b>${esc(c.user.name)}</b>` : "Waiting for staff"}</p>
+        ${c.note ? `<p class="appr-note">“${esc(c.note)}”</p>` : ""}</div>
+      ${acts ? `<div class="claim-acts appr-acts"><button class="btn" type="button" data-decide="1">✓ Approve</button><button class="opt" type="button" data-decide="0">Turn down</button><span class="status" role="status"></span></div>` : ""}</article>`; };
+  const tabs = staff ? [["queue", "Waiting for you", all.length], ["mine", "Your requests", mine.length]] : [["mine", "Your requests", mine.length]];
+  const T = APPR.tab && tabs.some(t => t[0] === APPR.tab) ? APPR.tab : tabs[0][0];
+  const body = T === "queue"
+    ? (all.length ? `<div class="appr-list">${all.slice().sort((a, b) => a.t - b.t).map(c => card(c, true)).join("")}</div>` : `<div class="empty card">Nothing waiting. New claims show up here.</div>`)
+    : `${mine.length ? `<h2 class="sec">Your claims</h2><div class="appr-list">${mine.map(c => card(c, false)).join("")}</div>` : ""}
+       <h2 class="sec">Your recent edits</h2><div class="card" id="mine"><p class="hint">Loading…</p></div>`;
+  return `<header class="appr-head"><div><h1 class="page">Approvals</h1><p class="sub">${staff ? "Claims waiting for a decision, and everything you've sent." : "Your claims and the edits you've sent, and whether they went through."}</p></div>
+    <div class="pl-stats">${staff ? `<span><b>${all.length}</b><small>waiting for you</small></span>` : ""}<span><b>${mine.length}</b><small>your claims waiting</small></span></div></header>
+    <div class="seg appr-tabs">${tabs.map(([k, l, n]) => `<button type="button" data-apprtab="${k}" class="${T === k ? "on" : ""}">${l}${n ? ` <span class="nav-badge">${n}</span>` : ""}</button>`).join("")}</div>
+    ${body}`;
+};
+let APPR = {tab: ""};
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-apprtab]"); if (b) { APPR.tab = b.dataset.apprtab; route(); } });
+
 /* ---------------- profile: what you own, plus best fit for all your OCs at once ---------------- */
 let PROF = {who: "all", sort: "overall"};
 V.profile = (sub) => {
@@ -5355,7 +5388,7 @@ V.profile = (sub) => {
   const fa = act.filter(p => p.club === "Free Agent").length;
   return `<div class="prof-head">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span class="prof-av">${esc((u.name || "?")[0].toUpperCase())}</span>`}<div><h1 class="page" style="margin:0">${esc(u.name)}</h1><p class="sub" style="margin:4px 0 0">${isStaff(u) ? "SSA staff · " : ""}${act.length} OC${act.length === 1 ? "" : "s"}${clubs.length ? ` · manages ${clubs.map(c => esc(c.name)).join(", ")}` : ""}${nts.length ? ` · ${nts.map(esc).join(", ")} national team` : ""}</p></div></div>
   <div class="fr-nums prof-nums"><div><b>${act.length}</b><small>active OCs</small></div><div><b>${avgO ? avgO.toFixed(1) : "–"}</b><small>average rating</small></div><div><b>${money(tot)}</b><small>combined value</small></div><div><b>${fa}</b><small>free agent${fa === 1 ? "" : "s"}</small></div></div>
-  ${claimsSection(u)}
+  ${(() => { const n = isStaff(u) ? (D.claims || []).length : (D.claims || []).filter(c => c.user.id === u.id).length; return n ? `<a class="appr-hint card" href="#/approvals">🙋 ${n} claim${n === 1 ? "" : "s"} ${isStaff(u) ? "waiting for you" : "waiting for staff"} · open Approvals →</a>` : ""; })()}
   <h2 class="sec">Your OCs</h2>
   ${act.length ? `<div class="album prof-album">${act.map(sticker).join("")}</div>` : `<div class="empty card">No OCs are linked to your Discord account yet. Open your OC's page and press <b>🙋 Claim</b>, and staff will register him to you.</div>`}
   ${ret.length ? `<p class="hint" style="margin-top:10px">Retired: ${ret.map(p => pLink(p.name)).join(", ")}</p>` : ""}
@@ -5488,6 +5521,8 @@ function route() {
   if (page === "admin") { document.querySelectorAll("[data-admcat]").forEach(b => b.onclick = () => { ADM.cat = b.dataset.admcat; route(); }); document.querySelectorAll("[data-admwho]").forEach(b => b.onclick = () => { ADM.who = b.dataset.admwho; route(); });
     const q = $("#admq"); if (q) q.onchange = () => { ADM.q = q.value; route(); }; const rr = $("#admre"); if (rr) rr.onclick = () => { ADM.items = null; route(); }; }
   const an = document.getElementById("nav-admin"); if (an) an.hidden = !isAdmin();
+  const ap = document.getElementById("nav-appr"); if (ap) { const u2 = me(), n2 = u2 ? (isStaff(u2) ? (D.claims || []).length : (D.claims || []).filter(c => c.user.id === u2.id).length) : 0;
+    ap.hidden = !u2; ap.innerHTML = `Approvals${n2 ? ` <span class="nav-badge">${n2}</span>` : ""}`; }
   bindClaims();
   if (page === "fit") {
     const go = () => { const nm = $("#fitp").value.trim(), q = D.players.find(x => norm(x.name) === norm(nm)), c = $("#fitc").value; if (q) location.hash = `#/fit/${encodeURIComponent(q.id)}${c ? "/" + encodeURIComponent(c) : ""}`; };
@@ -5523,6 +5558,12 @@ function route() {
     }
     api("/mine").then(m => {
       const rows = [...m.pending.map(x => `<li><span class="tag">Waiting</span>${esc(x.label)}</li>`), ...m.done.slice(0, 15).map(x => `<li><span class="tag ${x.ok ? "in" : "red"}">${x.ok ? "Done" : "Not saved"}</span>${esc(x.msg || x.label)}</li>`)];
+      $("#mine").innerHTML = rows.length ? `<ul class="mine-list">${rows.join("")}</ul>` : `<p class="hint">No edits yet.</p>`;
+    }).catch(() => { $("#mine").innerHTML = `<p class="hint">Couldn't load your edits right now.</p>`; });
+  }
+  if (page === "approvals" && me() && $("#mine")) {
+    api("/mine").then(m => {
+      const rows = [...m.pending.map(x => `<li><span class="tag">Waiting</span>${esc(x.label)}</li>`), ...m.done.slice(0, 40).map(x => `<li><span class="tag ${x.ok ? "in" : "red"}">${x.ok ? "Done" : "Not saved"}</span>${esc(x.msg || x.label)}</li>`)];
       $("#mine").innerHTML = rows.length ? `<ul class="mine-list">${rows.join("")}</ul>` : `<p class="hint">No edits yet.</p>`;
     }).catch(() => { $("#mine").innerHTML = `<p class="hint">Couldn't load your edits right now.</p>`; });
   }

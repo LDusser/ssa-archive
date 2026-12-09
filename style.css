@@ -3750,3 +3750,22 @@ a.nav-top.nav-live[hidden]{display:none!important}
   .nav-right .nav-me span:last-child{display:none}.nav-right .nav-me{padding:4px!important}
 }
 @media (min-width:901px) and (max-width:1180px){.brand-txt{display:none}a.nav-top.nav-ut{font-size:0;padding:8px 12px}a.nav-top.nav-ut::before{content:"UT";font-size:14px}}
+
+/* ---- Approvals ---- */
+.nav-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#ef3b52;color:#fff;font:800 11px var(--sans);box-sizing:border-box}
+.appr-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.appr-tabs{margin:0 0 16px}.appr-tabs button{display:inline-flex;align-items:center;gap:6px}
+.appr-hint{display:block;margin:14px 0;padding:12px 16px;text-decoration:none;color:inherit;font-weight:700}.appr-hint:hover{border-color:var(--blue)}
+.appr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:12px}
+@media (max-width:520px){.appr-list{grid-template-columns:1fr}}
+.appr-card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start;padding:14px;border-radius:16px;background:var(--sheet);border:1px solid var(--line)}
+.appr-card.done{opacity:.55}
+.appr-face{width:64px;height:64px;border-radius:14px;background:#223 center 20%/cover;display:grid;place-items:center;font-size:26px}
+.appr-face.none{background:color-mix(in srgb,var(--blue) 12%,transparent)}.appr-face.crest-f{background:none}.appr-face .crest,.appr-face img.crest.logo{width:54px!important;height:54px!important}
+.appr-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.appr-kind{font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--blue)}
+.appr-own{padding:2px 8px;border-radius:99px;font-weight:700}.appr-own.free{background:color-mix(in srgb,#1fae55 16%,transparent);color:#1fae55}.appr-own.taken{background:color-mix(in srgb,#f59e0b 18%,transparent);color:#d97706}
+.appr-top time{margin-left:auto;color:var(--mute)}
+.appr-body h3{margin:6px 0 2px;font:800 19px var(--disp)}.appr-body h3 a{color:inherit;text-decoration:none}.appr-body h3 a:hover{color:var(--blue)}
+.appr-who{margin:0;color:var(--mute);font-size:13px}.appr-note{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--ink,#888) 5%,transparent);font-style:italic;font-size:13.5px}
+.appr-acts{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--line);margin-top:2px;padding-top:10px}
