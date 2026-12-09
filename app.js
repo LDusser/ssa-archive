@@ -1417,7 +1417,10 @@ V.changes = (kind, id) => {
 /* ---------------- Live: follows the match running in Discord (live.json, pushed by Kairo about once a minute) ---------------- */
 let LIVE_D = null, LIVE_T = 0, LIVE_TICK = null, LIVE_SEL = "";
 async function liveLoad() {
-  try { const d = await fetch("live.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : {matches: []}); LIVE_D = d; LIVE_T = Date.now(); }
+  try {     // the live branch on GitHub is the fresh copy; the site's own live.json is the fallback
+    const get = u => fetch(u, {cache: "no-store"}).then(r => r.ok ? r.json() : null).catch(() => null);
+    const [a, b] = await Promise.all([get("https://raw.githubusercontent.com/LDusser/ssa-archive/live/live.json?x=" + Date.now()), get("live.json?x=" + Date.now())]);
+    const d = [a, b].filter(Boolean).sort((x, y) => (y.t || 0) - (x.t || 0))[0] || {matches: []}; LIVE_D = d; LIVE_T = Date.now(); }
   catch (e) { LIVE_D ||= {matches: []}; }
   const n = $("#nav-live"); if (n) n.hidden = !(LIVE_D.matches || []).length;
   if (/^#\/live/.test(location.hash) && !document.querySelector(".lv-roll details[open]")) keepY(route);
