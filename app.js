@@ -1419,6 +1419,7 @@ V.changes = (kind, id) => {
 };
 /* ---------------- Live: follows the match running in Discord (live.json, pushed by Kairo about once a minute) ---------------- */
 let LIVE_D = null, LIVE_T = 0, LIVE_TICK = null, LIVE_SEL = "";
+const BD_ORD = st => ["shortlist", "voting", "revealing", "done"].indexOf(st);   // a stale copy of the ceremony never replaces a newer one
 async function liveLoad() {
   try {     // the live branch on GitHub is the fresh copy; the site's own live.json is the fallback
     const get = u => fetch(u, {cache: "no-store"}).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -1426,7 +1427,7 @@ async function liveLoad() {
     const d = [a, b].filter(Boolean).sort((x, y) => (y.t || 0) - (x.t || 0))[0] || {matches: []}; LIVE_D = d; LIVE_T = Date.now(); }
   catch (e) { LIVE_D ||= {matches: []}; }
   const n = $("#nav-live"); if (n) n.hidden = !(LIVE_D.matches || []).length;
-  const lb = LIVE_D.bdor, lbOk = lb && (!lb.test || can(me(), "bdor_run") || can(me(), "bdor_vote")); if (lbOk && (!D.bdor || (D.bdor.season === lb.season && !!D.bdor.test === !!lb.test && ((lb.step || 0) > (D.bdor.step || 0) || lb.status !== D.bdor.status || JSON.stringify(lb.ballots) !== JSON.stringify(D.bdor.ballots))))) { D.bdor = lb; if (/^#\/ballon/.test(location.hash) && !document.getElementById("bdrv")) keepY(route); }
+  const lb = LIVE_D.bdor, lbOk = lb && (!lb.test || can(me(), "bdor_run") || can(me(), "bdor_vote")); if (lbOk && (!D.bdor || (D.bdor.season === lb.season && !!D.bdor.test === !!lb.test && ((lb.step || 0) > (D.bdor.step || 0) || ((lb.step || 0) === (D.bdor.step || 0) && BD_ORD(lb.status) >= BD_ORD(D.bdor.status) && (lb.status !== D.bdor.status || JSON.stringify(lb.ballots) !== JSON.stringify(D.bdor.ballots))))))) { D.bdor = lb; if (/^#\/ballon/.test(location.hash) && !document.getElementById("bdrv")) keepY(route); }
   if (/^#\/live/.test(location.hash) && !document.querySelector(".lv-roll details[open]")) keepY(route);
 }
 function liveStart() { liveLoad(); clearInterval(LIVE_TICK); LIVE_TICK = setInterval(() => { if (!document.hidden) liveLoad(); }, /^#\/ballon/.test(location.hash) && D.bdor && D.bdor.status === "revealing" ? 4000 : /^#\/(live|ballon)/.test(location.hash) ? 20000 : 90000); }
