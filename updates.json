@@ -2378,5 +2378,19 @@
     "Cup pages: the Champions box in the header no longer runs \"Champions\" into the club name, and the champion card at the end of the bracket isn't cut off any more"
    ]
   ]
+ },
+ {
+  "v": "15.8.22",
+  "title": "European places",
+  "items": [
+   [
+    "improved",
+    "League tables show European places in the same colours as the sheet: blue for the Champions League, orange for the Europa League, green for the Conference League. The Premier League now has 4 Champions League places, 2 Europa League places (5th and 6th) and 2 Conference League places (7th and 8th)"
+   ],
+   [
+    "improved",
+    "The odds column is now called UCL and counts each league's real number of Champions League places, not always the top 4"
+   ]
+  ]
  }
 ]

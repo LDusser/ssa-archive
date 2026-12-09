@@ -3357,3 +3357,11 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .cup-hero-k .champ b{font:900 18px/1.15 var(--disp)}.cup-hero-k .champ b a{text-decoration:none}
 .cup-hero-k .champ .crest,.cup-hero-k .champ img.crest.logo{margin:0!important;flex:none}
 .kt-champ{flex:0 0 auto}
+/* European places, same colours as the sheet: blue Champions League, orange Europa League, green Conference League */
+.lgt tr.z-ucl .pos span{background:color-mix(in srgb,#1155cc 30%,transparent)!important;color:#4d8bff!important}
+.lgt tr.z-uel .pos span{background:color-mix(in srgb,#ff6d01 26%,transparent);color:#ff8a3d}
+.lgt tr.z-uecl .pos span{background:color-mix(in srgb,#34a853 26%,transparent);color:#34c060}
+.lgt tr.z-1 .pos span{background:#f5b301!important;color:#1a1200!important}
+.lgt tr.z-ucl td:first-child,.lgt tr.z-uel td:first-child,.lgt tr.z-uecl td:first-child{box-shadow:inset 3px 0 0 var(--zc)}
+.lgt tr.z-ucl{--zc:#1155cc}.lgt tr.z-uel{--zc:#ff6d01}.lgt tr.z-uecl{--zc:#34a853}
+.lgt-key .k2{background:#1155cc!important}.lgt-key .k3{background:#ff6d01}.lgt-key .k4{background:#34a853}
