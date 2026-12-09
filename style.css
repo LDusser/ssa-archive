@@ -3815,3 +3815,7 @@ html:root .bd-page .bd-test-l{display:inline-flex;align-items:center;gap:6px;hei
 .bd-page .bd-sl .bd-t b,.bd-page .bd-sl .bd-t b a{color:var(--gt)}
 .bd-page .bd-sl input{height:44px;box-sizing:border-box;background:rgba(255,255,255,.05);color:var(--gt);border:1px solid var(--gl);border-radius:12px;padding:0 14px;font:600 14px var(--sans)}
 .bd-page .bd-sl .opt{background:rgba(255,255,255,.05);color:var(--gt);border:1px solid var(--gl)}
+.tr-crest{padding:0;overflow:hidden}
+.tr-crest>*{margin:0!important}
+.tr-crest .crest,.tr-crest img.crest,.tr-crest img.crest.logo{display:block;width:36px!important;height:36px!important;margin:0!important;object-fit:contain;object-position:center;vertical-align:middle}
+.tr-crest .flag{display:block;margin:0!important}
