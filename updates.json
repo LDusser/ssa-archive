@@ -2562,5 +2562,15 @@
     "Staff can undo the most recent season or held-match sim from the Simulation page. It puts the tables, player stats, Results, the date and ages back as they were"
    ]
   ]
+ },
+ {
+  "v": "15.10.1",
+  "title": "A cleaner menu bar",
+  "items": [
+   [
+    "improved",
+    "The menu bar at the top is redesigned: the main pages sit together in one bar with a small gold-and-blue marker under the page you're on, refresh and settings are round icon buttons, your profile shows as a chip with your picture, and the bar is see-through with a thin gold line underneath. On smaller screens it slims down so it always fits on one line"
+   ]
+  ]
  }
 ]
