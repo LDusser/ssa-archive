@@ -1607,8 +1607,8 @@ V.ballon = () => {
   const SL = BDSL && B && B.status === "shortlist" && BDSL.season === B.season ? BDSL.names : (B && B.nominees ? (B.nominees.bdor || []).slice() : []);
   if (B && B.status === "shortlist" && (!BDSL || BDSL.season !== B.season)) BDSL = {season: B.season, names: SL};
   const shortlist = B && B.status === "shortlist" && staff ? `<section class="bd-sl card"><h2 class="sec bd-sec">The shortlist</h2>
-      <p class="hint">My recommended 30 for ${esc(B.season)}, ranked by how strong a case each has: goals and assists, the average rating, clean sheets for defenders and keepers, and what they won. Remove anyone with ✕, add anyone from the box, then save and open the vote. ${SL.length}/30 picked.</p>
-      <ol class="bd-sl-list">${SL.map((n, i) => `<li><span class="bd-n">${i + 1}</span>${bdFace(n)}<span class="bd-t"><b>${bdName(n)}</b><small>${esc(((B.info || {})[n] || {}).club || (findP(n) || {}).club || "")}${(B.why || {})[n] ? " · " + esc(B.why[n]) : ""}</small></span><button type="button" class="opt sm" data-slx="${i}" aria-label="Remove ${esc(n)}">✕</button></li>`).join("")}</ol>
+      <p class="hint">My recommended 30 for ${esc(B.season)}, ranked by how strong a case each has: goals and assists, the average rating, clean sheets for defenders and keepers, and what they won. Put them in any order you like: drag a row, use ▲ ▼, or type a new position. Remove anyone with ✕, add anyone from the box, then save and open the vote. ${SL.length}/30 picked.</p>
+      <ol class="bd-sl-list">${SL.map((n, i) => `<li draggable="true" data-sli="${i}"><span class="bd-grip" title="Drag to move" aria-hidden="true">⠿</span><span class="bd-n">${i + 1}</span>${bdFace(n)}<span class="bd-t"><b>${bdName(n)}</b><small>${esc(((B.info || {})[n] || {}).club || (findP(n) || {}).club || "")}${(B.why || {})[n] ? " · " + esc(B.why[n]) : ""}</small></span><span class="bd-sl-mv"><button type="button" class="opt sm" data-slm="${i}:-1" aria-label="Move ${esc(n)} up"${i ? "" : " disabled"}>▲</button><button type="button" class="opt sm" data-slm="${i}:1" aria-label="Move ${esc(n)} down"${i < SL.length - 1 ? "" : " disabled"}>▼</button><input class="bd-sl-pos" type="number" min="1" max="${SL.length}" value="${i + 1}" data-slp="${i}" aria-label="Position of ${esc(n)}"></span><button type="button" class="opt sm" data-slx="${i}" aria-label="Remove ${esc(n)}">✕</button></li>`).join("")}</ol>
       <p class="bd-sl-add"><input id="bd-sl-q" list="bd-sl-dl" placeholder="Add an OC to the shortlist"><datalist id="bd-sl-dl">${D.players.filter(p => !p.retired && !p.npc && !SL.includes(p.name)).map(p => `<option value="${esc(p.name)}">${esc(p.club || "")}</option>`).join("")}</datalist><button class="opt" type="button" id="bd-sl-addb"${SL.length >= 30 ? " disabled" : ""}>+ Add</button></p>
       ${bdSocForm(B)}
       <p><button class="btn" type="button" id="bd-sl-save">Save the shortlist</button> <button class="btn" type="button" id="bd-start">Open the vote</button> <span class="status" id="bd-sl-st"></span></p></section>` : "";
@@ -1719,6 +1719,17 @@ function bindBallon() {
     try { await bdSend("vote", {award: k, picks: BDV[k]}); BDSENT[k] = true; keepY(route); } catch (e) { s.textContent = e.message; b.disabled = false; } });
   const go = (id, fn) => { const b = $(id); if (b) b.onclick = async () => { b.disabled = true; st("Sending…"); try { await fn(); st("Sent. The page updates in a minute or two."); simWatch(); } catch (e) { st(e.message); b.disabled = false; } }; };
   document.querySelectorAll("[data-slx]").forEach(b => b.onclick = () => { BDSL.names.splice(+b.dataset.slx, 1); keepY(route); });
+  const slMove = (from, to) => { const L = BDSL.names; to = Math.max(0, Math.min(L.length - 1, to)); if (from === to || from < 0 || from >= L.length) return; L.splice(to, 0, L.splice(from, 1)[0]); setTimeout(() => keepY(route), 0); };
+  document.querySelectorAll("[data-slm]").forEach(b => b.onclick = () => { const [i, d] = b.dataset.slm.split(":").map(Number); slMove(i, i + d); });
+  document.querySelectorAll("[data-slp]").forEach(inp => { inp.onchange = () => slMove(+inp.dataset.slp, (+inp.value || 1) - 1); inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); }; });
+  let slDrag = -1;
+  document.querySelectorAll(".bd-sl-list li[data-sli]").forEach(li => {
+    li.ondragstart = e => { slDrag = +li.dataset.sli; li.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", li.dataset.sli); } catch (x) {} };
+    li.ondragend = () => { li.classList.remove("dragging"); document.querySelectorAll(".bd-sl-list li.over").forEach(x => x.classList.remove("over")); };
+    li.ondragover = e => { if (slDrag < 0) return; e.preventDefault(); li.classList.add("over"); };
+    li.ondragleave = () => li.classList.remove("over");
+    li.ondrop = e => { e.preventDefault(); const to = +li.dataset.sli, from = slDrag; slDrag = -1; slMove(from, to); };
+  });
   const ab = $("#bd-sl-addb"); if (ab) ab.onclick = () => { const v = $("#bd-sl-q").value.trim(), p = D.players.find(x => norm(x.name) === norm(v)); if (!p) { alertBox("Pick an OC from the list."); return; } if (!BDSL.names.includes(p.name) && BDSL.names.length < 30) BDSL.names.push(p.name); keepY(route); };
   go("#bd-sl-save", () => bdSend("shortlist", {names: BDSL.names}));
   go("#bd-soc-save", async () => { if (!$("#bd-soc-n").value.trim()) throw new Error("Pick who gets it first.");

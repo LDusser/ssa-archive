@@ -2786,5 +2786,15 @@
     "Each staff ballot for the Ballon d'Or now counts as three journalists' ballots (1st place = 45 points, 10th = 3), however many staff vote"
    ]
   ]
+ },
+ {
+  "v": "15.12.6",
+  "title": "Reorder the Ballon d'Or shortlist",
+  "items": [
+   [
+    "new",
+    "Staff can put the Ballon d'Or shortlist in any order before the vote opens: drag a row, use ▲ ▼, or type a new position"
+   ]
+  ]
  }
 ]
