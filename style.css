@@ -3481,3 +3481,26 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .kt-wrap .kt-final .kt-champ{padding:16px 14px}
 .kt-wrap .kt-final .kt-champ .crest,.kt-wrap .kt-final .kt-champ img.crest.logo{width:56px!important;height:56px!important}
 @media (max-width:900px){.kt-wrap .kt-bracket{overflow-x:auto}.kt-wrap .kt-bracket .cup-col{min-width:250px}}
+
+/* same-size tiles, gold for the champions */
+.kt-wrap .kt,.kt-wrap .kt-final .kt{height:142px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:10px 12px;font-size:inherit}
+.kt-wrap .kt-final .kt-r{font-size:inherit}
+.kt-wrap .kt-h1{grid-template-columns:22px minmax(0,1fr);text-align:left}
+.kt-wrap .kt-h1 span:nth-child(2){color:#f5c542;font-weight:800;letter-spacing:.04em}
+.kt-wrap .kt-note{min-height:15px}
+.kt-wrap .kt-r.champ .kt-n,.kt-wrap .kt-r.champ .kt-n a{color:#f5c542!important}
+.kt-wrap .kt-r.champ.win::before{background:#f5c542}
+.kt-wrap .kt-r.champ.win{background:linear-gradient(90deg,rgba(245,197,66,.2),transparent 80%)}
+.kt-wrap .kt-r.champ.win .kt-agg{background:#f5c542;color:#1c1300}
+.kt-wrap .kt-r.champ .crest,.kt-wrap .kt-r.champ img.crest.logo{filter:drop-shadow(0 0 6px rgba(245,197,66,.65))}
+.kt-wrap .kt.kt-crowned{border:1px solid rgba(245,197,66,.85);background:linear-gradient(155deg,rgba(245,197,66,.22),rgba(180,120,20,.08) 55%,rgba(255,255,255,.03));
+  box-shadow:0 0 0 1px rgba(245,197,66,.25),0 16px 44px -10px rgba(245,197,66,.55),inset 0 1px 0 rgba(255,236,170,.35)}
+.kt-wrap .kt-crowned .kt-note{color:#f5d27a;font-weight:700}
+.kt-cup{position:absolute;top:-14px;right:14px;font-size:26px;filter:drop-shadow(0 4px 10px rgba(245,197,66,.6))}
+
+.kt-winner{margin-left:auto;display:flex;align-items:center;gap:14px;padding:10px 20px 10px 14px;border-radius:16px;color:#1c1300;
+  background:linear-gradient(135deg,#ffe8a3,#f5c542 45%,#c68a12);box-shadow:0 10px 30px -10px rgba(245,197,66,.7),inset 0 1px 0 rgba(255,255,255,.6)}
+.kt-winner .crest,.kt-winner img.crest.logo{width:46px!important;height:46px!important;margin:0!important;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))}
+.kt-winner small{display:block;font:800 11px var(--sans);opacity:.75}.kt-winner b{font:900 20px/1.1 var(--disp)}.kt-winner a{color:inherit;text-decoration:none}
+@media (max-width:700px){.kt-top{flex-wrap:wrap}.kt-winner{margin-left:0;width:100%}}
+.kt-top .kt-winner small{color:#5a3d00;margin:0}
