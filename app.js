@@ -1501,7 +1501,8 @@ V.rolls = () => {
       ["Other", "last man, from behind and the zone all count. Choose dive to check for simulation"]]),
     sec("fk", "🎯", "/moment freekick", "Shoot or cross from a free kick.", [
       ["Shot", "starts at 30% from 18m and drops about 1.1 per metre further out, plus free-kick accuracy and minus the keeper. Tries Long Range Free Kicks, Hits Free Kicks With Power and Curls Ball each add 6"],
-      ["Cross into the box", "55% plus crossing, then /moment header"]]),
+      ["Deliveries and passes", "cross into the box 55% · whipped to the far post 48% · low driven cross 50% · chip to the back post 45% · short pass / lay-off 86% · quick free kick 68% · switch of play 64% · long ball forward 55%, each plus the taker's matching stat. Set Piece Specialist +6 on crosses and chips; crosses from over 40m −8"],
+      ["Receiver and interceptor", "name who it's for, and a defender trying to get there first: every point of his defending above 75 takes off 0.5"]]),
     sec("pen", "🥅", "/moment penalty", "A minigame: the taker and the keeper both pick a spot in secret.", [["How it works", "both sides pick a spot in secret, and the result comes from those picks, the taker's penalties stat and his nerves (Penalty Choker −12)"]]),
     sec("off", "🚩", "/moment offside", "Was he offside?", [["Chance of offside", "clearly onside 8% · level 35% · very tight 50% · looked offside 85%. Likes To Beat Offside Trap −8"]]),
     sec("var", "📺", "/moment var", "Does the decision stand?", [["Overturn chance", "15% plus 7% for every point of how clear it was (1 to 10)"]]),

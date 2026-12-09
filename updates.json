@@ -2606,5 +2606,15 @@
     "When a tackle or dribble ends in a possible foul, the bot now shows the exact /moment foul to run next: which kind, who fouled who, and whether it was from behind or in the box"
    ]
   ]
+ },
+ {
+  "v": "15.10.5",
+  "title": "More free-kick options",
+  "items": [
+   [
+    "new",
+    "/moment freekick can now be played as a pass too: whipped to the far post, low driven cross, chip to the back post, short pass or lay-off, quick free kick, switch of play and long ball forward, alongside the cross into the box. Name a receiver and a defender trying to cut it out, and the bot tells you what to roll next. Free kicks can now be taken from up to 70m out"
+   ]
+  ]
  }
 ]
