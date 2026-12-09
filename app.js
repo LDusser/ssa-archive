@@ -5320,6 +5320,34 @@ function admEditCmp(x, tg) {
   const lines = ev.map(e => `${chLabel(e.f)}: ${chVal(e.a)} → ${chVal(e.b)}`);
   return admDiff(lines) + `<p style="margin:10px 0 0">${link}</p>`;
 }
+/* owner-only: big stat jumps, grouped per edit, worst first */
+function statFlags(days = 14) {
+  const ev = ((CHG || {}).events || []).filter(e => e.k === "p" && (e.f === "ovr" || e.f === "pot" || e.f.startsWith("a.")) && Date.now() / 1000 - e.t < days * 864e2);
+  const G = [];
+  ev.slice().sort((x, y) => x.t - y.t).forEach(e => { let g = G.find(x => x.id === e.id && x.by === e.by && Math.abs(x.t - e.t) < 900); if (!g) G.push(g = {id: e.id, n: e.n, by: e.by || "?", t: e.t, ovr: null, pot: null, at: {}});
+    g.t = Math.max(g.t, e.t); if (e.f === "ovr") g.ovr = g.ovr ? [g.ovr[0], e.b] : [e.a, e.b]; else if (e.f === "pot") g.pot = g.pot ? [g.pot[0], e.b] : [e.a, e.b]; else { const k = e.f.slice(2); g.at[k] = g.at[k] ? [g.at[k][0], e.b] : [e.a, e.b]; } });
+  return G.map(g => { const dO = g.ovr && g.ovr[0] != null ? g.ovr[1] - g.ovr[0] : 0, dP = g.pot && g.pot[0] != null ? g.pot[1] - g.pot[0] : 0;
+      const ad = Object.entries(g.at).map(([k, [x, y]]) => [k, x, y, (y || 0) - (x || 0)]).filter(x => x[3]).sort((x, y) => y[3] - x[3]);
+      const up = ad.filter(x => x[3] > 0).reduce((t, x) => t + x[3], 0), big = ad.filter(x => x[3] >= 8);
+      const sc = dO * 3 + Math.max(0, dP) * 1.5 + up * 0.5 + big.length * 4 + (g.ovr && g.ovr[1] >= 90 && g.ovr[0] < 90 ? 6 : 0);
+      return {...g, dO, dP, ad, up, big, sc, lvl: sc >= 20 || dO >= 5 ? "red" : sc >= 9 || dO >= 3 || big.length ? "amber" : ""}; })
+    .filter(g => g.lvl).sort((x, y) => (y.lvl === "red") - (x.lvl === "red") || y.t - x.t);
+}
+function flagsHtml() {
+  const F = statFlags(), seen = +(localStorage.getItem("ssa-flags-seen") || 0);
+  if (!F.length) return `<details class="flg-box"><summary>🚩 Big stat changes <span class="mute">none in the last two weeks</span></summary></details>`;
+  const pl = id => D.players.find(p => p.id === id);
+  const card = g => { const p = pl(g.id);
+    return `<article class="flg ${g.lvl}${g.t > seen ? " new" : ""}">${p && p.img && !p.noface ? `<span class="flg-face" style="background-image:url('${esc(p.img)}')"></span>` : `<span class="flg-face none">🚩</span>`}
+      <div><div class="flg-top"><b>${p ? pLink(p.name) : esc(g.n)}</b>${p ? `<small>${esc(p.club || "")} · ${esc(p.pos || "")}</small>` : ""}${g.t > seen ? `<span class="flg-new">new</span>` : ""}</div>
+      <p class="flg-by">by <b>${esc(g.by)}</b> · ${new Date(g.t * 1000).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"})}</p>
+      <div class="flg-chips">${g.ovr && g.dO ? `<span class="${g.dO > 0 ? "up" : "dn"}">Rating ${g.ovr[0] ?? "–"} → <b>${g.ovr[1]}</b> (${g.dO > 0 ? "+" : ""}${g.dO})</span>` : ""}${g.pot && g.dP ? `<span class="${g.dP > 0 ? "up" : "dn"}">Potential ${g.pot[0] ?? "–"} → <b>${g.pot[1]}</b></span>` : ""}
+        ${g.ad.slice(0, 6).map(([k, x, y, d]) => `<span class="${d >= 8 ? "big" : d > 0 ? "up" : "dn"}">${esc((CH_ATTR || {})[k] || k)} ${x ?? "–"} → <b>${y}</b></span>`).join("")}${g.ad.length > 6 ? `<span>+${g.ad.length - 6} more</span>` : ""}</div></div></article>`; };
+  const nNew = F.filter(g => g.t > seen).length;
+  return `<details class="flg-box"${nNew ? " open" : ""}><summary>🚩 Big stat changes <span class="nav-badge">${F.length}</span>${nNew ? ` <span class="flg-new">${nNew} new</span>` : ""} <span class="mute">last two weeks · only you see this</span> <button type="button" class="opt sm" id="flg-seen">Mark all as seen</button></summary>
+    <p class="hint">Edits where a rating jumps by 3 or more, potential by 4 or more, any attribute by 8 or more, lots of attributes at once, or someone crosses 90. Red is the biggest.</p><div class="flg-list">${F.map(card).join("")}</div></details>`;
+}
+document.addEventListener("click", e => { if (e.target && e.target.id === "flg-seen") { e.preventDefault(); try { localStorage.setItem("ssa-flags-seen", String(Math.floor(Date.now() / 1000))); } catch (x) {} route(); } });
 V.admin = () => {
   if (!isAdmin()) return `<div class="empty">This page is only for the site owner.</div>`;
   if (!ADM.items) { setTimeout(async () => { try { ADM.items = (await api("/admin/log")).items; } catch (e) { ADM.items = []; ADM.err = e.message; }
@@ -5340,6 +5368,7 @@ V.admin = () => {
   return `<header class="pl-hero"><div><h1 class="page">Changelog</h1><p class="sub">Everything that happened on the site and the bot, newest first. Only you can see this.</p></div>
     <div class="pl-stats"><span><b>${recent.length}</b><small>last 24 hours</small></span><span><b>${Object.values(people).filter(p => p.today).length}</b><small>people active</small></span><span><b>${ADM.items.length}</b><small>entries kept</small></span></div></header>
     ${ADM.err ? `<p class="hint">${esc(ADM.err)}</p>` : ""}
+    ${flagsHtml()}
     <h2 class="sec">Who did what</h2>
     <div class="adm-people"><button type="button" class="adm-p${ADM.who ? "" : " on"}" data-admwho=""><span class="adm-av all">∗</span><span><b>Everyone</b><small>${ADM.items.length} entries</small></span></button>
       ${ppl.map(([n, p]) => `<button type="button" class="adm-p${ADM.who === n ? " on" : ""}" data-admwho="${esc(n)}">${admAv(n)}<span><b>${esc(n)}</b><small>${p.today ? `${p.today} today · ` : ""}${p.n} total</small><em>${Object.entries(p.cats).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, k]) => `${esc(c)} ${k}`).join(" · ")}</em></span></button>`).join("")}</div>
@@ -5527,6 +5556,7 @@ function route() {
   if (page === "admin") { document.querySelectorAll("[data-admcat]").forEach(b => b.onclick = () => { ADM.cat = b.dataset.admcat; route(); }); document.querySelectorAll("[data-admwho]").forEach(b => b.onclick = () => { ADM.who = b.dataset.admwho; route(); });
     const q = $("#admq"); if (q) q.onchange = () => { ADM.q = q.value; route(); }; const rr = $("#admre"); if (rr) rr.onclick = () => { ADM.items = null; route(); }; }
   const an = document.getElementById("nav-admin"); if (an) an.hidden = !isAdmin();
+  if (an && isAdmin() && CHG) { const seen = +(localStorage.getItem("ssa-flags-seen") || 0), nn = statFlags().filter(g => g.t > seen).length; an.innerHTML = `Changelog${nn ? ` <span class="nav-badge" title="Big stat changes">🚩${nn}</span>` : ""}`; }
   const ap = document.getElementById("nav-appr"); if (ap) { const u2 = me(), n2 = u2 ? (isStaff(u2) ? (D.claims || []).length : (D.claims || []).filter(c => c.user.id === u2.id).length) : 0;
     ap.hidden = !u2; ap.innerHTML = `Approvals${n2 ? ` <span class="nav-badge">${n2}</span>` : ""}`; }
   bindClaims();
