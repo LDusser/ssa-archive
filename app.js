@@ -1457,7 +1457,7 @@ V.ballon = () => {
           ${u ? `<p class="bd-send"><span class="hint">${cur.filter(Boolean).length}/3 picked. Click a nominee to add or remove them.</span><button class="btn sm" type="button" data-bdsend="${k}"${cur.filter(Boolean).length === 3 ? "" : " disabled"}>Send my vote</button> <span class="status" data-bdst="${k}"></span></p>` : ""}</article>`; }).join("")}</div></section>` : "";
   const nextStep = B && B.status === "revealing" ? (B.steps[B.step] || [])[1] : "";
   const ctl = staff ? `<div class="card bd-staff"><h3>Run the ceremony</h3>
-      ${!B || B.status === "done" ? `<p class="hint">Opens voting for a season: the nominees come from the season's stats, league positions and trophies. Süperlig OCs are left out.</p><p><label class="fld">Season<select id="bd-season">${Object.keys(D.stats || {}).reverse().map(s => `<option>${esc(s)}</option>`).join("")}</select></label> <button class="btn" id="bd-open" type="button">Open the vote</button></p>` : ""}
+      ${!B || B.status === "done" ? `<p class="hint">Opens voting for a season: the nominees come from the season's stats, league positions and trophies. Placeholder NPCs are left out.</p><p><label class="fld">Season<select id="bd-season">${Object.keys(D.stats || {}).reverse().map(s => `<option>${esc(s)}</option>`).join("")}</select></label> <button class="btn" id="bd-open" type="button">Open the vote</button></p>` : ""}
       ${B && B.status === "voting" ? `<p class="hint">${Object.values(B.ballots || {}).reduce((a, b) => Math.max(a, b), 0)} people have voted so far. When you close it, ${B.outlets.length} RP media outlets cast their votes and everything is counted.</p><p><button class="btn" id="bd-close" type="button">Close voting and count</button></p>` : ""}
       ${B && B.status === "revealing" ? `<p class="hint">Next up: <b>${esc(nextStep)}</b> (${B.step + 1} of ${B.steps.length})</p><p><label class="opt sm"><input type="checkbox" id="bd-post" checked> Post it in #media</label> <button class="btn" id="bd-reveal" type="button">Reveal: ${esc(nextStep)}</button></p>` : ""}
       ${B ? `<p><button class="opt sm" id="bd-reset" type="button">Clear this ceremony</button> <span class="status" id="bd-st"></span></p>` : `<span class="status" id="bd-st"></span>`}</div>` : "";
@@ -2290,8 +2290,8 @@ const TOT_INFO = {totw: ["Team of the Week", "The best XI from a round of games.
 const compBase = c => String(c || "").replace(/\s*[·|-]\s*.*$/, "").replace(/\b(Final|Semi-Final|Quarter-Final|Round of \d+|Group [A-H]|Opening day|Title decider|Derby)\b.*$/i, "").trim() || c;
 function totBoost(kind, r, i) { if (kind === "tots") return i < 3 ? 5 : 4; if (kind === "tott") return r >= 8.3 ? 4 : 3; return r >= 8.5 ? 3 : r >= 8 ? 2 : 1; }
 function totCandidates() {
-  // Süperlig OCs stay out of the awards unless that league is picked on its own
-  const agg = {}, add = (name, r, g, a, apps, cs, club) => { const p = findP(name); if (!p || p.retired) return; const lc = clubByName[norm(club || p.club)]; if (lc && lc.league === "Süperlig" && TOT.league !== "Süperlig") return; const x = agg[p.id] ||= {p, rs: 0, apps: 0, g: 0, a: 0, cs: 0, club: club || p.club}; x.rs += r * apps; x.apps += apps; x.g += g || 0; x.a += a || 0; x.cs += cs || 0; };
+  // placeholder NPCs never make the award teams
+  const agg = {}, add = (name, r, g, a, apps, cs, club) => { const p = findP(name); if (!p || p.retired || p.npc || /^NPC\b/.test(name)) return; const x = agg[p.id] ||= {p, rs: 0, apps: 0, g: 0, a: 0, cs: 0, club: club || p.club}; x.rs += r * apps; x.apps += apps; x.g += g || 0; x.a += a || 0; x.cs += cs || 0; };
   let label = "", minApps = 1;
   if (TOT.kind === "tots") {
     const ss = Object.keys(D.stats || {}); const s = TOT.season || ss[ss.length - 1]; label = `${s}${TOT.league ? " · " + TOT.league : ""}`;
