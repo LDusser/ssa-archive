@@ -3575,3 +3575,26 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .bd-page .bd-pod.p1{--pc:#e2b552}
 .bd-page .bd-nom{background:rgba(255,255,255,.04);border-color:rgba(226,181,82,.15);color:var(--gt)}.bd-page .bd-nom small{color:var(--gm)}
 .bd-page .bd-nom.on{border-color:var(--g2);background:rgba(226,181,82,.16)}
+
+/* the user's own Ballon d'Or render */
+.bd-trophy-wrap{flex:none;position:relative;width:250px;height:260px;display:grid;place-items:center;margin:-20px 10px -30px 0}
+.bd-trophy-wrap::before{content:"";position:absolute;inset:12% 8% 18%;border-radius:50%;background:radial-gradient(circle,rgba(255,205,100,.45),transparent 65%);filter:blur(18px)}
+.bd-trophy{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 24px 30px rgba(0,0,0,.6)) drop-shadow(0 0 22px rgba(226,181,82,.35));animation:bdFloat 6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.bd-trophy{animation:none}}
+@media (max-width:700px){.bd-trophy-wrap{width:120px;height:130px;margin:0}}
+img.bd-mini-ball{width:14px;height:15px;object-fit:contain;background:none;border-radius:0;vertical-align:-2px}
+.bd-s-trophy{position:absolute;right:-14px;bottom:-26px;width:120px;opacity:.22;transform:rotate(-8deg);pointer-events:none}
+.bd-page .bd-s-hero>*:not(.bd-s-trophy){position:relative}
+/* ceremony controls in black & gold */
+.bd-page .bd-staff p{align-items:flex-end}
+.bd-page .bd-staff .fld{color:var(--gm);font:700 12px var(--sans);letter-spacing:.06em;display:flex;flex-direction:column;gap:6px}
+.bd-page select,.bd-page input[type=number],.bd-page input[type=text]{background:rgba(255,255,255,.05);color:var(--gt);border:1px solid var(--gl);border-radius:12px;padding:10px 36px 10px 14px;font:700 15px var(--sans);height:44px;box-sizing:border-box}
+.bd-page select:focus{outline:2px solid var(--g2);outline-offset:1px}
+.bd-page select option{background:#16120a;color:var(--gt)}
+.bd-page .btn{height:44px;padding:0 22px;border:0;border-radius:12px;font:800 15px var(--sans);color:#1c1300;cursor:pointer;
+  background:linear-gradient(180deg,var(--g1),var(--g2) 55%,var(--g3));box-shadow:0 8px 22px -8px rgba(226,181,82,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+.bd-page .btn:hover{filter:brightness(1.07)}.bd-page .btn:disabled{opacity:.5;cursor:default;filter:none}
+.bd-page .btn.sm{height:36px;padding:0 16px;font-size:13px}
+.bd-page .opt{background:rgba(255,255,255,.05);color:var(--gt);border:1px solid var(--gl);border-radius:12px}
+.bd-page .opt:hover{border-color:var(--g2)}
+.bd-page .status{color:var(--gm)}
