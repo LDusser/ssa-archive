@@ -3537,7 +3537,7 @@ function simMatchR(m) {
     score: [m.score ? m.score.home : 0, m.score ? m.score.away : 0], stats: [{poss: ph, sh: ts.home.shots || 0, sot: ts.home.sot || 0}, {poss: 100 - ph, sh: ts.away.shots || 0, sot: ts.away.sot || 0}],
     more: ts, pst: m.pst || {}, rt: m.rt || [], allEv: (m.events || []).slice().sort((a, b) => (a.min || 0) - (b.min || 0)), weather: m.weather || ""}};
 }
-let SIMBACK = false, SIMPREV = "";
+let SIMBACK = false, SIMPREV = "", SIMH = {lg: "", h: "", a: ""};
 window.addEventListener("hashchange", e => { const from = (e.oldURL.split("#")[1] || ""); SIMBACK = /^#\/sim\/./.test(location.hash) && !!from && !/^\/sim\/./.test(from); });
 V.sim = (id, mode) => {
   const staff = isStaff(me()), all = (D.matches || []).slice().reverse();
@@ -3566,7 +3566,13 @@ V.sim = (id, mode) => {
       <h3>Sim the season</h3><p class="hint">Moves the league tables, the date and birthdays forward, the same as /season sim. Current gameweeks: ${Object.entries(gw).map(([l, g]) => `${esc(l)} ${g}`).join(" · ") || "none"}.</p>
       <p class="sim-season"><label>To gameweek <input type="number" id="sim-gw" min="1" max="38" value="${Math.min(38, Math.max(...Object.values(gw), 0) + 1)}"></label>
         <select id="sim-lg"><option value="">All leagues</option>${simLeagues().map(l => `<option>${esc(l)}</option>`).join("")}</select>
-        <button class="btn" id="sim-season">Sim the season</button></p></div>` : ""}
+        <button class="btn" id="sim-season">Sim the season</button></p>
+      <h3>Sim the gameweek, except one match</h3><p class="hint">Sims every other game in the league's next gameweek and holds back the match you pick, so you can set it up and play it yourself. It's added to Play matches above when the sim is sent.</p>
+      <p class="sim-season sim-hold"><select id="hold-lg">${simLeagues().map(l => `<option${l === SIMH.lg ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>
+        ${(() => { const L = SIMH.lg || simLeagues()[0], T = (D.tables[L] || []).filter(r => r.P || !Math.max(0, ...(D.tables[L] || []).map(x => x.P || 0))).map(r => r.team);
+          return `<select id="hold-h"><option value="">Home team</option>${T.map(t => `<option${t === SIMH.h ? " selected" : ""}>${esc(t)}</option>`).join("")}</select><b>v</b><select id="hold-a"><option value="">Away team</option>${T.map(t => `<option${t === SIMH.a ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>
+          <span class="hint">to gameweek <b>${(gw[L] || 0) + 1}</b></span>`; })()}
+        <button class="btn" id="sim-hold">Sim the rest</button></p></div>` : ""}
     <h2 class="sec">Latest matches</h2>
     <div class="sim-grid">${all.slice(0, 30).map(card).join("") || `<div class="empty">No matches yet.</div>`}</div>
     <p><a href="#/results">All results</a> · <a href="#/leagues">League tables</a> · <a href="#/stats">Stats</a></p>`;
@@ -3593,6 +3599,16 @@ function bindSim() {
     go.disabled = true; st.textContent = "Sending…";
     try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "match", label: fixtures.map(f => `${f.home} v ${f.away}`).join(", ").slice(0, 110), changes: {_sim: {type: "match", fixtures}}})});
       st.textContent = "Kairo is playing it. It shows up here in a minute or two…"; SIMF = null; simWatch(st); } catch (e) { st.textContent = e.message; go.disabled = false; } };
+  const hl = $("#hold-lg"); if (hl) { hl.onchange = () => { SIMH = {lg: hl.value, h: "", a: ""}; route(); }; $("#hold-h").onchange = e => SIMH.h = e.target.value; $("#hold-a").onchange = e => SIMH.a = e.target.value;
+    $("#sim-hold").onclick = async () => { const L = hl.value, h = $("#hold-h").value, aw = $("#hold-a").value, st = $("#sim-st"), b = $("#sim-hold");
+      if (!h || !aw || h === aw) { alertBox("Pick the two clubs of the match you want to keep."); return; }
+      const gw1 = Math.max(0, ...((D.tables[L] || []).map(r => r.P || 0))) + 1;
+      if (gw1 > 38) { alertBox("That league's season is already finished."); return; }
+      if (!confirm(`Sim gameweek ${gw1} of the ${L} except ${h} v ${aw}? Everyone else plays; those two stay a game behind until you play it.`)) return;
+      b.disabled = true;
+      try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "season", label: `${L} GW${gw1} except ${h} v ${aw}`.slice(0, 110), changes: {_sim: {type: "season", gw: gw1, league: L, hold: [h, aw]}}})});
+        SIMF = [{home: h, away: aw, comp: L, stage: `Matchday ${gw1}`}]; SIMH = {lg: L, h: "", a: ""}; alertBox(`Sent. Every other ${L} game is being simmed. ${h} v ${aw} is waiting in Play matches, set the line-ups and press Play when you're ready.`); route(); simWatch($("#sim-st")); }
+      catch (e) { alertBox(e.message); b.disabled = false; } }; }
   const ss = $("#sim-season"); if (ss) ss.onclick = async () => {
     const gw = +$("#sim-gw").value, lg = $("#sim-lg").value, st = $("#sim-st");
     if (!(gw >= 1 && gw <= 38)) { alertBox("Pick a gameweek from 1 to 38."); return; }
