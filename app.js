@@ -3619,6 +3619,19 @@ function simMatchR(m) {
     more: ts, pst: m.pst || {}, rt: m.rt || [], allEv: (m.events || []).slice().sort((a, b) => (a.min || 0) - (b.min || 0)), weather: m.weather || ""}};
 }
 let SIMBACK = false, SIMPREV = "", SIMH = {lg: "", pairs: [["", ""]]};
+let HELD = {lg: "", pairs: null};
+function heldBehind(L) { const t = (D.tables || {})[L] || [], top = Math.max(0, ...t.map(r => r.P || 0)); return t.filter(r => (r.P || 0) < top).map(r => r.team); }
+function heldHtml(gw) {
+  const lgs = simLeagues().filter(l => heldBehind(l).length); if (!lgs.length) return "";
+  const L = lgs.includes(HELD.lg) ? HELD.lg : lgs[0], B = heldBehind(L), top = gw[L] || 0;
+  if (!HELD.pairs || HELD.lg !== L) { const sv = ((D.held || {})[L] || []).filter(x => B.includes(x[0]) && B.includes(x[1])); HELD = {lg: L, pairs: sv.length ? sv.map(x => [x[0], x[1]]) : [["", ""]]}; }
+  const used = HELD.pairs.flat();
+  const sel = (i, k, ph) => `<select data-held="${i}" data-hk="${k}"><option value="">${ph}</option>${B.map(t => `<option${t === HELD.pairs[i][k] ? " selected" : ""}${t !== HELD.pairs[i][k] && used.includes(t) ? " disabled" : ""}>${esc(t)}</option>`).join("")}</select>`;
+  return `<h3>Sim the held-back matches</h3><p class="hint">For a league where some games were held back. Sims just those matches like a normal season sim: the table, player stats and Results all move. Clubs a game behind: ${B.map(esc).join(", ")} (everyone else is on ${top}).</p>
+    <p class="sim-season sim-hold"><select id="held-lg">${lgs.map(l => `<option${l === L ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></p>
+    <div class="sim-holds">${HELD.pairs.map((p, i) => `<div class="sim-fx">${sel(i, 0, "Home team")}<b>v</b>${sel(i, 1, "Away team")}${HELD.pairs.length > 1 ? `<button class="opt sm" type="button" data-helddel="${i}">✕</button>` : ""}</div>`).join("")}</div>
+    <p class="sim-btns"><button class="opt" type="button" id="held-add"${HELD.pairs.length * 2 + 2 > B.length ? " disabled" : ""}>+ Another match</button> <button class="btn" id="held-go">Sim ${HELD.pairs.length > 1 ? "these matches" : "this match"}</button></p>`;
+}
 window.addEventListener("hashchange", e => { const from = (e.oldURL.split("#")[1] || ""); SIMBACK = /^#\/sim\/./.test(location.hash) && !!from && !/^\/sim\/./.test(from); });
 V.sim = (id, mode) => {
   const staff = isStaff(me()), all = (D.matches || []).slice().reverse();
@@ -3653,7 +3666,8 @@ V.sim = (id, mode) => {
         const sel = (i, k, ph) => `<select data-hold="${i}" data-hk="${k}"><option value="">${ph}</option>${T.map(t => `<option${t === SIMH.pairs[i][k] ? " selected" : ""}${t !== SIMH.pairs[i][k] && used.includes(t) ? " disabled" : ""}>${esc(t)}</option>`).join("")}</select>`;
         return `<p class="sim-season sim-hold"><select id="hold-lg">${simLeagues().map(l => `<option${l === L ? " selected" : ""}>${esc(l)}</option>`).join("")}</select><span class="hint">next up: gameweek <b>${(gw[L] || 0) + 1}</b></span></p>
           <div class="sim-holds">${SIMH.pairs.map((p, i) => `<div class="sim-fx">${sel(i, 0, "Home team")}<b>v</b>${sel(i, 1, "Away team")}${SIMH.pairs.length > 1 ? `<button class="opt sm" type="button" data-holddel="${i}">✕</button>` : ""}</div>`).join("")}</div>
-          <p class="sim-btns"><button class="opt" type="button" id="hold-add"${SIMH.pairs.length * 2 + 2 > T.length || SIMH.pairs.length >= 12 ? " disabled" : ""}>+ Hold back another match</button> <button class="btn" id="sim-hold">Sim the rest</button></p>`; })()}</div>` : ""}
+          <p class="sim-btns"><button class="opt" type="button" id="hold-add"${SIMH.pairs.length * 2 + 2 > T.length || SIMH.pairs.length >= 12 ? " disabled" : ""}>+ Hold back another match</button> <button class="btn" id="sim-hold">Sim the rest</button></p>`; })()}
+      ${heldHtml(gw)}</div>` : ""}
     <h2 class="sec">Latest matches</h2>
     <div class="sim-grid">${all.slice(0, 30).map(card).join("") || `<div class="empty">No matches yet.</div>`}</div>
     <p><a href="#/results">All results</a> · <a href="#/leagues">League tables</a> · <a href="#/stats">Stats</a></p>`;
@@ -3695,6 +3709,19 @@ function bindSim() {
       try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "season", label: `${L} GW${gw1} except ${P.length} match${P.length > 1 ? "es" : ""}`.slice(0, 110), changes: {_sim: {type: "season", gw: gw1, league: L, hold: all}}})});
         SIMF = P.map(([h, a]) => ({home: h, away: a, comp: L, stage: `Matchday ${gw1}`})); SIMH = {lg: L, pairs: [["", ""]]};
         alertBox(`Sent. Every other ${L} game is being simmed. ${list} ${P.length > 1 ? "are" : "is"} waiting in Play matches: set the line-ups and press Play when you're ready.`); route(); simWatch($("#sim-st")); }
+      catch (e) { alertBox(e.message); b.disabled = false; } }; }
+  const hd = $("#held-lg"); if (hd) { hd.onchange = () => { HELD = {lg: hd.value, pairs: null}; route(); };
+    document.querySelectorAll("[data-held]").forEach(el => el.onchange = () => { HELD.pairs[+el.dataset.held][+el.dataset.hk] = el.value; route(); });
+    document.querySelectorAll("[data-helddel]").forEach(b => b.onclick = () => { HELD.pairs.splice(+b.dataset.helddel, 1); route(); });
+    $("#held-add").onclick = () => { HELD.pairs.push(["", ""]); route(); };
+    $("#held-go").onclick = async () => { const L = hd.value, b = $("#held-go"), P = HELD.pairs.filter(([h, a]) => h || a);
+      if (!P.length || P.some(([h, a]) => !h || !a || h === a)) { alertBox("Pick both clubs for every match."); return; }
+      const list = P.map(([h, a]) => `${h} v ${a}`).join(", ");
+      if (!confirm(`Sim ${list} in the ${L}? The table, player stats and Results update like a normal sim.`)) return;
+      b.disabled = true;
+      try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "held", label: `${L}: ${list}`.slice(0, 110), changes: {_sim: {type: "held", league: L, pairs: P}}})});
+        SIMF = (SIMF || []).filter(f => !P.some(([h, a]) => f.home === h && f.away === a)); if (!SIMF.length) SIMF = null; HELD = {lg: L, pairs: null};
+        alertBox(`Sent. ${list} ${P.length > 1 ? "are" : "is"} being simmed.`); route(); simWatch($("#sim-st")); }
       catch (e) { alertBox(e.message); b.disabled = false; } }; }
   const ss = $("#sim-season"); if (ss) ss.onclick = async () => {
     const gw = +$("#sim-gw").value, lg = $("#sim-lg").value, st = $("#sim-st");
