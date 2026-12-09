@@ -3334,3 +3334,4 @@ html[data-theme=dark] .lg-logo,.lg-hero .lg-logo{filter:drop-shadow(0 0 1px rgba
 .mv-t{display:flex;flex-direction:column;min-width:0}.mv-t b a{color:inherit}.mv-t small{font-size:12px;color:var(--mute)}
 .mv .up,.mvc .up{color:#1fae55;font-weight:800}.mv .down,.mvc .down{color:#e05b5b;font-weight:800}
 .mvc{font-size:12px;width:34px}
+.sx-scope{margin-bottom:10px;display:inline-flex;flex-wrap:wrap}

@@ -2354,5 +2354,15 @@
     "League pages show how teams moved since the last round of games. A new ± column in the table marks places gained or lost, and a \"Since gameweek X\" card shows who climbed, who dropped, the best run of results, how the title odds shifted, and whether the leader changed or how the gap moved"
    ]
   ]
+ },
+ {
+  "v": "15.8.20",
+  "title": "Stats by competition",
+  "items": [
+   [
+    "new",
+    "Stats page: switch between League, Europe, Domestic cups and All competitions. Europe can be narrowed to the Champions League, Europa League or Conference League, and cups to any single domestic cup. All competitions adds them together. The boards, totals and full table follow your choice"
+   ]
+  ]
  }
 ]

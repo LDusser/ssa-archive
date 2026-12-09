@@ -1255,8 +1255,21 @@ V.stats = () => {
   if (!seasons.length) return `<h1 class="page">Stats</h1><div class="empty">No season stats yet.</div>`;
   SS.season ||= seasons[seasons.length - 1];
   const LINE = {GK: "gk", RB: "def", LB: "def", CB: "def", RWB: "def", LWB: "def", CDM: "mid", CM: "mid", CAM: "mid", RM: "mid", LM: "mid", RW: "att", LW: "att", CF: "att", ST: "att"};
-  const all = (D.stats[SS.season] || []).filter(r => !(findP(r.name) || {}).npc);
-  const rows = all.filter(r => (!SS.league || r.league === SS.league) && (!SS.line || LINE[r.pos] === SS.line)).map(r => ({...r, ga: (r.goals || 0) + (r.assists || 0), gpg: r.apps ? (r.goals || 0) / r.apps : 0}));
+  const cupSeason = (D.cups || {}).season === SS.season, comps = cupSeason ? Object.entries((D.cups || {}).comps || {}) : [];
+  const scope = cupSeason ? (SS.comp || "league") : "league";
+  const fromCups = kind => { const keys = comps.filter(([k, c]) => (kind === "all" ? c.kind === "euro" || c.kind === "cup" : c.kind === kind) && (!SS.sub || SS.sub === k)).map(([k]) => k);
+    const mids = new Set(keys.flatMap(k => ((D.cups.comps[k] || {}).fixtures || []).map(f => f.mid).filter(Boolean)));
+    const A = {}; (D.matches || []).filter(m => mids.has(m.id)).forEach(m => {
+      const conc = {home: m.score.away, away: m.score.home};
+      (m.rt || []).forEach(([n, sd, r, g, a]) => { const p = findP(n) || {}, x = A[n] ||= {name: n, club: sd === "home" ? m.home : m.away, league: "", pos: p.pos || "", apps: 0, goals: 0, assists: 0, cs: 0, yel: 0, red: 0, rsum: 0};
+        x.apps++; x.goals += g || 0; x.assists += a || 0; x.rsum += +r || 0; if (x.pos === "GK" && conc[sd] === 0) x.cs++; });
+      (m.events || []).forEach(e => { const x = A[e.who]; if (x && e.t === "yellow") x.yel++; if (x && e.t === "red") x.red++; }); });
+    return Object.values(A).map(x => ({...x, rating: x.apps ? x.rsum / x.apps : 0})); };
+  const merge = (a, b) => { const M = {}; [...a, ...b].forEach(r => { const x = M[r.name] ||= {...r, apps: 0, goals: 0, assists: 0, cs: 0, yel: 0, red: 0, rsum: 0}; ["apps", "goals", "assists", "cs", "yel", "red"].forEach(k => x[k] += r[k] || 0); x.rsum += (r.rating || 0) * (r.apps || 0); });
+    return Object.values(M).map(x => ({...x, rating: x.apps ? x.rsum / x.apps : 0})); };
+  const base = (D.stats[SS.season] || []).filter(r => !(findP(r.name) || {}).npc);
+  const all = (scope === "league" ? base : scope === "europe" ? fromCups("euro") : scope === "cups" ? fromCups("cup") : merge(base.filter(r => !SS.league || r.league === SS.league), fromCups("all"))).filter(r => !(findP(r.name) || {}).npc && !/^NPC\b/.test(r.name));
+  const rows = all.filter(r => (scope !== "league" || !SS.league || r.league === SS.league) && (!SS.line || LINE[r.pos] === SS.line)).map(r => ({...r, ga: (r.goals || 0) + (r.assists || 0), gpg: r.apps ? (r.goals || 0) / r.apps : 0}));
   const pic = r => { const p = findP(r.name); return p && (p.img) ? `<span class="sx-pic" style="background-image:url('${esc(p.img)}')"></span>` : `<span class="sx-pic none">${esc((r.name || "?").replace(/["“”].*?["“”]/g, " ").split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase())}</span>`; };
   const link = r => { const p = findP(r.name); return p ? `#/player/${encodeURIComponent(p.id)}` : "#/stats"; };
   const board = (title, k, opt = {}) => {
@@ -1267,12 +1280,14 @@ V.stats = () => {
       <a class="sx-hero" href="${link(a)}">${pic(a)}<span class="sx-hn"><small>No. 1</small><b>${esc(a.name)}</b><em>${crest(a.club)}${esc(a.club || "")} · ${esc(a.pos || "")}</em></span><span class="sx-big">${fmt(top)}</span></a>
       <ol class="sx-list" start="2">${rest.map((r, i) => `<li><a href="${link(r)}"><span class="sx-n">${i + 2}</span>${crest(r.club)}<span class="sx-nm"><b>${esc(r.name)}</b><small>${esc(r.club || "")} · ${r.apps} apps</small></span><span class="sx-bar"><i style="width:${Math.max(6, r[k] / top * 100)}%"></i></span><span class="sx-v">${fmt(r[k])}</span></a></li>`).join("")}</ol></article>`;
   };
-  const tot = k => rows.reduce((t, r) => t + (r[k] || 0), 0), lgs = [...new Set(all.map(r => r.league))].filter(Boolean);
-  return `<header class="pl-hero"><div><h1 class="page">Stats</h1><p class="sub">Season ${esc(SS.season)}, from every logged and simulated game.</p></div>
+  const tot = k => rows.reduce((t, r) => t + (r[k] || 0), 0), lgs = [...new Set(base.map(r => r.league))].filter(Boolean);
+  return `<header class="pl-hero"><div><h1 class="page">Stats</h1><p class="sub">Season ${esc(SS.season)}, ${scope === "league" ? "league games, from every logged and simulated game" : scope === "europe" ? "Champions League, Europa League and Conference League games" : scope === "cups" ? "domestic cup games" : "every competition: league, Europe and domestic cups"}.</p></div>
     <div class="pl-stats"><span><b>${tot("goals")}</b><small>goals</small></span><span><b>${tot("assists")}</b><small>assists</small></span><span><b>${rows.length}</b><small>footballers</small></span><span><b>${tot("red")}</b><small>red cards</small></span></div></header>
   <div class="sx-bar-top"><span class="seg">${seasons.map(s => `<button type="button" data-s="${esc(s)}" class="${s === SS.season ? "on" : ""}">${esc(s)}</button>`).join("")}</span>
     <span class="seg">${[["", "Everyone"], ["att", "Attackers"], ["mid", "Midfielders"], ["def", "Defenders"], ["gk", "Keepers"]].map(([k, l]) => `<button type="button" data-line="${k}" class="${(SS.line || "") === k ? "on" : ""}">${l}</button>`).join("")}</span></div>
-  <nav class="res-comps"><button type="button" data-l="" class="${SS.league ? "" : "on"}">🌍 All leagues</button>${LEAGUES.filter(l => lgs.includes(l)).map(l => `<button type="button" data-l="${esc(l)}" class="${SS.league === l ? "on" : ""}"><span>${lgFlag(l)}</span>${esc(l)}</button>`).join("")}</nav>
+  ${cupSeason ? `<span class="seg sx-scope">${[["league", "🏟️ League"], ["europe", "🌍 Europe"], ["cups", "🏆 Domestic cups"], ["all", "Σ All competitions"]].map(([k, l]) => `<button type="button" data-scope="${k}" class="${scope === k ? "on" : ""}">${l}</button>`).join("")}</span>` : ""}
+  ${scope === "europe" || scope === "cups" ? `<nav class="res-comps"><button type="button" data-sub="" class="${SS.sub ? "" : "on"}">${scope === "europe" ? "🌍 All of Europe" : "🏆 All cups"}</button>${comps.filter(([, c]) => c.kind === (scope === "europe" ? "euro" : "cup")).map(([k, c]) => `<button type="button" data-sub="${esc(k)}" class="${SS.sub === k ? "on" : ""}"><span>${cupIcon(k)}</span>${esc(c.name)}</button>`).join("")}</nav>`
+    : `<nav class="res-comps"><button type="button" data-l="" class="${SS.league ? "" : "on"}">🌍 All leagues</button>${LEAGUES.filter(l => lgs.includes(l)).map(l => `<button type="button" data-l="${esc(l)}" class="${SS.league === l ? "on" : ""}"><span>${lgFlag(l)}</span>${esc(l)}</button>`).join("")}</nav>`}
   <div class="sx-grid">${board("Goals", "goals")}${board("Assists", "assists")}${board("Goals + assists", "ga")}${board("Average rating", "rating", {min: 10, fmt: v => (+v).toFixed(2), note: "10+ games"})}
     ${board("Clean sheets", "cs")}${board("Goals per game", "gpg", {min: 10, fmt: v => v.toFixed(2), note: "10+ games"})}${board("Most games", "apps")}${board("Yellow cards", "yel")}${board("Red cards", "red")}</div>
   <h2 class="sec">Everyone</h2><div class="card sx-full">${(() => { const k = SS.sort || "ga", L = rows.slice().sort((a, b) => (b[k] ?? 0) - (a[k] ?? 0)).slice(0, SS.n || 50), H = [["apps", "Apps"], ["goals", "G"], ["assists", "A"], ["ga", "G+A"], ["cs", "CS"], ["yel", "🟨"], ["red", "🟥"], ["rating", "Rtg"]];
@@ -5294,6 +5309,8 @@ function route() {
     document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { SS.season = b.dataset.s; keep(); });
     document.querySelectorAll(".res-comps [data-l]").forEach(b => b.onclick = () => { SS.league = b.dataset.l; keep(); });
     document.querySelectorAll("[data-line]").forEach(b => b.onclick = () => { SS.line = b.dataset.line; keep(); });
+    document.querySelectorAll("[data-scope]").forEach(b => b.onclick = () => { SS.comp = b.dataset.scope; SS.sub = ""; keep(); });
+    document.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => { SS.sub = b.dataset.sub; keep(); });
     document.querySelectorAll("[data-sk]").forEach(b => b.onclick = () => { SS.sort = b.dataset.sk; keep(); });
     const mo = $("#sx-more"); if (mo) mo.onclick = () => { SS.n = (SS.n || 50) + 50; keep(); };
   }
