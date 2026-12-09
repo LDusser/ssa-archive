@@ -3986,20 +3986,26 @@ V.h2h = () => {
       const tr = x => { const t = (D.tables[(M === "clubs" ? (D.clubs.find(c => norm(c.name) === norm(x)) || {}).league : "")] || []).slice().sort((p, q) => q.PTS - p.PTS || q.GD - p.GD); const i = t.findIndex(r => norm(r.team) === norm(x)); return i >= 0 ? {pos: i + 1, ...t[i]} : {}; };
       const ta = tr(A), tb = tr(B), fm = x => clubMatches(x).slice(0, 5), pts = L => L.reduce((t, r) => t + (r.res === "W" ? 3 : r.res === "D" ? 1 : 0), 0), fa = fm(A), fb = fm(B);
       const comb = bestXI(qa.concat(qb)), nA = comb.filter(e => e && qa.includes(e[0])).length;
+      const curLu = x => { const q = M === "clubs" ? h2hSquad(M, x) : (ntSquad(x).length ? ntSquad(x) : h2hSquad(M, x)), c = M === "clubs" ? (D.clubs.find(k => norm(k.name) === norm(x)) || {name: x}) : {name: x, lineup: ((D.nations || {})[x] || {}).lineup};
+        const [xi, f, src] = q.length ? currentXi(c, q) : [[], "", "best"], shape = xi.map(e => e[0]), ps = xi.map(e => e[1] ? e[1][0] : null);
+        return {f: f || "–", src, shape, ps, r: shape.length ? luRating(shape, ps) : 0}; };
+      const la = curLu(A), lb = curLu(B), fLbl = L => esc(L.f) + (L.src === "saved" ? "" : ` <small class="mute">(no lineup saved)</small>`);
+      const luCard = (n, L) => `<div class="card"><h3><span>Current lineup: ${esc(n)}</span><span class="mono">${esc(L.f)} · ${L.r.toFixed(1)}</span></h3>${L.shape.length ? pitchView(L.shape, L.ps, false) : `<p class="hint">No squad to show.</p>`}${L.src === "saved" ? "" : `<p class="hint">No lineup saved yet, so this is the strongest shape for the squad.</p>`}</div>`;
       body = `<div class="h2h-heads"><div class="h2h-team">${M === "clubs" ? crest(A) : natHtml(A, "flag", 1)}<h2>${M === "clubs" ? cLink(A) : esc(A)}</h2></div><div class="h2h-vs"><b>${avg(xa).toFixed(1)}</b><span>best XI rating</span><b>${avg(xb).toFixed(1)}</b></div><div class="h2h-team">${M === "clubs" ? crest(B) : natHtml(B, "flag", 1)}<h2>${M === "clubs" ? cLink(B) : esc(B)}</h2></div></div>
         <div class="grid g2"><div class="card"><h3>Overview</h3>
           ${M === "clubs" ? h2hRow("League position", ta.pos, tb.pos, {lower: 1}) + h2hRow("Points", ta.PTS, tb.PTS, {bar: 1}) + h2hRow("Goal difference", ta.GD, tb.GD) + h2hRow("Goals scored", ta.GF, tb.GF, {bar: 1}) + h2hRow("Goals conceded", ta.GA, tb.GA, {lower: 1}) : ""}
-          ${h2hRow("Form (last 5)", fa.length ? `${pts(fa)} pts` : null, fb.length ? `${pts(fb)} pts` : null)}${h2hRow("Squad size", qa.length, qb.length)}${h2hRow("Average rating", (qa.reduce((t, p) => t + p.ovr, 0) / (qa.length || 1)).toFixed(1), (qb.reduce((t, p) => t + p.ovr, 0) / (qb.length || 1)).toFixed(1), {bar: 1, max: 99})}
+          ${h2hRow("Formation", fLbl(la), fLbl(lb))}${h2hRow("Lineup rating", la.r ? la.r.toFixed(1) : null, lb.r ? lb.r.toFixed(1) : null, {bar: 1, max: 99})}${h2hRow("Form (last 5)", fa.length ? `${pts(fa)} pts` : null, fb.length ? `${pts(fb)} pts` : null)}${h2hRow("Squad size", qa.length, qb.length)}${h2hRow("Average rating", (qa.reduce((t, p) => t + p.ovr, 0) / (qa.length || 1)).toFixed(1), (qb.reduce((t, p) => t + p.ovr, 0) / (qb.length || 1)).toFixed(1), {bar: 1, max: 99})}
           ${h2hRow("Best XI rating", avg(xa).toFixed(1), avg(xb).toFixed(1), {bar: 1, max: 99})}${h2hRow("Squad value", val(qa), val(qb), {fmt: money, bar: 1})}${M === "clubs" ? h2hRow("Budget", ca.budget, cb.budget, {fmt: money}) + h2hRow("Trophies", cwSum(D.cabinet.filter(e => norm(e.club) === norm(A))), cwSum(D.cabinet.filter(e => norm(e.club) === norm(B)))) : ""}
           ${h2hRow("Best player", top(qa) ? pLink(top(qa).name) + ` ${top(qa).ovr}` : "", top(qb) ? pLink(top(qb).name) + ` ${top(qb).ovr}` : "")}
           ${h2hRow("Unavailable", qa.filter(p => p.hp && p.hp.s === "out").length, qb.filter(p => p.hp && p.hp.s === "out").length, {lower: 1})}</div>
           ${h2hMeet(A, B)}</div>
         <div style="margin-top:16px">${h2hSimHtml(A, B, xa, xb)}</div>
+        <div class="grid g2" style="margin-top:16px">${luCard(A, la)}${luCard(B, lb)}</div>
         <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Best XI: ${esc(A)} <small class="mute">4-3-3 · ${avg(xa).toFixed(1)}</small></h3>${xiPitch(xa, () => "a")}</div><div class="card"><h3>Best XI: ${esc(B)} <small class="mute">4-3-3 · ${avg(xb).toFixed(1)}</small></h3>${xiPitch(xb, () => "b")}</div></div>
         <div class="card" style="margin-top:16px"><h3>Combined XI <small class="mute">the best of both · ${avg(comb).toFixed(1)} · <span class="ka">■</span> ${nA} from ${esc(A)}, <span class="kb">■</span> ${11 - nA} from ${esc(B)}</small></h3>${xiPitch(comb, p => qa.includes(p) ? "a" : "b")}</div>`;
     }
   }
-  return `<h1 class="page">Head to Head</h1><p class="lead">Put two players, clubs or national teams side by side. For clubs and nations you also get both best XIs and a combined XI of the best of both.</p>
+  return `<h1 class="page">Head to Head</h1><p class="lead">Put two players, clubs or national teams side by side. For clubs and nations you also get their current formations and lineups, both best XIs and a combined XI of the best of both.</p>
     <div class="chips">${[["players", "Players"], ["clubs", "Clubs"], ["nations", "National teams"]].map(([k, l]) => `<button class="opt${M === k ? " on" : ""}" data-h2hm="${k}">${l}</button>`).join("")}</div>
     <div class="card h2h-pick">${pick("a", M === "players" ? "First player" : M === "clubs" ? "First club" : "First nation")}<b>vs</b>${pick("b", M === "players" ? "Second player" : M === "clubs" ? "Second club" : "Second nation")}<button class="opt" id="h2h-swap">⇄</button></div>
     <datalist id="h2h-list">${list.map(n => `<option value="${esc(n)}">`).join("")}</datalist>

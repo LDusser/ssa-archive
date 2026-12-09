@@ -2448,5 +2448,15 @@
     "Staff reveal the awards one by one, from Club of the Year up to the Ballon d'Or podium, with each reveal posted in #media. The Gerd Müller Trophy (most goals) and Playmaker of the Year (most assists) go by the numbers. Winners are added to the history"
    ]
   ]
+ },
+ {
+  "v": "15.9.1",
+  "title": "Formations in Head to Head",
+  "items": [
+   [
+    "new",
+    "Head to Head for clubs and national teams now shows each side's current formation and lineup rating in the overview, plus both current lineups on a pitch. If a team hasn't saved a lineup, it shows their strongest shape instead"
+   ]
+  ]
  }
 ]
