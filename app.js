@@ -1427,6 +1427,11 @@ window.addEventListener("hashchange", () => { if (/^#\/live/.test(location.hash)
 const LV_EV = {goal: "⚽", og: "⚽", yellow: "🟨", red: "🟥", card: "🟨", sub: "🔁", corner: "🚩", offside: "🚩", pen_miss: "❌", injury: "🩹", var: "📺"};
 function lvStatRow(label, a, b) { const t = (a || 0) + (b || 0) || 1;
   return `<div class="lv-st"><b>${a ?? 0}</b><span><i class="h" style="width:${(a || 0) / t * 100}%"></i><i class="a" style="width:${(b || 0) / t * 100}%"></i></span><small>${label}</small><b>${b ?? 0}</b></div>`; }
+function lvMd(t) {      // the bits of Discord markdown the sim uses
+  return String(t || "").split("\n").map(l => { let h = esc(l).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>").replace(/`(.+?)`/g, "<code>$1</code>");
+    if (/^###\s/.test(l)) return `<p class="lv-md h">${h.replace(/^###\s/, "")}</p>`; if (/^##\s/.test(l)) return `<p class="lv-md h">${h.replace(/^##\s/, "")}</p>`;
+    if (/^-#\s/.test(l)) return `<p class="lv-md s">${h.replace(/^-#\s/, "")}</p>`; if (/^>\s?/.test(l)) return `<p class="lv-md q">${h.replace(/^&gt;\s?/, "")}</p>`;
+    return l.trim() ? `<p class="lv-md">${h}</p>` : ""; }).join(""); }
 function lvMatch(m) {
   const hc = clubColor(m.home), ac = clubColor(m.away), ts = m.tstats || {}, H = ts.home || {}, A = ts.away || {};
   const evs = (m.events || []).slice().reverse();
@@ -1450,6 +1455,7 @@ function lvMatch(m) {
     <div class="lv-grid">
       <section class="card"><h3>Match stats</h3>${lvStatRow("Shots", H.shots, A.shots)}${lvStatRow("On target", H.sot, A.sot)}${lvStatRow("Corners", H.corners, A.corners)}${lvStatRow("Fouls", H.fouls, A.fouls)}${lvStatRow("Yellow cards", H.yellows, A.yellows)}${lvStatRow("Tackles won", H.tackles_won, A.tackles_won)}${lvStatRow("Dribbles won", H.dribbles_won, A.dribbles_won)}${lvStatRow("Passes completed", H.passes_ok, A.passes_ok)}</section>
       <section class="card"><h3>Events</h3>${evs.length ? `<ul class="lv-evs">${evs.map(evRow).join("")}</ul>` : `<p class="hint">Nothing yet.</p>`}</section>
+      ${(m.feed || []).length ? `<section class="card lv-feed"><h3>Play by play <small class="mute">the sim, newest first</small></h3>${m.feed.slice().reverse().map(f => `<div class="lv-fd"><span class="lv-fd-h">${f.from}' → ${f.to}' <b>${f.score[0]}–${f.score[1]}</b></span>${(f.blocks || []).map(lvMd).join("")}</div>`).join("")}</section>` : ""}
       <section class="card lv-rolls"><h3>Every roll <small class="mute">newest first · tap one for the factors</small></h3>${rolls.length ? rolls.map(rollRow).join("") : `<p class="hint">No rolls yet. Every /moment command shows up here.</p>`}</section>
       <section class="card"><h3>Line-ups</h3><div class="lv-xis"><div><h4>${esc(m.home)}</h4>${lineup("home")}</div><div><h4>${esc(m.away)}</h4>${lineup("away")}</div></div></section>
     </div></article>`;
