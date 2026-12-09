@@ -2520,5 +2520,15 @@
     "Knockout brackets on the Cups & Europe page are restyled and themed after each competition: starry navy for the Champions League, orange for the Europa League, green for the Conference League, and each domestic cup in its own colours. The team that went through is marked in the competition's colour, and the final stands out. The whole bracket fits without scrolling sideways. Once a winner is crowned the final turns gold, the champions get their own box (or a gold banner at the top when the bracket is too wide for one), and their name is picked out in gold all the way through the bracket"
    ]
   ]
+ },
+ {
+  "v": "15.9.7",
+  "title": "A premium Ballon d'Or page",
+  "items": [
+   [
+    "improved",
+    "The Ballon d'Or page has a new black and gold look: a golden ball in the header, gold winner cards for every season with the Ballon d'Or winner up top and every other award as its own tile. Every season now shows its Ballon d'Or winner the same way, and award names no longer repeat the season"
+   ]
+  ]
  }
 ]

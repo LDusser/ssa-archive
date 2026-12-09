@@ -1442,12 +1442,15 @@ function bdResult(B, k) {
 }
 V.ballon = () => {
   const B = D.bdor, u = me(), staff = isStaff(u);
-  const hist = {}; (D.timeline || []).filter(x => x.type === "award").forEach(x => { const aw = String(x.text || "").split(" · ")[0].replace(/^[^\p{L}]+/u, "").trim(), s = x.season || "?";
+  const hist = {}; (D.timeline || []).filter(x => x.type === "award").forEach(x => { const aw = String(x.text || "").split(" · ")[0].replace(/^[^\p{L}]+/u, "").replace(/\s+\d{2}\/\d{2}$/, "").trim(), s = x.season || "?";
     const L = hist[s] ||= {}; const prev = L[aw]; if (!prev || String(x.who || "").length > String(prev.who || "").length) L[aw] = {who: x.who, club: x.club, note: String(x.text || "").split(" · ").slice(1).join(" · ")}; });
   const seasons = Object.keys(hist).sort().reverse(), order = ["Ballon d'Or", "Kopa Trophy", "Golden Boy", "Yashin Trophy", "Golden Glove", "Gerd Müller Trophy", "Golden Boot", "Playmaker of the Year", "Coach of the Year", "Club of the Year"];
+  const awIcon = k => /ballon/i.test(k) ? "🏆" : /kopa|golden boy/i.test(k) ? "🌟" : /yashin|glove/i.test(k) ? "🧤" : /müller|boot/i.test(k) ? "👟" : /playmaker/i.test(k) ? "🎯" : /coach|manager/i.test(k) ? "📋" : /club/i.test(k) ? "🏟️" : /tournament|world cup|euro/i.test(k) ? "🌍" : "🏅";
   const past = seasons.map(s => { const L = hist[s], ks = Object.keys(L).sort((a, b) => (order.indexOf(a) + 1 || 50) - (order.indexOf(b) + 1 || 50)), bd = L["Ballon d'Or"];
-    return `<article class="bd-season"><header><h3>${esc(s)}</h3>${bd ? `<span class="bd-s-w">🏆 ${bdName(bd.who)}</span>` : ""}</header>${bd ? `<div class="bd-s-hero">${bdFace(bd.who, true)}<span><small>Ballon d'Or</small><b>${bdName(bd.who)}</b><em>${esc(bd.club || (findP(bd.who) || {}).club || "")}</em></span></div>` : ""}
-      <ul>${ks.filter(k => k !== "Ballon d'Or").map(k => `<li><span>${esc(k)}</span><b>${bdName(L[k].who)}</b>${L[k].note ? `<small>${esc(L[k].note)}</small>` : ""}</li>`).join("")}</ul></article>`; }).join("");
+    const sub = bd ? (bd.club || (findP(bd.who) || {}).club || "") : "";
+    return `<article class="bd-season${bd ? "" : " no-bd"}"><header><h3>${esc(s)}</h3><span class="bd-s-tag">Season</span></header>
+      ${bd ? `<div class="bd-s-hero">${bdFace(bd.who, true)}<span><small><i class="bd-mini-ball"></i>Ballon d'Or</small><b>${bdName(bd.who)}</b>${sub ? `<em>${esc(sub)}</em>` : ""}${bd.note ? `<em class="bd-s-note">${esc(bd.note)}</em>` : ""}</span></div>` : `<div class="bd-s-hero empty"><span><small><i class="bd-mini-ball"></i>Ballon d'Or</small><b>Not recorded</b></span></div>`}
+      <ul class="bd-s-grid">${ks.filter(k => k !== "Ballon d'Or").map(k => `<li><span class="bd-s-ic">${awIcon(k)}</span><span class="bd-s-t"><small>${esc(k)}</small><b>${bdName(L[k].who)}</b>${L[k].note ? `<em>${esc(L[k].note)}</em>` : ""}</span></li>`).join("")}</ul></article>`; }).join("");
   const voteAw = B ? Object.keys(B.nominees || {}) : [];
   const mine = B && u ? (B.voters || []).includes(String(u.id)) : false;
   const ballot = B && B.status === "voting" ? `<section class="bd-vote"><h2 class="sec">Cast your votes</h2><p class="hint">${u ? `Pick your top three for each award. A 1st place is worth 5 points, 2nd 3 and 3rd 1. The RP media's votes count for half, and everyone's votes on the site for the other half. ${mine ? "<b>You've voted.</b> You can change your picks until voting closes." : ""}` : `<a href="${esc(D.api || "#")}/login">Log in with Discord</a> to vote.`}</p>
@@ -1463,9 +1466,9 @@ V.ballon = () => {
       ${B ? `<p><button class="opt sm" id="bd-reset" type="button">Clear this ceremony</button> <span class="status" id="bd-st"></span></p>` : `<span class="status" id="bd-st"></span>`}</div>` : "";
   const revealed = B && Object.keys(B.revealed || {}).length ? `<h2 class="sec">${B.status === "done" ? `The ${esc(B.season)} awards` : "Revealed so far"}</h2><div class="bd-results">${["bdor", "kopa", "yashin", "goldenboot", "playmaker", "coach", "club"].filter(k => (B.revealed || {})[k]).map(k => bdResult(B, k)).join("")}</div>` : "";
   const status = !B ? "No ceremony running." : B.status === "voting" ? `Voting is open for ${esc(B.season)}.` : B.status === "revealing" ? `Votes are in. The ${esc(B.season)} awards are being revealed.` : `The ${esc(B.season)} awards are done.`;
-  return `<section class="bd-hero"><div><small>SSA awards night</small><h1>Ballon d'Or</h1><p>${status}</p></div><span class="bd-hero-ball" aria-hidden="true">⚽</span></section>
+  return `<div class="bd-page"><section class="bd-hero"><div class="bd-hero-txt"><small>SSA awards night</small><h1>Ballon d'Or</h1><p>${status}</p>${(() => { const n = seasons.filter(x => hist[x]["Ballon d'Or"]).length; return n ? `<span class="bd-hero-stat"><b>${n}</b><small>Ballon d'Or${n === 1 ? "" : "s"} awarded</small></span>` : ""; })()}</div><span class="bd-orb" aria-hidden="true"><i></i></span></section>
     ${ctl}${revealed}${ballot}
-    <h2 class="sec">Past winners</h2><div class="bd-past">${past || `<div class="empty card">No awards recorded yet.</div>`}</div>`;
+    <h2 class="sec bd-sec">Past winners</h2><div class="bd-past">${past || `<div class="empty card">No awards recorded yet.</div>`}</div></div>`;
 };
 async function bdSend(action, extra = {}) { return api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: "bdor", label: "Ballon d'Or", changes: {_bdor: {action, ...extra}}})}); }
 function bindBallon() {
