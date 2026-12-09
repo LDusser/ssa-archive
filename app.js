@@ -1538,7 +1538,7 @@ function bdFace(n, big) { const p = findP(n), c = clubByName[norm(n)];
   if (c) return `<span class="bd-face crest-face">${crest(c.name)}</span>`;
   const m = !p && managersAll().find(x => norm(x.shown || x.name) === norm(n));
   if (m) return `<span class="bd-face">${mgrFace(m)}</span>`;
-  const im = p && p.img && !p.noface ? p.img : "";     // the OC's own portrait only, never the action shot
+  const im = (p && p.img) || "noface.svg";     // the OC's own portrait, or the site's placeholder; never the action shot
   return `<span class="bd-face${im ? "" : " none"}"${im ? ` style="background-image:url('${esc(im)}')"` : ""}>${im ? "" : esc(String(n).replace(/["“”].*?["“”]/g, " ").split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase())}</span>`; }
 function bdSocForm(B) { const S = B.socrates_set || {};
   if (S.name || BDSOC) return `<div class="bd-soc"><h3>🤝 Sócrates Award</h3><p class="bd-locked">🔒 Chosen and locked${S.name ? `: <b>${esc(S.name)}</b>${S.note ? ` · ${esc(S.note)}` : ""}` : ". It shows here in a minute or two."} It's revealed first on the night.</p></div>`;
