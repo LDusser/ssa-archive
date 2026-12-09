@@ -2640,5 +2640,15 @@
     "/moment pass now weighs the receiver against his marker. On crosses and long balls it's the aerial battle (heading, jumping, strength and movement against heading, jumping, strength and awareness); on through balls it's the run (movement and pace against awareness and pace). A cross no longer counts the receiver's first touch, since it's met with a header or a volley"
    ]
   ]
+ },
+ {
+  "v": "15.10.8",
+  "title": "Ballon d'Or test runs",
+  "items": [
+   [
+    "new",
+    "Staff can now start the Ballon d'Or ceremony as a test run. It works exactly like the real one, with nominees, votes, the media's ballots and the reveals, but only staff can see it, nothing is posted in #media and no winners are added to the history"
+   ]
+  ]
  }
 ]

@@ -1552,7 +1552,7 @@ function bdResult(B, k) {
     <ol class="bd-list" start="2">${rows.slice(1, 5).map((r, i) => `<li><span class="bd-n">${i + 2}</span>${bdFace(r[0])}<span class="bd-t"><b>${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small></span><em>${r[1]} ${unit}</em></li>`).join("")}</ol></article>`;
 }
 V.ballon = () => {
-  const B = D.bdor, u = me(), staff = isStaff(u);
+  const u = me(), staff = isStaff(u), B = D.bdor && D.bdor.test && !staff ? null : D.bdor;   // a test run is only shown to staff
   const hist = {}; (D.timeline || []).filter(x => x.type === "award").forEach(x => { const aw = String(x.text || "").split(" · ")[0].replace(/^[^\p{L}]+/u, "").replace(/\s+\d{2}\/\d{2}$/, "").trim(), s = x.season || "?";
     const L = hist[s] ||= {}; const prev = L[aw]; if (!prev || String(x.who || "").length > String(prev.who || "").length) L[aw] = {who: x.who, club: x.club, note: String(x.text || "").split(" · ").slice(1).join(" · ")}; });
   const seasons = Object.keys(hist).sort().reverse(), order = ["Ballon d'Or", "Kopa Trophy", "Golden Boy", "Yashin Trophy", "Golden Glove", "Gerd Müller Trophy", "Golden Boot", "Playmaker of the Year", "Coach of the Year", "Club of the Year"];
@@ -1571,9 +1571,10 @@ V.ballon = () => {
           ${u ? `<p class="bd-send"><span class="hint">${cur.filter(Boolean).length}/3 picked. Click a nominee to add or remove them.</span><button class="btn sm" type="button" data-bdsend="${k}"${cur.filter(Boolean).length === 3 ? "" : " disabled"}>Send my vote</button> <span class="status" data-bdst="${k}"></span></p>` : ""}</article>`; }).join("")}</div></section>` : "";
   const nextStep = B && B.status === "revealing" ? (B.steps[B.step] || [])[1] : "";
   const ctl = staff ? `<div class="card bd-staff"><h3>Run the ceremony</h3>
-      ${!B || B.status === "done" ? `<p class="hint">Opens voting for a season: the nominees come from the season's stats, league positions and trophies. Placeholder NPCs are left out.</p><p><label class="fld">Season<select id="bd-season">${Object.keys(D.stats || {}).reverse().map(s => `<option>${esc(s)}</option>`).join("")}</select></label> <button class="btn" id="bd-open" type="button">Open the vote</button></p>` : ""}
+      ${!B || B.status === "done" ? `<p class="hint">Opens voting for a season: the nominees come from the season's stats, league positions and trophies. Placeholder NPCs are left out.</p><p><label class="fld">Season<select id="bd-season">${Object.keys(D.stats || {}).reverse().map(s => `<option>${esc(s)}</option>`).join("")}</select></label> <button class="btn" id="bd-open" type="button">Open the vote</button> <label class="opt sm bd-test-l"><input type="checkbox" id="bd-test"> 🧪 Test run</label></p><p class="hint">A test run works exactly like the real thing, but only staff can see it, nothing is posted in #media and no winners go into the history. Clear it when you're done.</p>` : ""}
       ${B && B.status === "voting" ? `<p class="hint">${Object.values(B.ballots || {}).reduce((a, b) => Math.max(a, b), 0)} people have voted so far. When you close it, ${B.outlets.length} RP media outlets cast their votes and everything is counted.</p><p><button class="btn" id="bd-close" type="button">Close voting and count</button></p>` : ""}
-      ${B && B.status === "revealing" ? `<p class="hint">Next up: <b>${esc(nextStep)}</b> (${B.step + 1} of ${B.steps.length})</p><p><label class="opt sm"><input type="checkbox" id="bd-post" checked> Post it in #media</label> <button class="btn" id="bd-reveal" type="button">Reveal: ${esc(nextStep)}</button></p>` : ""}
+      ${B && B.test ? `<p class="bd-test-banner">🧪 <b>Test run</b> · only staff can see this, nothing is posted and nothing goes into the history</p>` : ""}
+      ${B && B.status === "revealing" ? `<p class="hint">Next up: <b>${esc(nextStep)}</b> (${B.step + 1} of ${B.steps.length})</p><p>${B.test ? "" : `<label class="opt sm"><input type="checkbox" id="bd-post" checked> Post it in #media</label> `}<button class="btn" id="bd-reveal" type="button">Reveal: ${esc(nextStep)}</button></p>` : ""}
       ${B ? `<p><button class="opt sm" id="bd-reset" type="button">Clear this ceremony</button> <span class="status" id="bd-st"></span></p>` : `<span class="status" id="bd-st"></span>`}</div>` : "";
   const revealed = B && Object.keys(B.revealed || {}).length ? `<h2 class="sec">${B.status === "done" ? `The ${esc(B.season)} awards` : "Revealed so far"}</h2><div class="bd-results">${["bdor", "kopa", "yashin", "goldenboot", "playmaker", "coach", "club"].filter(k => (B.revealed || {})[k]).map(k => bdResult(B, k)).join("")}</div>` : "";
   const status = !B ? "No ceremony running." : B.status === "voting" ? `Voting is open for ${esc(B.season)}.` : B.status === "revealing" ? `Votes are in. The ${esc(B.season)} awards are being revealed.` : `The ${esc(B.season)} awards are done.`;
@@ -1589,10 +1590,10 @@ function bindBallon() {
   document.querySelectorAll("[data-bdsend]").forEach(b => b.onclick = async () => { const k = b.dataset.bdsend, s = document.querySelector(`[data-bdst="${k}"]`); b.disabled = true; s.textContent = "Sending…";
     try { await bdSend("vote", {award: k, picks: BDV[k]}); s.textContent = "Vote sent. It counts once Kairo picks it up, in a minute or two."; } catch (e) { s.textContent = e.message; b.disabled = false; } });
   const go = (id, fn) => { const b = $(id); if (b) b.onclick = async () => { b.disabled = true; st("Sending…"); try { await fn(); st("Sent. The page updates in a minute or two."); simWatch(); } catch (e) { st(e.message); b.disabled = false; } }; };
-  go("#bd-open", () => bdSend("open", {season: $("#bd-season").value}));
+  go("#bd-open", () => bdSend("open", {season: $("#bd-season").value, test: !!($("#bd-test") && $("#bd-test").checked)}));
   go("#bd-close", () => { if (!confirm("Close voting? The media votes are cast and everything is counted. Nobody can vote after this.")) throw new Error("Not closed."); return bdSend("close"); });
   go("#bd-reveal", () => bdSend("reveal", {post: $("#bd-post") ? $("#bd-post").checked : true}));
-  go("#bd-reset", () => { if (!confirm("Clear this ceremony? Votes and results are thrown away. Winners already revealed stay in the history.")) throw new Error("Not cleared."); return bdSend("reset"); });
+  go("#bd-reset", () => { if (!confirm(D.bdor && D.bdor.test ? "Clear the test run?" : "Clear this ceremony? Votes and results are thrown away. Winners already revealed stay in the history.")) throw new Error("Not cleared."); return bdSend("reset"); });
 }
 let RES_N = 24;
 const RF = {comp: "", stage: "", q: ""};

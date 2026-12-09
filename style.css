@@ -3799,3 +3799,6 @@ a.nav-top.nav-live[hidden]{display:none!important}
 .flg-box[open] .flg-chev{transform:rotate(180deg)}
 .flg-box>p.hint{margin-top:0}
 .flg-box>summary .opt{background:transparent;border:1px solid var(--line);color:inherit;font-weight:700}.flg-box>summary .opt:hover{border-color:#ef3b52}
+
+html:root .bd-page .bd-test-l{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;cursor:pointer}
+.bd-test-banner{margin:0 0 8px;padding:10px 14px;border-radius:12px;background:rgba(124,155,255,.12);border:1px dashed rgba(124,155,255,.5);color:var(--gt,#fff)}
