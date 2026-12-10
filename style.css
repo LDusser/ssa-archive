@@ -4484,3 +4484,7 @@ html:root .tm-tabs a.cur::after{content:"";position:absolute;left:12px;right:12p
 @media (max-width:760px){.tmx-gala{grid-template-columns:1fr;text-align:center;justify-items:center}.tmx-trophy{height:170px}.tmx-gala-t h2{justify-content:center}}
 .kt-cup img{height:54px;filter:drop-shadow(0 0 12px rgba(255,200,40,.6))}
 .tm-cupic{height:34px;margin-right:2px}
+/* tab bar: wrap instead of cutting off */
+html:root .tm-tabs{flex-wrap:wrap;overflow:visible;gap:4px}
+html:root .tm-tabs a{padding:8px 12px;font-size:13px}
+html:root .tm-tabs a.tm-tab-out{margin-left:auto}
