@@ -2796,5 +2796,19 @@
     "Staff can put the Ballon d'Or shortlist in any order before the vote opens: drag a row, use ▲ ▼, or type a new position"
    ]
   ]
+ },
+ {
+  "v": "15.13.0",
+  "title": "Jump ahead to a tournament",
+  "items": [
+   [
+    "new",
+    "Staff can jump the in-game calendar ahead to an international tournament (World Cup, Euro, Copa América, Gold Cup, Nations League Finals, Club World Cup, AFCON, Asian Cup) or any date, from the Simulation page or with /season jump. Players age on their birthdays and grow or decline for just that slice of the year, with a full preview before you confirm"
+   ],
+   [
+    "improved",
+    "When the next season starts, only the part of the year that hasn't been played out yet is applied, so a tournament jump never counts twice. Time jumps can be undone like any sim"
+   ]
+  ]
  }
 ]
