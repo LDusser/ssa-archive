@@ -1240,7 +1240,7 @@ function ntExtra(q, p) {
     ${tile("National form", fo ? `${fo > 0 ? "+" : ""}${fo}` : "0", fo > 0 ? "buffed for country" : fo < 0 ? "nerfed for country" : "no change")}${v.role ? tile("Role", esc(v.role[0].toUpperCase() + v.role.slice(1)), v.pressure ? `pressure ${v.pressure}` : "") : v.pressure ? tile("Pressure", v.pressure) : ""}${v.number ? tile("Shirt", "#" + v.number) : ""}</div>
   <div class="grid g2" style="margin-top:16px"><div class="card pf-radar"><h3>At a glance <small class="mute">for ${esc(nat)}</small></h3>${radarSvg(q.attrs || {}, keys)}
     ${q.pos !== p.pos ? `<p class="hint">Plays ${esc(q.pos)} for ${esc(nat)} (${esc(p.pos)} for ${esc(p.club)}).</p>` : ""}</div>
-    <div class="card"><h3>${natHtml(nat, "flag", 1)} ${esc(nat)}</h3>
+    <div class="card"><h3><span>${flagImg(nat)} ${esc(nat)}</span></h3>
       ${v.form_why ? `<p class="hint" style="margin-top:0">${esc(v.form_why)}</p>` : ""}
       ${mgr ? `<p>Manager: <b>${esc(typeof mgr === "string" ? mgr : mgr.name || "")}</b></p>` : ""}
       <p><a href="#/nations">National teams →</a></p>

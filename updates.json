@@ -2958,5 +2958,15 @@
     "The World Cup now has 64 nations in 16 groups: every SSA national team, plus NPC nations to make up the numbers. The top two of each group go through to the Round of 32"
    ]
   ]
+ },
+ {
+  "v": "15.15.0",
+  "title": "Club and Country view",
+  "items": [
+   [
+    "new",
+    "Player pages have a Club / Country switch: Country shows their national rating, attributes, caps, goals, national form and tournament stats"
+   ]
+  ]
  }
 ]
