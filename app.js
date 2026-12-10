@@ -1703,8 +1703,14 @@ async function bdTop3(B, rows, ov, scene, wait, face, sub, confetti, skipped) {
   }
 }
 let BD_WATCH = 0, BD_FAST = false, BD_HOLD = null;
+let BD_VIS = false;
 function bdRevealCheck(B) {
   if (!B || !B.steps) return;
+  if (document.hidden) {     // don't play it to an empty room: wait until the tab is in front again, results stay hidden till then
+    if (!BD_VIS) { BD_VIS = true; document.addEventListener("visibilitychange", function f() { if (document.hidden) return; document.removeEventListener("visibilitychange", f); BD_VIS = false;
+      if (/^#\/ballon/.test(location.hash)) bdRevealCheck(D.bdor && D.bdor.test && !(can(me(), "bdor_run") || can(me(), "bdor_vote")) ? null : D.bdor); }); }
+    return;
+  }
   const key = "bd-seen-" + B.season + (B.test ? "-test" : ""), seen = +(localStorage.getItem(key) || 0), now = B.step || 0;
   if (now > seen) { const sh = bdStepsShown(B), from = bdSeenFor(B); try { localStorage.setItem(key, String(now)); } catch (e) {} BD_HOLD = {from}; bdRevealPlay(B, sh.slice(from)); }
 }
