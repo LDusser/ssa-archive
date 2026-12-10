@@ -3468,5 +3468,15 @@
     "Managers can list a player for sale, for loan, or both from there (asking price and a note), or take him off the list. It's posted in #transfer-window"
    ]
   ]
+ },
+ {
+  "v": "15.22.2",
+  "title": "Form reset",
+  "items": [
+   [
+    "change",
+    "Everyone starts from neutral form again. Form now builds up from new match ratings only; older ratings still count towards stats and history"
+   ]
+  ]
  }
 ]
