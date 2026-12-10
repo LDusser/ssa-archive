@@ -990,7 +990,7 @@ V.club = (id) => {
     <div class="grid g2" style="margin-top:16px"><div class="cv-col">
       <div class="card"><h3><span>Form</span><a class="mono" href="#" data-ctab="matches">All matches</a></h3>${X.last.length ? `<div class="form-row">${X.last.map(X.chip).join("")}</div>` : `<p class="hint">No games on record yet.</p>`}
         ${X.ms.slice(0, 4).map(x => `<p class="cv-res"><span class="res res-${x.res}">${x.res}</span> <b>${x.gf}–${x.ga}</b> ${x.home ? "vs" : "@"} ${cLink(x.them)} <small class="mute">${esc(x.comp)}</small></p>`).join("")}</div>
-      <div class="card"><h3>Best players</h3><div class="cv-stars">${stars.map(sticker).join("") || '<p class="hint">Nobody here yet.</p>'}</div></div>
+      <div class="card"><h3>Best players</h3><div class="cv-stars">${stars.map(pcard).join("") || '<p class="hint">Nobody here yet.</p>'}</div></div>
       ${X.upcoming}${X.injCard}</div>
       <div class="cv-col">${xiCard || `<div class="card"><h3>Lineup</h3><p class="hint">No lineup set yet.${canClub(c) ? ` Set one in the <a href="#/manage/${encodeURIComponent(c.id)}">Manager view</a>.` : ""}</p></div>`}${tacs ? `<div class="card"><h3>Tactics</h3>${tacs}</div>` : ""}</div></div>`;
   else if (CTAB === "squad") {

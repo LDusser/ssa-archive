@@ -4650,3 +4650,5 @@ html:root .tm-tabs a.tm-tab-out{margin-left:auto}
 .lst-dlg::backdrop{background:rgba(0,0,0,.45)}
 .cv-act{display:flex;gap:6px;justify-content:flex-end}.cv-act .opt+.opt{margin-left:0}
 .lst-acts{display:flex;gap:8px;flex-wrap:wrap}
+.cv-stars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cv-stars .plc{width:100%}
