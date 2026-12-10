@@ -4042,6 +4042,30 @@ function bindDev() {
   const o = $("#dv-only"); if (o) o.onchange = () => { DEVF.only = o.checked; keepY(route); };
   const q = $("#dv-q"); if (q) q.oninput = () => { clearTimeout(q._t); q._t = setTimeout(() => { DEVF.q = q.value; keepY(route); const n = $("#dv-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
 }
+// ---- International: national teams, tournaments and their winners in one place
+const INTL_RE = /world cup|\beuros?\b|copa am[eé]rica|afcon|africa cup|asian cup|gold cup|nations league|olympic/i;
+let INTL_NT = null;
+V.intl = () => {
+  const gd = D.game_date ? new Date(D.game_date + "T12:00:00") : null;
+  const nextT = gd ? JUMPS.map(([k, n, dt]) => { let x = new Date(dt + " " + gd.getFullYear() + " 12:00"); if (x < gd) x = new Date(dt + " " + (gd.getFullYear() + 1) + " 12:00"); return {n, x}; }).sort((a, b) => a.x - b.x)[0] : null;
+  const days = nextT ? Math.round((nextT.x - gd) / 864e5) : null;
+  const tl = (D.timeline || []).filter(x => INTL_RE.test(String(x.text || "")) && !/europa league|conference league|champions league/i.test(String(x.text || "")));
+  const champs = tl.filter(x => x.type === "trophy").sort((a, b) => String(b.season).localeCompare(String(a.season)));
+  const awards = tl.filter(x => x.type === "award");
+  if (!INTL_NT || INTL_NT.built !== D.built) INTL_NT = {built: D.built, list: Object.keys(D.nations || {}).filter(k => (D.nations[k].squad || []).length).map(k => { const named = ntSquad(k), [xi] = named.length ? currentXi({name: k, lineup: D.nations[k].lineup}, named) : [[]];
+    return {k, r: xi.length ? xiScore(xi) : 0, n: D.nations[k].squad.length, mgr: D.nations[k].manager}; }).filter(x => x.r).sort((a, b) => b.r - a.r)};
+  const nts = INTL_NT.list;
+  return `<header class="pl-hero intl-hero"><div><h1 class="page">International</h1><p class="sub">National teams, the big tournaments and who won them.</p></div>
+      <div class="pl-stats"><span><b>${nts.length}</b><small>national teams</small></span><span><b>${champs.length}</b><small>tournaments won</small></span>${nextT ? `<span><b>${days === 0 ? "Today" : days + "d"}</b><small>to ${esc(nextT.n)}</small></span>` : ""}</div></header>
+    ${nextT ? `<div class="card intl-next"><span class="intl-ic">🌍</span><div><small>Next up</small><b>${esc(nextT.n)}</b><em>${nextT.x.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})}${days === 0 ? " · kicks off today in-game" : ` · in ${days} day${days === 1 ? "" : "s"} in-game`}</em></div><a class="btn sm" href="#/nations">National teams</a></div>` : ""}
+    <h2 class="sec">Tournament winners</h2>
+    ${champs.length ? `<div class="intl-champs">${champs.map(x => `<article class="card intl-ch"><span class="intl-flag">${flagImg(x.club)}</span><div><small>${esc(x.season || "")}</small><b>${esc(String(x.text).split(" · ")[0])}</b><span>${esc(x.club || "")}${String(x.text).includes(" · ") ? " · " + esc(String(x.text).split(" · ").slice(1).join(" · ")) : ""}</span></div></article>`).join("")}</div>` : `<div class="empty card">No international tournaments recorded yet.</div>`}
+    ${awards.length ? `<h2 class="sec">Tournament awards</h2><ul class="intl-aw">${awards.map(x => `<li><span>🏅</span><b>${esc(x.who || "")}</b><small>${esc(x.text)}${x.season ? " · " + esc(x.season) : ""}</small></li>`).join("")}</ul>` : ""}
+    <h2 class="sec">Strongest national teams</h2><p class="hint">Ranked by the rating of each country's best XI from its called-up players.</p>
+    <ol class="intl-nt">${nts.slice(0, 16).map((x, i) => `<li><a href="#/nations/${encodeURIComponent(x.k)}"><span class="intl-rk">${i + 1}</span><span class="intl-flag sm">${flagImg(x.k)}</span><b>${esc(x.k)}</b><small>${x.mgr ? esc(x.mgr) : "No manager"} · ${x.n} called up</small><em>${x.r.toFixed(1)}</em></a></li>`).join("")}</ol>
+    <p class="intl-more"><a class="opt" href="#/nations">All national teams</a> <a class="opt" href="#/tots" data-tk-go="tott">Team of the Tournament</a> <a class="opt" href="#/trophies">All trophies</a></p>`;
+};
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-tk-go]"); if (a) TOT.kind = a.dataset.tkGo; });
 const JUMPS = [["wc", "FIFA World Cup", "11 Jun"], ["euro", "UEFA Euro", "12 Jun"], ["copa", "Copa América", "20 Jun"], ["gold", "CONCACAF Gold Cup", "16 Jun"],
   ["nations", "Nations League Finals", "4 Jun"], ["cwc", "FIFA Club World Cup", "15 Jun"], ["afcon", "Africa Cup of Nations", "13 Jan"], ["asian", "AFC Asian Cup", "12 Jan"]];
 function jumpHtml() {
