@@ -3062,5 +3062,25 @@
     "Group winners and runners-up make the Round of 32. Best third-placed teams only fill places that are left, which a 64-team World Cup never has, so no runner-up can be knocked out by a weaker third"
    ]
   ]
+ },
+ {
+  "v": "15.15.8",
+  "title": "World Cup match centre",
+  "items": [
+   [
+    "new",
+    "Click any played World Cup game (fixtures, results or the bracket) for the match centre: score, goal timeline with assists, player of the match, match stats, pre-match odds, both teams' form and lineups"
+   ]
+  ]
+ },
+ {
+  "v": "15.15.9",
+  "title": "Goalkeepers stop scoring",
+  "items": [
+   [
+    "fix",
+    "A nation whose only called-up OC is a goalkeeper no longer has him score every goal; an NPC team-mate gets them instead. Fixed John's World Cup goals for Australia"
+   ]
+  ]
  }
 ]
