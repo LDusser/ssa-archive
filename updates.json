@@ -2834,5 +2834,33 @@
     "You can now run training sessions for clubs you've claimed or that one of your managers runs, on the Development page: pick the club, the focus and the intensity, choose who trains, and the results appear on the same page. Same rules as /train: each player once every 20 hours"
    ]
   ]
+ },
+ {
+  "v": "15.14.0",
+  "title": "International tab and Tournament mode",
+  "items": [
+   [
+    "new",
+    "International has its own tab next to Competitions, with National teams, Team of the Tournament and an overview of past tournament winners, awards and the strongest national teams"
+   ],
+   [
+    "new",
+    "Tournament mode: staff can switch the site into World Cup, EURO or Asian Cup mode. The site takes on the tournament's colours, Home gets a banner, and the International tab becomes the tournament hub with groups, matches, the knockout bracket, a Golden Boot and assists race, and the draw and sims run right from the page"
+   ],
+   [
+    "improved",
+    "Tournament goals for SSA national teams are now credited to their called-up OCs, so every match shows who scored"
+   ]
+  ]
+ },
+ {
+  "v": "15.14.1",
+  "title": "National teams, redone",
+  "items": [
+   [
+    "improved",
+    "The National teams page has a new look: a ranked list of nations you can search, a big header in each country's colours with its rating, squad size and best player, the squad grouped by position with pictures, and their results at the current tournament"
+   ]
+  ]
  }
 ]
