@@ -3308,5 +3308,19 @@
     "Every national team page now ranks its OCs by how they played at the tournament: apps, goals, assists, clean sheets, a grade, an average rating and the rating change they get at the summer development"
    ]
   ]
+ },
+ {
+  "v": "15.18.3",
+  "title": "Start the next season from the website",
+  "items": [
+   [
+    "new",
+    "Staff: the Simulation tab can now start the next season, like /season advance. It sims the rest of the league, archives and resets the tables, moves to the new kickoff, runs the summer development (including World Cup form) and adds a history book page. Preview who goes up and down first, confirm, and undo it if needed"
+   ],
+   [
+    "new",
+    "Ballon d'Or ceremony reveals now go to #media as embeds with a picture card"
+   ]
+  ]
  }
 ]
