@@ -3360,5 +3360,19 @@
     "The offer box on a player's page can now send a loan offer: pick until which season, a loan fee, an optional buy option (or obligation) and a note. It goes to #transfer-window like any deal, for his club, the player and your club to accept"
    ]
   ]
+ },
+ {
+  "v": "15.19.3",
+  "title": "Fixes: offers and player edits",
+  "items": [
+   [
+    "fix",
+    "The offer box no longer gets stuck when the fee isn't a round number, so loan and transfer offers send again"
+   ],
+   [
+    "fix",
+    "Editing a player's details, attributes or OVR mode saves again"
+   ]
+  ]
  }
 ]
