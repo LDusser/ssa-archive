@@ -933,7 +933,6 @@ function clubExtra(c, squad) {
   return {tiles: `<div class="pf-tiles">${pos ? tile("League", `${pos}${["st", "nd", "rd"][pos - 1] || "th"}`, `${row.PTS} pts · ${row.W}-${row.D}-${row.L} · GD ${row.GD > 0 ? "+" : ""}${row.GD}`) : tile("League", esc(c.league || "–"))}
     ${tile("Form (last 5)", last.length ? `${pts} pts` : "–", last.length ? last.slice(0, 5).map(x => x.res).join(" ") : "no games yet")}
     ${tile("All games on record", T.P, T.P ? `${T.W}-${T.D}-${T.L} · ${T.GF} scored, ${T.GA} conceded` : "")}${tile("Clean sheets", T.CS, T.P ? `${Math.round(T.CS / T.P * 100)}% of games` : "")}
-    ${tile("Squad", `${squad.length} players`, `avg rating ${squad.length ? Math.round(squad.reduce((t, p) => t + (p.ovr || 0), 0) / squad.length) : "–"} · avg age ${avgAge ? avgAge.toFixed(1) : "–"}`)}${tile("Squad value", money(val), c.budget ? `${money(c.budget)} to spend` : "")}
     ${tile("Fitness", inj.length ? `${inj.length} unavailable` : "All fit", inj.slice(0, 3).map(p => p.name.split(" ").slice(-1)[0]).join(", "))}</div>`,
     form: `  <div class="card"><h3>Form <small class="mute">newest first · RP'd and simmed games</small></h3>
     ${last.length ? `<div class="form-row">${last.map(chip).join("")}</div>

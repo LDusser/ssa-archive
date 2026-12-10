@@ -3440,5 +3440,19 @@
     "A club's manager or staff can extend or re-sign a contract from his page or the Transfers list"
    ]
   ]
+ },
+ {
+  "v": "15.22.0",
+  "title": "New club pages",
+  "items": [
+   [
+    "new",
+    "Club pages have a new header in the club's colours: crest, league position, manager and who runs the club, plus squad rating, squad value and trophies"
+   ],
+   [
+    "new",
+    "Everything is split into tabs: Overview (form, best players, lineup), Squad (grouped by position, with players out on loan), Matches, Transfers (spending, moves and contracts running out), Honours and Club & kits"
+   ]
+  ]
  }
 ]
