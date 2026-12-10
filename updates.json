@@ -3052,5 +3052,15 @@
     "🥇 Won the group, ✅ Through and ❌ Out tags once it's settled for certain"
    ]
   ]
+ },
+ {
+  "v": "15.15.7",
+  "title": "World Cup: top two go through",
+  "items": [
+   [
+    "change",
+    "Group winners and runners-up make the Round of 32. Best third-placed teams only fill places that are left, which a 64-team World Cup never has, so no runner-up can be knocked out by a weaker third"
+   ]
+  ]
  }
 ]
