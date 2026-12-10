@@ -64,13 +64,17 @@ function natHtml(text, mode = SET.nat || "name", max = 3) {
   return `<span class="nat" title="${esc(ns.map(natName).join(" / "))}">${ns.slice(0, max).map(n => { const v = NATS[natKey(n)], lab = mode === "code" ? (v ? v[1] : natName(n).slice(0, 3).toUpperCase()) : mode === "flag" ? "" : natName(n);
     return `<span class="nat1">${flagImg(n)}${lab ? `<span>${esc(lab)}</span>` : ""}</span>`; }).join("")}${ns.length > max ? `<span class="mute">+${ns.length - max}</span>` : ""}</span>`;
 }
+// whose OC this is: the owner's Discord name, or NPC / unclaimed
+const ownerOf = p => { const u = p && p.o && (D.users || {})[p.o]; return u ? {name: u.name, avatar: u.avatar || ""} : p && p.o ? {name: "Unknown owner", avatar: ""} : null; };
+const ownerTxt = p => { const o = ownerOf(p); return o ? o.name : p && p.npc ? "NPC" : "Unclaimed"; };
+const ownerChip = (p, cls = "own-chip") => { const o = ownerOf(p); return `<span class="${cls}${o ? "" : " none"}" title="${o ? "Owned by " + esc(o.name) : esc(ownerTxt(p))}">${o && o.avatar ? `<img src="${esc(o.avatar)}" alt="" loading="lazy">` : `<i aria-hidden="true">👤</i>`}<span>${esc(ownerTxt(p))}</span></span>`; };
 function sticker(p) {
   const ini = (p.name || "?").replace(/["“”].*?["“”]/g, " ").split(/\s+/).filter(w => /^[A-Za-zÀ-ÿ]/.test(w)).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const t = p.ovr >= 90 ? "t-gold" : p.ovr >= 80 ? "t-silver" : "t-bronze";
   const u_ = typeof me === "function" ? me() : null, mine_ = u_ && p.o && p.o === u_.id;
   return `<a class="stk ${t}${mine_ ? " mine" : ""}" style="--clubc:${clubColor(p.club)}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}"><div class="stk-in">
     <div class="stk-face${p.img ? " has-img" : ""}" style="--club:${clubColor(p.club)}${p.img ? `;background-image:url('${esc(p.img)}')` : ""}"><span class="stk-ovr">${p.ovr ?? "–"}<small>${esc(p.pos || "")}</small></span>${p.img ? "" : `<span class="stk-ini">${esc(ini)}</span>`}<span class="stk-nat">${natHtml(p.nation, SET.nat === "flag" ? "flag" : "code", 2)}</span></div>
-    <div class="stk-name">${esc(p.name)}</div><div class="stk-club">${esc(p.club || "Free Agent")}</div></div></a>`;
+    <div class="stk-name">${esc(p.name)}</div><div class="stk-club">${esc(p.club || "Free Agent")}</div><div class="stk-own">${esc(ownerTxt(p))}</div></div></a>`;
 }
 // Players page card: full portrait, rating and position, club and nation
 function pcard(p) {
@@ -79,7 +83,7 @@ function pcard(p) {
   return `<a class="plc plc-${t}${mine_ ? " mine" : ""}${p.retired ? " ret" : ""}" style="--clubc:${clubColor(p.club)}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}">
     <span class="plc-art${p.img ? "" : " none"}"${p.img ? ` style="background-image:url('${esc(p.img)}')"` : ""}>${p.img ? "" : `<span class="plc-ini">${esc(ini)}</span>${fa ? "" : `<span class="plc-wm">${crest(p.club)}</span>`}`}</span>
     <span class="plc-top"><span class="plc-ovr"><b>${p.ovr ?? "–"}</b><small>${esc(p.pos || "")}</small></span><span class="plc-nat">${natSplit(p.nation).slice(0, 2).map(n => flagImg(n)).join("")}</span></span>
-    <span class="plc-foot">${mine_ ? `<span class="plc-tag you">Yours</span>` : p.retired ? `<span class="plc-tag">Retired</span>` : p.for_sale ? `<span class="plc-tag sale">For sale</span>` : ""}<b>${esc(p.name)}</b><span class="plc-club">${fa ? "🆓" : crest(p.club)}<span>${esc(p.club || "Free Agent")}</span></span></span></a>`;
+    <span class="plc-foot">${mine_ ? `<span class="plc-tag you">Yours</span>` : p.retired ? `<span class="plc-tag">Retired</span>` : p.for_sale ? `<span class="plc-tag sale">For sale</span>` : ""}<b>${esc(p.name)}</b><span class="plc-club">${fa ? "🆓" : crest(p.club)}<span>${esc(p.club || "Free Agent")}</span></span>${ownerChip(p, "plc-own")}</span></a>`;
 }
 // title odds: play out the rest of the season 5,000 times from points per game and goal difference per game
 const _odds = {};
@@ -136,7 +140,7 @@ function md(t) {
 function playerTable(list, opts = {}) {
   const cols = opts.cols || ["ovr", "name", "pos", "club", "nation", "age", "value"];
   const H = {ovr: ["OVR", "n"], name: ["Player", ""], pos: ["Pos", ""], club: ["Club", ""], nation: ["Nation", ""], age: ["Age", "n"], value: ["Value", "n"]};
-  const cell = (p, c) => c === "ovr" ? `<td>${ovr(p.ovr)}</td>` : c === "name" ? `<td>${pLink(p.name)} ${hpTag(p, true)}${p.retired ? ' <span class="tag">retired</span>' : ""}${p.for_sale ? ' <span class="tag red">for sale</span>' : ""}</td>`
+  const cell = (p, c) => c === "ovr" ? `<td>${ovr(p.ovr)}</td>` : c === "name" ? `<td>${pLink(p.name)} <small class="own-mini">${esc(ownerTxt(p))}</small> ${hpTag(p, true)}${p.retired ? ' <span class="tag">retired</span>' : ""}${p.for_sale ? ' <span class="tag red">for sale</span>' : ""}</td>`
     : c === "pos" ? `<td class="mono">${esc(p.pos || "")}</td>` : c === "club" ? `<td>${cLink(p.club)}</td>` : c === "nation" ? `<td>${natHtml(p.nation)}</td>`
     : c === "age" ? `<td class="n">${p.age ?? "—"}</td>` : `<td class="n">${money(p.value)}</td>`;
   return `<div class="scroll"><table class="tbl"><thead><tr>${cols.map(c => `<th class="${H[c][1]} ${opts.sortable ? "sort" : ""} ${opts.sortKey === c ? "sorted" : ""}" data-k="${c}">${H[c][0]}</th>`).join("")}</tr></thead>
@@ -1284,6 +1288,7 @@ V.player = (id) => {
     <div class="pp-id">
       <p class="pp-kick">${p.club && p.club !== "Free Agent" ? `${crest(p.club)} ${cLink(p.club)}` : "Free agent"}${p.num ? ` <span class="pp-num">#${p.num}</span>` : ""}</p>${p.loan && typeof p.loan === "object" ? `<p class="pp-loan">🔁 On loan from ${crest(p.loan.from)} ${cLink(p.loan.from)} until <b>${esc(loanUntil(p.loan))}</b>${p.loan.buy ? ` · ${p.loan.mandatory ? "must be bought" : "option to buy"} for ${money(p.loan.buy)}` : ""} ${loanRecallBtn(p)}</p>` : p.loan ? `<p class="pp-loan">🔁 On loan</p>` : ""}
       <h1>${esc(p.name)}</h1>
+      <p class="pp-owner">${ownerOf(p) ? "OC of " : ""}${ownerChip(p)}</p>
       <p class="pp-pos"><b>${esc(nv && v_.pos ? v_.pos : p.pos || "")}</b>${(p.alt || []).length ? ` <span>also ${(p.alt || []).map(esc).join(", ")}</span>` : ""}</p>
       <div class="pp-facts">${fact("Nation", p.nation ? natHtml(p.nation, "name", 3) : "")}${fact("Age", p.age ? p.age : "")}${fact("Height", esc(p.height || ""))}${fact("Foot", esc(p.foot || ""))}${fact("Regen of", p.regen ? esc(p.regen) : "")}</div>
       <div class="pp-tags">${hpTag(p)}${devTag}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}</div>

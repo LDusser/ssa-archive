@@ -4580,3 +4580,16 @@ html:root .tm-tabs a.tm-tab-out{margin-left:auto}
 
 .of-kind{display:inline-flex}.of-kind label{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;cursor:pointer;font-weight:700}.of-kind label:has(input:checked){background:var(--blue,#2f6fe4);color:#fff}.of-kind input{position:absolute;opacity:0}
 .of-loan,.of-buy{display:flex;flex-direction:column;gap:12px}.of-loan[hidden],.of-buy[hidden]{display:none}
+
+/* OC owner, shown everywhere a character appears */
+.own-chip,.plc-own{display:inline-flex;align-items:center;gap:6px;min-width:0;font-weight:600}
+.own-chip img,.plc-own img{width:20px;height:20px;border-radius:50%;object-fit:cover;flex:0 0 20px}
+.own-chip i,.plc-own i{font-style:normal;font-size:13px}
+.own-chip.none,.plc-own.none{opacity:.65;font-weight:500}
+.pp-owner{margin:2px 0 6px;font-size:14px;color:var(--mute,#9aa3c7);display:flex;align-items:center;gap:6px}
+.pp-owner .own-chip{color:var(--ink,#fff)}
+.plc-own{font-size:11.5px;color:rgba(255,255,255,.85);text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.plc-own img{width:14px;height:14px;flex-basis:14px}
+.plc-own span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stk-own{font-size:10.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.own-mini{font-size:11px;opacity:.65;font-weight:500;margin-left:2px;white-space:nowrap}
