@@ -3962,13 +3962,42 @@ V.sim = (id, mode) => {
           <div class="sim-holds">${SIMH.pairs.map((p, i) => `<div class="sim-fx">${sel(i, 0, "Home team")}<b>v</b>${sel(i, 1, "Away team")}${SIMH.pairs.length > 1 ? `<button class="opt sm" type="button" data-holddel="${i}">✕</button>` : ""}</div>`).join("")}</div>
           <p class="sim-btns"><button class="opt" type="button" id="hold-add"${SIMH.pairs.length * 2 + 2 > T.length || SIMH.pairs.length >= 12 ? " disabled" : ""}>+ Hold back another match</button> <button class="btn" id="sim-hold">Sim the rest</button></p>`; })()}
       ${heldHtml(gw)}
-      ${(D.sim_undo || []).length ? `<h3>Undo a sim</h3><p class="hint">Puts the tables, player stats, Results, the date and ages back to how they were before the last season or held-match sim. Only the most recent one can be undone; after that, the one before it moves up.</p>
+      ${jumpHtml()}
+      ${(D.sim_undo || []).length ? `<h3>Undo a sim</h3><p class="hint">Puts the tables, player stats, Results, the date and ages back to how they were before the last season sim, held-match sim or time jump (a time jump also puts every player's ratings back). Only the most recent one can be undone; after that, the one before it moves up.</p>
         <div class="undo-row"><span><b>${esc(D.sim_undo[0].label)}</b><small>${new Date(D.sim_undo[0].t * 1000).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"})}${D.sim_undo[0].by ? " · by " + esc(D.sim_undo[0].by) : ""}</small></span><button class="opt" id="sim-undo" data-id="${esc(D.sim_undo[0].id)}">↶ Undo this sim</button></div>
         ${D.sim_undo.length > 1 ? `<p class="hint">Earlier: ${D.sim_undo.slice(1).map(x => esc(x.label)).join(" · ")}</p>` : ""}` : ""}</div>` : ""}
     <h2 class="sec">Latest matches</h2>
     <div class="sim-grid">${all.slice(0, 30).map(card).join("") || `<div class="empty">No matches yet.</div>`}</div>
     <p><a href="#/results">All results</a> · <a href="#/leagues">League tables</a> · <a href="#/stats">Stats</a></p>`;
 };
+const JUMPS = [["wc", "FIFA World Cup", "11 Jun"], ["euro", "UEFA Euro", "12 Jun"], ["copa", "Copa América", "20 Jun"], ["gold", "CONCACAF Gold Cup", "16 Jun"],
+  ["nations", "Nations League Finals", "4 Jun"], ["cwc", "FIFA Club World Cup", "15 Jun"], ["afcon", "Africa Cup of Nations", "13 Jan"], ["asian", "AFC Asian Cup", "12 Jan"]];
+function jumpHtml() {
+  const P = D.jump_prev, gd = D.game_date ? new Date(D.game_date + "T12:00:00") : null, used = Math.round((D.prog_frac || 0) * 100);
+  const row = r => `<li><b>${esc(r.name)}</b><small>${esc(r.club || "")} · ${esc(r.pos || "")}${r.age0 != null ? ` · ${r.age0}${r.age1 !== r.age0 ? "➜" + r.age1 : ""}` : ""}</small><em class="${r.ovr1 > r.ovr0 ? "up" : "down"}">${r.ovr0} ➜ ${r.ovr1}</em></li>`;
+  return `<h3>Jump ahead in time</h3><p class="hint">Moves the in-game date forward to an international tournament (or any date). Players age on their birthdays and grow or decline for just that part of the year, by age, potential and development curve. The rest of the year is applied when the next season starts, so nothing counts twice. Today in-game: <b>${gd ? gd.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"}) : "not set"}</b>${used ? ` · ${used}% of this year's development already applied` : ""}.</p>
+    <p class="sim-season"><select id="jump-key">${JUMPS.map(([k, n, dt]) => `<option value="${k}"${P && P.key === k && !P.md ? " selected" : ""}>${esc(n)} (${dt})</option>`).join("")}<option value="date"${P && P.md ? " selected" : ""}>A date I pick</option></select>
+      <input type="date" id="jump-date"${P && P.md ? "" : " hidden"}> <button class="opt" type="button" id="jump-prev">Preview</button> <span class="status" id="jump-st"></span></p>
+    ${P ? `<div class="jump-prev card"><header><div><h4>⏩ ${esc(P.name)}</h4><small>${P.days} days pass · ${Math.round(P.frac * 100)}% of a year's development · ${P.birthdays} birthdays · ${P.ups.length} improve · ${P.downs.length} decline</small></div>
+        <button class="btn" type="button" id="jump-go" data-seed="${P.seed}">Confirm the jump</button></header>
+      <div class="jump-cols"><div><h5>📈 Improved</h5><ul>${P.ups.slice(0, 40).map(row).join("") || `<li class="hint">Nobody, it's a short gap.</li>`}</ul></div>
+        <div><h5>📉 Declined</h5><ul>${P.downs.slice(0, 40).map(row).join("") || `<li class="hint">Nobody.</li>`}</ul></div></div>
+      <p class="hint">This is exactly what will happen if you confirm now. You can undo it below afterwards.</p></div>` : ""}`;
+}
+function bindJump() {
+  const k = $("#jump-key"); if (!k) return; const dt = $("#jump-date");
+  k.onchange = () => { dt.hidden = k.value !== "date"; };
+  const md = () => { if (k.value !== "date") return ""; const v = dt.value; return v ? v.slice(5) : null; };
+  $("#jump-prev").onclick = async () => { const m = md(), st = $("#jump-st"); if (m === null) { st.textContent = "Pick a date first."; return; }
+    const b = $("#jump-prev"); b.disabled = true; st.textContent = "Working it out…";
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "jump", label: "Time jump preview", changes: {_sim: {type: "jump_preview", key: k.value === "date" ? "date" : k.value, md: m}}})});
+      st.textContent = "The preview shows up here in a minute or two."; simWatch(st); } catch (e) { st.textContent = e.message; b.disabled = false; } };
+  const go = $("#jump-go"); if (go) go.onclick = async () => { const P = D.jump_prev;
+    if (!confirm(`Jump to ${P.name}? ${P.ups.length} players improve and ${P.downs.length} decline. You can undo it afterwards.`)) return;
+    go.disabled = true;
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "jump", label: ("Jump to " + P.name).slice(0, 110), changes: {_sim: {type: "jump", key: P.key, md: P.md || "", seed: P.seed}}})});
+      alertBox("Sent. The jump is being applied; the page updates in a minute or two."); simWatch($("#jump-st")); } catch (e) { alertBox(e.message); go.disabled = false; } };
+}
 async function simWatch(st) {   // keep checking for the new matches, then refresh the page
   SIMWAIT = Date.now(); const h0 = D.hash;
   for (let i = 0; i < 24; i++) {
@@ -4007,6 +4036,7 @@ function bindSim() {
         SIMF = P.map(([h, a]) => ({home: h, away: a, comp: L, stage: `Matchday ${gw1}`})); SIMH = {lg: L, pairs: [["", ""]]};
         alertBox(`Sent. Every other ${L} game is being simmed. ${list} ${P.length > 1 ? "are" : "is"} waiting in Play matches: set the line-ups and press Play when you're ready.`); route(); simWatch($("#sim-st")); }
       catch (e) { alertBox(e.message); b.disabled = false; } }; }
+  bindJump();
   const un = $("#sim-undo"); if (un) un.onclick = async () => {
     if (!confirm(`Undo "${D.sim_undo[0].label}"? The tables, player stats, Results, the date and ages go back to how they were before it.`)) return;
     un.disabled = true;
