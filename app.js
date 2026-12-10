@@ -4209,7 +4209,26 @@ function tmStaff(key, T) {
         <p class="hint">Every SSA national team with a squad qualifies unless it's ticked here. Real nations fill the rest, always rated below the SSA teams, so the story stays with the OCs.</p></section>
     </div></details>`;
 }
-function tmBracket(key, T) {
+function tmBracket(key, T) {      // the classic two-sided bracket: halves meet in the middle, trophy in the centre
+  if (!T.ko || !T.ko.length) return `<div class="empty card">The knockouts start after the third group matchday.</div>`;
+  const R = T.rounds || [], nR = R.length, th = TM[key] || {}, N0 = T.ko[0].length;
+  const short = r => r.replace("Round of ", "R").replace("Quarter-Final", "Quarters").replace("Semi-Final", "Semis");
+  const ties = i => T.ko[i] || Array.from({length: Math.max(1, N0 >> i)}, () => ({}));
+  const tie = t => { const done = "w" in t, ix = done ? (T.results || []).findIndex(r => !r.group && r.a === t.a && r.b === t.b) : -1, odds = !done && t.a && t.b ? tmAdv(T, t.a, t.b) : null;
+    const row = (n, k) => { if (!n) return `<div class="b2-r tbd"><span class="b2-fl"></span><span class="b2-n">TBD</span><b></b></div>`;
+      return `<div class="b2-r${done ? (t.w === n ? " win" : " out") : ""}${T.champion === n ? " champ" : ""}"><span class="b2-fl">${flagImg(n)}</span><span class="b2-n${tmNpc(n)}" title="${esc(n)}">${esc(n)}</span><b class="${odds ? "odd" + (odds[k] >= 0.5 ? " fav" : "") : ""}">${done ? (k ? t.gb : t.ga) : odds ? Math.round(odds[k] * 100) + "%" : ""}</b></div>`; };
+    return `<div class="b2-t${done ? " done tmm-go" : t.a ? " open" : " tbd"}"${ix >= 0 ? ` data-tmm="${ix}" role="button" tabindex="0" title="Match centre"` : ""}>${row(t.a, 0)}${row(t.b, 1)}${t.note ? `<small>${esc(t.note.replace(/^aet$/, "aet").replace(" pens", " pens"))}</small>` : ""}</div>`; };
+  const col = (i, side) => { const L = ties(i), h = Math.ceil(L.length / 2), part = side === "l" ? L.slice(0, h) : L.slice(h); return `<div class="b2-col"><h5>${esc(short(R[i] || ""))}</h5><div class="b2-ties">${part.map(tie).join("")}</div></div>`; };
+  const left = [], right = []; for (let i = 0; i < nR - 1; i++) { left.push(col(i, "l")); right.unshift(col(i, "r")); }
+  const fin = ties(nR - 1)[0] || {};
+  return `<section class="kt-wrap b2-wrap" data-th="${key}"><div class="kt-top"><span class="kt-logo">${th.logo ? `<img src="${th.logo}" alt="" style="width:44px">` : th.ic || "🏆"}</span><div><small>${esc(T.name)}${T.edition ? " " + esc(T.edition) : ""}</small><h2>Knockouts</h2></div>
+      ${T.champion ? `<div class="kt-winner">${flagImg(T.champion)}<div><small>🏆 Champions</small><b>${esc(T.champion)}</b></div></div>` : ""}</div>
+    <div class="b2-scroll"><div class="b2" style="--n:${nR - 1}"><div class="b2-side">${left.join("")}</div>
+      <div class="b2-mid">${th.trophy ? `<img class="b2-trophy${T.champion ? " won" : ""}" src="${th.trophy}" alt="Trophy">` : `<span class="b2-trophy em">🏆</span>`}<h5>Final</h5>${tie(fin)}
+        ${T.champion ? `<div class="b2-champ"><small>Champions</small><span>${flagImg(T.champion)}</span><b>${esc(T.champion)}</b></div>` : `<p class="b2-date">${esc(R[nR - 1] || "Final")}</p>`}</div>
+      <div class="b2-side r">${right.join("")}</div></div></div></section>`;
+}
+function tmBracketOld(key, T) {
   if (!T.ko || !T.ko.length) return `<div class="empty card">The knockouts start after the third group matchday.</div>`;
   const tie = (t, final) => { const done = "w" in t, crowned = final && T.champion && t.w === T.champion;
     const row = n => `<div class="kt-r${done ? (t.w === n ? " win" : " out") : ""}${T.champion === n ? " champ" : ""}"><span class="tm-kflag">${flagImg(n)}</span><span class="kt-n" title="${esc(n)}"><a class="${T.teams[n] && T.teams[n].ssa ? "" : "tm-npc"}" href="#/nations/${encodeURIComponent(n)}">${esc(n)}</a></span>${done ? `<b class="kt-agg">${n === t.a ? t.ga : t.gb}</b>` : t.a && t.b && T.teams[t.a] && T.teams[t.b] ? (() => { const p = tmAdv(T, t.a, t.b)[n === t.a ? 0 : 1]; return `<b class="kt-agg kt-odd${p >= 0.5 ? " fav" : ""}" title="Chance to go through">${Math.round(p * 100)}%</b>`; })() : `<b class="kt-agg">–</b>`}</div>`;

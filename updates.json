@@ -3226,5 +3226,29 @@
     "The champions get a gold banner with the World Cup trophy, their final, their road to the title and the award winners; the trophy also sits on top of the bracket"
    ]
   ]
+ },
+ {
+  "v": "15.17.6",
+  "title": "Tournament recaps in #media",
+  "items": [
+   [
+    "new",
+    "When a national tournament goes into the record books, #media gets a three-part recap with picture cards: the champions and their road, the story of the tournament, and the award winners. It shows up in News too"
+   ]
+  ]
+ },
+ {
+  "v": "15.17.7",
+  "title": "A proper World Cup bracket",
+  "items": [
+   [
+    "change",
+    "The knockout bracket is two-sided like the real thing: each half works towards the middle, with the Final and the trophy in the centre. Open ties show the odds, played ones open the match centre"
+   ],
+   [
+    "change",
+    "The tournament tab bar wraps instead of cutting tabs off"
+   ]
+  ]
  }
 ]
