@@ -4556,23 +4556,46 @@ function tmSquads(key, T) {
 }
 // Team of the Tournament for an international tournament: national rating, goals, assists and how far the team got
 function tmTott(T) {
-  const reach = {}; T.teams && Object.keys(T.teams).forEach(n => reach[n] = 0);
+  const reach = {}; Object.keys(T.teams || {}).forEach(n => reach[n] = 0);
   (T.ko || []).forEach((rnd, i) => rnd.forEach(t => { reach[t.a] = Math.max(reach[t.a] || 0, i + 1); reach[t.b] = Math.max(reach[t.b] || 0, i + 1); }));
-  if (T.champion) reach[T.champion] = (T.rounds || []).length + 1;
-  const G = {}, A = {}; (T.results || []).forEach(r => (r.sc || []).forEach(([t, s_, a]) => { if (s_) G[s_] = (G[s_] || 0) + 1; if (a) A[a] = (A[a] || 0) + 1; }));
+  if (T.champion) reach[T.champion] = (T.ko || []).length + 1;
+  const G = {}, A = {}, GP = {}, CS = {};
+  (T.results || []).forEach(r => { [r.a, r.b].forEach(t => GP[t] = (GP[t] || 0) + 1); if (!r.gb) CS[r.a] = (CS[r.a] || 0) + 1; if (!r.ga) CS[r.b] = (CS[r.b] || 0) + 1;
+    (r.sc || []).forEach(([t, s_, a]) => { if (s_) G[s_ + "|" + t] = (G[s_ + "|" + t] || 0) + 1; if (a) A[a + "|" + t] = (A[a + "|" + t] || 0) + 1; }); });
   const pool = [];
-  Object.keys(T.teams || {}).filter(n => T.teams[n].ssa && D.nations[n]).forEach(n => (D.nations[n].squad || []).forEach(r => { const p0 = findP(r.name); if (!p0 || p0.retired) return; const p = ntView(p0);
-    const pos = String((p0.nt || {}).pos || r.pos || p.pos || "").split(/[\/,]/)[0].trim().toUpperCase();
-    pool.push({p, n, pos, line: irkLine(pos), sc: p.ovr * 0.6 + (G[p.name] || 0) * 3 + (A[p.name] || 0) * 2 + (reach[n] || 0) * 2.2, g: G[p.name] || 0, a: A[p.name] || 0}); }));
+  Object.keys(T.teams || {}).filter(n => T.teams[n].ssa && D.nations[n]).forEach(n => { const starters = new Set(tmXi(T, n).filter(x => x.p).map(x => x.p.name));
+    tmSquadOf(T, n).forEach(p => { const pos = String((p.nt || {}).pos || p.pos || "").split(/[\/,]/)[0].trim().toUpperCase(), line = irkLine(pos), k = p.name + "|" + n, g = G[k] || 0, a = A[k] || 0, st = starters.has(p.name);
+      let sc = g * 3 + a * 2 + (reach[n] || 0) * 2.2 + p.ovr * 0.25 + (line === "GK" ? (CS[n] || 0) * 2.5 : line === "DEF" ? (CS[n] || 0) * 1.5 : 0);
+      if (!st && !g && !a) sc *= 0.5;
+      pool.push({p, n, pos, line, sc, g, a, st, ball: g * 3 + a * 2 + (reach[n] || 0) * 1.5, cs: CS[n] || 0, gp: st ? GP[n] || 0 : 0}); }); });
   if (!pool.length) return `<div class="empty card">No SSA national teams in this tournament.</div>`;
   const take = (line, k, prefer) => { const L = pool.filter(x => x.line === line && !x.used).sort((a, b) => b.sc - a.sc), out = [];
-    for (const want of prefer) { const i = L.findIndex(x => !x.used && want.includes(x.pos)); if (i >= 0) { L[i].used = true; out.push([prefer.length ? out.length : 0, L[i], want[0]]); } }
+    for (const want of prefer) { const i = L.findIndex(x => !x.used && want.includes(x.pos)); if (i >= 0) { L[i].used = true; out.push([out.length, L[i], want[0]]); } }
     while (out.length < k) { const x = L.find(y => !y.used); if (!x) break; x.used = true; out.push([out.length, x, x.pos]); } return out; };
   const gk = take("GK", 1, [["GK"]]), df = take("DEF", 4, [["LB", "LWB"], ["CB"], ["CB"], ["RB", "RWB"]]), md = take("MID", 3, [["CDM", "CM"], ["CM", "CAM"], ["CAM", "CM"]]), at = take("ATT", 3, [["LW", "LM"], ["ST", "CF"], ["RW", "RM"]]);
   const xi = [...gk, ...df, ...md, ...at], shape = xi.map(x => x[2] === "CF" ? "ST" : x[2]), ps = xi.map(x => x[1].p);
-  const best = pool.slice().sort((a, b) => b.sc - a.sc)[0];
-  return `<div class="tm-tott"><div class="card"><h3><span>Team of the Tournament</span><span class="mono">4-3-3</span></h3>${pitchView(shape, ps, false)}<p class="hint">Picked from SSA national teams: national rating, goals, assists and how far their country went.</p></div>
-    <div class="card"><h3>The XI</h3><ul class="tm-tott-l">${xi.map(([, x, pos]) => `<li><span class="dv-face" style="${x.p.img ? `background-image:url('${esc(x.p.img)}')` : ""}"></span><span class="tm-st"><b><a href="#/player/${encodeURIComponent(x.p.id)}">${esc(x.p.name)}</a>${x === best ? ' <i class="tm-pot">Player of the Tournament</i>' : ""}</b><small>${flagImg(x.n)} ${esc(x.n)} · ${esc(pos)}${x.g || x.a ? ` · ${x.g ? x.g + " G" : ""}${x.g && x.a ? " " : ""}${x.a ? x.a + " A" : ""}` : ""}</small></span><em>${x.p.ovr}</em></li>`).join("")}</ul></div></div>`;
+  const bench = [...take("GK", 1, []), ...take("DEF", 2, []), ...take("MID", 2, []), ...take("ATT", 2, [])];
+  // individual awards (the record books ones once it's saved)
+  const ballL = pool.filter(x => x.g || x.a).sort((a, b) => b.ball - a.ball || b.g - a.g);
+  const bootL = pool.filter(x => x.g).sort((a, b) => b.g - a.g || b.a - a.a);
+  const astL = pool.filter(x => x.a).sort((a, b) => b.a - a.a || b.g - a.g);
+  const glove = pool.filter(x => x.line === "GK").sort((a, b) => b.cs - a.cs || (reach[b.n] || 0) - (reach[a.n] || 0) || b.p.ovr - a.p.ovr)[0];
+  const young = ballL.filter(x => x.p.age && x.p.age <= 21)[0];
+  const rec = T.recorded && T.recorded.awards ? Object.fromEntries(T.recorded.awards.map(a => [a[0].replace(/^.*?(Golden|Best|Silver|Bronze)/, "$1"), a])) : {};
+  const fromRec = (nm, fb) => { const r = rec[nm]; if (!r) return fb; const x = pool.find(y => y.p.name === r[1] && y.n === r[2]); return x || fb; };
+  const award = (ic, nm, x, why, cls = "") => x ? `<div class="tt-aw ${cls}"><span class="tt-ic">${ic}</span><span class="dv-face" style="${x.p.img ? `background-image:url('${esc(x.p.img)}')` : ""}"></span><div><small>${esc(nm)}</small><b><a href="#/player/${encodeURIComponent(x.p.id)}">${esc(x.p.name)}</a></b><span>${flagImg(x.n)} ${esc(x.n)} · ${why}</span></div></div>` : "";
+  const ga = x => [x.g ? `${x.g} goal${x.g > 1 ? "s" : ""}` : "", x.a ? `${x.a} assist${x.a > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ") || "–";
+  const ball = fromRec("Golden Ball", ballL[0]), b2 = ballL.filter(x => x !== ball)[0], b3 = ballL.filter(x => x !== ball && x !== b2)[0];
+  const boot = fromRec("Golden Boot", bootL[0]), s2 = bootL.filter(x => x !== boot)[0], s3 = bootL.filter(x => x !== boot && x !== s2)[0];
+  const gl = fromRec("Golden Glove", glove), yg = fromRec("Best Young Player", young);
+  const awards = `<section class="tt-awards"><header><h2 class="sec">Individual awards</h2><span class="tmst-pill ${T.recorded ? "done" : "live"}">${T.recorded ? "📚 In the record books" : T.champion ? "Final, not saved yet" : "If it ended now"}</span></header>
+    <div class="tt-aw-grid">${award("🥇", "Golden Ball", ball, ga(ball || {}), "gold")}${award("🥈", "Silver Ball", b2, ga(b2 || {}), "silver")}${award("🥉", "Bronze Ball", b3, ga(b3 || {}), "bronze")}
+      ${award("👟", "Golden Boot", boot, `${(boot || {}).g || 0} goals`, "gold")}${award("👟", "Silver Boot", s2, `${(s2 || {}).g || 0} goals`, "silver")}${award("👟", "Bronze Boot", s3, `${(s3 || {}).g || 0} goals`, "bronze")}
+      ${award("🧤", "Golden Glove", gl, `${(gl || {}).cs || 0} clean sheet${(gl || {}).cs === 1 ? "" : "s"}`)}${award("⭐", "Best Young Player", yg, ga(yg || {}))}${award("🎯", "Top Playmaker", astL[0], `${(astL[0] || {}).a || 0} assists`)}</div>
+    <p class="hint">Golden Ball goes on goals, assists and how far their country went; the Golden Glove to the keeper with the most clean sheets; Best Young Player is for OCs aged 21 or under.</p></section>`;
+  const row = ([, x, pos], sub) => `<li class="${sub ? "sub" : ""}"><span class="tt-pos">${esc(pos === "CF" ? "ST" : pos)}</span><span class="dv-face" style="${x.p.img ? `background-image:url('${esc(x.p.img)}')` : ""}"></span><span class="tm-st"><b><a href="#/player/${encodeURIComponent(x.p.id)}">${esc(x.p.name)}</a>${x === ball ? ' <i class="tm-pot">Golden Ball</i>' : ""}</b><small>${flagImg(x.n)} ${esc(x.n)}${x.gp ? ` · ${x.gp} app${x.gp > 1 ? "s" : ""}` : ""}${x.g || x.a ? ` · ${ga(x)}` : ""}${x.line === "GK" || x.line === "DEF" ? ` · ${x.cs} CS` : ""}</small></span><em>${x.p.ovr}</em></li>`;
+  return `${awards}<div class="tm-tott"><div class="card"><h3><span>Team of the Tournament</span><span class="mono">4-3-3</span></h3>${pitchView(shape, ps, false)}<p class="hint">Picked from the tournament squads: goals, assists, clean sheets for keepers and defenders, how far their country went, and a little for rating. Players who didn't start count for less unless they scored or assisted.</p></div>
+    <div class="card"><h3>The XI</h3><ul class="tm-tott-l">${xi.map(x => row(x)).join("")}</ul><h3 style="margin-top:16px">Bench</h3><ul class="tm-tott-l">${bench.map(x => row(x, true)).join("") || `<li class="hint">Not enough players.</li>`}</ul></div></div>`;
 }
 function tmStats(T) {
   const G = {}, A = {};
