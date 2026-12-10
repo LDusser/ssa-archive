@@ -4198,7 +4198,7 @@ async function simWatch(st) {   // keep checking for the new matches, then refre
   SIMWAIT = Date.now(); const h0 = D.hash;
   for (let i = 0; i < 24; i++) {
     await new Promise(r => setTimeout(r, 10000));
-    try { const d = await fetch("data.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.json()); if (d.hash !== h0) { D = d; idx(); SIMWAIT = 0; if (/^#\/(sim|cups|ballon)/.test(location.hash) && !/^#\/sim\/./.test(location.hash) && !document.querySelector("#ut-modal:not([hidden])")) route(); alertBox("New results are in."); return; } } catch (e) {}
+    try { const d = await fetch("data.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.json()); if (d.hash !== h0) { D = d; idx(); SIMWAIT = 0; if (/^#\/(sim|cups|ballon|intl|dev)/.test(location.hash) && !/^#\/sim\/./.test(location.hash) && !document.querySelector("#ut-modal:not([hidden])")) route(); alertBox("New results are in."); return; } } catch (e) {}
   }
   SIMWAIT = 0; if (st && document.body.contains(st)) st.textContent = "Still waiting. Is Kairo online? Check your edits in Settings.";
 }
