@@ -66,6 +66,16 @@ function natHtml(text, mode = SET.nat || "name", max = 3) {
 }
 // whose OC this is: the owner's Discord name, or NPC / unclaimed
 const ownerOf = p => { const u = p && p.o && (D.users || {})[p.o]; return u ? {name: u.name, avatar: u.avatar || ""} : p && p.o ? {name: "Unknown owner", avatar: ""} : null; };
+// every owner gets their own colour, so you can see whose OC is whose at a glance
+const OWN_PAL = ["#e8463c", "#2f80ed", "#f2b705", "#27ae60", "#9b51e0", "#ff7ac6", "#00b8c4", "#f2994a", "#7ed957", "#8d6e63", "#5c6bc0", "#d4e157"];
+let _ownc = null, _owncFor = null;
+const ownerColors = () => {
+  if (_ownc && _owncFor === D.players) return _ownc;
+  const n = {}; D.players.forEach(p => { if (p.o && !p.retired) n[p.o] = (n[p.o] || 0) + 1; });
+  _ownc = {}; Object.keys(n).sort((a, b) => a.localeCompare(b)).forEach((id, i) => _ownc[id] = OWN_PAL[i % OWN_PAL.length]); _owncFor = D.players;
+  return _ownc;
+};
+const ownerColor = p => p && p.o ? ownerColors()[p.o] || "#8a93b8" : "";
 const ownerTxt = p => { const o = ownerOf(p); return o ? o.name : p && p.npc ? "NPC" : "Unclaimed"; };
 const ownerChip = (p, cls = "own-chip") => { const o = ownerOf(p); return `<span class="${cls}${o ? "" : " none"}" title="${o ? "Owned by " + esc(o.name) : esc(ownerTxt(p))}">${o && o.avatar ? `<img src="${esc(o.avatar)}" alt="" loading="lazy">` : `<i aria-hidden="true">👤</i>`}<span>${esc(ownerTxt(p))}</span></span>`; };
 function sticker(p) {
@@ -74,13 +84,14 @@ function sticker(p) {
   const u_ = typeof me === "function" ? me() : null, mine_ = u_ && p.o && p.o === u_.id;
   return `<a class="stk ${t}${mine_ ? " mine" : ""}" style="--clubc:${clubColor(p.club)}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}"><div class="stk-in">
     <div class="stk-face${p.img ? " has-img" : ""}" style="--club:${clubColor(p.club)}${p.img ? `;background-image:url('${esc(p.img)}')` : ""}"><span class="stk-ovr">${p.ovr ?? "–"}<small>${esc(p.pos || "")}</small></span>${p.img ? "" : `<span class="stk-ini">${esc(ini)}</span>`}<span class="stk-nat">${natHtml(p.nation, SET.nat === "flag" ? "flag" : "code", 2)}</span></div>
-    <div class="stk-name">${esc(p.name)}</div><div class="stk-club">${esc(p.club || "Free Agent")}</div><div class="stk-own">${esc(ownerTxt(p))}</div></div></a>`;
+    <div class="stk-name">${esc(p.name)}</div><div class="stk-club">${esc(p.club || "Free Agent")}</div><div class="stk-own"${ownerColor(p) ? ` style="--ownc:${ownerColor(p)}"` : ""}>${esc(ownerTxt(p))}</div></div></a>`;
 }
 // Players page card: full portrait, rating and position, club and nation
 function pcard(p) {
   const ini = (p.name || "?").replace(/["“”].*?["“”]/g, " ").split(/\s+/).filter(w => /^[A-Za-zÀ-ÿ]/.test(w)).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   const t = p.ovr >= 90 ? "gold" : p.ovr >= 80 ? "silver" : "bronze", u_ = me(), mine_ = u_ && p.o && p.o === u_.id, fa = !p.club || p.club === "Free Agent";
-  return `<a class="plc plc-${t}${mine_ ? " mine" : ""}${p.retired ? " ret" : ""}" style="--clubc:${clubColor(p.club)}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}">
+  const oc_ = ownerColor(p);
+  return `<a class="plc plc-${t}${mine_ ? " mine" : ""}${p.retired ? " ret" : ""}${oc_ ? " owned" : ""}" style="--clubc:${clubColor(p.club)}${oc_ ? `;--ownc:${oc_}` : ""}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}">
     <span class="plc-art${p.img ? "" : " none"}"${p.img ? ` style="background-image:url('${esc(p.img)}')"` : ""}>${p.img ? "" : `<span class="plc-ini">${esc(ini)}</span>${fa ? "" : `<span class="plc-wm">${crest(p.club)}</span>`}`}</span>
     <span class="plc-top"><span class="plc-ovr"><b>${p.ovr ?? "–"}</b><small>${esc(p.pos || "")}</small></span><span class="plc-nat">${natSplit(p.nation).slice(0, 2).map(n => flagImg(n)).join("")}</span></span>
     <span class="plc-foot">${mine_ ? `<span class="plc-tag you">Yours</span>` : p.retired ? `<span class="plc-tag">Retired</span>` : p.for_sale ? `<span class="plc-tag sale">For sale</span>` : ""}<b>${esc(p.name)}</b><span class="plc-club">${fa ? "🆓" : crest(p.club)}<span>${esc(p.club || "Free Agent")}</span></span>${ownerChip(p, "plc-own")}</span></a>`;
@@ -140,11 +151,11 @@ function md(t) {
 function playerTable(list, opts = {}) {
   const cols = opts.cols || ["ovr", "name", "pos", "club", "nation", "age", "value"];
   const H = {ovr: ["OVR", "n"], name: ["Player", ""], pos: ["Pos", ""], club: ["Club", ""], nation: ["Nation", ""], age: ["Age", "n"], value: ["Value", "n"]};
-  const cell = (p, c) => c === "ovr" ? `<td>${ovr(p.ovr)}</td>` : c === "name" ? `<td>${pLink(p.name)} <small class="own-mini">${esc(ownerTxt(p))}</small> ${hpTag(p, true)}${p.retired ? ' <span class="tag">retired</span>' : ""}${p.for_sale ? ' <span class="tag red">for sale</span>' : ""}</td>`
+  const cell = (p, c) => c === "ovr" ? `<td>${ovr(p.ovr)}</td>` : c === "name" ? `<td>${pLink(p.name)} <small class="own-mini"${ownerColor(p) ? ` style="--ownc:${ownerColor(p)}"` : ""}>${esc(ownerTxt(p))}</small> ${hpTag(p, true)}${p.retired ? ' <span class="tag">retired</span>' : ""}${p.for_sale ? ' <span class="tag red">for sale</span>' : ""}</td>`
     : c === "pos" ? `<td class="mono">${esc(p.pos || "")}</td>` : c === "club" ? `<td>${cLink(p.club)}</td>` : c === "nation" ? `<td>${natHtml(p.nation)}</td>`
     : c === "age" ? `<td class="n">${p.age ?? "—"}</td>` : `<td class="n">${money(p.value)}</td>`;
   return `<div class="scroll"><table class="tbl"><thead><tr>${cols.map(c => `<th class="${H[c][1]} ${opts.sortable ? "sort" : ""} ${opts.sortKey === c ? "sorted" : ""}" data-k="${c}">${H[c][0]}</th>`).join("")}</tr></thead>
-  <tbody>${list.map(p => `<tr class="${me() && p.o === me().id ? "mine" : ""}">${cols.map(c => cell(p, c)).join("")}</tr>`).join("") || `<tr><td colspan="9" class="empty">Nobody here.</td></tr>`}</tbody></table></div>`;
+  <tbody>${list.map(p => `<tr class="${me() && p.o === me().id ? "mine" : ""}${p.o ? " owned" : ""}"${p.o ? ` style="--ownc:${ownerColor(p)}"` : ""}>${cols.map(c => cell(p, c)).join("")}</tr>`).join("") || `<tr><td colspan="9" class="empty">Nobody here.</td></tr>`}</tbody></table></div>`;
 }
 function leagueTable(rows, compact) {
   const n = rows.length;
@@ -1088,11 +1099,13 @@ V.players = () => {
     <select id="f-pos"><option value="">All positions</option>${POS_ORDER.map(p => `<option ${PS.pos === p ? "selected" : ""}>${p}</option>`).join("")}</select>
     <select id="f-league"><option value="">All leagues</option>${LEAGUES.map(l => `<option ${PS.league === l ? "selected" : ""}>${l}</option>`).join("")}<option value="FA" ${PS.league === "FA" ? "selected" : ""}>Free agents</option></select>
     <select id="f-nation"><option value="">All nations</option>${nations.map(n => `<option ${PS.nation === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
-    <select id="f-own" aria-label="Claimed or unclaimed"><option value="">Claimed and unclaimed</option><option value="un" ${PS.own === "un" ? "selected" : ""}>Unclaimed only</option><option value="cl" ${PS.own === "cl" ? "selected" : ""}>Claimed only</option></select>
+    <select id="f-own" aria-label="Claimed or unclaimed"><option value="">Claimed and unclaimed</option><option value="un" ${PS.own === "un" ? "selected" : ""}>Unclaimed only</option><option value="cl" ${PS.own === "cl" ? "selected" : ""}>Claimed only</option>${Object.keys(ownerColors()).map(id => `<option value="u:${esc(id)}" ${PS.own === "u:" + id ? "selected" : ""}>Only ${esc(((D.users || {})[id] || {}).name || "Unknown owner")}'s</option>`).join("")}</select>
     <select id="f-sort" aria-label="Sort by">${[["ovr", -1, "Highest rated"], ["value", -1, "Most valuable"], ["age", 1, "Youngest"], ["name", 1, "A to Z"]].map(([k, d, l]) => `<option value="${k}|${d}" ${PS.sort === k && PS.dir === d ? "selected" : ""}>${l}</option>`).join("")}</select>
     <label class="pl-ret"><input type="checkbox" id="f-ret" ${PS.ret ? "checked" : ""}> Show retired</label>${isStaff(me()) ? `<a class="btn ap-btn" href="#/addplayer">+ Add player</a>` : ""}
     <span class="seg"><button data-v="album" class="${PS.view === "album" ? "on" : ""}">Album</button><button data-v="cards" class="${PS.view === "cards" ? "on" : ""}">Cards</button><button data-v="table" class="${PS.view === "table" ? "on" : ""}">Table</button></span>
-  </div><div id="plist"></div>`;
+  </div>${(() => { const oc = ownerColors(), n = {}; act.forEach(p => { if (p.o) n[p.o] = (n[p.o] || 0) + 1; });
+    const ids = Object.keys(oc).filter(id => n[id]).sort((a, b) => n[b] - n[a]);
+    return ids.length ? `<div class="own-legend" role="group" aria-label="Filter by owner"><span class="mute">Owners</span>${ids.map(id => { const u = (D.users || {})[id] || {}; return `<button type="button" data-own="u:${esc(id)}" class="${PS.own === "u:" + id ? "on" : ""}" style="--ownc:${oc[id]}">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" loading="lazy">` : ""}<span>${esc(u.name || "Unknown owner")}</span><small>${n[id]}</small></button>`; }).join("")}<button type="button" data-own="un" class="${PS.own === "un" ? "on" : ""} un"><span>Unclaimed</span><small>${act.filter(p => !p.o).length}</small></button></div>` : ""; })()}<div id="plist"></div>`;
 };
 const PL = {step: 60, shown: 0, list: []};
 function morePlayers() {   // keeps adding players as you scroll, or with the button
@@ -1117,7 +1130,7 @@ function drawPlayers() {
     && (!PS.pos || p.pos === PS.pos || (p.alt || []).includes(PS.pos))
     && (!PS.league || (PS.league === "FA" ? p.club === "Free Agent" : leagueOf[norm(p.club)] === PS.league))
     && (!PS.nation || natSplit(p.nation).some(n => natKey(n) === natKey(PS.nation)))
-    && (!PS.own || (PS.own === "un" ? !p.o : !!p.o)));
+    && (!PS.own || (PS.own === "un" ? !p.o : PS.own.startsWith("u:") ? p.o === PS.own.slice(2) : !!p.o)));
   const k = PS.sort;
   list.sort((a, b) => { const x = a[k], y = b[k]; if (typeof x === "number" || typeof y === "number") return ((x ?? -1) - (y ?? -1)) * PS.dir; return String(x || "").localeCompare(String(y || "")) * PS.dir; });
   PL.list = list; PL.shown = Math.min(list.length, PL.step);
@@ -6891,7 +6904,8 @@ function route() {
     $("#f-league").onchange = e => { PS.league = e.target.value; drawPlayers(); };
     $("#f-nation").onchange = e => { PS.nation = e.target.value; drawPlayers(); };
     $("#f-ret").onchange = e => { PS.ret = e.target.checked; drawPlayers(); };
-    $("#f-own").onchange = e => { PS.own = e.target.value; drawPlayers(); };
+    $("#f-own").onchange = e => { PS.own = e.target.value; document.querySelectorAll(".own-legend button").forEach(b => b.classList.toggle("on", b.dataset.own === PS.own)); drawPlayers(); };
+    document.querySelectorAll(".own-legend button").forEach(b => b.onclick = () => { PS.own = PS.own === b.dataset.own ? "" : b.dataset.own; $("#f-own").value = PS.own; document.querySelectorAll(".own-legend button").forEach(x => x.classList.toggle("on", x.dataset.own === PS.own)); drawPlayers(); });
     $("#f-sort").onchange = e => { const [k, d] = e.target.value.split("|"); PS.sort = k; PS.dir = +d; drawPlayers(); };
     document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { PS.view = SET.view = b.dataset.v; saveSet(); document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); drawPlayers(); });
   }

@@ -4593,3 +4593,20 @@ html:root .tm-tabs a.tm-tab-out{margin-left:auto}
 .plc-own span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stk-own{font-size:10.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .own-mini{font-size:11px;opacity:.65;font-weight:500;margin-left:2px;white-space:nowrap}
+
+/* owner colours */
+.plc.owned{box-shadow:inset 0 0 0 2px var(--ownc)}
+.plc.owned::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--ownc);z-index:3}
+.plc-own{padding-left:0}
+.plc.owned .plc-own::before,.stk-own[style]::before,.own-mini[style]::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ownc);flex:0 0 8px;margin-right:2px;vertical-align:1px}
+.plc.owned .plc-own{color:#fff}
+tr.owned td:first-child{box-shadow:inset 4px 0 0 var(--ownc)}
+.own-mini[style]{opacity:.85}
+.own-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 16px}
+.own-legend>.mute{font-size:13px;margin-right:2px}
+.own-legend button{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px;border-radius:999px;border:2px solid var(--ownc,#8a93b8);background:color-mix(in srgb,var(--ownc,#8a93b8) 12%,transparent);color:inherit;font:600 13px/1 inherit;cursor:pointer}
+.own-legend button img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.own-legend button small{opacity:.65;font-weight:600}
+.own-legend button.un{border-style:dashed;padding-left:12px}
+.own-legend button.on{background:var(--ownc,#8a93b8);color:#fff}
+.own-legend button:focus-visible{outline:2px solid currentColor;outline-offset:2px}

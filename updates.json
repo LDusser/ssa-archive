@@ -3412,5 +3412,15 @@
     "Every OC now shows who owns it: under the name on its page (with their Discord picture), on its card in the album, and next to its name in tables and squad lists. NPCs and unclaimed OCs say so"
    ]
   ]
+ },
+ {
+  "v": "15.20.2",
+  "title": "Owner colours on the Players page",
+  "items": [
+   [
+    "new",
+    "Every owner has their own colour. OC cards get a border in it, tables a stripe, and there's a row of owner buttons above the list: click one to see only their OCs, click again to see everyone"
+   ]
+  ]
  }
 ]
