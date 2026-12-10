@@ -4197,10 +4197,11 @@ function tmStaff(key, T) {
 function tmBracket(key, T) {
   if (!T.ko || !T.ko.length) return `<div class="empty card">The knockouts start after the third group matchday.</div>`;
   const tie = (t, final) => { const done = "w" in t, crowned = final && T.champion && t.w === T.champion;
-    const row = n => `<div class="kt-r${done ? (t.w === n ? " win" : " out") : ""}${T.champion === n ? " champ" : ""}"><span class="tm-kflag">${flagImg(n)}</span><span class="kt-n" title="${esc(n)}"><a class="${T.teams[n] && T.teams[n].ssa ? "" : "tm-npc"}" href="#/nations/${encodeURIComponent(n)}">${esc(n)}</a></span><b class="kt-agg">${done ? (n === t.a ? t.ga : t.gb) : "–"}</b></div>`;
+    const row = n => `<div class="kt-r${done ? (t.w === n ? " win" : " out") : ""}${T.champion === n ? " champ" : ""}"><span class="tm-kflag">${flagImg(n)}</span><span class="kt-n" title="${esc(n)}"><a class="${T.teams[n] && T.teams[n].ssa ? "" : "tm-npc"}" href="#/nations/${encodeURIComponent(n)}">${esc(n)}</a></span>${done ? `<b class="kt-agg">${n === t.a ? t.ga : t.gb}</b>` : t.a && t.b && T.teams[t.a] && T.teams[t.b] ? (() => { const p = tmAdv(T, t.a, t.b)[n === t.a ? 0 : 1]; return `<b class="kt-agg kt-odd${p >= 0.5 ? " fav" : ""}" title="Chance to go through">${Math.round(p * 100)}%</b>`; })() : `<b class="kt-agg">–</b>`}</div>`;
     const ix = done ? (T.results || []).findIndex(r => !r.group && r.a === t.a && r.b === t.b) : -1;
     return `<div class="kt${done ? "" : " open"}${crowned ? " kt-crowned" : ""}${ix >= 0 ? " tmm-go" : ""}"${ix >= 0 ? ` data-tmm="${ix}" role="button" tabindex="0" title="Match centre"` : ""}>${crowned ? `<span class="kt-cup">🏆</span>` : ""}${row(t.a)}${row(t.b)}${t.note ? `<small class="kt-note">${esc(t.note.replace("pens", "on pens").replace(/^aet$/, "after extra time"))}</small>` : ""}</div>`; };
-  const ghost = T.rounds.slice(T.ko.length).map(r => `<div class="cup-col${r === "Final" ? " kt-final" : ""}"><h4>${esc(r)}</h4><div class="kt-col"><div class="kt open"><div class="kt-r"><span class="kt-n">TBD</span><b class="kt-agg">–</b></div><div class="kt-r"><span class="kt-n">TBD</span><b class="kt-agg">–</b></div></div></div></div>`);
+  let nTies = T.ko[T.ko.length - 1].length;
+  const ghost = T.rounds.slice(T.ko.length).map(r => { nTies = Math.max(1, Math.floor(nTies / 2)); return `<div class="cup-col${r === "Final" ? " kt-final" : ""}"><h4>${esc(r)}</h4><div class="kt-col">${Array.from({length: nTies}, () => `<div class="kt open kt-tbd"><div class="kt-r"><span class="kt-n">TBD</span><b class="kt-agg">–</b></div><div class="kt-r"><span class="kt-n">TBD</span><b class="kt-agg">–</b></div></div>`).join("")}</div></div>`; });
   return `<section class="kt-wrap" data-th="${key}"><div class="kt-top"><span class="kt-logo">${TM[key].logo ? `<img src="${TM[key].logo}" alt="" style="width:44px">` : TM[key].ic}</span><div><small>${esc(T.name)}${T.edition ? " " + esc(T.edition) : ""}</small><h2>Knockouts</h2></div>
     ${T.champion ? `<div class="kt-winner">${flagImg(T.champion)}<div><small>🏆 Champions</small><b>${esc(T.champion)}</b></div></div>` : ""}</div>
     <div class="cup-bracket kt-bracket">${T.ko.map((rnd, i) => `<div class="cup-col${T.rounds[i] === "Final" ? " kt-final" : ""}"><h4>${esc(T.rounds[i])}</h4><div class="kt-col">${rnd.map(t => tie(t, T.rounds[i] === "Final")).join("")}</div></div>`).join("")}${ghost.join("")}</div></section>`;
@@ -4329,6 +4330,29 @@ function tmRat(T, a, b) { let ra = (T.teams[a] || {}).r || 70, rb = (T.teams[b] 
 function tmPmf(l) { const o = []; let p = Math.exp(-l); for (let k = 0; k < 11; k++) { o.push(p); p *= l / (k + 1); } return o; }
 function tmMatchOdds(T, a, b) { const [ra, rb] = tmRat(T, a, b), A = tmPmf(tmLam(ra, rb)), B = tmPmf(tmLam(rb, ra)); let w = 0, d = 0, l = 0;
   A.forEach((pa, i) => B.forEach((pb, j) => { const p = pa * pb; if (i > j) w += p; else if (i === j) d += p; else l += p; })); const t = w + d + l; return [w / t, d / t, l / t]; }
+function tmAdv(T, a, b) {        // knockout: chance each side goes through (90 minutes, extra time, then penalties)
+  let ra = (T.teams[a] || {}).r || 70, rb = (T.teams[b] || {}).r || 70; const sa = (T.teams[a] || {}).ssa, sb = (T.teams[b] || {}).ssa; if (sa && !sb) ra += 6; else if (sb && !sa) rb += 6;
+  const wdl = (la, lb) => { const A = tmPmf(la), B = tmPmf(lb); let w = 0, d = 0, l = 0; A.forEach((x, i) => B.forEach((y, j) => { const p = x * y; if (i > j) w += p; else if (i === j) d += p; else l += p; })); const t = w + d + l; return [w / t, d / t, l / t]; };
+  const [w, d] = wdl(tmLam(ra, rb), tmLam(rb, ra)), [w2, d2] = wdl(tmLam(ra, rb) / 3, tmLam(rb, ra) / 3), pen = 0.5 + Math.max(-0.12, Math.min(0.12, (ra - rb) * 0.01));
+  const p = w + d * (w2 + d2 * pen); return [p, 1 - p];
+}
+let TM_KO = null;
+function tmKoSim(T) {           // title odds: play the rest of the bracket 4,000 times
+  if (!T.ko || !T.ko.length) return null; const key = (T.t || 0) + ":" + (T.results || []).length; if (TM_KO && TM_KO.key === key) return TM_KO;
+  const N = 4000, rnd = tmRng(T.results.length * 31 + 7), reach = {}, R = T.rounds || [];
+  const adv = {}; const pAdv = (a, b) => adv[a + "|" + b] ||= tmAdv(T, a, b)[0];
+  for (let s_ = 0; s_ < N; s_++) {
+    let ties = T.ko[T.ko.length - 1].map(t => ({...t})), ri = T.ko.length - 1;
+    while (ties.length) {
+      const ws = ties.map(t => "w" in t ? t.w : (rnd() < pAdv(t.a, t.b) ? t.a : t.b));
+      ties.forEach(t => [t.a, t.b].forEach(n => { const o = reach[n] ||= {}; o[ri] = (o[ri] || 0) + 1; }));
+      if (ws.length === 1) { const o = reach[ws[0]] ||= {}; o.win = (o.win || 0) + 1; break; }
+      ties = []; for (let i = 0; i < ws.length; i += 2) ties.push({a: ws[i], b: ws[i + 1]}); ri++;
+    }
+  }
+  const out = {}; Object.entries(reach).forEach(([n, o]) => { out[n] = {win: (o.win || 0) / N}; R.forEach((r, i) => { out[n][r] = (o[i] || 0) / N; }); });
+  TM_KO = {key, odds: out}; return TM_KO;
+}
 function tmRng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function tmPoisR(l, rnd) { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= rnd(); } while (p > L); return k - 1; }
 let TM_ODDS = null;
@@ -4562,6 +4586,7 @@ V.intl = (tab) => {
   const ssaLeft = T.champion ? [] : Object.keys(T.teams).filter(n => T.teams[n].ssa && (T.ko.length ? T.ko[T.ko.length - 1].some(x => (x.a === n || x.b === n) && !("w" in x) || x.w === n) : true));
   const body = T.stage === "squads" && !["squads", "history"].includes(t_) ? tmCallWait(T) + (t_ === "overview" ? tmSquads(key, T) : "") : t_ === "squads" ? tmSquads(key, T) : t_ === "tott" ? tmTott(T) : t_ === "groups" ? (T.stage === "squads" ? tmCallWait(T) : tmGroups(T) + tmTalk(T)) : t_ === "matches" ? (Object.keys(byStage).length ? `<div class="tm-mds">${Object.entries(byStage).reverse().map(([k, L]) => `<div class="card tm-md"><h3>${esc(k)}</h3>${L.map(tmMatchRow).join("")}</div>`).join("")}</div>` : `<div class="empty card">No matches played yet.</div>`)
     : t_ === "bracket" ? tmBracket(key, T) : t_ === "stats" ? istatsTour(T) + `<p class="intl-more"><a class="opt" href="#/istats">All international stats</a></p>` : t_ === "history" ? history + ranking
+    : t_ === "overview" && (T.results || []).length ? tmOverview(key, T)
     : `<div class="tm-ov"><div class="card tm-md"><h3>${last.length ? "Latest results" : "Groups drawn"}</h3>${last.length ? last.map(tmMatchRow).join("") : `<p class="hint">${Object.keys(T.teams).length} nations, ${Object.values(T.teams).filter(x => x.ssa).length} of them SSA national teams. Nothing played yet.</p>`}</div>
         <div>${T.champion ? `<div class="card tm-champ">${flagImg(T.champion)}<div><small>🏆 Champions</small><b>${esc(T.champion)}</b></div></div>` : ""}${tmStats(T).replace('class="tm-stats"', 'class="tm-stats one"').replace(/<div class="card"><h3>🎯[\s\S]*$/, "</div>")}</div></div>
       ${!(T.results || []).length ? tmTalk(T) : ""}
@@ -4569,12 +4594,51 @@ V.intl = (tab) => {
   return `<section class="tm-hero" data-tm="${key}" style="${A.banner ? `--tb:url('${A.banner}')` : ""}">${A.logo ? `<img class="tm-logo" src="${A.logo}" alt="">` : `<span class="tm-ic">${A.ic}</span>`}
       <div><small>${esc(T.edition ? "Edition " + T.edition : "")}${m ? " · tournament mode" : ""}</small><h1>${esc(T.name)}${T.edition ? ` <span>${esc(T.edition)}</span>` : ""}</h1>
       <div class="tm-k"><span><b>${Object.keys(T.teams).length}</b><small>nations</small></span><span><b>${(T.results || []).length}</b><small>matches played</small></span><span><b>${(T.results || []).reduce((a, r) => a + r.ga + r.gb, 0)}</b><small>goals</small></span>
-        ${T.champion ? `<span class="champ">${flagImg(T.champion)}<span><small>Champions</small><b>${esc(T.champion)}</b></span></span>` : `<span><b>${T.stage === "squads" ? "The draw" : esc(next || "–")}</b><small>next up</small></span>`}</div></div></section>
-    <nav class="tm-tabs">${[["overview", "Overview"], ["squads", `Squads${sqLeft.length ? ` <i class="tsq-badge">${sqLeft.length}</i>` : ""}`], ["groups", "Groups"], ["matches", "Matches"], ["bracket", "Bracket"], ["stats", "Stats"], ["tott", "Team of the Tournament"], ["history", "History"]].map(([k, l]) => `<a href="#/intl/${k}" class="${t_ === k ? "on" : ""}">${l}</a>`).join("")}<a href="#/nations">National teams</a></nav>
+        ${T.champion ? `<span class="champ">${flagImg(T.champion)}<span><small>Champions</small><b>${esc(T.champion)}</b></span></span>` : `<span><b>${T.stage === "squads" ? "The draw" : esc(next || "–")}</b><small>next up</small></span>`}
+        ${!T.champion && T.ko && T.ko.length ? (() => { const K = tmKoSim(T), f = K && Object.entries(K.odds).sort((a, b) => b[1].win - a[1].win)[0]; return f ? `<span class="fav">${flagImg(f[0])}<span><small>Favourites</small><b>${esc(f[0])} · ${tmPct(f[1].win)}</b></span></span>` : ""; })() : ""}</div></div></section>
+    <nav class="tm-tabs">${[["overview", "🏠", "Overview"], ["squads", "📋", `Squads${sqLeft.length ? ` <i class="tsq-badge">${sqLeft.length}</i>` : ""}`], ["groups", "🔢", "Groups"], ["matches", "⚽", "Matches"], ["bracket", "🏆", "Bracket"], ["stats", "📊", "Stats"], ["tott", "⭐", "Team of the Tournament"], ["history", "📜", "History"]].map(([k, ic, l]) => `<a href="#/intl/${k}" class="${t_ === k ? "cur" : ""}"${t_ === k ? ' aria-current="page"' : ""}><span aria-hidden="true">${ic}</span>${l}</a>`).join("")}<a href="#/nations" class="tm-tab-out"><span aria-hidden="true">🌍</span>National teams</a></nav>
     ${(T.pos || 0) === 0 && T.stage !== "squads" ? `<button class="opt tmd-watch" type="button" data-tmdwatch="${key}">🎬 Watch the draw</button>` : ""}
     ${sqLeft.length && t_ !== "squads" ? `<a class="tsq-banner" href="#/intl/squads">⏳ The draw waits for ${sqLeft.length} tournament squad${sqLeft.length === 1 ? "" : "s"}: ${sqLeft.slice(0, 6).map(esc).join(", ")}${sqLeft.length > 6 ? "…" : ""}. ${sqLeft.some(n => canNation(n)) ? "<b>Pick yours →</b>" : ""}</a>` : ""}
     ${tmStaff(key, T)}${body}`;
 };
+function tmNextUp(T) {
+  if (T.champion) return "";
+  const lastKo = T.ko.length ? T.ko[T.ko.length - 1] : null;
+  if (lastKo && lastKo.some(t => !("w" in t))) {
+    const rn = T.rounds[T.ko.length - 1];
+    return `<div class="card tmx-next"><header><h3>Next up: ${esc(rn)}</h3><small>Chance to go through</small></header>${lastKo.map(t => { const [pa, pb] = tmAdv(T, t.a, t.b);
+      return `<div class="tmx-tie"><span class="tmx-n${tmNpc(t.a)}${pa >= pb ? " fav" : ""}">${flagImg(t.a)} ${esc(t.a)}</span><div class="tmx-adv"><i style="flex:${pa}"><b>${Math.round(pa * 100)}%</b></i><i style="flex:${pb}"><b>${Math.round(pb * 100)}%</b></i></div><span class="tmx-n r${tmNpc(t.b)}${pb > pa ? " fav" : ""}">${esc(t.b)} ${flagImg(t.b)}</span></div>`; }).join("")}</div>`;
+  }
+  if (!T.ko.length && T.md < 3) { const fx = []; Object.entries(T.groups).forEach(([L, ts]) => TM_MD[T.md].forEach(([i, j]) => fx.push([L, ts[i], ts[j]])));
+    const top = fx.map(f => [...f, tmMatchOdds(T, f[1], f[2])]).sort((x, y) => Math.abs(x[3][0] - x[3][2]) - Math.abs(y[3][0] - y[3][2])).slice(0, 8);
+    return `<div class="card tmx-next"><header><h3>Next up: Matchday ${T.md + 1}</h3><small>The closest games</small></header>${top.map(([L, a, b, o]) => `<div class="tmx-tie"><span class="tmx-n${tmNpc(a)}">${flagImg(a)} ${esc(a)}</span><div class="tmx-adv three"><i style="flex:${o[0]}"><b>${Math.round(o[0] * 100)}</b></i><i style="flex:${o[1]}"><b>${Math.round(o[1] * 100)}</b></i><i style="flex:${o[2]}"><b>${Math.round(o[2] * 100)}</b></i></div><span class="tmx-n r${tmNpc(b)}">${esc(b)} ${flagImg(b)}</span><small class="tmx-g">Group ${L}</small></div>`).join("")}</div>`; }
+  return "";
+}
+function tmTitleRace(T) {
+  const K = tmKoSim(T);
+  if (K) { const rs = T.rounds.slice(T.ko.length), L = Object.entries(K.odds).filter(([, o]) => o.win > 0 || o[T.rounds[T.ko.length - 1]] > 0).sort((a, b) => b[1].win - a[1].win).slice(0, 10);
+    const show = rs.slice(-2);
+    return `<div class="card tmx-title"><header><h3>🏆 Title odds</h3><small>From 4,000 runs of the rest of the bracket</small></header><table class="tmx-tt"><thead><tr><th>Team</th>${show.map(r => `<th>${esc(r === "Final" ? "Final" : r.replace("Quarter-Final", "QF").replace("Semi-Final", "SF"))}</th>`).join("")}<th>Win</th></tr></thead><tbody>
+      ${L.map(([n, o], i) => `<tr><td class="tg-n">${i === 0 ? "👑 " : ""}${flagImg(n)} <a class="${tmNpc(n).trim()}" href="#/nations/${encodeURIComponent(n)}">${esc(n)}</a></td>${show.map(r => `<td class="tg-o">${tmPct(o[r] || 0)}</td>`).join("")}<td><span class="tmx-win"><i style="width:${Math.round(o.win / L[0][1].win * 100)}%"></i><b>${tmPct(o.win)}</b></span></td></tr>`).join("")}</tbody></table></div>`; }
+  const O = tmOdds(T), L = Object.entries(O.odds).sort((a, b) => b[1].q - a[1].q || b[1].w - a[1].w).slice(0, 10);
+  return `<div class="card tmx-title"><header><h3>🎯 Knockout odds</h3><small>Chance of reaching the Round of 32</small></header><table class="tmx-tt"><thead><tr><th>Team</th><th>Win group</th><th>Qualify</th></tr></thead><tbody>${L.map(([n, o]) => `<tr><td class="tg-n">${flagImg(n)} ${esc(n)}</td><td class="tg-o">${tmPct(o.w)}</td><td><span class="tmx-win"><i style="width:${Math.round(o.q * 100)}%"></i><b>${tmPct(o.q)}</b></span></td></tr>`).join("")}</tbody></table></div>`;
+}
+function tmResultTile(r) {
+  const ix = (TM_CUR.results || []).indexOf(r), w = r.w || (r.ga > r.gb ? r.a : r.gb > r.ga ? r.b : null), sc = (r.sc || []).filter(g => g[1]);
+  return `<button type="button" class="tmx-res tmm-go" data-tmm="${ix}"><small>${esc(r.stage.replace(" · MD", " · Matchday "))}</small>
+    <span class="tmx-rl${w === r.a ? " w" : ""}${tmNpc(r.a)}">${flagImg(r.a)} <b>${esc(r.a)}</b><em>${r.ga}</em></span><span class="tmx-rl${w === r.b ? " w" : ""}${tmNpc(r.b)}">${flagImg(r.b)} <b>${esc(r.b)}</b><em>${r.gb}</em></span>
+    ${r.note ? `<i class="tmx-note">${esc(r.note.replace(/^aet$/, "after extra time").replace("pens", "on pens"))}</i>` : ""}${sc.length ? `<i class="tmx-sc">⚽ ${sc.slice(0, 4).map(g => esc(g[1].split(" ").slice(-1)[0]) + " " + g[3] + "'").join(", ")}${sc.length > 4 ? "…" : ""}</i>` : ""}</button>`;
+}
+function tmOverview(key, T) {
+  const last = (T.results || []).slice(-8).reverse();
+  const G = {}; (T.results || []).forEach(r => (r.sc || []).forEach(([t, s_]) => { if (s_) (G[s_] ||= {n: s_, t, v: 0}).v++; }));
+  const boot = Object.values(G).sort((a, b) => b.v - a.v).slice(0, 5);
+  return `${T.champion ? `<div class="tmx-champ card"><span class="nt-ball">${flagImg(T.champion)}</span><div><small>🏆 Champions of the ${esc(T.name)}${T.edition ? " " + esc(T.edition) : ""}</small><b>${esc(T.champion)}</b></div></div>` : ""}
+    <div class="tmx-top">${tmNextUp(T) || ""}${tmTitleRace(T)}</div>
+    <div class="tmx-mid"><div><h2 class="sec">Latest results</h2><div class="tmx-results">${last.map(tmResultTile).join("")}</div><p class="intl-more"><a class="opt" href="#/intl/matches">All matches</a></p></div>
+      <div class="card tmx-boot"><h3>👟 Golden Boot</h3><ol>${boot.map((x, i) => { const p = findP(x.n); return `<li><span class="tmx-rk">${i + 1}</span><span class="dv-face" style="${p && p.img ? `background-image:url('${esc(p.img)}')` : ""}"></span><span class="tmx-bn"><b>${p ? `<a href="#/player/${encodeURIComponent(p.id)}">${esc(x.n)}</a>` : esc(x.n)}</b><small>${flagImg(x.t)} ${esc(x.t)}</small></span><em>${x.v}</em></li>`; }).join("")}</ol><a class="opt sm" href="#/intl/stats">All stats</a></div></div>
+    ${T.ko.length ? tmBracket(key, T) : `<h2 class="sec">Groups</h2>${tmGroups(T, true)}`}`;
+}
 // ---- National Form (temporary): how each regen's international record moved his rating for his country
 let NFQ = {q: "", only: ""};
 V.ntform = () => {

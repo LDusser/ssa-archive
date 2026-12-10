@@ -3100,5 +3100,33 @@
     "Player ratings for both lineups, a player of the match card, more stats (big chances, tackles), what the result means for the group or the next round, and upset alerts"
    ]
   ]
+ },
+ {
+  "v": "15.16.1",
+  "title": "Knockout odds",
+  "items": [
+   [
+    "new",
+    "Every knockout tie still to play shows each team's chance of going through (90 minutes, extra time and penalties), in the bracket and on the overview"
+   ],
+   [
+    "new",
+    "Title odds: how likely each team is to reach the semis, the final and win it, from 4,000 runs of the rest of the bracket, with the favourites shown in the banner"
+   ]
+  ]
+ },
+ {
+  "v": "15.16.2",
+  "title": "A fancier tournament hub",
+  "items": [
+   [
+    "change",
+    "New tab bar with icons, and the overview now opens with what's next, the title race, result cards you can click into, and the Golden Boot top five"
+   ],
+   [
+    "change",
+    "The bracket fills in every future round instead of one placeholder per round"
+   ]
+  ]
  }
 ]
