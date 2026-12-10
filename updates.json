@@ -2968,5 +2968,37 @@
     "Player pages have a Club / Country switch: Country shows their national rating, attributes, caps, goals, national form and tournament stats"
    ]
   ]
+ },
+ {
+  "v": "15.15.1",
+  "title": "Call-ups come before the draw",
+  "items": [
+   [
+    "change",
+    "Starting a tournament now opens call-ups first: nations with more than 15 called up pick their 15-18, and only then are the groups drawn, so the squad you pick decides your pot"
+   ],
+   [
+    "change",
+    "Squads lock once the groups are drawn"
+   ]
+  ]
+ },
+ {
+  "v": "15.15.2",
+  "title": "Cleaner group view",
+  "items": [
+   [
+    "change",
+    "Groups sit in a tidy 4-wide grid with matching card heights, full team names and the tags next to the group name"
+   ],
+   [
+    "new",
+    "Talking points from the draw also appear under the groups"
+   ],
+   [
+    "change",
+    "Dropped the \"NPC Corner\" tag"
+   ]
+  ]
  }
 ]

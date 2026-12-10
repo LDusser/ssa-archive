@@ -4192,3 +4192,6 @@ html:root .tm-tabs a.on{background:var(--blue)!important;color:#fff!important}
 .tm-g .tm-ssa{font-size:10px;opacity:.8}
 .tm-g tr td{padding-top:7px;padding-bottom:7px}
 .tm-callwait{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:14px}
+.tm-g th:nth-child(n+3),.tm-g td:nth-child(n+3){width:28px;text-align:center;padding-left:0;padding-right:0}
+.tm-g th:last-child,.tm-g td:last-child{width:34px;text-align:right}
+.tm-g th:nth-child(2){text-align:left}
