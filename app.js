@@ -4613,7 +4613,7 @@ V.intl = (tab) => {
     <nav class="tm-tabs">${[["overview", "🏠", "Overview"], ["squads", "📋", `Squads${sqLeft.length ? ` <i class="tsq-badge">${sqLeft.length}</i>` : ""}`], ["groups", "🔢", "Groups"], ["matches", "⚽", "Matches"], ["bracket", "🏆", "Bracket"], ["stats", "📊", "Stats"], ["tott", "⭐", "Team of the Tournament"], ["history", "📜", "History"]].map(([k, ic, l]) => `<a href="#/intl/${k}" class="${t_ === k ? "cur" : ""}"${t_ === k ? ' aria-current="page"' : ""}><span aria-hidden="true">${ic}</span>${l}</a>`).join("")}<a href="#/nations" class="tm-tab-out"><span aria-hidden="true">🌍</span>National teams</a></nav>
     ${(T.pos || 0) === 0 && T.stage !== "squads" ? `<button class="opt tmd-watch" type="button" data-tmdwatch="${key}">🎬 Watch the draw</button>` : ""}
     ${sqLeft.length && t_ !== "squads" ? `<a class="tsq-banner" href="#/intl/squads">⏳ The draw waits for ${sqLeft.length} tournament squad${sqLeft.length === 1 ? "" : "s"}: ${sqLeft.slice(0, 6).map(esc).join(", ")}${sqLeft.length > 6 ? "…" : ""}. ${sqLeft.some(n => canNation(n)) ? "<b>Pick yours →</b>" : ""}</a>` : ""}
-    ${tmStaff(key, T)}${body}`;
+    ${tmStaff(key, T)}${T.detail && T.detail.phase === "ht" && t_ !== "overview" ? tmDetailCard(key, T) : ""}${body}`;
 };
 function tmNextUp(T) {
   if (T.champion) return "";
