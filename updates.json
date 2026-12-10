@@ -3138,5 +3138,23 @@
     "Staff: the tournament controls are redesigned, with a status pill, a stage tracker, clearer mode / run / scrap sections, and searchable nation chips (with squad sizes) for who's left out"
    ]
   ]
+ },
+ {
+  "v": "15.17.0",
+  "title": "Knockout games in detail",
+  "items": [
+   [
+    "new",
+    "Staff can play any knockout game (like the Final) minute by minute with the full match engine instead of a quick sim"
+   ],
+   [
+    "new",
+    "The game stops at half-time: everyone sees the score, a written story so far, first-half stats, key moments and the commentary on the World Cup overview"
+   ],
+   [
+    "new",
+    "After the second half the card switches to full time, with how it happened, player of the match, top ratings and the full commentary"
+   ]
+  ]
  }
 ]
