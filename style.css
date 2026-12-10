@@ -4163,3 +4163,12 @@ html:root .tm-tabs a.on{background:var(--blue)!important;color:#fff!important}
 @media (max-width:1200px){.tmd-groups{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tmd-bg::after{background:radial-gradient(ellipse at 50% 30%,rgba(0,30,110,.82),rgba(0,8,40,.97) 70%)!important}
 .tmd-g{background:rgba(6,20,70,.72)}
+
+/* Club / Country toggle on player pages */
+.phead{position:relative}
+.pview{position:absolute;top:0;right:0;display:inline-flex;padding:4px;gap:4px;border-radius:999px;background:var(--card,#1a1c22);border:1px solid var(--line,#2a2d36)}
+.pview button{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--mute,#9aa0ad);font:inherit;font-weight:700;font-size:15px;padding:9px 18px;border-radius:999px;cursor:pointer}
+.pview button img{width:20px;height:auto;max-height:20px;border-radius:2px}
+.pview button.on{background:var(--blue,#7aa2ff);color:#0d1020}
+.pview button:focus-visible{outline:2px solid var(--blue,#7aa2ff);outline-offset:2px}
+@media (max-width:640px){.pview{position:static;grid-column:1/-1;justify-self:start}}

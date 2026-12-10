@@ -1225,7 +1225,27 @@ function profileExtra(p) {
       <td class="n"><span class="res res-${x.res}">${x.res}</span> ${x.gf}–${x.ga}</td><td class="n">${x.g || ""}</td><td class="n">${x.a || ""}</td><td class="n"><b class="${x.r >= 8 ? "rt-hi" : x.r < 6.5 ? "rt-lo" : ""}">${x.r.toFixed(1)}</b>${x.motm ? " ⭐" : ""}</td><td>${x.m.id && (x.m.plays || []).length ? `<a href="#/sim/${esc(x.m.id)}">▶</a>` : ""}</td></tr>`).join("")}</tbody></table></div>
     ${ms.length > PFLOG ? `<p><button class="opt" id="pf-more">Show all ${ms.length}</button></p>` : ""}</div>` : ""}`;
 }
-let PFLOG = 12;
+let PFLOG = 12, PVIEW = "club";
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-pview]"); if (b) { PVIEW = b.dataset.pview; route(); } });
+function pNat(p) { const v = p.nt || {}; return v.nation || String(p.nation || "").split(/\s*\/\s*/)[0]; }
+function ntExtra(q, p) {
+  const v = p.nt || {}, nat = pNat(p), caps = +v.caps || 0, g = +v.goals || 0, a = +v.assists || 0, fo = +v.form || 0;
+  const tile = (l, val, sub) => `<div class="pf-tile"><small>${l}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ""}</div>`;
+  const trn = []; Object.entries(D.tourney || {}).forEach(([k, T]) => { if (!T || !T.results) return; let tg = 0, ta = 0, pl = 0;
+    T.results.forEach(r => { if (r.a !== nat && r.b !== nat && r.h !== nat && r.away !== nat && !(r.sc || []).some(x => x[0] === nat)) return; pl++; (r.sc || []).forEach(([t, s_, as]) => { if (s_ && norm(s_) === norm(p.name)) tg++; if (as && norm(as) === norm(p.name)) ta++; }); });
+    if (tg || ta) trn.push([(TM[k] || {}).name || k.toUpperCase(), T.edition || "", tg, ta]); });
+  const gk = q.pos === "GK", keys = gk ? [["diving", "DIV"], ["handling", "HAN"], ["kicking", "KIC"], ["reflexes", "REF"], ["speed", "SPD"], ["positioning", "POS"]] : [["pace", "PAC"], ["shooting", "SHO"], ["passing", "PAS"], ["dribbling", "DRI"], ["defending", "DEF"], ["physical", "PHY"]];
+  const diff = q.ovr - p.ovr, nd = D.nations && D.nations[nat], mgr = nd && nd.manager;
+  return `<div class="pf-tiles">${tile("National rating", q.ovr ?? "–", diff ? `${diff > 0 ? "+" : ""}${diff} vs club (${p.ovr})` : `same as club`)}${tile("Caps", caps, v.debut ? `debut ${esc(v.debut)}` : "")}${tile("Goals", g, caps ? `${(g / caps).toFixed(2)} per cap` : "")}${tile("Assists", a, caps ? `${(a / caps).toFixed(2)} per cap` : "")}
+    ${tile("National form", fo ? `${fo > 0 ? "+" : ""}${fo}` : "0", fo > 0 ? "buffed for country" : fo < 0 ? "nerfed for country" : "no change")}${v.role ? tile("Role", esc(v.role[0].toUpperCase() + v.role.slice(1)), v.pressure ? `pressure ${v.pressure}` : "") : v.pressure ? tile("Pressure", v.pressure) : ""}${v.number ? tile("Shirt", "#" + v.number) : ""}</div>
+  <div class="grid g2" style="margin-top:16px"><div class="card pf-radar"><h3>At a glance <small class="mute">for ${esc(nat)}</small></h3>${radarSvg(q.attrs || {}, keys)}
+    ${q.pos !== p.pos ? `<p class="hint">Plays ${esc(q.pos)} for ${esc(nat)} (${esc(p.pos)} for ${esc(p.club)}).</p>` : ""}</div>
+    <div class="card"><h3>${natHtml(nat, "flag", 1)} ${esc(nat)}</h3>
+      ${v.form_why ? `<p class="hint" style="margin-top:0">${esc(v.form_why)}</p>` : ""}
+      ${mgr ? `<p>Manager: <b>${esc(typeof mgr === "string" ? mgr : mgr.name || "")}</b></p>` : ""}
+      <p><a href="#/nations">National teams →</a></p>
+      <h4 style="margin:14px 0 6px">Tournaments</h4>${trn.length ? `<table class="tbl"><thead><tr><th>Tournament</th><th class="n">G</th><th class="n">A</th></tr></thead><tbody>${trn.map(t => `<tr><td>${esc(t[0])} <small class="mute">${esc(t[1])}</small></td><td class="n">${t[2]}</td><td class="n">${t[3]}</td></tr>`).join("")}</tbody></table>` : `<p class="hint">No tournament goals or assists yet.</p>`}</div></div>`;
+}
 document.addEventListener("click", e => { if (e.target && e.target.id === "pf-more") { PFLOG = 999; route(); } });
 V.player = (id) => {
   const p = D.players.find(x => x.id === decodeURIComponent(id));
@@ -1237,15 +1257,17 @@ V.player = (id) => {
   const tr = D.transfers.filter(t => norm(t.player) === norm(p.name)).sort((a, b) => b.t - a.t);
   const sub = Object.entries(p.sub || {});
   const meta = [cLink(p.club), p.nation ? natHtml(p.nation, SET.nat, 4) : "", p.age ? p.age + " years old" : "", esc(p.height || ""), p.foot ? esc(p.foot) + " foot" : ""].filter(Boolean).join(", ");
-  return `<div class="phead">${sticker(p)}
+  const natN = !p.npc && !(p.nt || {}).retired && pNat(p), nv = natN && PVIEW === "nat", q = nv ? ntView(p) : p;
+  const tog = natN ? `<div class="pview" role="group" aria-label="Show club or country details"><button data-pview="club" class="${nv ? "" : "on"}" aria-pressed="${!nv}">${crest(p.club)} Club</button><button data-pview="nat" class="${nv ? "on" : ""}" aria-pressed="${nv}">${flagImg(natN)} Country</button></div>` : "";
+  return `<div class="phead">${tog}${sticker(q)}
     <div><h1 class="page">${esc(p.name)}</h1><div class="meta">${meta}. Valued at <b>${money(p.value)}</b>${p.pot ? `, potential ${p.pot}` : ""}.</div>
     ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}<a class="btn ghostbtn" href="#/changes/player/${encodeURIComponent(p.id)}">📈 What changed</a> ${claimBtn("player", p.id, p.name, p.o)}
     <div style="margin-top:10px">${hpTag(p)}${(p.alt || []).length ? `<span class="tag blue">Also plays ${(p.alt || []).map(esc).join(", ")}</span>` : ""}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${(() => { const v = (D.meta?.dev || {})[p.dev || p.dev_auto]; return v && (p.dev || p.dev_auto !== "standard") ? `<span class="tag" title="${esc(v[2])}">${v[1]} ${esc(v[0])}</span>` : ""; })()}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}${p.regen ? `<span class="tag">Regen of ${esc(p.regen)}</span>` : ""}</div></div></div>
   ${p.farewell ? `<p class="farewell">“${esc(p.farewell)}”</p>` : ""}
-  ${profileExtra(p)}
-  ${p.retired ? "" : transferBox(p)}
+  ${nv ? ntExtra(q, p) : profileExtra(p)}
+  ${p.retired || nv ? "" : transferBox(p)}
   <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h3>Attributes</h3><div class="bars">${Object.entries(A).map(([k, v]) => bar(k, v)).join("") || '<div class="empty">No attributes yet.</div>'}</div>
+    <div class="card"><h3>Attributes${nv ? ` <small class="mute">for ${esc(natN)}</small>` : ""}</h3><div class="bars">${Object.entries(nv ? (q.attrs || {}) : A).map(([k, v]) => bar(k, v)).join("") || '<div class="empty">No attributes yet.</div>'}</div>
       ${p.pos === "GK" && !sub.length ? "" : `<h3 style="margin-top:20px">Detailed attributes</h3>${sub.length ? "" : `<p class="hint">None set yet${canPlayer(p) ? ". Add them on the edit page" : ""}.</p>`}
       ${sub.length ? `<div class="subgroups">${["pace", "shooting", "passing", "dribbling", "defending", "physical", "mental"].map(cat => { const ks = Object.entries(SUB_INFO).filter(([, x]) => x[2] === cat); const have = ks.filter(([k]) => (p.sub || {})[k] != null);
         return have.length ? `<div class="subgroup"><h4>${cat === "mental" ? "Mental" : ATTR_INFO[cat][0]}</h4>${ks.map(([k, [l]]) => { const v = (p.sub || {})[k]; return `<div class="${v == null ? "unset" : ""}"><span>${esc(l)}</span><b class="mono">${v ?? "–"}</b></div>`; }).join("")}</div>` : ""; }).join("")}</div>` : ""}`}</div>
