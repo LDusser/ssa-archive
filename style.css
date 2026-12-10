@@ -4090,3 +4090,6 @@ html[data-tmode="euro"]{--blue:#143cdb;--blue2:#0a2aa8;--bar:#0a1d6e;--cover:#14
 .ant{padding:18px 20px}.ant-top{display:flex;gap:18px;align-items:center;margin-bottom:10px}.ant-ball{width:72px!important;height:72px!important}
 .ant-f{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.ant-f label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--mute)}.ant-f input{min-width:220px}
 .ant h4{margin:16px 0 8px}.ant-go{margin-top:16px}
+.tm-excl{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}.tm-excl>b{font-size:14px}
+.tm-excl-l{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto}.tm-excl-l label{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:12.5px;cursor:pointer}
+.tm-excl-l label.on{border-color:#d64545;background:color-mix(in srgb,#d64545 10%,transparent);text-decoration:line-through}.tm-excl-l .flag{width:18px}.tm-excl .opt{align-self:flex-start}

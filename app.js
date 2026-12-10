@@ -4124,9 +4124,10 @@ function tmBanner() {
   const st = T ? (T.champion ? `🏆 ${esc(T.champion)} are champions` : T.pos ? `Through ${esc(T.stages[T.pos - 1])}` : "Groups drawn") : "The draw is coming";
   return `<a class="tm-banner" href="#/intl" style="${A.banner ? `--tb:url('${A.banner}')` : ""}">${A.logo ? `<img src="${A.logo}" alt="">` : `<span class="tm-ic">${A.ic}</span>`}<div><small>Tournament mode</small><b>${esc(tmTitle(m))}</b><span>${st}</span></div><em>Open the hub →</em></a>`;
 }
-let TMOP = {to: ""};
+let TMOP = {to: ""}, TMX = null;
 function tmStaff(key, T) {
   if (!isStaff(me())) return "";
+  if (TMX === null) TMX = ((D.tourney || {})._exclude || []).slice();
   const m = tmOn();
   return `<details class="card tm-staff"${T ? "" : " open"}><summary>Staff: run the tournament</summary>
     <div class="tm-staff-row"><label>Tournament <select id="tm-key">${Object.entries(TM).map(([k, v]) => `<option value="${k}"${k === key ? " selected" : ""}>${v.ic} ${v.name}</option>`).join("")}</select></label>
@@ -4135,7 +4136,10 @@ function tmStaff(key, T) {
     <div class="tm-staff-row"><button class="opt" type="button" data-tm="draw"${T && !T.champion ? " disabled" : ""}>🎲 Draw the groups</button>
       ${T && !T.champion ? `<label>Sim up to <select id="tm-to">${T.stages.slice(T.pos).map(s_ => `<option>${esc(s_)}</option>`).join("")}</select></label><button class="btn" type="button" data-tm="sim">▶ Sim</button>` : ""}
       ${T ? `<button class="opt" type="button" data-tm="reset">🗑 Scrap it</button>` : ""}<span class="status" id="tm-st"></span></div>
-    <p class="hint">The draw puts every SSA national team with a squad in first and fills the rest with real nations. Sims use each team's best-XI strength; goals for SSA nations go to their called-up OCs.</p></details>`;
+    <div class="tm-excl"><b>Left out of tournaments</b><span class="hint">Ticked nations don't go into any draw. Changes count from the next draw.</span>
+      <div class="tm-excl-l">${Object.keys(D.nations || {}).filter(k => (D.nations[k].squad || []).length).sort().map(k => `<label class="${TMX.includes(k) ? "on" : ""}"><input type="checkbox" data-tmx="${esc(k)}"${TMX.includes(k) ? " checked" : ""}>${flagImg(k)} ${esc(k)}</label>`).join("")}</div>
+      <button class="opt sm" type="button" data-tm="exclude">Save who's left out</button></div>
+    <p class="hint">Every SSA national team with a squad qualifies (except the ones left out above); real nations fill the remaining places. Filler nations are always rated below the SSA teams and get the worse of it against them, so the tournament is about the teams with OCs. Goals for SSA nations go to their called-up OCs.</p></details>`;
 }
 function tmBracket(key, T) {
   if (!T.ko || !T.ko.length) return `<div class="empty card">The knockouts start after the third group matchday.</div>`;
@@ -4165,7 +4169,7 @@ function tmStats(T) {
   return `<div class="tm-stats"><div class="card"><h3>👟 Golden Boot</h3><ol>${list(G, "goals") || `<li class="hint">No goals yet.</li>`}</ol></div><div class="card"><h3>🎯 Assists</h3><ol>${list(A, "assists") || `<li class="hint">No assists yet.</li>`}</ol></div></div>`;
 }
 V.intl = (tab) => {
-  const m = tmOn(), keys = Object.keys(D.tourney || {}), key = m ? m.key : (keys[0] || "wc"), T = (D.tourney || {})[key];
+  const m = tmOn(), keys = Object.keys(D.tourney || {}).filter(k => TM[k]), key = m ? m.key : (keys[0] || "wc"), T = (D.tourney || {})[key];
   const gd = D.game_date ? new Date(D.game_date + "T12:00:00") : null;
   if (!INTL_NT || INTL_NT.built !== D.built) INTL_NT = {built: D.built, list: Object.keys(D.nations || {}).filter(k => (D.nations[k].squad || []).length).map(k => { const named = ntSquad(k), [xi] = named.length ? currentXi({name: k, lineup: D.nations[k].lineup}, named) : [[]];
     return {k, r: xi.length ? xiScore(xi) : 0, n: D.nations[k].squad.length, mgr: D.nations[k].manager}; }).filter(x => x.r).sort((a, b) => b.r - a.r)};
@@ -4212,8 +4216,9 @@ function bindNtform() {
 }
 function bindIntl() {
   const st = t => { const e = $("#tm-st"); if (e) e.textContent = t; };
+  document.querySelectorAll("[data-tmx]").forEach(x => x.onchange = () => { const n = x.dataset.tmx; TMX = x.checked ? [...TMX, n] : TMX.filter(y => y !== n); x.closest("label").classList.toggle("on", x.checked); });
   document.querySelectorAll("[data-tm]").forEach(b => b.onclick = async () => { const op = b.dataset.tm, key = $("#tm-key").value, edition = ($("#tm-ed") || {}).value || "";
-    const job = op === "mode-on" ? {op: "mode", key, edition, on: true} : op === "mode-off" ? {op: "mode", key, on: false} : op === "sim" ? {op: "sim", key, to: $("#tm-to").value} : {op, key, edition};
+    const job = op === "mode-on" ? {op: "mode", key, edition, on: true} : op === "mode-off" ? {op: "mode", key, on: false} : op === "sim" ? {op: "sim", key, to: $("#tm-to").value} : op === "exclude" ? {op, key, list: TMX} : {op, key, edition};
     if (op === "reset" && !confirm("Scrap this tournament? It's kept in the archive file, but it's gone from the site.")) return;
     if (op === "draw" && !confirm(`Draw a new ${TM[key].name}${edition ? " " + edition : ""}?`)) return;
     b.disabled = true; st("Sending…");
