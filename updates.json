@@ -2810,5 +2810,19 @@
     "When the next season starts, only the part of the year that hasn't been played out yet is applied, so a tournament jump never counts twice. Time jumps can be undone like any sim"
    ]
   ]
+ },
+ {
+  "v": "15.13.1",
+  "title": "Development tab",
+  "items": [
+   [
+    "new",
+    "A new Development page (under Players & clubs) shows every rating the bot changed on its own: training sessions, time jumps and the summer between seasons. Each change shows the old and new OVR, age, and which stats went up or down. Filter by type, by owner or just your own OCs, or search a player or club"
+   ],
+   [
+    "improved",
+    "The Players page only lists real OCs and players now; the filler NPCs that fill out squads are left out"
+   ]
+  ]
  }
 ]

@@ -1068,8 +1068,8 @@ function shrink(file, max = 640, jpeg = false) {
 
 let PS = {q: "", pos: "", league: SET.league === "FA" ? "" : SET.league, nation: "", own: "", sort: "ovr", dir: -1, ret: false, view: SET.view};
 V.players = () => {
-  const nations = [...new Set(D.players.flatMap(p => natSplit(p.nation).map(natName)))].sort();
-  const act = D.players.filter(p => !p.retired), u_ = me(), mineN = u_ ? act.filter(p => p.o === u_.id).length : 0;
+  const nations = [...new Set(D.players.filter(p => !p.npc).flatMap(p => natSplit(p.nation).map(natName)))].sort();
+  const act = D.players.filter(p => !p.retired && !p.npc), u_ = me(), mineN = u_ ? act.filter(p => p.o === u_.id).length : 0;
   return `<header class="pl-hero"><div><h1 class="page">Players</h1><p class="sub">Every footballer in SSA. Gold cards are rated 90 and up, silver 80 to 89.</p></div>
     <div class="pl-stats"><span><b>${act.length}</b><small>active</small></span><span><b>${act.filter(p => p.ovr >= 90).length}</b><small>rated 90+</small></span><span><b>${act.filter(p => !p.o).length}</b><small>unclaimed</small></span>${u_ ? `<span><b>${mineN}</b><small>yours</small></span>` : ""}</div></header>
   <div class="filters pl-filters">
@@ -1101,7 +1101,7 @@ function morePlayers() {   // keeps adding players as you scroll, or with the bu
 function drawPlayers() {
   const leagueOf = {}; D.clubs.forEach(c => leagueOf[norm(c.name)] = c.league);
   const q = norm(PS.q);
-  let list = D.players.filter(p => (PS.ret || !p.retired)
+  let list = D.players.filter(p => !p.npc && (PS.ret || !p.retired)
     && (!q || norm(p.name + " " + p.club + " " + p.nation).includes(q))
     && (!PS.pos || p.pos === PS.pos || (p.alt || []).includes(PS.pos))
     && (!PS.league || (PS.league === "FA" ? p.club === "Free Agent" : leagueOf[norm(p.club)] === PS.league))
@@ -3970,6 +3970,41 @@ V.sim = (id, mode) => {
     <div class="sim-grid">${all.slice(0, 30).map(card).join("") || `<div class="empty">No matches yet.</div>`}</div>
     <p><a href="#/results">All results</a> · <a href="#/leagues">League tables</a> · <a href="#/stats">Stats</a></p>`;
 };
+// ---- Development: every automatic rating change (training, time jumps, the summer), so nobody has to guess what moved and why
+let DEVF = {src: "", who: "", q: "", only: false};
+const DEV_SRC = {training: ["🏋️", "Training"], jump: ["⏩", "Time jump"], season: ["📅", "Summer / new season"]};
+V.dev = () => {
+  const L = (D.devlog || []).slice().reverse(), u = me(), byName = {};
+  D.players.forEach(p => { byName[p.name] = p; });
+  const ownerOpts = usersIndex().filter(x => x.ocs.length).map(x => [String(x.id), x.name || "Unknown member"]);
+  const q = norm(DEVF.q), keep = r => { const p = byName[r.n]; if (DEVF.only && !(u && p && String(p.o) === String(u.id))) return false; if (DEVF.who && !(p && String(p.o) === DEVF.who)) return false;
+    return !q || norm(r.n).includes(q) || norm(r.c || "").includes(q); };
+  const ev = L.filter(e => !DEVF.src || e.src === DEVF.src).map(e => ({...e, rows: e.rows.filter(keep)})).filter(e => e.rows.length);
+  const all = ev.flatMap(e => e.rows), up = all.filter(r => r.o1 > r.o0).length, down = all.filter(r => r.o1 < r.o0).length;
+  const chips = (A, cls) => A.map(([k, v]) => `<span class="dv-chip ${cls}">${esc(k)} ${cls === "up" ? "+" : "−"}${v}</span>`).join("");
+  const row = r => { const p = byName[r.n], mine = u && p && String(p.o) === String(u.id), d_ = (r.o1 || 0) - (r.o0 || 0);
+    return `<li class="${mine ? "mine" : ""}"><span class="dv-face" style="${p && p.img ? `background-image:url('${esc(p.img)}')` : ""}"></span>
+      <span class="dv-t"><b>${p ? `<a href="#/player/${encodeURIComponent(p.id)}">${esc(r.n)}</a>` : esc(r.n)}</b><small>${esc([r.c, r.p, r.a0 != null ? (r.a1 !== r.a0 ? r.a0 + " ➜ " + r.a1 : r.a0) : ""].filter(Boolean).join(" · "))}</small>
+        <span class="dv-chips">${chips(r.g || [], "up")}${chips(r.l || [], "down")}</span></span>
+      <span class="dv-ovr ${d_ > 0 ? "up" : d_ < 0 ? "down" : ""}"><small>${r.o0}</small><b>${r.o1}</b><i>${d_ > 0 ? "▲" + d_ : d_ < 0 ? "▼" + -d_ : "="}</i></span></li>`; };
+  const card = e => { const [ic, nm] = DEV_SRC[e.src] || ["•", e.src], u_ = e.rows.filter(r => r.o1 > r.o0).length, d_ = e.rows.filter(r => r.o1 < r.o0).length;
+    return `<article class="dv-ev card"><header><span class="dv-ic">${ic}</span><div><h3>${esc(e.label)}</h3><small>${nm} · ${new Date(e.t * 1000).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"})}${e.date ? " · in-game " + esc(e.date) : ""}</small></div>
+      <span class="dv-sum">${u_ ? `<b class="up">▲ ${u_}</b>` : ""}${d_ ? `<b class="down">▼ ${d_}</b>` : ""}<b>${e.rows.length} changed</b></span></header>
+      <ul class="dv-list">${e.rows.sort((a, b) => ((b.o1 - b.o0) - (a.o1 - a.o0)) || a.n.localeCompare(b.n)).map(row).join("")}</ul></article>`; };
+  return `<header class="pl-hero"><div><h1 class="page">Development</h1><p class="sub">Every rating the bot changed on its own: training sessions, time jumps and the summer between seasons. Changes people make by hand on the site are in the Changelog instead. Match sims don't change ratings.</p></div>
+      <div class="pl-stats"><span><b>${all.length}</b><small>changes</small></span><span><b class="up">${up}</b><small>went up</small></span><span><b class="down">${down}</b><small>went down</small></span></div></header>
+    <div class="dv-filters"><div class="seg">${[["", "Everything"], ...Object.entries(DEV_SRC).map(([k, v]) => [k, v[0] + " " + v[1]])].map(([k, l]) => `<button type="button" data-dvsrc="${k}" class="${DEVF.src === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      <select id="dv-who"><option value="">Everyone's OCs</option>${ownerOpts.sort((a, b) => String(a[1]).localeCompare(String(b[1]))).map(([id, n]) => `<option value="${esc(id)}"${DEVF.who === id ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
+      ${u ? `<label class="opt sm"><input type="checkbox" id="dv-only"${DEVF.only ? " checked" : ""}> Only my OCs</label>` : ""}
+      <input id="dv-q" placeholder="Search a player or club" value="${esc(DEVF.q)}"></div>
+    ${ev.length ? ev.map(card).join("") : `<div class="empty card">${(D.devlog || []).length ? "Nothing matches those filters." : "Nothing yet. Rating changes from training, time jumps and the summer show up here as they happen."}</div>`}`;
+};
+function bindDev() {
+  document.querySelectorAll("[data-dvsrc]").forEach(b => b.onclick = () => { DEVF.src = b.dataset.dvsrc; keepY(route); });
+  const w = $("#dv-who"); if (w) w.onchange = () => { DEVF.who = w.value; keepY(route); };
+  const o = $("#dv-only"); if (o) o.onchange = () => { DEVF.only = o.checked; keepY(route); };
+  const q = $("#dv-q"); if (q) q.oninput = () => { clearTimeout(q._t); q._t = setTimeout(() => { DEVF.q = q.value; keepY(route); const n = $("#dv-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+}
 const JUMPS = [["wc", "FIFA World Cup", "11 Jun"], ["euro", "UEFA Euro", "12 Jun"], ["copa", "Copa América", "20 Jun"], ["gold", "CONCACAF Gold Cup", "16 Jun"],
   ["nations", "Nations League Finals", "4 Jun"], ["cwc", "FIFA Club World Cup", "15 Jun"], ["afcon", "Africa Cup of Nations", "13 Jan"], ["asian", "AFC Asian Cup", "12 Jan"]];
 function jumpHtml() {
@@ -5784,6 +5819,7 @@ function route() {
   if (page === "addclub") { bindAddClub(); if (arg) { const b = document.querySelector(`[data-shell="${CSS.escape(decodeURIComponent(arg))}"]`); if (b) b.click(); } }
   if (page === "ut") bindUt();
   if (page === "sim") bindSim();
+  if (page === "dev") bindDev();
   if (page === "cups") bindCupsPage();
   if (page === "users") { const q = $("#userq"); if (q) { q.oninput = () => { USERQ = q.value; const y = scrollY; route(); const n = $("#userq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); scrollTo(0, y); }; } }
   if (page === "admin") { document.querySelectorAll("[data-admcat]").forEach(b => b.onclick = () => { ADM.cat = b.dataset.admcat; route(); }); document.querySelectorAll("[data-admwho]").forEach(b => b.onclick = () => { ADM.who = b.dataset.admwho; route(); });
