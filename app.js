@@ -3972,6 +3972,40 @@ V.sim = (id, mode) => {
 };
 // ---- Development: every automatic rating change (training, time jumps, the summer), so nobody has to guess what moved and why
 let DEVF = {src: "", who: "", q: "", only: false};
+let TRN = {club: "", focus: "plan", int: "normal", off: []};
+const TRN_FOCUS = [["plan", "📋 Individual plans (by position)"], ["shooting", "🎯 Finishing & shooting"], ["passing", "🧠 Passing & vision"], ["dribbling", "🪄 Dribbling & technique"],
+  ["defending", "🛡️ Defending"], ["physical", "💪 Fitness & strength"], ["pace", "⚡ Speed & sprints"], ["balanced", "⚖️ Balanced session"], ["mental", "🧩 Tactics & game IQ"]];
+const TRN_INT = [["light", "🟢 Light (slower gains, no injury risk)"], ["normal", "🟡 Normal"], ["intense", "🔴 Intense (faster gains, more knocks)"]];
+function trainHtml() {
+  const u = me(); if (!u) return "";
+  const staff = isStaff(u), clubs = D.clubs.filter(c => staff || String(c.m) === String(u.id)).sort((a, b) => a.name.localeCompare(b.name));
+  if (!clubs.length) return "";
+  if (!clubs.some(c => c.name === TRN.club)) TRN.club = (clubs.find(c => String(c.m) === String(u.id)) || clubs[0]).name;
+  const now = Date.now() / 1000, sq = D.players.filter(p => p.club === TRN.club && !p.retired).sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
+  const rest = p => !staff && p.tl && now - p.tl < 20 * 3600, pick = sq.filter(p => !rest(p) && !TRN.off.includes(p.name));
+  return `<section class="card trn"><h2 class="sec">🏋️ Training</h2><p class="hint">Young players with room to grow improve fastest; veterans mostly hold their level. Each player can train once every 20 hours${staff ? " (staff can skip the wait)" : ""}. What changes shows up below a minute or two after the session.</p>
+    <div class="trn-row"><select id="trn-club">${clubs.map(c => `<option${c.name === TRN.club ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+      <select id="trn-focus">${TRN_FOCUS.map(([k, l]) => `<option value="${k}"${TRN.focus === k ? " selected" : ""}>${l}</option>`).join("")}</select>
+      <select id="trn-int">${TRN_INT.map(([k, l]) => `<option value="${k}"${TRN.int === k ? " selected" : ""}>${l}</option>`).join("")}</select>
+      <button class="btn" type="button" id="trn-go"${pick.length ? "" : " disabled"}>Train ${pick.length} player${pick.length === 1 ? "" : "s"}</button> <span class="status" id="trn-st"></span></div>
+    <div class="trn-sq">${sq.map(p => { const r = rest(p), on = !r && !TRN.off.includes(p.name);
+      return `<label class="trn-p${r ? " rest" : ""}${on ? " on" : ""}"><input type="checkbox" data-trn="${esc(p.name)}"${on ? " checked" : ""}${r ? " disabled" : ""}><b>${esc(p.name)}</b><small>${esc(p.pos || "")} · ${p.ovr}${p.age ? " · " + p.age : ""}${r ? ` · rested, again in ${Math.ceil((p.tl + 20 * 3600 - now) / 3600)}h` : ""}</small></label>`; }).join("") || `<p class="hint">Nobody in this squad.</p>`}</div>
+    ${sq.length > 1 ? `<p class="trn-all"><button class="opt sm" type="button" data-trnall="1">Select all</button> <button class="opt sm" type="button" data-trnall="0">Select none</button></p>` : ""}</section>`;
+}
+function bindTrain() {
+  const c = $("#trn-club"); if (!c) return;
+  c.onchange = () => { TRN.club = c.value; TRN.off = []; keepY(route); };
+  $("#trn-focus").onchange = e => { TRN.focus = e.target.value; };
+  $("#trn-int").onchange = e => { TRN.int = e.target.value; };
+  document.querySelectorAll("[data-trn]").forEach(x => x.onchange = () => { const n = x.dataset.trn; TRN.off = x.checked ? TRN.off.filter(y => y !== n) : [...TRN.off, n]; keepY(route); });
+  document.querySelectorAll("[data-trnall]").forEach(b => b.onclick = () => { TRN.off = b.dataset.trnall === "1" ? [] : D.players.filter(p => p.club === TRN.club).map(p => p.name); keepY(route); });
+  $("#trn-go").onclick = async () => { const b = $("#trn-go"), st = $("#trn-st"), names = [...document.querySelectorAll("[data-trn]:checked")].map(x => x.dataset.trn);
+    if (!names.length) return; b.disabled = true; st.textContent = "Sending…";
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: norm(TRN.club), label: `${TRN.club} training`, changes: {_train: {club: TRN.club, players: names, focus: TRN.focus, intensity: TRN.int}}})});
+      const now = Date.now() / 1000; if (!isStaff(me())) D.players.forEach(p => { if (names.includes(p.name)) p.tl = now; });
+      st.textContent = "Training. The results show up below in a minute or two."; simWatch(st); }
+    catch (e) { st.textContent = e.message; b.disabled = false; } };
+}
 const DEV_SRC = {training: ["🏋️", "Training"], jump: ["⏩", "Time jump"], season: ["📅", "Summer / new season"]};
 V.dev = () => {
   const L = (D.devlog || []).slice().reverse(), u = me(), byName = {};
@@ -3991,8 +4025,9 @@ V.dev = () => {
     return `<article class="dv-ev card"><header><span class="dv-ic">${ic}</span><div><h3>${esc(e.label)}</h3><small>${nm} · ${new Date(e.t * 1000).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"})}${e.date ? " · in-game " + esc(e.date) : ""}</small></div>
       <span class="dv-sum">${u_ ? `<b class="up">▲ ${u_}</b>` : ""}${d_ ? `<b class="down">▼ ${d_}</b>` : ""}<b>${e.rows.length} changed</b></span></header>
       <ul class="dv-list">${e.rows.sort((a, b) => ((b.o1 - b.o0) - (a.o1 - a.o0)) || a.n.localeCompare(b.n)).map(row).join("")}</ul></article>`; };
-  return `<header class="pl-hero"><div><h1 class="page">Development</h1><p class="sub">Every rating the bot changed on its own: training sessions, time jumps and the summer between seasons. Changes people make by hand on the site are in the Changelog instead. Match sims don't change ratings.</p></div>
+  return `<header class="pl-hero"><div><h1 class="page">Development</h1><p class="sub">Train your squad, and see every rating the bot changed on its own: training sessions, time jumps and the summer between seasons. Changes people make by hand on the site are in the Changelog instead. Match sims don't change ratings.</p></div>
       <div class="pl-stats"><span><b>${all.length}</b><small>changes</small></span><span><b class="up">${up}</b><small>went up</small></span><span><b class="down">${down}</b><small>went down</small></span></div></header>
+    ${trainHtml()}
     <div class="dv-filters"><div class="seg">${[["", "Everything"], ...Object.entries(DEV_SRC).map(([k, v]) => [k, v[0] + " " + v[1]])].map(([k, l]) => `<button type="button" data-dvsrc="${k}" class="${DEVF.src === k ? "on" : ""}">${l}</button>`).join("")}</div>
       <select id="dv-who"><option value="">Everyone's OCs</option>${ownerOpts.sort((a, b) => String(a[1]).localeCompare(String(b[1]))).map(([id, n]) => `<option value="${esc(id)}"${DEVF.who === id ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
       ${u ? `<label class="opt sm"><input type="checkbox" id="dv-only"${DEVF.only ? " checked" : ""}> Only my OCs</label>` : ""}
@@ -4000,6 +4035,7 @@ V.dev = () => {
     ${ev.length ? ev.map(card).join("") : `<div class="empty card">${(D.devlog || []).length ? "Nothing matches those filters." : "Nothing yet. Rating changes from training, time jumps and the summer show up here as they happen."}</div>`}`;
 };
 function bindDev() {
+  bindTrain();
   document.querySelectorAll("[data-dvsrc]").forEach(b => b.onclick = () => { DEVF.src = b.dataset.dvsrc; keepY(route); });
   const w = $("#dv-who"); if (w) w.onchange = () => { DEVF.who = w.value; keepY(route); };
   const o = $("#dv-only"); if (o) o.onchange = () => { DEVF.only = o.checked; keepY(route); };

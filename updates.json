@@ -2824,5 +2824,15 @@
     "The Players page only lists real OCs and players now; the filler NPCs that fill out squads are left out"
    ]
   ]
+ },
+ {
+  "v": "15.13.2",
+  "title": "Train from the website",
+  "items": [
+   [
+    "new",
+    "Managers can now run training sessions on the Development page: pick the club, the focus and the intensity, choose who trains, and the results appear on the same page. Same rules as /train: each player once every 20 hours"
+   ]
+  ]
  }
 ]
