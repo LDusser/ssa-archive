@@ -4276,11 +4276,72 @@ function tmGroupTags(T) {
   });
   return out;
 }
+function istatsTour(T) {
+  const R = T.results || [], sq = {}, G = {}, A = {}, team = {}, hat = [];
+  const tm = n => team[n] ||= {n, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, CS: 0};
+  R.forEach(r => { const a = tm(r.a), b = tm(r.b); a.P++; b.P++; a.GF += r.ga; a.GA += r.gb; b.GF += r.gb; b.GA += r.ga; if (!r.gb) a.CS++; if (!r.ga) b.CS++;
+    const w = r.w || (r.ga > r.gb ? r.a : r.gb > r.ga ? r.b : null); if (!w) { a.D++; b.D++; } else if (w === r.a) { a.W++; b.L++; } else { b.W++; a.L++; }
+    const per = {}; (r.sc || []).forEach(([t, s_, as]) => { if (s_) { (G[s_] ||= {n: s_, t, v: 0, a: 0}).v++; per[s_] = (per[s_] || 0) + 1; per["@" + s_] = t; } if (as) { (A[as] ||= {n: as, t, v: 0}).v++; (G[as] ||= {n: as, t, v: 0, a: 0}).a++; } });
+    Object.entries(per).forEach(([n, k]) => { if (n[0] !== "@" && k >= 3) hat.push([n, k, r, per["@" + n] === r.a ? r.b : r.a]); }); });
+  const face = n => { const p = findP(n); return `<span class="dv-face" style="${p && p.img ? `background-image:url('${esc(p.img)}')` : ""}"></span>`; };
+  const pl = n => { const p = findP(n); return p ? `<a href="#/player/${encodeURIComponent(p.id)}">${esc(n)}</a>` : esc(n); };
+  const lb = (o, key, unit) => { const L = Object.values(o).filter(x => x[key] > 0).sort((a, b) => b[key] - a[key] || a.n.localeCompare(b.n)).slice(0, 10);
+    return L.length ? `<ol class="is-lb">${L.map((x, i) => `<li><span class="is-rk">${i + 1}</span>${face(x.n)}<span class="is-nm"><b>${pl(x.n)}</b><small>${flagImg(x.t)} ${esc(x.t)}</small></span><em>${x[key]}<small>${unit}</small></em></li>`).join("")}</ol>` : `<p class="hint">Nothing yet.</p>`; };
+  const ga = Object.values(G).map(x => ({...x, ga: x.v + x.a}));
+  const tl = Object.values(team).sort((a, b) => b.GF - a.GF || (b.GF - b.GA) - (a.GF - a.GA));
+  const big = R.slice().sort((a, b) => Math.abs(b.ga - b.gb) - Math.abs(a.ga - a.gb))[0], most = R.slice().sort((a, b) => (b.ga + b.gb) - (a.ga + a.gb))[0];
+  const goals = R.reduce((t, r) => t + r.ga + r.gb, 0);
+  const mrow = r => r ? `${flagImg(r.a)} ${esc(r.a)} <b>${r.ga}–${r.gb}</b> ${esc(r.b)} ${flagImg(r.b)} <small class="mute">${esc(r.stage)}</small>` : "–";
+  if (!R.length) return `<div class="empty card">No matches played yet. Stats fill in from the first matchday.</div>`;
+  return `<div class="pf-tiles"><div class="pf-tile"><small>Matches</small><b>${R.length}</b></div><div class="pf-tile"><small>Goals</small><b>${goals}</b><span>${(goals / R.length).toFixed(2)} a game</span></div>
+      <div class="pf-tile"><small>Clean sheets</small><b>${tl.reduce((t, x) => t + x.CS, 0)}</b></div><div class="pf-tile"><small>Draws</small><b>${R.filter(r => r.ga === r.gb).length}</b></div><div class="pf-tile"><small>Hat-tricks</small><b>${hat.length}</b></div></div>
+    <div class="is-cols"><div class="card"><h3>👟 Golden Boot</h3>${lb(G, "v", "goals")}</div><div class="card"><h3>🎯 Assists</h3>${lb(A, "v", "assists")}</div><div class="card"><h3>⚡ Goal involvements</h3>${lb(Object.fromEntries(ga.map(x => [x.n, x])), "ga", "G+A")}</div></div>
+    <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Records</h3><dl class="is-rec"><dt>Biggest win</dt><dd>${mrow(big)}</dd><dt>Most goals in a game</dt><dd>${mrow(most)}</dd>
+      ${hat.map(([n, k, r, opp]) => `<dt>${k >= 4 ? `${k}-goal haul` : "Hat-trick"}</dt><dd>${pl(n)} vs ${flagImg(opp)} ${esc(opp)} <small class="mute">${esc(r.stage)}</small></dd>`).join("")}</dl></div>
+      <div class="card"><h3>Team stats</h3><div class="scroll"><table class="tbl is-tt"><thead><tr><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GF</th><th class="n">GA</th><th class="n">CS</th></tr></thead><tbody>
+      ${tl.map(x => `<tr><td>${flagImg(x.n)} <a class="${T.teams[x.n] && T.teams[x.n].ssa ? "" : "tm-npc"}" href="#/nations/${encodeURIComponent(x.n)}">${esc(x.n)}</a></td><td class="n">${x.P}</td><td class="n">${x.W}</td><td class="n">${x.D}</td><td class="n">${x.L}</td><td class="n">${x.GF}</td><td class="n">${x.GA}</td><td class="n">${x.CS}</td></tr>`).join("")}</tbody></table></div></div></div>`;
+}
+let IST = "tour";
+V.istats = () => {
+  const m = tmOn(), ks = Object.keys(D.tourney || {}).filter(k => TM[k] && D.tourney[k].groups && Object.keys(D.tourney[k].groups).length), key = m && ks.includes(m.key) ? m.key : ks[0], T = key && D.tourney[key];
+  const L = []; Object.entries(D.nations || {}).forEach(([n, nt]) => (nt.squad || []).forEach(r => { const p = findP(r.name); if (!p || p.retired) return; const v = p.nt || {}; L.push({p, n, caps: +v.caps || 0, g: +v.goals || 0, a: +v.assists || 0}); }));
+  const top = (k, unit, f = x => x[k]) => `<ol class="is-lb">${L.filter(x => f(x) > 0).sort((a, b) => f(b) - f(a) || b.caps - a.caps).slice(0, 10).map((x, i) => `<li><span class="is-rk">${i + 1}</span><span class="dv-face" style="${x.p.img ? `background-image:url('${esc(x.p.img)}')` : ""}"></span><span class="is-nm"><b><a href="#/player/${encodeURIComponent(x.p.id)}">${esc(x.p.name)}</a></b><small>${flagImg(x.n)} ${esc(x.n)}</small></span><em>${typeof f(x) === "number" && f(x) % 1 ? f(x).toFixed(2) : f(x)}<small>${unit}</small></em></li>`).join("") || `<li class="hint">Nobody yet.</li>`}</ol>`;
+  const byNat = {}; L.forEach(x => { const o = byNat[x.n] ||= {n: x.n, caps: 0, g: 0, a: 0, k: 0}; o.caps += x.caps; o.g += x.g; o.a += x.a; o.k++; });
+  const all = `<div class="is-cols"><div class="card"><h3>🧢 Most caps</h3>${top("caps", "caps")}</div><div class="card"><h3>⚽ Most goals</h3>${top("g", "goals")}</div><div class="card"><h3>🎯 Most assists</h3>${top("a", "assists")}</div></div>
+    <div class="grid g2" style="margin-top:16px"><div class="card"><h3>📈 Goals per cap <small class="mute">10+ caps</small></h3>${top("gpc", "per cap", x => x.caps >= 10 ? Math.round(x.g / x.caps * 100) / 100 : 0)}</div>
+      <div class="card"><h3>Nations</h3><div class="scroll"><table class="tbl"><thead><tr><th>Nation</th><th class="n">OCs</th><th class="n">Caps</th><th class="n">Goals</th><th class="n">Assists</th></tr></thead><tbody>${Object.values(byNat).sort((a, b) => b.g - a.g || b.caps - a.caps).map(o => `<tr><td>${flagImg(o.n)} <a href="#/nations/${encodeURIComponent(o.n)}">${esc(o.n)}</a></td><td class="n">${o.k}</td><td class="n">${o.caps}</td><td class="n">${o.g}</td><td class="n">${o.a}</td></tr>`).join("")}</tbody></table></div></div></div>`;
+  const t_ = T && IST === "tour" ? "tour" : "all";
+  return `<header class="pl-hero"><div><h1 class="page">International stats</h1><p class="sub">${T ? `The ${esc(T.name)}${T.edition ? " " + esc(T.edition) : ""} so far, and every OC's record for their country.` : "Every OC's record for their country."}</p></div></header>
+    <div class="dv-filters"><div class="seg">${T ? `<button type="button" data-ist="tour" class="${t_ === "tour" ? "on" : ""}">${TM[key].ic} ${esc(T.name)}</button>` : ""}<button type="button" data-ist="all" class="${t_ === "all" ? "on" : ""}">🌍 All-time</button></div></div>
+    ${t_ === "tour" ? istatsTour(T) : all}`;
+};
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ist]"); if (b) { IST = b.dataset.ist; keepY(route); } });
 function tmCallWait(T) { const left = (T.need || []).filter(n => !(T.squads || {})[n]);
   return `<div class="empty card tm-callwait"><b>📋 Call-ups first, then the draw</b><span>${left.length ? `Waiting for ${left.length} squad${left.length === 1 ? "" : "s"}: ${left.map(esc).join(", ")}.` : "Every squad is in. The groups can be drawn."}</span><a class="opt" href="#/intl/squads">Go to squads</a></div>`; }
 function tmTalk(T) { const tg = tmGroupTags(T), L = Object.entries(tg).flatMap(([g, ts]) => ts.map(t => [g, ...t])).sort((a, b) => a[0].localeCompare(b[0]));
   return L.length ? `<h2 class="sec">Talking points from the draw</h2><div class="tm-talk">${L.map(([g, ic, t, why]) => `<a class="card" href="#/intl/groups"><span>${ic}</span><div><b>${esc(t)} · Group ${g}</b><small>${esc(why)}</small><em>${(T.groups[g] || []).map(n => `${flagImg(n)} ${esc(n)}`).join(" · ")}</em></div></a>`).join("")}</div>` : ""; }
+const TM_MD = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
+function tmSquadOf(T, n) { const pick = (T.squads || {})[n]; const all = D.nations[n] ? ntSquad(n) : []; return pick ? all.filter(p => pick.some(x => norm(x) === norm(p.name))) : all; }
+function tmGroupsFull(T) {
+  const TAGS = tmGroupTags(T), thirds = T.thirds || [], R = T.results || [];
+  const form = n => R.filter(r => r.group && (r.a === n || r.b === n)).map(r => { const f = r.a === n ? r.ga : r.gb, a = r.a === n ? r.gb : r.ga; return f > a ? "W" : f < a ? "L" : "D"; });
+  const nm = (n, cls = "") => `${flagImg(n)} <a class="${T.teams[n] && T.teams[n].ssa ? "" : "tm-npc"}${cls}" href="#/nations/${encodeURIComponent(n)}">${esc(n)}</a>`;
+  return `<div class="tg-grid">${Object.entries(T.tables || {}).map(([L, rows]) => {
+    const ts = T.groups[L] || [], rs = ts.map(n => (T.teams[n] || {}).r || 0), avg = rs.reduce((a, b) => a + b, 0) / (rs.length || 1), nssa = ts.filter(n => (T.teams[n] || {}).ssa).length;
+    const done = R.filter(r => r.group === L).length;
+    const fx = TM_MD.map((pairs, md) => `<div class="tg-md"><small>Matchday ${md + 1}</small>${pairs.map(([i, j]) => { const a = ts[i], b = ts[j]; if (!a || !b) return ""; const r = R.find(x => x.group === L && x.a === a && x.b === b);
+      return `<div class="tg-fx${r ? " done" : ""}"><span class="${r && r.ga > r.gb ? "w" : ""}${tmNpc(a)}">${esc(a)}</span><b>${r ? `${r.ga}–${r.gb}` : "v"}</b><span class="${r && r.gb > r.ga ? "w" : ""}${tmNpc(b)}">${esc(b)}</span></div>`; }).join("")}</div>`).join("");
+    const keys = ts.filter(n => (T.teams[n] || {}).ssa).map(n => { const p = tmSquadOf(T, n)[0]; return p ? `<a href="#/player/${encodeURIComponent(p.id)}"><span class="dv-face" style="${p.img ? `background-image:url('${esc(p.img)}')` : ""}"></span><span><b>${esc(p.name)}</b><small>${flagImg(n)} ${esc(n)} · ${p.ovr}</small></span></a>` : ""; }).join("");
+    return `<article class="card tg${(TAGS[L] || []).some(t => t[1] === "Group of Death") ? " death" : ""}"><header class="tg-h"><div><h3>Group ${L}</h3><small>Average ${avg.toFixed(1)} · ${nssa} SSA nation${nssa === 1 ? "" : "s"} · ${done}/6 played</small></div><div class="tm-tags">${(TAGS[L] || []).map(([ic, t, why]) => `<span title="${esc(why)}">${ic} ${esc(t)}</span>`).join("")}</div></header>
+      ${(TAGS[L] || []).length ? `<p class="tg-why">${TAGS[L].map(t => esc(t[2])).join(". ")}.</p>` : ""}
+      <div class="scroll"><table class="tg-t"><thead><tr><th></th><th>Team</th><th title="Team rating">Rtg</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr></thead><tbody>
+      ${rows.map((x, i) => `<tr class="${i < 2 && x.P ? "q" : thirds.includes(x.t) ? "q3" : ""}"><td>${i + 1}</td><td class="tg-n">${nm(x.t)}${T.teams[x.t] && T.teams[x.t].ssa ? ' <i class="tm-ssa" title="SSA national team">★</i>' : ""}</td><td class="tg-r">${((T.teams[x.t] || {}).r || 0).toFixed(1)}</td><td>${x.P}</td><td>${x.W}</td><td>${x.D}</td><td>${x.L}</td><td>${x.GF}</td><td>${x.GA}</td><td>${x.GD > 0 ? "+" : ""}${x.GD}</td><td><b>${x.P ? x.PTS : "–"}</b></td><td class="tg-f">${form(x.t).map(r => `<i class="f${r}">${r}</i>`).join("") || '<span class="mute">–</span>'}</td></tr>`).join("")}</tbody></table></div>
+      <div class="tg-fxs">${fx}</div>
+      ${keys ? `<div class="tg-keys"><small>Players to watch</small><div>${keys}</div></div>` : ""}</article>`; }).join("")}</div>
+    <p class="hint">Top two in each group go through to the Round of 32. Rtg is the team's strength from its best XI. ★ marks SSA national teams, NPC nations are in yellow.</p>`;
+}
 function tmGroups(T, mini) {
+  if (!mini) return tmGroupsFull(T);
   const TAGS = tmGroupTags(T);
   const nq = (T.groups && Object.keys(T.groups).length) ? 2 : 0, thirds = T.thirds || [];
   return `<div class="tm-groups${mini ? " mini" : ""}">${Object.entries(T.tables || {}).map(([L, rows]) => `<div class="card tm-g${(TAGS[L] || []).some(t => t[1] === "Group of Death") ? " death" : ""}"><header class="tm-gh"><h4>Group ${L}</h4><div class="tm-tags">${(TAGS[L] || []).map(([ic, t, why]) => `<span title="${esc(why)}">${ic} ${esc(t)}</span>`).join("")}</div></header><table><thead><tr><th></th><th>Team</th>${mini ? "" : '<th title="Played">P</th><th title="Goal difference">GD</th>'}<th>Pts</th></tr></thead><tbody>
@@ -4355,7 +4416,7 @@ V.intl = (tab) => {
   const byStage = {}; (T.results || []).forEach(r => { const k = r.group ? r.stage.split(" · ")[1].replace("MD", "Matchday ") : r.stage; (byStage[k] ||= []).push(r); });
   const ssaLeft = T.champion ? [] : Object.keys(T.teams).filter(n => T.teams[n].ssa && (T.ko.length ? T.ko[T.ko.length - 1].some(x => (x.a === n || x.b === n) && !("w" in x) || x.w === n) : true));
   const body = T.stage === "squads" && !["squads", "history"].includes(t_) ? tmCallWait(T) + (t_ === "overview" ? tmSquads(key, T) : "") : t_ === "squads" ? tmSquads(key, T) : t_ === "tott" ? tmTott(T) : t_ === "groups" ? (T.stage === "squads" ? tmCallWait(T) : tmGroups(T) + tmTalk(T)) : t_ === "matches" ? (Object.keys(byStage).length ? `<div class="tm-mds">${Object.entries(byStage).reverse().map(([k, L]) => `<div class="card tm-md"><h3>${esc(k)}</h3>${L.map(tmMatchRow).join("")}</div>`).join("")}</div>` : `<div class="empty card">No matches played yet.</div>`)
-    : t_ === "bracket" ? tmBracket(key, T) : t_ === "stats" ? tmStats(T) : t_ === "history" ? history + ranking
+    : t_ === "bracket" ? tmBracket(key, T) : t_ === "stats" ? istatsTour(T) + `<p class="intl-more"><a class="opt" href="#/istats">All international stats</a></p>` : t_ === "history" ? history + ranking
     : `<div class="tm-ov"><div class="card tm-md"><h3>${last.length ? "Latest results" : "Groups drawn"}</h3>${last.length ? last.map(tmMatchRow).join("") : `<p class="hint">${Object.keys(T.teams).length} nations, ${Object.values(T.teams).filter(x => x.ssa).length} of them SSA national teams. Nothing played yet.</p>`}</div>
         <div>${T.champion ? `<div class="card tm-champ">${flagImg(T.champion)}<div><small>🏆 Champions</small><b>${esc(T.champion)}</b></div></div>` : ""}${tmStats(T).replace('class="tm-stats"', 'class="tm-stats one"').replace(/<div class="card"><h3>🎯[\s\S]*$/, "</div>")}</div></div>
       ${!(T.results || []).length ? tmTalk(T) : ""}

@@ -4195,3 +4195,51 @@ html:root .tm-tabs a.on{background:var(--blue)!important;color:#fff!important}
 .tm-g th:nth-child(n+3),.tm-g td:nth-child(n+3){width:28px;text-align:center;padding-left:0;padding-right:0}
 .tm-g th:last-child,.tm-g td:last-child{width:34px;text-align:right}
 .tm-g th:nth-child(2){text-align:left}
+
+/* in-depth groups */
+.tg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:1100px){.tg-grid{grid-template-columns:1fr}}
+.tg{display:flex;flex-direction:column;gap:10px;padding:18px 20px}
+.tg-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.tg-h h3{margin:0}.tg-h small{color:var(--mute);font-size:12px}
+.tg-h .tm-tags{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;margin:0}
+.tg-why{margin:-4px 0 0;font-size:12.5px;color:var(--mute)}
+.tg.death{border-color:#e03b3b;box-shadow:0 0 0 1px #e03b3b inset}
+.tg-t{width:100%;border-collapse:collapse;font-size:13.5px}
+.tg-t th{color:var(--mute);font-size:11px;font-weight:700;text-align:center;padding:4px 3px}
+.tg-t th:nth-child(2){text-align:left}
+.tg-t td{text-align:center;padding:7px 3px;border-top:1px solid var(--line)}
+.tg-t td:first-child{color:var(--mute);width:18px}
+.tg-t td.tg-n{text-align:left;white-space:nowrap}
+.tg-t td.tg-n a{text-decoration:none;font-weight:600}.tg-t td.tg-n a:hover{text-decoration:underline}
+.tg-t td.tg-n .flag{width:18px;vertical-align:-3px;margin-right:3px}
+.tg-t td.tg-r{color:var(--mute);font-size:12px}
+.tg-t tr.q td:first-child{color:#1f9d55;font-weight:800}.tg-t tr.q{background:color-mix(in srgb,#1f9d55 8%,transparent)}
+.tg-f{white-space:nowrap}.tg-f i{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:4px;font:800 10px var(--sans);font-style:normal;color:#fff;margin:0 1px}
+.tg-f .fW{background:#1f9d55}.tg-f .fD{background:#8a8f9c}.tg-f .fL{background:#d64545}
+.tg-fxs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:4px}
+@media (max-width:640px){.tg-fxs{grid-template-columns:1fr}}
+.tg-md{background:var(--sheet);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.tg-md>small{color:var(--mute);font-size:11px;font-weight:700}
+.tg-fx{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;font-size:12px;align-items:center}
+.tg-fx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tg-fx span:first-child{text-align:right}
+.tg-fx b{font-size:12px;min-width:30px;text-align:center;color:var(--mute)}.tg-fx.done b{color:inherit}.tg-fx .w{font-weight:800}
+.tg-keys>small{color:var(--mute);font-size:11px;font-weight:700}
+.tg-keys>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.tg-keys a{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border-radius:999px;background:var(--sheet);text-decoration:none;color:inherit}
+.tg-keys a .dv-face{width:28px;height:28px}.tg-keys a b{display:block;font-size:12.5px}.tg-keys a small{font-size:11px;color:var(--mute)}
+.tg-keys .flag{width:14px;vertical-align:-2px}
+/* international stats */
+.is-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+@media (max-width:1000px){.is-cols{grid-template-columns:1fr}}
+.is-lb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.is-lb li{display:grid;grid-template-columns:22px 32px minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 4px;border-top:1px solid var(--line)}
+.is-lb li:first-child{border-top:0}
+.is-rk{color:var(--mute);font-weight:800;text-align:center}
+.is-lb .dv-face{width:32px;height:32px}
+.is-nm{display:flex;flex-direction:column;min-width:0}.is-nm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.is-nm b a{text-decoration:none;color:inherit}
+.is-nm small{color:var(--mute);font-size:11.5px}.is-nm .flag{width:14px;vertical-align:-2px}
+.is-lb em{font-style:normal;font:900 20px var(--disp);display:flex;align-items:baseline;gap:4px}.is-lb em small{font:600 10.5px var(--sans);color:var(--mute)}
+.is-rec{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0}.is-rec dt{color:var(--mute);font-size:12.5px}.is-rec dd{margin:0}.is-rec .flag{width:16px;vertical-align:-2px}
+.is-tt .flag{width:16px;vertical-align:-2px}
+.card .scroll:has(.is-tt){max-height:560px;overflow:auto}

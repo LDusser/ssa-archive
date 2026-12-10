@@ -3000,5 +3000,25 @@
     "Dropped the \"NPC Corner\" tag"
    ]
   ]
+ },
+ {
+  "v": "15.15.3",
+  "title": "In-depth World Cup groups",
+  "items": [
+   [
+    "new",
+    "Each group now shows team ratings, the full table (W, D, L, GF, GA), form, every matchday fixture with results, why it got its tag, and the players to watch"
+   ]
+  ]
+ },
+ {
+  "v": "15.15.4",
+  "title": "International stats",
+  "items": [
+   [
+    "new",
+    "International → Stats: Golden Boot, assists, goal involvements, records, hat-tricks and team stats for the tournament, plus all-time caps, goals, assists and goals per cap"
+   ]
+  ]
  }
 ]
