@@ -1884,7 +1884,7 @@ V.nations = (n) => {
   if (other.length) groups.push(["Other", other]);
   const fu = flagUrl(cur);
   return `<header class="pl-hero"><div><h1 class="page">National teams</h1><p class="sub">${names.length} nations with OCs called up, ranked by the strength of their best XI.</p></div>
-      <div class="pl-stats"><span><b>${names.length}</b><small>nations</small></span><span><b>${names.reduce((a, k) => a + D.nations[k].squad.length, 0)}</b><small>called up</small></span></div></header>
+      <div class="pl-stats"><span><b>${names.length}</b><small>nations</small></span><span><b>${names.reduce((a, k) => a + D.nations[k].squad.length, 0)}</b><small>called up</small></span>${isStaff(me()) ? `<a class="btn" href="#/addnation">+ Add a national team</a>` : ""}</div></header>
     <section class="nt-rank"><div class="nt-rank-hd"><h2>SSA World Ranking</h2><span>${D.game_date ? new Date(D.game_date + "T12:00:00").toLocaleDateString("en-GB", {month: "long", year: "numeric"}).toUpperCase() : ""}</span></div>
       <div class="nt-rank-grid">${names.map((k, i) => { const r = rate(k); return `<a class="${k === cur ? "on" : ""}" href="#/nations/${encodeURIComponent(k)}" title="${esc(k)}${r ? " · " + r.toFixed(1) : ""}"><span class="nt-rn">${i + 1}</span><span class="nt-ball">${flagImg(k)}</span><span class="nt-rt"><b>${esc(k)}</b><small>${r ? r.toFixed(1) : "–"}</small></span></a>`; }).join("")}</div></section>
     <div class="nt-wrap">
@@ -1905,6 +1905,41 @@ V.nations = (n) => {
         ${kitShowcase(cur)}
       </div></section></div>`;
 };
+// ---- Add a national team (staff)
+let ANT = {name: "", mgr: "", mine: false, pick: [], q: ""};
+V.addnation = () => {
+  const u = me();
+  if (!u || !isStaff(u)) return `<h1 class="page">Add a national team</h1><div class="empty card">Only SSA staff can add national teams.</div>`;
+  const have = new Set(Object.keys(D.nations || {}).map(natKey)), nm = ANT.name.trim(), exists = nm && have.has(natKey(nm));
+  const opts = Object.keys(NATS).filter(k => !have.has(k)).map(k => k.replace(/\b\w/g, c => c.toUpperCase())).sort();
+  const elig = nm ? D.players.filter(p => !p.retired && !p.npc && natSplit(p.nation).some(x => natKey(x) === natKey(nm))) : [];
+  const q = norm(ANT.q), more = q ? D.players.filter(p => !p.retired && !p.npc && !elig.includes(p) && norm(p.name).includes(q)).slice(0, 12) : [];
+  const fu = nm ? flagUrl(nm) : "";
+  const pc = p => { const on = ANT.pick.includes(p.name); return `<label class="trn-p${on ? " on" : ""}"><input type="checkbox" data-antp="${esc(p.name)}"${on ? " checked" : ""}><b>${esc(p.name)}</b><small>${esc(p.pos || "")} · ${p.ovr} · ${esc(p.club || "Free agent")}</small></label>`; };
+  return `<header class="pl-hero"><div><h1 class="page">Add a national team</h1><p class="sub">Pick the country, who manages it, and call up its first players. It shows up under National teams once it has at least one player.</p></div></header>
+    <div class="card ant"><div class="ant-top">${fu ? `<span class="nt-ball ant-ball"><img class="flag" src="${fu}" alt=""></span>` : `<span class="nt-ball ant-ball"><span class="flag none"></span></span>`}
+      <div class="ant-f"><label>Country<input id="ant-name" list="ant-dl" placeholder="e.g. Portugal" value="${esc(ANT.name)}"><datalist id="ant-dl">${opts.map(o => `<option value="${esc(o)}">`).join("")}</datalist></label>
+        <label>Manager<input id="ant-mgr" placeholder="Name of the manager (optional)" value="${esc(ANT.mgr)}"></label>
+        <label class="opt sm"><input type="checkbox" id="ant-mine"${ANT.mine ? " checked" : ""}> I'll run this team</label></div></div>
+      ${exists ? `<p class="bd-locked">${esc(nm)} already exists. <a href="#/nations/${encodeURIComponent(nm)}">Open it</a> to manage it.</p>` : ""}
+      ${nm && !exists ? `<h4>Eligible OCs <span class="hint">${elig.length} with ${esc(nm)} as a nationality</span></h4><div class="trn-sq">${elig.map(pc).join("") || `<p class="hint">Nobody has ${esc(nm)} as a nationality yet. You can still call up anyone below.</p>`}</div>
+        <h4>Anyone else</h4><input id="ant-q" placeholder="Search any OC" value="${esc(ANT.q)}" style="max-width:320px"><div class="trn-sq" style="margin-top:8px">${more.map(pc).join("")}${ANT.pick.filter(n => !elig.some(p => p.name === n) && !more.some(p => p.name === n)).map(n => pc(D.players.find(p => p.name === n) || {name: n})).join("")}</div>
+        <p class="ant-go"><button class="btn" type="button" id="ant-go"${ANT.pick.length ? "" : " disabled"}>Add ${esc(nm)} with ${ANT.pick.length} player${ANT.pick.length === 1 ? "" : "s"}</button> <span class="status" id="ant-st"></span></p>` : ""}</div>`;
+};
+function bindAddNation() {
+  const re_ = () => keepY(route), keep = id => { const n = $(id); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } };
+  const nm = $("#ant-name"); if (!nm) return;
+  nm.onchange = () => { ANT.name = nm.value; ANT.pick = []; re_(); };
+  $("#ant-mgr").oninput = e => { ANT.mgr = e.target.value; };
+  $("#ant-mine").onchange = e => { ANT.mine = e.target.checked; };
+  const q = $("#ant-q"); if (q) q.oninput = () => { clearTimeout(q._t); q._t = setTimeout(() => { ANT.q = q.value; re_(); keep("#ant-q"); }, 220); };
+  document.querySelectorAll("[data-antp]").forEach(x => x.onchange = () => { const n = x.dataset.antp; ANT.pick = x.checked ? [...ANT.pick, n] : ANT.pick.filter(y => y !== n); re_(); });
+  const go = $("#ant-go"); if (go) go.onclick = async () => { const st = $("#ant-st"), name = ANT.name.trim(); go.disabled = true; st.textContent = "Sending…";
+    const ch = {_create: true, callup: ANT.pick}; if (ANT.mgr.trim()) ch.manager = ANT.mgr.trim(); if (ANT.mine) ch._mine = true;
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: "nation:" + name, label: `New national team: ${name}`, changes: ch})});
+      st.textContent = `Sent. ${name} shows up under National teams in a minute or two.`; ANT = {name: "", mgr: "", mine: false, pick: [], q: ""}; simWatch(st); }
+    catch (e) { st.textContent = e.message; go.disabled = false; } };
+}
 function bindNations() { const q = $("#nt-q"); if (q) q.oninput = () => { clearTimeout(q._t); q._t = setTimeout(() => { NTQ = q.value; keepY(route); const n = $("#nt-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 200); }; }
 
 V.history = (ch) => {
@@ -4218,7 +4253,7 @@ async function simWatch(st) {   // keep checking for the new matches, then refre
   SIMWAIT = Date.now(); const h0 = D.hash;
   for (let i = 0; i < 24; i++) {
     await new Promise(r => setTimeout(r, 10000));
-    try { const d = await fetch("data.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.json()); if (d.hash !== h0) { D = d; idx(); SIMWAIT = 0; if (/^#\/(sim|cups|ballon|intl|dev)/.test(location.hash) && !/^#\/sim\/./.test(location.hash) && !document.querySelector("#ut-modal:not([hidden])")) route(); alertBox("New results are in."); return; } } catch (e) {}
+    try { const d = await fetch("data.json?x=" + Date.now(), {cache: "no-store"}).then(r => r.json()); if (d.hash !== h0) { D = d; idx(); SIMWAIT = 0; if (/^#\/(sim|cups|ballon|intl|dev|addnation)/.test(location.hash) && !/^#\/sim\/./.test(location.hash) && !document.querySelector("#ut-modal:not([hidden])")) route(); alertBox("New results are in."); return; } } catch (e) {}
   }
   SIMWAIT = 0; if (st && document.body.contains(st)) st.textContent = "Still waiting. Is Kairo online? Check your edits in Settings.";
 }
@@ -6005,6 +6040,7 @@ function route() {
   if (page === "nations") bindNations();
   if (page === "intl") bindIntl();
   if (page === "ntform") bindNtform();
+  if (page === "addnation") bindAddNation();
   if (page === "cups") bindCupsPage();
   if (page === "users") { const q = $("#userq"); if (q) { q.oninput = () => { USERQ = q.value; const y = scrollY; route(); const n = $("#userq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); scrollTo(0, y); }; } }
   if (page === "admin") { document.querySelectorAll("[data-admcat]").forEach(b => b.onclick = () => { ADM.cat = b.dataset.admcat; route(); }); document.querySelectorAll("[data-admwho]").forEach(b => b.onclick = () => { ADM.who = b.dataset.admwho; route(); });
