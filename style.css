@@ -4060,3 +4060,8 @@ html[data-tmode="wc"] .mast{background:linear-gradient(90deg,#0057e1,#0043b5)}
 html[data-tmode="wc"] body::before{content:"";position:fixed;left:0;right:0;top:0;height:4px;z-index:100;background:linear-gradient(90deg,#ff3b30 0 20%,#ffd400 0 40%,#00c2a8 0 60%,#7b2ff7 0 80%,#0057e1 0)}
 html[data-tmode="euro"]{--blue:#143cdb;--blue2:#0a2aa8;--bar:#0a1d6e;--cover:#143cdb}html[data-tmode="afc"]{--blue:#c8161d;--blue2:#9c1015;--bar:#7a0c10;--cover:#c8161d}
 @media (max-width:900px){.tm-ov,.tm-stats{grid-template-columns:1fr}.tm-hero{flex-direction:column;align-items:flex-start}.tm-banner em{display:none}}
+.tm-kflag .flag{width:22px;height:auto;border-radius:3px;display:block;flex:none}.tm-kflag{display:flex;width:26px;flex:none}
+.tm-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:4px;border-radius:14px;background:var(--sheet);border:1px solid var(--line);width:max-content;max-width:100%}
+.tm-tabs a{padding:7px 14px;border-radius:10px;font-weight:700;font-size:13.5px;color:inherit}.tm-tabs a:hover{background:color-mix(in srgb,var(--ink,#888) 7%,transparent)}.tm-tabs a.on{background:var(--blue);color:#fff}
+.tm-hero::before{background-position:72% center}.tm-hero::after{background:linear-gradient(90deg,rgba(0,35,130,.95) 0%,rgba(0,45,160,.85) 45%,rgba(0,60,200,.25) 75%,rgba(0,60,200,0))}
+.tm-champ div{display:flex;flex-direction:column}

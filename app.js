@@ -4103,12 +4103,13 @@ function tmStaff(key, T) {
 }
 function tmBracket(key, T) {
   if (!T.ko || !T.ko.length) return `<div class="empty card">The knockouts start after the third group matchday.</div>`;
-  const tie = t => { const done = "w" in t, row = n => `<div class="kt-r${done && t.w === n ? " win" : ""}${T.champion === n ? " champ" : ""}"><span class="kt-t">${flagImg(n)} <a href="#/nations/${encodeURIComponent(n)}">${esc(n)}</a></span><b>${done ? (n === t.a ? t.ga : t.gb) : ""}</b></div>`;
-    return `<div class="kt${done ? "" : " open"}">${row(t.a)}${row(t.b)}${t.note ? `<small class="kt-note">${esc(t.note)}</small>` : ""}</div>`; };
-  const ghost = T.rounds.slice(T.ko.length).map(r => `<div class="cup-col"><h4>${esc(r)}</h4><div class="kt-col"><div class="kt open"><div class="kt-r"><span class="kt-t">TBD</span></div><div class="kt-r"><span class="kt-t">TBD</span></div></div></div></div>`);
+  const tie = (t, final) => { const done = "w" in t, crowned = final && T.champion && t.w === T.champion;
+    const row = n => `<div class="kt-r${done ? (t.w === n ? " win" : " out") : ""}${T.champion === n ? " champ" : ""}"><span class="tm-kflag">${flagImg(n)}</span><span class="kt-n" title="${esc(n)}"><a href="#/nations/${encodeURIComponent(n)}">${esc(n)}</a></span><b class="kt-agg">${done ? (n === t.a ? t.ga : t.gb) : "–"}</b></div>`;
+    return `<div class="kt${done ? "" : " open"}${crowned ? " kt-crowned" : ""}">${crowned ? `<span class="kt-cup">🏆</span>` : ""}${row(t.a)}${row(t.b)}${t.note ? `<small class="kt-note">${esc(t.note.replace("pens", "on pens").replace(/^aet$/, "after extra time"))}</small>` : ""}</div>`; };
+  const ghost = T.rounds.slice(T.ko.length).map(r => `<div class="cup-col${r === "Final" ? " kt-final" : ""}"><h4>${esc(r)}</h4><div class="kt-col"><div class="kt open"><div class="kt-r"><span class="kt-n">TBD</span><b class="kt-agg">–</b></div><div class="kt-r"><span class="kt-n">TBD</span><b class="kt-agg">–</b></div></div></div></div>`);
   return `<section class="kt-wrap" data-th="${key}"><div class="kt-top"><span class="kt-logo">${TM[key].logo ? `<img src="${TM[key].logo}" alt="" style="width:44px">` : TM[key].ic}</span><div><small>${esc(T.name)}${T.edition ? " " + esc(T.edition) : ""}</small><h2>Knockouts</h2></div>
     ${T.champion ? `<div class="kt-winner">${flagImg(T.champion)}<div><small>🏆 Champions</small><b>${esc(T.champion)}</b></div></div>` : ""}</div>
-    <div class="cup-bracket kt-bracket">${T.ko.map((rnd, i) => `<div class="cup-col${T.rounds[i] === "Final" ? " kt-final" : ""}"><h4>${esc(T.rounds[i])}</h4><div class="kt-col">${rnd.map(tie).join("")}</div></div>`).join("")}${ghost.join("")}</div></section>`;
+    <div class="cup-bracket kt-bracket">${T.ko.map((rnd, i) => `<div class="cup-col${T.rounds[i] === "Final" ? " kt-final" : ""}"><h4>${esc(T.rounds[i])}</h4><div class="kt-col">${rnd.map(t => tie(t, T.rounds[i] === "Final")).join("")}</div></div>`).join("")}${ghost.join("")}</div></section>`;
 }
 function tmGroups(T, mini) {
   const nq = (T.groups && Object.keys(T.groups).length) ? 2 : 0, thirds = T.thirds || [];
@@ -4145,7 +4146,7 @@ V.intl = (tab) => {
   const ssaLeft = T.champion ? [] : Object.keys(T.teams).filter(n => T.teams[n].ssa && (T.ko.length ? T.ko[T.ko.length - 1].some(x => (x.a === n || x.b === n) && !("w" in x) || x.w === n) : true));
   const body = t_ === "groups" ? tmGroups(T) : t_ === "matches" ? (Object.keys(byStage).length ? Object.entries(byStage).reverse().map(([k, L]) => `<div class="card tm-md"><h3>${esc(k)}</h3>${L.map(tmMatchRow).join("")}</div>`).join("") : `<div class="empty card">No matches played yet.</div>`)
     : t_ === "bracket" ? tmBracket(key, T) : t_ === "stats" ? tmStats(T) : t_ === "history" ? history + ranking
-    : `<div class="tm-ov"><div class="card tm-md"><h3>${T.champion ? "The final" : last.length ? "Latest results" : "Groups drawn"}</h3>${last.length ? last.map(tmMatchRow).join("") : `<p class="hint">${Object.keys(T.teams).length} nations, ${Object.values(T.teams).filter(x => x.ssa).length} of them SSA national teams. Nothing played yet.</p>`}</div>
+    : `<div class="tm-ov"><div class="card tm-md"><h3>${last.length ? "Latest results" : "Groups drawn"}</h3>${last.length ? last.map(tmMatchRow).join("") : `<p class="hint">${Object.keys(T.teams).length} nations, ${Object.values(T.teams).filter(x => x.ssa).length} of them SSA national teams. Nothing played yet.</p>`}</div>
         <div>${T.champion ? `<div class="card tm-champ">${flagImg(T.champion)}<div><small>🏆 Champions</small><b>${esc(T.champion)}</b></div></div>` : ""}${tmStats(T).replace('class="tm-stats"', 'class="tm-stats one"').replace(/<div class="card"><h3>🎯[\s\S]*$/, "</div>")}</div></div>
       ${T.ko.length ? tmBracket(key, T) : `<h2 class="sec">Groups</h2>${tmGroups(T, true)}`}`;
   return `<section class="tm-hero" data-tm="${key}" style="${A.banner ? `--tb:url('${A.banner}')` : ""}">${A.logo ? `<img class="tm-logo" src="${A.logo}" alt="">` : `<span class="tm-ic">${A.ic}</span>`}
