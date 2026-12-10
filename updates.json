@@ -3384,5 +3384,23 @@
     "Every club's budget went up by 50%, with a new minimum of €200M in the Premier League, €160M in La Liga, Serie A and the Bundesliga, €150M in Ligue 1 and €120M in the Süper Lig"
    ]
   ]
+ },
+ {
+  "v": "15.20.0",
+  "title": "Rating spread kept in check",
+  "items": [
+   [
+    "change",
+    "Development now aims for SSA's rating spread: about 5% at 90+, 10% at 86-89, 80% at 70-85 and 5% under 70"
+   ],
+   [
+    "change",
+    "Reaching 90+ is much harder, and it gets harder still as more players get there. Growth at 86-89 slows down when that band fills up, in summer and in training"
+   ],
+   [
+    "change",
+    "Players under 70 (30 or younger) get a lift each summer while too many sit below 70"
+   ]
+  ]
  }
 ]
