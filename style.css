@@ -4612,3 +4612,9 @@ html:root .tm-tabs a.tm-tab-out{margin-left:auto}
 .own-legend button.un{border-style:dashed;padding-left:12px}
 .own-legend button.on{background:var(--ownc,#8a93b8);color:#fff}
 .own-legend button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* contracts */
+.tag.ct-up{background:color-mix(in srgb,#27ae60 18%,transparent);color:#1f9d55;border-color:color-mix(in srgb,#27ae60 40%,transparent)}
+.tag.ct-last{background:color-mix(in srgb,#f2994a 18%,transparent);color:#d9822b;border-color:color-mix(in srgb,#f2994a 40%,transparent)}
+.of-ct{padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--blue,#2f80ed) 8%,transparent)}
+.ct-card h3{display:flex;justify-content:space-between;align-items:center}

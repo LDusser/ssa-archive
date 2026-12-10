@@ -3422,5 +3422,23 @@
     "Every owner has their own colour. OC cards on the Players page get a border in it, and squad tables show the owner's name in their colour. A row of owner buttons above the Players list explains the colours: click one to see only their OCs, click again to see everyone"
    ]
   ]
+ },
+ {
+  "v": "15.21.0",
+  "title": "Contracts",
+  "items": [
+   [
+    "new",
+    "Every player now has a contract. You pick its length (1 to 5 seasons) when you make an offer, and it shows on his page, in offers and on done deals"
+   ],
+   [
+    "new",
+    "Once a contract runs out he can be signed on a free: €0 isn't marked as a lowball and his value stays the same. Transfers has a list of contracts running out"
+   ],
+   [
+    "new",
+    "A club's manager or staff can extend or re-sign a contract from his page or the Transfers list"
+   ]
+  ]
  }
 ]

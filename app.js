@@ -151,7 +151,7 @@ function md(t) {
 function playerTable(list, opts = {}) {
   const cols = opts.cols || ["ovr", "name", "pos", "club", "nation", "age", "value"];
   const H = {ovr: ["OVR", "n"], name: ["Player", ""], pos: ["Pos", ""], club: ["Club", ""], nation: ["Nation", ""], age: ["Age", "n"], value: ["Value", "n"]};
-  const cell = (p, c) => c === "ovr" ? `<td>${ovr(p.ovr)}</td>` : c === "name" ? `<td>${pLink(p.name)} <small class="own-mini"${ownerColor(p) ? ` style="--ownc:${ownerColor(p)}"` : ""}>${esc(ownerTxt(p))}</small> ${hpTag(p, true)}${p.retired ? ' <span class="tag">retired</span>' : ""}${p.for_sale ? ' <span class="tag red">for sale</span>' : ""}</td>`
+  const cell = (p, c) => c === "ovr" ? `<td>${ovr(p.ovr)}</td>` : c === "name" ? `<td>${pLink(p.name)} <small class="own-mini"${ownerColor(p) ? ` style="--ownc:${ownerColor(p)}"` : ""}>${esc(ownerTxt(p))}</small> ${hpTag(p, true)}${p.retired ? ' <span class="tag">retired</span>' : ""}${p.for_sale ? ' <span class="tag red">for sale</span>' : ""}${ctState(p) === "up" || ctState(p) === "last" ? " " + ctTag(p) : ""}</td>`
     : c === "pos" ? `<td class="mono">${esc(p.pos || "")}</td>` : c === "club" ? `<td>${cLink(p.club)}</td>` : c === "nation" ? `<td>${natHtml(p.nation)}</td>`
     : c === "age" ? `<td class="n">${p.age ?? "—"}</td>` : `<td class="n">${money(p.value)}</td>`;
   return `<div class="scroll"><table class="tbl"><thead><tr>${cols.map(c => `<th class="${H[c][1]} ${opts.sortable ? "sort" : ""} ${opts.sortKey === c ? "sorted" : ""}" data-k="${c}">${H[c][0]}</th>`).join("")}</tr></thead>
@@ -334,8 +334,10 @@ function transferBox(p) {
         <label class="fld">Option to buy in € (optional)<input name="buy" type="number" min="0" step="any" value=""><small>What you can pay to make it permanent when the loan ends.</small></label>
         <label class="pl-ret"><input type="checkbox" name="mandatory"> Make it an obligation (paid automatically when the loan ends)</label>
         <label class="fld">Note (optional)<input name="note" maxlength="120" placeholder="e.g. needs minutes, wage split 50/50"></label>`; })()}</div>
+      ${ctState(p) ? `<p class="hint of-ct" style="margin:0">${ctState(p) === "up" ? `📄 <b>Out of contract.</b> You can sign him on a free: €0 isn't a lowball, and his value stays ${money(p.value)}.` : `📄 Under contract at ${esc(p.club)} until the end of <b>${esc(p.ct)}</b>.`}</p>` : ""}
       <div class="of-buy"><label class="fld">Fee in €<input name="fee" type="number" min="0" step="any" value="${p.price || p.value || 0}"><small>${p.price ? `Asking price ${money(p.price)}. ` : ""}Value ${money(p.value)}. Way below value gets marked as a lowball.</small></label>
-      <label class="fld">Weekly wage in € (optional)<input name="wage" type="number" min="0" step="any" value=""></label></div>
+      <label class="fld">Weekly wage in € (optional)<input name="wage" type="number" min="0" step="any" value=""></label>
+      <label class="fld">Contract length<select name="years">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === 3 ? "selected" : ""}>${n} season${n === 1 ? "" : "s"} (until ${(() => { const y = (seasonN(D.season) ?? 30) + n - 1; return `${String(y % 100).padStart(2, "0")}/${String((y + 1) % 100).padStart(2, "0")}`; })()})</option>`).join("")}</select><small>Counting this season.</small></label></div>
       <p class="hint" style="margin:0">Everyone involved has to agree in #transfer-window, and SSA staff can veto any deal.</p>
       <div class="actions" style="position:static"><button class="btn" type="submit">Send offer</button><span class="status" role="status"></span></div>
       <p class="hint">It's posted in #transfer-window with the usual buttons. His club and his owner accept or turn it down there.</p></form>`}</div>` : ""}
@@ -995,7 +997,7 @@ const cw = e => Math.max(1, +e.count || 1), cwSum = a => a.reduce((s, e) => s + 
 const trophyRow = e => `<div class="trophy"><span class="yr">${esc(e.season)}</span><span><b>${esc(e.trophy)}${cw(e) > 1 ? ` <span class="tro-x">×${cw(e)}</span>` : ""}</b><small>${e.kind === "team" || !e.kind ? cLink(e.club || e.nation) : (e.players || []).map(pLink).join(", ")}${e.manager ? " · manager " + esc(String(e.manager).replace(/\s*\(tier[^)]*\)\s*$/i, "")) : ""}${e.note ? " · " + esc(e.note) : ""}</small></span></div>`;
 function transferRows(list) {
   if (!list.length) return '<div class="empty">No transfers on record.</div>';
-  return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}${t.years ? `<br><small class="mute">${t.years}-season deal</small>` : ""}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 const SET_DEF = {sound: "auto", vol: "medium", cBar: "", cAccent: "", cPage: "", cCard: "", design: "classic", bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", resview: "ft", league: "", club: ""};
@@ -1303,8 +1305,8 @@ V.player = (id) => {
       <h1>${esc(p.name)}</h1>
       <p class="pp-owner">${ownerOf(p) ? "OC of " : ""}${ownerChip(p)}</p>
       <p class="pp-pos"><b>${esc(nv && v_.pos ? v_.pos : p.pos || "")}</b>${(p.alt || []).length ? ` <span>also ${(p.alt || []).map(esc).join(", ")}</span>` : ""}</p>
-      <div class="pp-facts">${fact("Nation", p.nation ? natHtml(p.nation, "name", 3) : "")}${fact("Age", p.age ? p.age : "")}${fact("Height", esc(p.height || ""))}${fact("Foot", esc(p.foot || ""))}${fact("Regen of", p.regen ? esc(p.regen) : "")}</div>
-      <div class="pp-tags">${hpTag(p)}${devTag}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}</div>
+      <div class="pp-facts">${fact("Nation", p.nation ? natHtml(p.nation, "name", 3) : "")}${fact("Age", p.age ? p.age : "")}${fact("Height", esc(p.height || ""))}${fact("Foot", esc(p.foot || ""))}${fact("Regen of", p.regen ? esc(p.regen) : "")}${fact("Contract", ctText(p) ? `${ctText(p)} ${ctRenewBtn(p)}` : "")}</div>
+      <div class="pp-tags">${ctTag(p)}${hpTag(p)}${devTag}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}</div>
       <div class="pp-acts">${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">✏️ Edit</a>` : ""}<a class="btn ghostbtn" href="#/changes/player/${encodeURIComponent(p.id)}">📈 What changed</a>${claimBtn("player", p.id, p.name, p.o)}</div>
     </div>
     <div class="pp-big">
@@ -1884,6 +1886,20 @@ function drawResults() {
   });
 }
 
+// contracts: 'ct' is the last season he's signed for
+const seasonN = x => { const m = /^(\d{2})\//.exec(String(x || "")); return m ? +m[1] : null; };
+const ctState = p => { const c = seasonN(p && p.ct), n = seasonN(D.season); if (c == null || n == null || !p.club || p.club === "Free Agent" || p.retired) return ""; return c < n ? "up" : c === n ? "last" : "ok"; };
+const ctLeft = p => { const c = seasonN(p.ct), n = seasonN(D.season); return c == null || n == null ? null : c - n + 1; };
+const ctTag = p => { const s = ctState(p); return s === "up" ? '<span class="tag ct-up" title="His contract has run out: he can be signed for free">Out of contract</span>' : s === "last" ? `<span class="tag ct-last" title="His contract ends after ${esc(p.ct)}">Final year</span>` : ""; };
+const ctText = p => { const s = ctState(p); return !s ? "" : s === "up" ? `Ran out after ${esc(p.ct)}` : `Until ${esc(p.ct)} <small class="mute">(${ctLeft(p)} season${ctLeft(p) === 1 ? "" : "s"} left)</small>`; };
+const ctRenewBtn = p => { const c = p.club && D.clubs.find(x => norm(x.name) === norm(p.club)); return c && canClub(c) && !p.loan && ctState(p) ? `<button class="opt sm" type="button" data-renew="${esc(p.id)}" data-rc="${esc(c.id)}">✍️ ${ctState(p) === "up" ? "Re-sign" : "Extend"}</button>` : ""; };
+document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-renew]"); if (!b) return;
+  const p = D.players.find(x => x.id === b.dataset.renew); if (!p) return;
+  const y = prompt(`New contract for ${p.name} at ${p.club}: how many seasons, counting this one? (1 to 5)`, "3"); if (y == null) return;
+  const n = Math.max(1, Math.min(5, parseInt(y, 10) || 0)); if (!n) return;
+  b.disabled = true; b.textContent = "Sending…";
+  try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: b.dataset.rc, label: `New contract for ${p.name}`, changes: {_renew: {player: p.id, years: n}}})}); b.textContent = "Signed. Updates in a minute"; simWatch(b); }
+  catch (err) { alertBox(err.message); b.disabled = false; b.textContent = "✍️ Extend"; } });
 function loanUntil(l) { return l && l.until ? (/^\d{2}\/\d{2}$/.test(l.until) ? `end of ${l.until}` : l.until) : "end of the season"; }
 function loanRecallBtn(p) { const l = p.loan, par = l && D.clubs.find(c => norm(c.name) === norm(l.from)); return par && canClub(par) ? `<button class="opt sm" type="button" data-recall="${esc(p.id)}" data-rc="${esc(par.id)}">↩ Recall</button>` : ""; }
 document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-recall]"); if (!b) return;
@@ -1898,6 +1914,8 @@ V.transfers = () => {
   return `<h1 class="page">Transfers</h1><p class="sub">The transfer window is ${D.window_open ? "open" : "closed"}. ${list.length} moves on record.</p>
   <div class="card ln-card"><h3><span>Out on loan</span><span class="mono">${loans.length}</span></h3>${loans.length ? `<div class="scroll"><table class="tbl ln-tbl"><thead><tr><th>Player</th><th>Owned by</th><th></th><th>Playing for</th><th>Until</th><th>Buy option</th><th></th></tr></thead><tbody>
     ${loans.map(p => `<tr><td>${pLink(p.name)} <small class="mute">${esc(p.pos || "")} · ${p.ovr}</small></td><td>${crest(p.loan.from)} ${cLink(p.loan.from)}</td><td class="mute">→</td><td>${crest(p.club)} ${cLink(p.club)}</td><td>${esc(loanUntil(p.loan))}</td><td>${p.loan.buy ? `${money(p.loan.buy)}${p.loan.mandatory ? ' <span class="tag red">obligation</span>' : ""}` : '<span class="mute">–</span>'}</td><td>${loanRecallBtn(p)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">Nobody is out on loan right now.</p>`}</div>
+  ${(() => { const L = D.players.filter(p => !p.retired && !p.npc && ["up", "last"].includes(ctState(p))).sort((a, b) => (ctState(a) === "up" ? 0 : 1) - (ctState(b) === "up" ? 0 : 1) || b.ovr - a.ovr);
+    return `<div class="card ct-card"><h3><span>Contracts running out</span><span class="mono">${L.length}</span></h3><p class="hint" style="margin-top:0">Out of contract means he can be signed on a free, and €0 doesn't count as a lowball. His value stays the same. His club can still re-sign him first.</p>${L.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Player</th><th>Club</th><th>Contract</th><th class="n">Value</th><th></th></tr></thead><tbody>${L.map(p => `<tr><td>${pLink(p.name)} <small class="mute">${esc(p.pos || "")} · ${p.ovr}</small></td><td>${crest(p.club)} ${cLink(p.club)}</td><td>${ctTag(p)} <small class="mute">${esc(p.ct)}</small></td><td class="n">${money(p.value)}</td><td>${ctRenewBtn(p)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">Nobody's contract ends this season.</p>`}</div>`; })()}
   <div class="grid g2"><div class="card"><h3>Biggest fees</h3><table class="tbl"><tbody>${top.map((t, i) => `<tr><td class="pos">${i + 1}</td><td>${pLink(t.player)}<br><small class="mute">${esc(t.from)} to ${esc(t.to)}</small></td><td class="n fee">${money(t.fee)}</td></tr>`).join("")}</tbody></table></div>
   <div class="card"><h3>All moves</h3>${transferRows(list)}</div></div>`;
 };
@@ -6849,7 +6867,7 @@ function route() {
       const st = of.querySelector(".status"), btn = of.querySelector("button[type=submit]"), fd = new FormData(of), ln = fd.get("kind") === "loan";
       btn.disabled = true; st.textContent = "Sending…";
       try {
-        const o = ln ? {club: fd.get("club"), loan: true, until: fd.get("until"), fee: +fd.get("lfee") || 0, buy: +fd.get("buy") || 0, mandatory: !!fd.get("mandatory"), note: fd.get("note") || ""} : {club: fd.get("club"), fee: +fd.get("fee") || 0, wage: +fd.get("wage") || 0};
+        const o = ln ? {club: fd.get("club"), loan: true, until: fd.get("until"), fee: +fd.get("lfee") || 0, buy: +fd.get("buy") || 0, mandatory: !!fd.get("mandatory"), note: fd.get("note") || ""} : {club: fd.get("club"), fee: +fd.get("fee") || 0, wage: +fd.get("wage") || 0, years: +fd.get("years") || 3};
         await api("/edit", {method: "POST", body: JSON.stringify({kind: "player", id: p.id, label: `${ln ? "Loan offer" : "Offer"} for ${p.name}`, changes: {_offer: o}})});
         st.innerHTML = "Sent. Within a minute or two Kairo posts it in #transfer-window for everyone involved to accept. Track it in <a href='#/settings'>Settings</a>.";
       } catch (err) { st.textContent = err.message; btn.disabled = false; }
