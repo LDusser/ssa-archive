@@ -2900,5 +2900,15 @@
     "Staff can add a national team from the site (International → Add a national team): pick the country, the manager and the first call-ups"
    ]
   ]
+ },
+ {
+  "v": "15.14.5",
+  "title": "International player rankings",
+  "items": [
+   [
+    "new",
+    "International → Player rankings: every OC called up for their country, ranked by national team rating (with National Form), caps, international goals or assists, with a podium for the top three. Filter by position or nation"
+   ]
+  ]
  }
 ]

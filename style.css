@@ -4093,3 +4093,18 @@ html[data-tmode="euro"]{--blue:#143cdb;--blue2:#0a2aa8;--bar:#0a1d6e;--cover:#14
 .tm-excl{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}.tm-excl>b{font-size:14px}
 .tm-excl-l{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto}.tm-excl-l label{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:12.5px;cursor:pointer}
 .tm-excl-l label.on{border-color:#d64545;background:color-mix(in srgb,#d64545 10%,transparent);text-decoration:line-through}.tm-excl-l .flag{width:18px}.tm-excl .opt{align-self:flex-start}
+/* International player rankings */
+.irk-pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:16px;align-items:end;margin:6px 0 18px}
+.irk-p{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:22px 14px 16px;border-radius:22px;color:#fff;text-decoration:none;overflow:hidden;
+  background:radial-gradient(ellipse at 50% -10%,rgba(120,180,255,.45),transparent 60%),linear-gradient(180deg,#1d5fe0,#08308f)}
+.irk-p.p1{padding-top:30px;background:radial-gradient(ellipse at 50% -10%,rgba(255,225,140,.5),transparent 60%),linear-gradient(180deg,#1d5fe0,#06266f)}
+.irk-face{width:96px;height:96px;border-radius:50%;background:#2a3050 url(noface.svg) center 20%/cover;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 10px 24px rgba(0,0,0,.35)}.irk-p.p1 .irk-face{width:120px;height:120px;box-shadow:0 0 0 4px #ffd76a,0 10px 30px rgba(0,0,0,.4)}
+.irk-flag{position:absolute!important;top:84px;left:calc(50% + 24px);width:34px!important;height:34px!important}.irk-p.p1 .irk-flag{top:110px;left:calc(50% + 34px)}
+.irk-p>i{font:900 22px var(--disp);font-style:normal;margin-top:8px;opacity:.85}.irk-p b{font:900 19px/1.15 var(--disp)}.irk-p.p1 b{font-size:23px}.irk-p small{opacity:.8;font-size:12px}
+.irk-p em{font-style:normal;font:900 30px var(--disp);margin-top:6px;display:flex;align-items:baseline;gap:5px}.irk-p em small{font:600 11px var(--sans)}
+.irk-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:6px}
+.irk-list a{display:grid;grid-template-columns:30px 30px 38px minmax(0,1fr) auto 44px;align-items:center;gap:10px;padding:7px 12px;border-radius:14px;background:var(--sheet);border:1px solid var(--line);color:inherit;text-decoration:none}
+.irk-list a:hover{border-color:var(--blue)}.irk-rk{font:900 17px var(--disp);color:var(--mute);text-align:right}.irk-sm{width:28px!important;height:28px!important;box-shadow:0 0 0 1px rgba(0,0,0,.15)!important}
+.irk-t{display:flex;flex-direction:column;min-width:0}.irk-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.irk-t small{color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.irk-sub{font-size:11.5px;font-weight:700;color:var(--mute)}.irk-list em{font-style:normal;font:900 22px var(--disp);text-align:right}
+@media (max-width:700px){.irk-pod{grid-template-columns:1fr}.irk-list{grid-template-columns:1fr}}

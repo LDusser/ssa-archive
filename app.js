@@ -1905,6 +1905,36 @@ V.nations = (n) => {
         ${kitShowcase(cur)}
       </div></section></div>`;
 };
+// ---- International player rankings: everyone called up, by how good they are for their country
+let IRK = {k: "ovr", pos: "", nat: ""};
+const IRK_POS = [["", "All"], ["GK", "Goalkeepers"], ["DEF", "Defenders"], ["MID", "Midfielders"], ["ATT", "Forwards"]];
+const irkLine = pos => { pos = String(pos || "").split(/[\/,]/)[0].trim().toUpperCase(); return pos === "GK" ? "GK" : ["CB", "LB", "RB", "LWB", "RWB"].includes(pos) ? "DEF" : ["CDM", "CM", "CAM", "LM", "RM"].includes(pos) ? "MID" : "ATT"; };
+V.irank = () => {
+  const L = [];
+  Object.entries(D.nations || {}).forEach(([n, nt]) => (nt.squad || []).forEach(r => { const p0 = findP(r.name); if (!p0 || p0.retired) return; const p = ntView(p0), v = p0.nt || {};
+    L.push({p, n, pos: (v.pos || r.pos || p.pos || "").split("/")[0], ovr: p.ovr, club: p0.ovr, caps: +v.caps || 0, goals: +v.goals || 0, ast: +v.assists || 0, form: +v.form || 0, cap: r.c}); }));
+  const KS = [["ovr", "Best for their country", "national rating"], ["caps", "Most caps", "caps"], ["goals", "Top scorers", "goals"], ["ast", "Most assists", "assists"]];
+  const K = KS.find(x => x[0] === IRK.k) || KS[0];
+  const rows = L.filter(x => (!IRK.pos || irkLine(x.pos) === IRK.pos) && (!IRK.nat || x.n === IRK.nat)).sort((a, b) => b[K[0]] - a[K[0]] || b.ovr - a.ovr || a.p.name.localeCompare(b.p.name)).slice(0, 100);
+  const top = rows.slice(0, 3), rest = rows.slice(3);
+  const val = x => K[0] === "ovr" ? x.ovr : x[K[0]];
+  const podium = top.length ? `<div class="irk-pod">${[1, 0, 2].map(i => { const x = top[i]; if (!x) return "<div></div>"; return `<a class="irk-p p${i + 1}" href="#/player/${encodeURIComponent(x.p.id)}"><span class="irk-face" style="${x.p.img ? `background-image:url('${esc(x.p.img)}')` : ""}"></span><span class="nt-ball irk-flag">${flagImg(x.n)}</span>
+      <i>${i + 1}</i><b>${esc(x.p.name)}</b><small>${esc(x.n)} · ${esc(x.pos)}</small><em>${val(x)}<small>${K[2]}</small></em></a>`; }).join("")}</div>` : "";
+  const nats = Object.keys(D.nations || {}).filter(k => (D.nations[k].squad || []).length).sort();
+  return `<header class="pl-hero"><div><h1 class="page">International player rankings</h1><p class="sub">Every OC called up for their country, ranked by how good they are for the national team${K[0] === "ovr" ? " (club rating plus National Form)" : ""}, by caps, or by international goals and assists.</p></div></header>
+    <div class="dv-filters"><div class="seg">${KS.map(([k, l]) => `<button type="button" data-irk="${k}" class="${K[0] === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      <div class="seg">${IRK_POS.map(([k, l]) => `<button type="button" data-irkp="${k}" class="${IRK.pos === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      <select id="irk-nat"><option value="">Every nation</option>${nats.map(n => `<option${IRK.nat === n ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+    ${podium}
+    <ol class="irk-list" start="4">${rest.map((x, i) => `<li><a href="#/player/${encodeURIComponent(x.p.id)}"><span class="irk-rk">${i + 4}</span><span class="nt-ball irk-sm">${flagImg(x.n)}</span><span class="dv-face" style="${x.p.img ? `background-image:url('${esc(x.p.img)}')` : ""}"></span>
+      <span class="irk-t"><b>${esc(x.p.name)}${x.cap ? ' <i class="ntp-c">C</i>' : ""}</b><small>${esc(x.n)} · ${esc(x.pos)} · ${esc(x.p.club || "")}</small></span>
+      <span class="irk-sub">${K[0] === "ovr" ? (x.form ? `<span class="${x.form > 0 ? "up" : "down"}">${x.form > 0 ? "▲" : "▼"}${Math.abs(x.form)} form</span>` : "") : `<span>${x.ovr} OVR</span>`}</span><em>${val(x)}</em></a></li>`).join("") || (top.length ? "" : `<li class="empty card">Nobody yet.</li>`)}</ol>`;
+};
+function bindIrank() {
+  document.querySelectorAll("[data-irk]").forEach(b => b.onclick = () => { IRK.k = b.dataset.irk; keepY(route); });
+  document.querySelectorAll("[data-irkp]").forEach(b => b.onclick = () => { IRK.pos = b.dataset.irkp; keepY(route); });
+  const n = $("#irk-nat"); if (n) n.onchange = () => { IRK.nat = n.value; keepY(route); };
+}
 // ---- Add a national team (staff)
 let ANT = {name: "", mgr: "", mine: false, pick: [], q: ""};
 V.addnation = () => {
@@ -6046,6 +6076,7 @@ function route() {
   if (page === "intl") bindIntl();
   if (page === "ntform") bindNtform();
   if (page === "addnation") bindAddNation();
+  if (page === "irank") bindIrank();
   if (page === "cups") bindCupsPage();
   if (page === "users") { const q = $("#userq"); if (q) { q.oninput = () => { USERQ = q.value; const y = scrollY; route(); const n = $("#userq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); scrollTo(0, y); }; } }
   if (page === "admin") { document.querySelectorAll("[data-admcat]").forEach(b => b.onclick = () => { ADM.cat = b.dataset.admcat; route(); }); document.querySelectorAll("[data-admwho]").forEach(b => b.onclick = () => { ADM.who = b.dataset.admwho; route(); });
