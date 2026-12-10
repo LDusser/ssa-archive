@@ -3250,5 +3250,19 @@
     "The tournament tab bar wraps instead of cutting tabs off"
    ]
   ]
+ },
+ {
+  "v": "15.17.8",
+  "title": "Update Rankings",
+  "items": [
+   [
+    "new",
+    "The SSA World Ranking now runs on points like FIFA's: squad strength sets the start, every game at a recorded tournament moves points (more for big games and for beating better teams, knockout losses don't cost points), and titles add a bonus"
+   ],
+   [
+    "new",
+    "Staff: an Update Rankings button in the corner of the ranking board, with arrows showing who moved up or down and trophies for title winners"
+   ]
+  ]
  }
 ]
