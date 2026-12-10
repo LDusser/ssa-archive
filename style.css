@@ -4652,3 +4652,7 @@ html:root .tm-tabs a.tm-tab-out{margin-left:auto}
 .lst-acts{display:flex;gap:8px;flex-wrap:wrap}
 .cv-stars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .cv-stars .plc{width:100%}
+.cv-squad{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.cv-squad .tbl td,.cv-squad .tbl th{padding-left:8px;padding-right:8px}
+.cv-squad .own-mini[style]{margin-left:0}
+@media (max-width:980px){.cv-squad{grid-template-columns:1fr}}
