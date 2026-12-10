@@ -3170,5 +3170,23 @@
     "The match card after a detailed game no longer gets cut off, and NPC players show as \"Ireland's CM\" instead of \"NPC CM\""
    ]
   ]
+ },
+ {
+  "v": "15.17.2",
+  "title": "Team of the Tournament: bench and awards",
+  "items": [
+   [
+    "new",
+    "Individual awards: Golden, Silver and Bronze Ball, Golden, Silver and Bronze Boot, Golden Glove, Best Young Player and Top Playmaker, shown live and fixed once the tournament is in the record books"
+   ],
+   [
+    "change",
+    "The Team of the Tournament now comes from the tournament squads, counts apps and clean sheets, and has a 7-man bench"
+   ],
+   [
+    "fix",
+    "Goalkeepers no longer pick up assists in tournament games; the wrongly credited ones were removed"
+   ]
+  ]
  }
 ]
