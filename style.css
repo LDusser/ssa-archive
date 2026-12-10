@@ -4427,3 +4427,7 @@ html:root .tm-tabs a.cur::after{content:"";position:absolute;left:12px;right:12p
 .tmd-card .tmm-st{font-size:13px}.tmd-card .tmm-st>b{font:700 13px var(--sans,inherit)!important}
 .tmd-card .tmm-ev b{font:700 14px var(--sans,inherit)!important}.tmd-card .tmm-ev small{font-size:11.5px}
 .tmd-card .tmm-tl li{min-height:28px}
+
+.tmd-card{height:auto!important}
+.tmd-card .tmm-ven b{font:800 15px var(--sans,inherit)!important}
+.tmd-card .tmm-t b{font:800 20px var(--disp)!important}
