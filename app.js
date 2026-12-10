@@ -4165,7 +4165,7 @@ function tmStaff(key, T) {
       <label>Edition <input id="tm-ed" placeholder="2030" value="${esc((m && m.edition) || (T && T.edition) || "")}" style="width:90px"></label>
       <button class="btn" type="button" data-tm="mode-on">${m && m.key === key ? "Mode is on" : "Turn tournament mode on"}</button>${m ? `<button class="opt" type="button" data-tm="mode-off">Turn it off</button>` : ""}</div>
     <div class="tm-staff-row"><button class="opt" type="button" data-tm="draw"${T && !T.champion ? " disabled" : ""}>🎲 Draw the groups</button>
-      ${T && !T.champion ? `<label>Sim up to <select id="tm-to">${T.stages.slice(T.pos).map(s_ => `<option>${esc(s_)}</option>`).join("")}</select></label><button class="btn" type="button" data-tm="sim">▶ Sim</button>` : ""}
+      ${T && !T.champion ? `<label>Sim up to <select id="tm-to">${T.stages.slice(T.pos).map(s_ => `<option>${esc(s_)}</option>`).join("")}</select></label>${(T.pos || 0) === 0 && (T.need || []).some(n => !(T.squads || {})[n]) ? `<label class="opt sm"><input type="checkbox" id="tm-force"> Don't wait for squads</label>` : ""}<button class="btn" type="button" data-tm="sim">▶ Sim</button>` : ""}
       ${T ? `<button class="opt" type="button" data-tm="reset">🗑 Scrap it</button>` : ""}<span class="status" id="tm-st"></span></div>
     <div class="tm-excl"><b>Left out of tournaments</b><span class="hint">Ticked nations don't go into any draw. Changes count from the next draw.</span>
       <div class="tm-excl-l">${Object.keys(D.nations || {}).filter(k => (D.nations[k].squad || []).length).sort().map(k => `<label class="${TMX.includes(k) ? "on" : ""}"><input type="checkbox" data-tmx="${esc(k)}"${TMX.includes(k) ? " checked" : ""}>${flagImg(k)} ${esc(k)}</label>`).join("")}</div>
@@ -4193,6 +4193,22 @@ function tmMatchRow(r) {
   const sc = (r.sc || []).filter(g => g[1]);
   return `<div class="tm-m"><span class="tm-a${r.w === r.a || (!r.w && r.ga > r.gb) ? " w" : ""}${tmNpc(r.a)}">${esc(r.a)} ${flagImg(r.a)}</span><b>${r.ga}–${r.gb}</b><span class="tm-b${r.w === r.b || (!r.w && r.gb > r.ga) ? " w" : ""}${tmNpc(r.b)}">${flagImg(r.b)} ${esc(r.b)}</span>
     ${r.note ? `<small class="tm-note">${esc(r.note)}</small>` : ""}${sc.length ? `<small class="tm-sc">⚽ ${sc.map(g => `${esc(g[1])} ${g[3]}'`).join(" · ")}</small>` : ""}</div>`;
+}
+// Tournament squads: nations with more than 15 called up pick the 15-18 they take
+let TSQ = {};
+function tmSquads(key, T) {
+  const need = T.need || [], sq = T.squads || {}, done = need.filter(n => sq[n]).length, started = (T.pos || 0) > 0;
+  const nats = Object.keys(T.teams || {}).filter(n => T.teams[n].ssa).sort((a, b) => (need.includes(b) - need.includes(a)) || a.localeCompare(b));
+  const card = n => { const all = (D.nations[n] ? ntSquad(n) : []), req = need.includes(n), pick = sq[n], mine = canNation(n) && !started;
+    const sel = TSQ[n] || (pick ? pick.slice() : []), cnt = sel.length, ok = cnt >= T.sqmin && cnt <= T.sqmax;
+    const status = !req ? `<span class="tsq-s ok">Whole squad goes (${all.length})</span>` : pick ? `<span class="tsq-s ok">✓ ${pick.length} picked${(T.auto || []).includes(n) ? " (auto)" : ""}</span>` : `<span class="tsq-s wait">⏳ Waiting for a squad</span>`;
+    return `<article class="card tsq${req && !pick ? " wait" : ""}"><header><span class="nt-ball tsq-flag">${flagImg(n)}</span><div><b>${esc(n)}</b><small>${all.length} called up${D.nations[n] && D.nations[n].manager ? " · " + esc(D.nations[n].manager) : ""}</small></div>${status}</header>
+      ${req && mine ? `<p class="hint">Pick ${T.sqmin} to ${T.sqmax} players to take to the ${esc(T.name)}. <b class="${ok ? "up" : ""}">${cnt} picked</b></p>
+        <div class="trn-sq">${all.map(p => { const on = sel.includes(p.name); return `<label class="trn-p${on ? " on" : ""}"><input type="checkbox" data-tsq="${esc(n)}" data-tsqp="${esc(p.name)}"${on ? " checked" : ""}><b>${esc(p.name)}</b><small>${esc((p.pos || "").split("/")[0])} · ${p.ovr}</small></label>`; }).join("")}</div>
+        <p class="tsq-go"><button class="btn sm" type="button" data-tsqgo="${esc(n)}"${ok ? "" : " disabled"}>${pick ? "Update the squad" : "Send the squad"}</button> <button class="opt sm" type="button" data-tsqbest="${esc(n)}">Pick my best ${T.sqmax}</button> <span class="status" data-tsqst="${esc(n)}"></span></p>`
+      : pick ? `<p class="tsq-names">${pick.map(x => `<span>${esc(x)}</span>`).join("")}</p>` : ""}</article>`; };
+  return `<div class="card tsq-head"><b>${started ? "Squads are locked" : `Tournament squads: ${done} of ${need.length} in`}</b><span class="hint">${started ? "The tournament has started." : `Nations with more than 15 called-up players choose ${T.sqmin} to ${T.sqmax} to take. The tournament can't start until every squad is in (staff can start without them, then the best ${T.sqmax} are picked automatically).`}</span></div>
+    <div class="tsq-grid">${nats.map(card).join("")}</div>`;
 }
 // Team of the Tournament for an international tournament: national rating, goals, assists and how far the team got
 function tmTott(T) {
@@ -4234,11 +4250,12 @@ V.intl = (tab) => {
   if (!T) return `<header class="pl-hero"><div><h1 class="page">International</h1><p class="sub">National teams, the big tournaments and who won them.${gd ? ` In-game today: ${gd.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})}.` : ""}</p></div></header>
     ${tmStaff(key, T)}${history}${ranking}<p class="intl-more"><a class="opt" href="#/nations">All national teams</a> <a class="opt" href="#/irank">Player rankings</a></p>`;
   TM_CUR = T;
-  const A = TM[key], t_ = ["overview", "groups", "matches", "bracket", "stats", "tott", "history"].includes(tab) ? tab : "overview";
+  const A = TM[key], t_ = ["overview", "squads", "groups", "matches", "bracket", "stats", "tott", "history"].includes(tab) ? tab : "overview";
+  const sqLeft = (T.pos || 0) === 0 ? (T.need || []).filter(n => !(T.squads || {})[n]) : [];
   const last = (T.results || []).slice(-6).reverse(), next = T.champion ? null : T.stages[T.pos];
   const byStage = {}; (T.results || []).forEach(r => { const k = r.group ? r.stage.split(" · ")[1].replace("MD", "Matchday ") : r.stage; (byStage[k] ||= []).push(r); });
   const ssaLeft = T.champion ? [] : Object.keys(T.teams).filter(n => T.teams[n].ssa && (T.ko.length ? T.ko[T.ko.length - 1].some(x => (x.a === n || x.b === n) && !("w" in x) || x.w === n) : true));
-  const body = t_ === "tott" ? tmTott(T) : t_ === "groups" ? tmGroups(T) : t_ === "matches" ? (Object.keys(byStage).length ? `<div class="tm-mds">${Object.entries(byStage).reverse().map(([k, L]) => `<div class="card tm-md"><h3>${esc(k)}</h3>${L.map(tmMatchRow).join("")}</div>`).join("")}</div>` : `<div class="empty card">No matches played yet.</div>`)
+  const body = t_ === "squads" ? tmSquads(key, T) : t_ === "tott" ? tmTott(T) : t_ === "groups" ? tmGroups(T) : t_ === "matches" ? (Object.keys(byStage).length ? `<div class="tm-mds">${Object.entries(byStage).reverse().map(([k, L]) => `<div class="card tm-md"><h3>${esc(k)}</h3>${L.map(tmMatchRow).join("")}</div>`).join("")}</div>` : `<div class="empty card">No matches played yet.</div>`)
     : t_ === "bracket" ? tmBracket(key, T) : t_ === "stats" ? tmStats(T) : t_ === "history" ? history + ranking
     : `<div class="tm-ov"><div class="card tm-md"><h3>${last.length ? "Latest results" : "Groups drawn"}</h3>${last.length ? last.map(tmMatchRow).join("") : `<p class="hint">${Object.keys(T.teams).length} nations, ${Object.values(T.teams).filter(x => x.ssa).length} of them SSA national teams. Nothing played yet.</p>`}</div>
         <div>${T.champion ? `<div class="card tm-champ">${flagImg(T.champion)}<div><small>🏆 Champions</small><b>${esc(T.champion)}</b></div></div>` : ""}${tmStats(T).replace('class="tm-stats"', 'class="tm-stats one"').replace(/<div class="card"><h3>🎯[\s\S]*$/, "</div>")}</div></div>
@@ -4247,7 +4264,8 @@ V.intl = (tab) => {
       <div><small>${esc(T.edition ? "Edition " + T.edition : "")}${m ? " · tournament mode" : ""}</small><h1>${esc(T.name)}${T.edition ? ` <span>${esc(T.edition)}</span>` : ""}</h1>
       <div class="tm-k"><span><b>${Object.keys(T.teams).length}</b><small>nations</small></span><span><b>${(T.results || []).length}</b><small>matches played</small></span><span><b>${(T.results || []).reduce((a, r) => a + r.ga + r.gb, 0)}</b><small>goals</small></span>
         ${T.champion ? `<span class="champ">${flagImg(T.champion)}<span><small>Champions</small><b>${esc(T.champion)}</b></span></span>` : `<span><b>${esc(next || "–")}</b><small>next up</small></span>`}</div></div></section>
-    <nav class="tm-tabs">${[["overview", "Overview"], ["groups", "Groups"], ["matches", "Matches"], ["bracket", "Bracket"], ["stats", "Stats"], ["tott", "Team of the Tournament"], ["history", "History"]].map(([k, l]) => `<a href="#/intl/${k}" class="${t_ === k ? "on" : ""}">${l}</a>`).join("")}<a href="#/nations">National teams</a></nav>
+    <nav class="tm-tabs">${[["overview", "Overview"], ["squads", `Squads${sqLeft.length ? ` <i class="tsq-badge">${sqLeft.length}</i>` : ""}`], ["groups", "Groups"], ["matches", "Matches"], ["bracket", "Bracket"], ["stats", "Stats"], ["tott", "Team of the Tournament"], ["history", "History"]].map(([k, l]) => `<a href="#/intl/${k}" class="${t_ === k ? "on" : ""}">${l}</a>`).join("")}<a href="#/nations">National teams</a></nav>
+    ${sqLeft.length && t_ !== "squads" ? `<a class="tsq-banner" href="#/intl/squads">⏳ Waiting for ${sqLeft.length} tournament squad${sqLeft.length === 1 ? "" : "s"}: ${sqLeft.slice(0, 6).map(esc).join(", ")}${sqLeft.length > 6 ? "…" : ""}. ${sqLeft.some(n => canNation(n)) ? "<b>Pick yours →</b>" : ""}</a>` : ""}
     ${tmStaff(key, T)}${body}`;
 };
 // ---- National Form (temporary): how each regen's international record moved his rating for his country
@@ -4270,9 +4288,17 @@ function bindNtform() {
 }
 function bindIntl() {
   const st = t => { const e = $("#tm-st"); if (e) e.textContent = t; };
+  const T_ = (D.tourney || {})[(tmOn() || {}).key || Object.keys(D.tourney || {}).filter(k => TM[k])[0]];
+  document.querySelectorAll("[data-tsqp]").forEach(x => x.onchange = () => { const n = x.dataset.tsq, p = x.dataset.tsqp, cur = TSQ[n] || ((T_.squads || {})[n] || []).slice();
+    TSQ[n] = x.checked ? [...new Set([...cur, p])] : cur.filter(y => y !== p); keepY(route); });
+  document.querySelectorAll("[data-tsqbest]").forEach(b => b.onclick = () => { const n = b.dataset.tsqbest; TSQ[n] = ntSquad(n).slice(0, T_.sqmax).map(p => p.name); keepY(route); });
+  document.querySelectorAll("[data-tsqgo]").forEach(b => b.onclick = async () => { const n = b.dataset.tsqgo, st = document.querySelector(`[data-tsqst="${CSS.escape(n)}"]`), key = Object.keys(D.tourney || {}).find(k => D.tourney[k] === T_);
+    b.disabled = true; st.textContent = "Sending…";
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: "nation:" + n, label: `${n} tournament squad`, changes: {_tsquad: {key, nation: n, players: TSQ[n] || []}}})});
+      st.textContent = "Sent. It shows here in a minute or two."; simWatch(st); } catch (e) { st.textContent = e.message; b.disabled = false; } });
   document.querySelectorAll("[data-tmx]").forEach(x => x.onchange = () => { const n = x.dataset.tmx; TMX = x.checked ? [...TMX, n] : TMX.filter(y => y !== n); x.closest("label").classList.toggle("on", x.checked); });
   document.querySelectorAll("[data-tm]").forEach(b => b.onclick = async () => { const op = b.dataset.tm, key = $("#tm-key").value, edition = ($("#tm-ed") || {}).value || "";
-    const job = op === "mode-on" ? {op: "mode", key, edition, on: true} : op === "mode-off" ? {op: "mode", key, on: false} : op === "sim" ? {op: "sim", key, to: $("#tm-to").value} : op === "exclude" ? {op, key, list: TMX} : {op, key, edition};
+    const job = op === "mode-on" ? {op: "mode", key, edition, on: true} : op === "mode-off" ? {op: "mode", key, on: false} : op === "sim" ? {op: "sim", key, to: $("#tm-to").value, on: !($("#tm-force") && $("#tm-force").checked)} : op === "exclude" ? {op, key, list: TMX} : {op, key, edition};
     if (op === "reset" && !confirm("Scrap this tournament? It's kept in the archive file, but it's gone from the site.")) return;
     if (op === "draw" && !confirm(`Draw a new ${TM[key].name}${edition ? " " + edition : ""}?`)) return;
     b.disabled = true; st("Sending…");
