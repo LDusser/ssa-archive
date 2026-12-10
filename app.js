@@ -4322,7 +4322,59 @@ function tmTalk(T) { const tg = tmGroupTags(T), L = Object.entries(tg).flatMap((
   return L.length ? `<h2 class="sec">Talking points from the draw</h2><div class="tm-talk">${L.map(([g, ic, t, why]) => `<a class="card" href="#/intl/groups"><span>${ic}</span><div><b>${esc(t)} · Group ${g}</b><small>${esc(why)}</small><em>${(T.groups[g] || []).map(n => `${flagImg(n)} ${esc(n)}`).join(" · ")}</em></div></a>`).join("")}</div>` : ""; }
 const TM_MD = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
 function tmSquadOf(T, n) { const pick = (T.squads || {})[n]; const all = D.nations[n] ? ntSquad(n) : []; return pick ? all.filter(p => pick.some(x => norm(x) === norm(p.name))) : all; }
+// ---- odds: the same match model the bot uses (Poisson goals from the rating gap, +4 for SSA nations against fillers)
+const tmLam = (x, y) => Math.max(0.2, Math.min(3.2, 1.3 * Math.exp(0.055 * (x - y))));
+function tmRat(T, a, b) { let ra = (T.teams[a] || {}).r || 70, rb = (T.teams[b] || {}).r || 70; const sa = (T.teams[a] || {}).ssa, sb = (T.teams[b] || {}).ssa; if (sa && !sb) ra += 4; else if (sb && !sa) rb += 4; return [ra, rb]; }
+function tmPmf(l) { const o = []; let p = Math.exp(-l); for (let k = 0; k < 11; k++) { o.push(p); p *= l / (k + 1); } return o; }
+function tmMatchOdds(T, a, b) { const [ra, rb] = tmRat(T, a, b), A = tmPmf(tmLam(ra, rb)), B = tmPmf(tmLam(rb, ra)); let w = 0, d = 0, l = 0;
+  A.forEach((pa, i) => B.forEach((pb, j) => { const p = pa * pb; if (i > j) w += p; else if (i === j) d += p; else l += p; })); const t = w + d + l; return [w / t, d / t, l / t]; }
+function tmRng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function tmPoisR(l, rnd) { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= rnd(); } while (p > L); return k - 1; }
+let TM_ODDS = null;
+function tmSort(T, rows) { return rows.sort((x, y) => y.PTS - x.PTS || y.GD - x.GD || y.GF - x.GF || ((T.teams[y.t] || {}).r || 0) - ((T.teams[x.t] || {}).r || 0)); }
+function tmQualify(T, tabs) {     // tabs: {L: sorted rows} -> Set of teams in the Round of 32
+  const ns = T.nseconds || 0, nt = T.nthirds || 0, q = new Set(), by = i => tmSort(T, Object.values(tabs).map(r => r[i]).filter(Boolean));
+  Object.values(tabs).forEach(r => { q.add(r[0].t); if (!ns) r[1] && q.add(r[1].t); });
+  if (ns) by(1).slice(0, ns).forEach(x => q.add(x.t)); if (nt) by(2).slice(0, nt).forEach(x => q.add(x.t)); return q; }
+function tmOdds(T) {
+  const R = T.results || [], key = (T.t || 0) + ":" + R.length; if (TM_ODDS && TM_ODDS.key === key) return TM_ODDS;
+  const left = []; Object.entries(T.groups || {}).forEach(([L, ts]) => TM_MD.forEach(pairs => pairs.forEach(([i, j]) => { const a = ts[i], b = ts[j]; if (a && b && !R.some(r => r.group === L && r.a === a && r.b === b)) left.push([L, a, b, ...tmRat(T, a, b)]); })));
+  const base = {}; Object.entries(T.groups || {}).forEach(([L, ts]) => { base[L] = Object.fromEntries(ts.map(t => [t, {t, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, PTS: 0, GD: 0}])); });
+  const add = (G, a, b, ga, gb) => { [[a, ga, gb], [b, gb, ga]].forEach(([t, f, ag]) => { const x = G[t]; x.P++; x.GF += f; x.GA += ag; x.GD = x.GF - x.GA; if (f > ag) { x.W++; x.PTS += 3; } else if (f === ag) { x.D++; x.PTS++; } else x.L++; }); };
+  R.filter(r => r.group).forEach(r => add(base[r.group], r.a, r.b, r.ga, r.gb));
+  const N = left.length ? 3000 : 1, rnd = tmRng(R.length * 7919 + 17), cnt = {};
+  for (let s_ = 0; s_ < N; s_++) {
+    const G = {}; for (const L in base) G[L] = Object.fromEntries(Object.entries(base[L]).map(([t, x]) => [t, {...x}]));
+    left.forEach(([L, a, b, ra, rb]) => add(G[L], a, b, tmPoisR(tmLam(ra, rb), rnd), tmPoisR(tmLam(rb, ra), rnd)));
+    const tabs = {}; for (const L in G) tabs[L] = tmSort(T, Object.values(G[L]));
+    const q = tmQualify(T, tabs);
+    for (const L in tabs) tabs[L].forEach((x, i) => { const c = cnt[x.t] ||= {w: 0, q: 0}; if (!i) c.w++; if (q.has(x.t)) c.q++; });
+  }
+  const odds = {}; for (const t in cnt) odds[t] = {w: cnt[t].w / N, q: cnt[t].q / N};
+  // clinched / out, worked out exactly from points over every remaining result in the group
+  const status = {};
+  Object.entries(T.groups || {}).forEach(([L, ts]) => { const rem = left.filter(x => x[0] === L), pts0 = Object.fromEntries(ts.map(t => [t, base[L][t].PTS])); let first = new Set(ts), out = new Set(ts);
+    const k = rem.length; for (let m = 0; m < 3 ** k; m++) { const pts = {...pts0}; let mm = m; rem.forEach(([, a, b]) => { const o = mm % 3; mm = Math.floor(mm / 3); if (o === 0) pts[a] += 3; else if (o === 1) { pts[a]++; pts[b]++; } else pts[b] += 3; });
+      ts.forEach(t => { const above = ts.filter(u => u !== t && pts[u] >= pts[t]).length, strictly = ts.filter(u => u !== t && pts[u] > pts[t]).length; if (above > 0) first.delete(t); if (strictly < 3) out.delete(t); }); }
+    ts.forEach(t => { status[t] = first.has(t) ? "won" : out.has(t) ? "out" : ""; }); });
+  if (!left.length) { const tabs = {}; Object.entries(base).forEach(([L, G]) => tabs[L] = tmSort(T, Object.values(G))); const q = tmQualify(T, tabs); Object.values(tabs).flat().forEach(x => { status[x.t] = q.has(x.t) ? (status[x.t] === "won" ? "won" : "q") : "out"; }); }
+  else Object.entries(odds).forEach(([t, o]) => { if (!status[t] && o.q >= 0.9995) status[t] = "q"; });
+  TM_ODDS = {key, odds, status, left: left.length, base};
+  return TM_ODDS;
+}
+const tmPct = p => p >= 0.995 ? ">99%" : p <= 0.005 ? (p > 0 ? "<1%" : "0%") : Math.round(p * 100) + "%";
+const TM_ST = {won: ["🥇", "Won the group", "st-won"], q: ["✅", "Through to the Round of 32", "st-q"], out: ["❌", "Out", "st-out"]};
+function tmRace(T) {
+  const O = tmOdds(T), tabs = {}; Object.entries(O.base).forEach(([L, G]) => tabs[L] = tmSort(T, Object.values(G)));
+  const box = (i, n, title, why) => { const L = tmSort(T, Object.entries(tabs).map(([g, r]) => r[i] && {...r[i], g}).filter(Boolean));
+    return `<div class="card tg-race"><h3>${title}</h3><p class="hint" style="margin-top:0">${why}</p><table class="tg-t"><thead><tr><th></th><th>Team</th><th>Grp</th><th>P</th><th>GD</th><th>GF</th><th>Pts</th><th>Qual</th></tr></thead><tbody>
+      ${L.map((x, k) => `<tr class="${k < n ? "q" : ""}${k === n - 1 ? " cut" : ""}"><td>${k + 1}</td><td class="tg-n">${flagImg(x.t)} <a class="${T.teams[x.t] && T.teams[x.t].ssa ? "" : "tm-npc"}" href="#/nations/${encodeURIComponent(x.t)}">${esc(x.t)}</a></td><td>${x.g}</td><td>${x.P}</td><td>${x.GD > 0 ? "+" : ""}${x.GD}</td><td>${x.GF}</td><td><b>${x.PTS}</b></td><td class="tg-o">${tmPct((O.odds[x.t] || {}).q || 0)}</td></tr>`).join("")}</tbody></table></div>`; };
+  if (!T.nseconds && !T.nthirds) return "";
+  return `<h2 class="sec">Race for the knockouts</h2><p class="hint">All 16 group winners go through, along with the ${T.nseconds} best runners-up and the ${T.nthirds} best third-placed teams. Ranked by points, then goal difference, then goals scored.</p>
+    <div class="grid g2">${T.nseconds ? box(1, T.nseconds, "Best runners-up", `Top ${T.nseconds} go through, the other ${Object.keys(tabs).length - T.nseconds} are out.`) : ""}${T.nthirds ? box(2, T.nthirds, "Best third-placed teams", `Top ${T.nthirds} go through like in real life.`) : ""}</div>`;
+}
 function tmGroupsFull(T) {
+  const O = tmOdds(T);
   const TAGS = tmGroupTags(T), thirds = T.thirds || [], R = T.results || [];
   const form = n => R.filter(r => r.group && (r.a === n || r.b === n)).map(r => { const f = r.a === n ? r.ga : r.gb, a = r.a === n ? r.gb : r.ga; return f > a ? "W" : f < a ? "L" : "D"; });
   const nm = (n, cls = "") => `${flagImg(n)} <a class="${T.teams[n] && T.teams[n].ssa ? "" : "tm-npc"}${cls}" href="#/nations/${encodeURIComponent(n)}">${esc(n)}</a>`;
@@ -4330,15 +4382,16 @@ function tmGroupsFull(T) {
     const ts = T.groups[L] || [], rs = ts.map(n => (T.teams[n] || {}).r || 0), avg = rs.reduce((a, b) => a + b, 0) / (rs.length || 1), nssa = ts.filter(n => (T.teams[n] || {}).ssa).length;
     const done = R.filter(r => r.group === L).length;
     const fx = TM_MD.map((pairs, md) => `<div class="tg-md"><small>Matchday ${md + 1}</small>${pairs.map(([i, j]) => { const a = ts[i], b = ts[j]; if (!a || !b) return ""; const r = R.find(x => x.group === L && x.a === a && x.b === b);
-      return `<div class="tg-fx${r ? " done" : ""}"><span class="${r && r.ga > r.gb ? "w" : ""}${tmNpc(a)}">${esc(a)}</span><b>${r ? `${r.ga}–${r.gb}` : "v"}</b><span class="${r && r.gb > r.ga ? "w" : ""}${tmNpc(b)}">${esc(b)}</span></div>`; }).join("")}</div>`).join("");
+      const od = r ? null : tmMatchOdds(T, a, b);
+      return `<div class="tg-fx${r ? " done" : ""}"><span class="${r && r.ga > r.gb ? "w" : ""}${tmNpc(a)}">${esc(a)}</span><b>${r ? `${r.ga}–${r.gb}` : "v"}</b><span class="${r && r.gb > r.ga ? "w" : ""}${tmNpc(b)}">${esc(b)}</span></div>${od ? `<div class="tg-mo" title="${esc(a)} win · draw · ${esc(b)} win"><i style="flex:${od[0]}">${Math.round(od[0] * 100)}</i><i style="flex:${od[1]}">${Math.round(od[1] * 100)}</i><i style="flex:${od[2]}">${Math.round(od[2] * 100)}</i></div>` : ""}`; }).join("")}</div>`).join("");
     const keys = ts.filter(n => (T.teams[n] || {}).ssa).map(n => { const p = tmSquadOf(T, n)[0]; return p ? `<a href="#/player/${encodeURIComponent(p.id)}"><span class="dv-face" style="${p.img ? `background-image:url('${esc(p.img)}')` : ""}"></span><span><b>${esc(p.name)}</b><small>${flagImg(n)} ${esc(n)} · ${p.ovr}</small></span></a>` : ""; }).join("");
     return `<article class="card tg${(TAGS[L] || []).some(t => t[1] === "Group of Death") ? " death" : ""}"><header class="tg-h"><div><h3>Group ${L}</h3><small>Average ${avg.toFixed(1)} · ${nssa} SSA nation${nssa === 1 ? "" : "s"} · ${done}/6 played</small></div><div class="tm-tags">${(TAGS[L] || []).map(([ic, t, why]) => `<span title="${esc(why)}">${ic} ${esc(t)}</span>`).join("")}</div></header>
       ${(TAGS[L] || []).length ? `<p class="tg-why">${TAGS[L].map(t => esc(t[2])).join(". ")}.</p>` : ""}
-      <div class="scroll"><table class="tg-t"><thead><tr><th></th><th>Team</th><th title="Team rating">Rtg</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr></thead><tbody>
-      ${rows.map((x, i) => `<tr class="${i < 2 && x.P ? "q" : thirds.includes(x.t) ? "q3" : ""}"><td>${i + 1}</td><td class="tg-n">${nm(x.t)}${T.teams[x.t] && T.teams[x.t].ssa ? ' <i class="tm-ssa" title="SSA national team">★</i>' : ""}</td><td class="tg-r">${((T.teams[x.t] || {}).r || 0).toFixed(1)}</td><td>${x.P}</td><td>${x.W}</td><td>${x.D}</td><td>${x.L}</td><td>${x.GF}</td><td>${x.GA}</td><td>${x.GD > 0 ? "+" : ""}${x.GD}</td><td><b>${x.P ? x.PTS : "–"}</b></td><td class="tg-f">${form(x.t).map(r => `<i class="f${r}">${r}</i>`).join("") || '<span class="mute">–</span>'}</td></tr>`).join("")}</tbody></table></div>
+      <div class="scroll"><table class="tg-t"><thead><tr><th></th><th>Team</th><th title="Team rating">Rtg</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th><th title="Chance of winning the group">1st</th><th title="Chance of reaching the Round of 32">Qual</th></tr></thead><tbody>
+      ${rows.map((x, i) => { const st = TM_ST[O.status[x.t]], od = O.odds[x.t] || {w: 0, q: 0}; return `<tr class="${st ? st[2] : ""}"><td>${i + 1}</td><td class="tg-n">${nm(x.t)}${T.teams[x.t] && T.teams[x.t].ssa ? ' <i class="tm-ssa" title="SSA national team">★</i>' : ""}${st ? ` <span class="tg-st ${st[2]}" title="${st[1]}">${st[0]} ${st[1].split(" ")[0] === "Through" ? "Through" : st[1]}</span>` : ""}</td><td class="tg-r">${((T.teams[x.t] || {}).r || 0).toFixed(1)}</td><td>${x.P}</td><td>${x.W}</td><td>${x.D}</td><td>${x.L}</td><td>${x.GF}</td><td>${x.GA}</td><td>${x.GD > 0 ? "+" : ""}${x.GD}</td><td><b>${x.P ? x.PTS : "–"}</b></td><td class="tg-f">${form(x.t).map(r => `<i class="f${r}">${r}</i>`).join("") || '<span class="mute">–</span>'}</td><td class="tg-o">${tmPct(od.w)}</td><td class="tg-o"><b>${tmPct(od.q)}</b></td></tr>`; }).join("")}</tbody></table></div>
       <div class="tg-fxs">${fx}</div>
       ${keys ? `<div class="tg-keys"><small>Players to watch</small><div>${keys}</div></div>` : ""}</article>`; }).join("")}</div>
-    <p class="hint">Top two in each group go through to the Round of 32. Rtg is the team's strength from its best XI. ★ marks SSA national teams, NPC nations are in yellow.</p>`;
+    <p class="hint">${T.nseconds ? `Group winners, the ${T.nseconds} best runners-up and the ${T.nthirds} best third-placed teams go through to the Round of 32.` : "Top two in each group go through."} Rtg is the team's strength from its best XI. 1st and Qual are the chances of winning the group and of reaching the knockouts, from ${O.left ? "3,000 simulations of the games left" : "the final tables"}; the bars under each fixture are win / draw / win chances. 🥇 ✅ ❌ are settled for certain. ★ marks SSA national teams, NPC nations are in yellow.</p>${tmRace(T)}`;
 }
 function tmGroups(T, mini) {
   if (!mini) return tmGroupsFull(T);

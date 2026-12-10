@@ -4243,3 +4243,14 @@ html:root .tm-tabs a.on{background:var(--blue)!important;color:#fff!important}
 .is-rec{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0}.is-rec dt{color:var(--mute);font-size:12.5px}.is-rec dd{margin:0}.is-rec .flag{width:16px;vertical-align:-2px}
 .is-tt .flag{width:16px;vertical-align:-2px}
 .card .scroll:has(.is-tt){max-height:560px;overflow:auto}
+
+/* odds + qualification */
+.tg-o{font-size:12px;color:var(--mute);white-space:nowrap}.tg-o b{color:var(--ink,inherit)}
+.tg-t tr.st-won,.tg-t tr.st-q{background:color-mix(in srgb,#1f9d55 9%,transparent)}
+.tg-t tr.st-out td{opacity:.55}
+.tg-st{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;margin-left:4px;vertical-align:1px}
+.tg-st.st-won{background:#e8b400;color:#1a1300}.tg-st.st-q{background:#1f9d55;color:#fff}.tg-st.st-out{background:#d64545;color:#fff}
+.tg-mo{display:flex;height:14px;border-radius:4px;overflow:hidden;margin:1px 0 4px;font:700 9px/14px var(--sans);color:#fff}
+.tg-mo i{font-style:normal;text-align:center;min-width:16px;overflow:hidden}
+.tg-mo i:nth-child(1){background:#2f6fe4}.tg-mo i:nth-child(2){background:#8a8f9c}.tg-mo i:nth-child(3){background:#d6457a}
+.tg-race tr.q td:first-child{color:#1f9d55;font-weight:800}.tg-race tr.cut td{border-bottom:2px dashed #1f9d55}
