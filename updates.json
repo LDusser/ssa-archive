@@ -3454,5 +3454,19 @@
     "Everything is split into tabs: Overview (form, best players, lineup), Squad (grouped by position, with players out on loan), Matches, Transfers (spending, moves and contracts running out), Honours and Club & kits"
    ]
   ]
+ },
+ {
+  "v": "15.22.1",
+  "title": "Contracts and listings on club pages",
+  "items": [
+   [
+    "new",
+    "Club pages have a Contracts overview under Transfers & contracts: when every deal ends, how many seasons are left, and who's listed"
+   ],
+   [
+    "new",
+    "Managers can list a player for sale, for loan, or both from there (asking price and a note), or take him off the list. It's posted in #transfer-window"
+   ]
+  ]
  }
 ]

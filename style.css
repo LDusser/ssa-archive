@@ -4648,3 +4648,5 @@ html:root .tm-tabs a.tm-tab-out{margin-left:auto}
 .tag.ln-tag{background:color-mix(in srgb,#2ec4b6 18%,transparent);color:#1a9e92;border-color:color-mix(in srgb,#2ec4b6 40%,transparent)}
 .lst-dlg{border:1px solid var(--line);border-radius:18px;padding:22px;max-width:440px;width:calc(100% - 32px);background:var(--sheet,#fff);color:inherit}
 .lst-dlg::backdrop{background:rgba(0,0,0,.45)}
+.cv-act{display:flex;gap:6px;justify-content:flex-end}.cv-act .opt+.opt{margin-left:0}
+.lst-acts{display:flex;gap:8px;flex-wrap:wrap}

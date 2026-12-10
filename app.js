@@ -1948,7 +1948,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
     <div class="seg lst-mode" role="radiogroup" aria-label="List him for">${[["sale", "Sale"], ["loan", "Loan"], ["both", "Sale or loan"]].map(([k, l]) => `<label><input type="radio" name="mode" value="${k}" ${(p.lst || "sale") === k ? "checked" : ""}> ${l}</label>`).join("")}</div>
     <label class="fld lst-price">Asking price in €<input name="price" type="number" min="0" step="any" value="${p.price || p.value || 0}"><small>Leave it at his value if you're not sure.</small></label>
     <label class="fld">Note (optional)<input name="note" maxlength="120" value="${esc(p.lnote || "")}" placeholder="e.g. swap deals welcome, needs minutes"></label>
-    <div class="actions" style="position:static;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" value="go">${p.lst ? "Update listing" : "List him"}</button>${p.lst ? '<button class="btn ghostbtn" value="off">Take him off the list</button>' : ""}<button class="btn ghostbtn" value="cancel">Cancel</button></div>
+    <div class="lst-acts"><button class="btn" value="go">${p.lst ? "Update listing" : "List him"}</button>${p.lst ? '<button class="btn ghostbtn" value="off">Take him off the list</button>' : ""}<button class="btn ghostbtn" value="cancel">Cancel</button></div>
     <p class="hint" style="margin:0">It's posted in #transfer-window so other managers can make offers.</p></form></dialog>`);
   dl = $("#lst-dlg"); const fm = dl.querySelector("form");
   const sync = () => { fm.querySelector(".lst-price").hidden = fm.mode.value === "loan"; }; fm.querySelectorAll('input[name="mode"]').forEach(r => r.onchange = sync); sync();
