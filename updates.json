@@ -3322,5 +3322,33 @@
     "Ballon d'Or ceremony reveals now go to #media as embeds with a picture card"
    ]
   ]
+ },
+ {
+  "v": "15.19.0",
+  "title": "New player pages",
+  "items": [
+   [
+    "change",
+    "Player pages are redesigned: a cleaner header with the key facts, rating, value and this season, then tabs for Overview, Stats, Attributes, Career and their country instead of one long page"
+   ],
+   [
+    "new",
+    "The Career tab shows honours, awards, transfers, development history and shirts"
+   ]
+  ]
+ },
+ {
+  "v": "15.19.1",
+  "title": "Loans",
+  "items": [
+   [
+    "new",
+    "Player pages show who a loaned player belongs to, until when, and any buy option"
+   ],
+   [
+    "new",
+    "Transfers has an Out on loan overview, and the parent club's manager (or staff) can recall a player from there or from his page"
+   ]
+  ]
  }
 ]

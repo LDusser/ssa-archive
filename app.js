@@ -1247,42 +1247,81 @@ function ntExtra(q, p) {
       <h4 style="margin:14px 0 6px">Tournaments</h4>${trn.length ? `<table class="tbl"><thead><tr><th>Tournament</th><th class="n">G</th><th class="n">A</th></tr></thead><tbody>${trn.map(t => `<tr><td>${esc(t[0])} <small class="mute">${esc(t[1])}</small></td><td class="n">${t[2]}</td><td class="n">${t[3]}</td></tr>`).join("")}</tbody></table>` : `<p class="hint">No tournament goals or assists yet.</p>`}</div></div>`;
 }
 document.addEventListener("click", e => { if (e.target && e.target.id === "pf-more") { PFLOG = 999; route(); } });
+let PTAB = "overview", PTAB_ID = "";
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ptab]"); if (b) { PTAB = b.dataset.ptab; PVIEW = PTAB === "intl" ? "nat" : "club"; keepY(route); } });
 V.player = (id) => {
   const p = D.players.find(x => x.id === decodeURIComponent(id));
   if (!p) return `<div class="empty">Player not found.</div>`;
+  if (PTAB_ID !== p.id) { PTAB_ID = p.id; PTAB = PVIEW === "nat" ? "intl" : "overview"; }
+  const natN = !p.npc && !(p.nt || {}).retired && pNat(p);
+  if (PTAB === "intl" && !natN) PTAB = "overview";
+  const nv = PTAB === "intl", q = nv ? ntView(p) : p;
   const A = p.attrs || {}, labels = {pace: "Pace", shooting: "Shooting", passing: "Passing", dribbling: "Dribbling", defending: "Defending", physical: "Physical", mental: "Mental", diving: "Diving", handling: "Handling", kicking: "Kicking", reflexes: "Reflexes", speed: "Speed", positioning: "Positioning"};
   const bar = (k, v) => `<div><span>${labels[k] || esc(k)}</span><span class="bar"><i class="${v >= 90 ? "top" : v >= 80 ? "hi" : v < 50 ? "lo" : ""}" style="width:${Math.max(0, Math.min(99, v))}%"></i></span><b class="mono">${v}</b></div>`;
-  const stats = Object.entries(D.stats || {}).map(([s, rows]) => [s, rows.find(r => norm(r.name) === norm(p.name))]).filter(x => x[1]);
+  const stats = Object.entries(D.stats || {}).map(([s_, rows]) => [s_, rows.find(r => norm(r.name) === norm(p.name))]).filter(x => x[1]);
   const tro = D.cabinet.filter(e => (e.players || []).some(n => norm(n) === norm(p.name)));
+  const hist = (D.timeline || []).filter(h => h.who && norm(h.who) === norm(p.name));
   const tr = D.transfers.filter(t => norm(t.player) === norm(p.name)).sort((a, b) => b.t - a.t);
   const sub = Object.entries(p.sub || {});
-  const meta = [cLink(p.club), p.nation ? natHtml(p.nation, SET.nat, 4) : "", p.age ? p.age + " years old" : "", esc(p.height || ""), p.foot ? esc(p.foot) + " foot" : ""].filter(Boolean).join(", ");
-  const natN = !p.npc && !(p.nt || {}).retired && pNat(p), nv = natN && PVIEW === "nat", q = nv ? ntView(p) : p;
-  const tog = natN ? `<div class="pview" role="group" aria-label="Show club or country details"><button data-pview="club" class="${nv ? "" : "on"}" aria-pressed="${!nv}">${crest(p.club)} Club</button><button data-pview="nat" class="${nv ? "on" : ""}" aria-pressed="${nv}">${flagImg(natN)} Country</button></div>` : "";
-  return `<div class="phead">${tog}${sticker(q)}
-    <div><h1 class="page">${esc(p.name)}</h1><div class="meta">${meta}. Valued at <b>${money(p.value)}</b>${p.pot ? `, potential ${p.pot}` : ""}.</div>
-    ${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">Edit player</a>` : ""}<a class="btn ghostbtn" href="#/changes/player/${encodeURIComponent(p.id)}">📈 What changed</a> ${claimBtn("player", p.id, p.name, p.o)}
-    <div style="margin-top:10px">${hpTag(p)}${(p.alt || []).length ? `<span class="tag blue">Also plays ${(p.alt || []).map(esc).join(", ")}</span>` : ""}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${(() => { const v = (D.meta?.dev || {})[p.dev || p.dev_auto]; return v && (p.dev || p.dev_auto !== "standard") ? `<span class="tag" title="${esc(v[2])}">${v[1]} ${esc(v[0])}</span>` : ""; })()}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}${p.regen ? `<span class="tag">Regen of ${esc(p.regen)}</span>` : ""}</div></div></div>
-  ${p.farewell ? `<p class="farewell">“${esc(p.farewell)}”</p>` : ""}
-  ${nv ? ntExtra(q, p) : profileExtra(p)}
-  ${p.retired || nv ? "" : transferBox(p)}
-  <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h3>Attributes${nv ? ` <small class="mute">for ${esc(natN)}</small>` : ""}</h3><div class="bars">${Object.entries(nv ? (q.attrs || {}) : A).map(([k, v]) => bar(k, v)).join("") || '<div class="empty">No attributes yet.</div>'}</div>
-      ${p.pos === "GK" && !sub.length ? "" : `<h3 style="margin-top:20px">Detailed attributes</h3>${sub.length ? "" : `<p class="hint">None set yet${canPlayer(p) ? ". Add them on the edit page" : ""}.</p>`}
-      ${sub.length ? `<div class="subgroups">${["pace", "shooting", "passing", "dribbling", "defending", "physical", "mental"].map(cat => { const ks = Object.entries(SUB_INFO).filter(([, x]) => x[2] === cat); const have = ks.filter(([k]) => (p.sub || {})[k] != null);
-        return have.length ? `<div class="subgroup"><h4>${cat === "mental" ? "Mental" : ATTR_INFO[cat][0]}</h4>${ks.map(([k, [l]]) => { const v = (p.sub || {})[k]; return `<div class="${v == null ? "unset" : ""}"><span>${esc(l)}</span><b class="mono">${v ?? "–"}</b></div>`; }).join("")}</div>` : ""; }).join("")}</div>` : ""}`}</div>
-    <div>
-      ${hpCard(p) ? hpCard(p) + `<div style="height:16px"></div>` : ""}
-      ${p.num ? `<div class="card pl-shirts" style="margin-bottom:16px"><h3>Shirt</h3><div class="kitshow-row"><figure>${shirtSvg(kitsOf(p.club).home, {back: true, name: p.shirt || p.name.split(/\s+/).slice(-1)[0], number: p.num, size: 120})}<figcaption>${esc(p.club)} #${p.num}</figcaption></figure>${p.nt && p.nt.number && !p.nt.retired ? (() => { const nat = p.nt.nation || String(p.nation || "").split(/\s*\/\s*/)[0]; return `<figure>${shirtSvg(kitsOf(nat).home, {back: true, name: p.shirt || p.name.split(/\s+/).slice(-1)[0], number: p.nt.number, size: 120})}<figcaption>${esc(nat)} #${p.nt.number}</figcaption></figure>`; })() : ""}</div></div>` : ""}
-      ${(() => { const v = p.nt || {}; if (!v.retired && !v.nation && !v.number && !v.caps && !v.custom && !v.pos && !v.curve && !v.role && !v.style) return ""; const nat = v.nation || String(p.nation || "").split(/\s*\/\s*/)[0];
-        return `<div class="card" style="margin-bottom:16px"><h3><span>International</span>${v.retired ? '<span class="mono">retired</span>' : ""}</h3><div class="pl-nt">${nat ? `<span>${natHtml(nat, SET.nat, 1)}</span>` : ""}${v.number ? `<span><b>#${v.number}</b><small>shirt</small></span>` : ""}${v.pos ? `<span><b>${esc(v.pos)}</b><small>position</small></span>` : ""}${v.custom && v.ovr ? `<span><b>${v.ovr}</b><small>intl rating</small></span>` : ""}<span><b>${v.caps || 0}</b><small>caps</small></span><span><b>${v.goals || 0}</b><small>goals</small></span>${v.assists ? `<span><b>${v.assists}</b><small>assists</small></span>` : ""}</div>${v.debut ? `<p class="hint" style="margin:8px 0 0">Debut: ${esc(v.debut)}</p>` : ""}${v.role ? `<p class="hint" style="margin:6px 0 0">${esc({star: "Star man", key: "Key player", regular: "Regular starter", rotation: "Rotation", depth: "Squad depth", prospect: "Prospect"}[v.role] || v.role)} for his country</p>` : ""}${v.style ? `<p class="quote" style="margin-top:8px">${esc(v.style)}</p>` : ""}${v.curve ? `<div class="ntc-mini">${v.curve.map((d, i) => `<span class="${d > 0 ? "up" : d < 0 ? "dn" : ""}"><b>${d > 0 ? "+" : ""}${d}</b><small>${NTC_LV[i]}</small></span>`).join("")}</div>` : ""}</div>`; })()}
-      ${p.personality ? `<div class="card"><h3>Personality</h3><p class="quote">${esc(p.personality)}</p></div>` : ""}
-      <div class="card" style="margin-top:${p.personality ? 16 : 0}px"><h3>Traits and playstyles</h3>${p.traits.map(t => `<span class="tag">${esc(t)}</span>`).join("") || '<span class="mute">—</span>'}<div style="margin-top:6px">${p.playstyles.map(t => `<span class="tag blue">${esc(t)}</span>`).join("")}</div></div>
-      ${stats.length ? `<div class="card" style="margin-top:16px"><h3>Season stats</h3><table class="tbl"><thead><tr><th>Season</th><th class="n">Apps</th><th class="n">G</th><th class="n">A</th>${p.pos === "GK" ? '<th class="n">CS</th>' : ""}<th class="n">Rtg</th></tr></thead><tbody>${stats.map(([s, r]) => `<tr><td>${esc(s)} <small class="mute">${esc(r.club || "")}</small></td><td class="n">${r.apps}</td><td class="n">${r.goals}</td><td class="n">${r.assists}</td>${p.pos === "GK" ? `<td class="n">${r.cs}</td>` : ""}<td class="n">${r.rating != null ? r.rating.toFixed(2) : "—"}</td></tr>`).join("")}</tbody></table></div>` : ""}
-      ${p.form.length ? `<div class="card" style="margin-top:16px"><h3>Recent form</h3><table class="tbl"><tbody>${p.form.slice().reverse().map(f => `<tr><td>${esc(f.m)}</td><td class="n">${f.g ? "⚽".repeat(Math.min(f.g, 5)) : ""}${f.a ? " 🅰️" + (f.a > 1 ? "×" + f.a : "") : ""}</td><td class="n pts">${f.r}</td></tr>`).join("")}</tbody></table></div>` : ""}
-      ${tro.length ? `<div class="card" style="margin-top:16px"><h3><span>Honours</span><span class="mono">${cwSum(tro)}</span></h3>${tro.map(trophyRow).join("")}</div>` : ""}
-      ${tr.length ? `<div class="card" style="margin-top:16px"><h3>Transfer history</h3>${transferRows(tr)}</div>` : ""}
-    </div></div>`;
+  const ms = pMatches(p), season = Object.keys(D.stats || {}).slice(-1)[0], lg = season && (D.stats[season] || []).find(r => norm(r.name) === norm(p.name));
+  const car = stats.reduce((t, [, r]) => ({apps: t.apps + (r.apps || 0), g: t.g + (r.goals || 0), a: t.a + (r.assists || 0)}), {apps: 0, g: 0, a: 0});
+  const motm = ms.filter(x => x.motm).length, avgR = ms.length ? ms.reduce((t, x) => t + x.r, 0) / ms.length : 0;
+  const dev = (D.meta?.dev || {})[p.dev || p.dev_auto], devTag = dev && (p.dev || p.dev_auto !== "standard") ? `<span class="tag" title="${esc(dev[2])}">${dev[1]} ${esc(dev[0])}</span>` : "";
+  const gk = p.pos === "GK", keys = gk ? [["diving", "DIV"], ["handling", "HAN"], ["kicking", "KIC"], ["reflexes", "REF"], ["speed", "SPD"], ["positioning", "POS"]] : [["pace", "PAC"], ["shooting", "SHO"], ["passing", "PAS"], ["dribbling", "DRI"], ["defending", "DEF"], ["physical", "PHY"]];
+  const best = sub.slice().sort((a, b) => b[1] - a[1]), lbl = k => (SUB_INFO[k] || [k])[0];
+  const fact = (l, v) => v ? `<span><small>${l}</small><b>${v}</b></span>` : "";
+  const v_ = p.nt || {};
+  // ---- hero
+  const hero = `<section class="pp-hero" style="--clubc:${clubColor(p.club)}">
+    <div class="pp-stk">${sticker(q)}</div>
+    <div class="pp-id">
+      <p class="pp-kick">${p.club && p.club !== "Free Agent" ? `${crest(p.club)} ${cLink(p.club)}` : "Free agent"}${p.num ? ` <span class="pp-num">#${p.num}</span>` : ""}</p>${p.loan && typeof p.loan === "object" ? `<p class="pp-loan">🔁 On loan from ${crest(p.loan.from)} ${cLink(p.loan.from)} until <b>${esc(loanUntil(p.loan))}</b>${p.loan.buy ? ` · ${p.loan.mandatory ? "must be bought" : "option to buy"} for ${money(p.loan.buy)}` : ""} ${loanRecallBtn(p)}</p>` : p.loan ? `<p class="pp-loan">🔁 On loan</p>` : ""}
+      <h1>${esc(p.name)}</h1>
+      <p class="pp-pos"><b>${esc(nv && v_.pos ? v_.pos : p.pos || "")}</b>${(p.alt || []).length ? ` <span>also ${(p.alt || []).map(esc).join(", ")}</span>` : ""}</p>
+      <div class="pp-facts">${fact("Nation", p.nation ? natHtml(p.nation, "name", 3) : "")}${fact("Age", p.age ? p.age : "")}${fact("Height", esc(p.height || ""))}${fact("Foot", esc(p.foot || ""))}${fact("Regen of", p.regen ? esc(p.regen) : "")}</div>
+      <div class="pp-tags">${hpTag(p)}${devTag}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}</div>
+      <div class="pp-acts">${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">✏️ Edit</a>` : ""}<a class="btn ghostbtn" href="#/changes/player/${encodeURIComponent(p.id)}">📈 What changed</a>${claimBtn("player", p.id, p.name, p.o)}</div>
+    </div>
+    <div class="pp-big">
+      <div class="pp-ovr"><small>${nv ? "For " + esc(natN) : "Rating"}</small><b>${q.ovr ?? "–"}</b>${nv && q.ovr !== p.ovr ? `<span>club ${p.ovr}</span>` : p.pot && p.pot !== p.ovr ? `<span>potential ${p.pot}</span>` : ""}</div>
+      <div class="pp-val"><small>Value</small><b>${money(p.value)}</b></div>
+      ${lg ? `<div class="pp-val"><small>${esc(season)}</small><b>${lg.goals}G ${lg.assists}A</b><span>${lg.apps} apps${lg.rating ? " · " + (+lg.rating).toFixed(2) : ""}</span></div>` : ""}
+    </div>
+  </section>${p.farewell ? `<p class="farewell">“${esc(p.farewell)}”</p>` : ""}`;
+  const tabs = [["overview", "Overview"], ["stats", "Stats"], ["attrs", "Attributes"], ["career", "Career"], ...(natN ? [["intl", `${flagImg(natN)} ${esc(natN)}`]] : [])];
+  const nav = `<nav class="pp-tabs" aria-label="Player sections">${tabs.map(([k, l]) => `<button type="button" data-ptab="${k}" class="${PTAB === k ? "cur" : ""}" aria-pressed="${PTAB === k}">${l}</button>`).join("")}</nav>`;
+  // ---- sections
+  const traits = `<div class="card pp-traits"><h3>Traits and playstyles</h3>${p.traits.length || p.playstyles.length ? `${p.traits.map(t => `<span class="tag">${esc(t)}</span>`).join("")}${p.playstyles.length ? `<div class="pp-ps">${p.playstyles.map(t => `<span class="tag blue">${esc(t)}</span>`).join("")}</div>` : ""}` : `<p class="hint">None yet.</p>`}</div>`;
+  const formCard = ms.length || p.form.length ? `<div class="card pp-form"><h3><span>Recent form</span>${ms.length ? `<span class="mono">${avgR.toFixed(2)} avg</span>` : ""}</h3><div class="pp-formrow">${(ms.length ? ms.slice(0, 6).reverse().map(x => ({r: x.r, t: `${x.home ? "" : "@ "}${x.them} ${x.gf}–${x.ga}`, g: x.g, a: x.a})) : p.form.slice(-6).map(f => ({r: +f.r, t: f.m, g: f.g, a: f.a}))).map(x => `<span class="pp-fr ${x.r >= 8 ? "hi" : x.r >= 7 ? "good" : x.r >= 6.4 ? "ok" : "lo"}" title="${esc(x.t)}"><b>${(+x.r).toFixed(1)}</b><small>${x.g ? "⚽".repeat(Math.min(3, x.g)) : ""}${x.a ? "🅰" : ""}</small></span>`).join("")}</div>${ms.length > 1 ? sparkSvg(ms.slice(0, 20).reverse().map(x => x.r)) : ""}</div>` : "";
+  const radar = `<div class="card pf-radar pp-radar"><h3>${nv ? "For " + esc(natN) : "At a glance"}</h3>${radarSvg(q.attrs || {}, keys)}
+    ${best.length && !nv ? `<div class="pf-best"><div><h4>Best at</h4>${best.slice(0, 5).map(([k, v]) => `<span class="tag hp-fit">${esc(lbl(k))} ${v}</span>`).join("")}</div><div><h4>Weakest at</h4>${best.slice(-4).reverse().map(([k, v]) => `<span class="tag hp-out">${esc(lbl(k))} ${v}</span>`).join("")}</div></div>` : ""}</div>`;
+  const overview = `<div class="pp-grid"><div class="pp-col">${radar}${p.personality ? `<div class="card"><h3>Personality</h3><p class="quote">${esc(p.personality)}</p></div>` : ""}</div>
+    <div class="pp-col">${formCard}${hpCard(p) || ""}${traits}${tro.length ? `<div class="card"><h3><span>Honours</span><span class="mono">${cwSum(tro)}</span></h3>${tro.slice(0, 4).map(trophyRow).join("")}${tro.length > 4 ? `<p><button class="opt sm" type="button" data-ptab="career">All ${tro.length} honours</button></p>` : ""}</div>` : ""}</div></div>`;
+  const tile = (l, v, sub_) => `<div class="pf-tile"><small>${l}</small><b>${v}</b>${sub_ ? `<span>${sub_}</span>` : ""}</div>`;
+  const byComp = {}; ms.forEach(x => { const c = byComp[x.comp] ||= {apps: 0, g: 0, a: 0, rs: 0, motm: 0, W: 0, D: 0, L: 0}; c.apps++; c.g += x.g; c.a += x.a; c.rs += x.r; c.motm += x.motm ? 1 : 0; c[x.res]++; });
+  const statsTab = `<div class="pf-tiles">${tile("This season", lg ? `${lg.apps} apps` : "–", lg ? `${lg.goals} G · ${lg.assists} A` : "league")}${tile("Career (league)", `${car.apps} apps`, `${car.g} G · ${car.a} A${car.apps ? ` · ${((car.g + car.a) / car.apps).toFixed(2)} per game` : ""}`)}${tile("Simmed matches", ms.length, ms.length ? `${avgR.toFixed(2)} avg rating` : "")}${tile("Player of the match", motm, ms.length ? `${Math.round(motm / ms.length * 100)}% of games` : "")}</div>
+    <div class="pp-grid"><div class="card"><h3>By competition</h3>${Object.keys(byComp).length || lg ? `<div class="scroll"><table class="tbl"><thead><tr><th>Competition</th><th class="n">Apps</th><th class="n">G</th><th class="n">A</th><th class="n">W-D-L</th><th class="n">Rtg</th><th class="n">MOTM</th></tr></thead><tbody>
+      ${lg ? `<tr><td>${esc(lg.league || "League")} <small class="mute">${esc(season)}</small></td><td class="n">${lg.apps}</td><td class="n">${lg.goals}</td><td class="n">${lg.assists}</td><td class="n">–</td><td class="n">${lg.rating ? (+lg.rating).toFixed(2) : "–"}</td><td class="n">–</td></tr>` : ""}
+      ${Object.entries(byComp).sort((a, b) => b[1].apps - a[1].apps).map(([c, x]) => `<tr><td>${esc(c)}</td><td class="n">${x.apps}</td><td class="n">${x.g}</td><td class="n">${x.a}</td><td class="n">${x.W}-${x.D}-${x.L}</td><td class="n">${(x.rs / x.apps).toFixed(2)}</td><td class="n">${x.motm}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">No matches on record yet.</p>`}</div>
+      <div class="card"><h3>Season by season</h3>${stats.length ? `<table class="tbl"><thead><tr><th>Season</th><th class="n">Apps</th><th class="n">G</th><th class="n">A</th>${gk ? '<th class="n">CS</th>' : ""}<th class="n">Rtg</th></tr></thead><tbody>${stats.slice().reverse().map(([s_, r]) => `<tr><td>${esc(s_)} <small class="mute">${esc(r.club || "")}</small></td><td class="n">${r.apps}</td><td class="n">${r.goals}</td><td class="n">${r.assists}</td>${gk ? `<td class="n">${r.cs}</td>` : ""}<td class="n">${r.rating != null ? (+r.rating).toFixed(2) : "–"}</td></tr>`).join("")}</tbody></table>` : `<p class="hint">No league seasons on record yet.</p>`}</div></div>
+    ${ms.length ? `<div class="card" style="margin-top:16px"><h3>Match log <small class="mute">${ms.length} game${ms.length === 1 ? "" : "s"} with a full report</small></h3><div class="scroll"><table class="tbl pf-log"><thead><tr><th>Date</th><th>Competition</th><th>Opponent</th><th class="n">Result</th><th class="n">G</th><th class="n">A</th><th class="n">Rtg</th><th></th></tr></thead><tbody>
+      ${ms.slice(0, PFLOG).map(x => `<tr><td class="mute">${x.t ? new Date(x.t * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short"}) : ""}</td><td>${esc(x.comp)}${x.stage ? ` <small class="mute">${esc(x.stage)}</small>` : ""}</td><td>${x.home ? "" : "@ "}${cLink(x.them)}</td>
+        <td class="n"><span class="res res-${x.res}">${x.res}</span> ${x.gf}–${x.ga}</td><td class="n">${x.g || ""}</td><td class="n">${x.a || ""}</td><td class="n"><b class="${x.r >= 8 ? "rt-hi" : x.r < 6.5 ? "rt-lo" : ""}">${x.r.toFixed(1)}</b>${x.motm ? " ⭐" : ""}</td><td>${x.m.id && (x.m.plays || []).length ? `<a href="#/sim/${esc(x.m.id)}">▶</a>` : ""}</td></tr>`).join("")}</tbody></table></div>
+      ${ms.length > PFLOG ? `<p><button class="opt" id="pf-more">Show all ${ms.length}</button></p>` : ""}</div>` : ""}`;
+  const attrsTab = `<div class="pp-grid"><div class="card"><h3>Attributes</h3><div class="bars">${Object.entries(A).map(([k, v]) => bar(k, v)).join("") || '<div class="empty">No attributes yet.</div>'}</div></div>
+    <div class="card"><h3>Detailed attributes</h3>${sub.length ? `<div class="subgroups">${["pace", "shooting", "passing", "dribbling", "defending", "physical", "mental"].map(cat => { const ks = Object.entries(SUB_INFO).filter(([, x]) => x[2] === cat); const have = ks.filter(([k]) => (p.sub || {})[k] != null);
+      return have.length ? `<div class="subgroup"><h4>${cat === "mental" ? "Mental" : ATTR_INFO[cat][0]}</h4>${ks.map(([k, [l]]) => { const v = (p.sub || {})[k]; return `<div class="${v == null ? "unset" : ""}"><span>${esc(l)}</span><b class="mono">${v ?? "–"}</b></div>`; }).join("")}</div>` : ""; }).join("")}</div>` : `<p class="hint">None set yet${canPlayer(p) ? ". Add them on the edit page" : ""}.</p>`}</div></div>`;
+  const dl = (D.devlog || []).flatMap(e => (e.rows || []).filter(r => norm(r.n) === norm(p.name)).map(r => ({...r, label: e.label, t: e.t, src: e.src}))).reverse();
+  const shirts = p.num || (v_.number && !v_.retired) ? `<div class="card pl-shirts"><h3>Shirts</h3><div class="kitshow-row">${p.num ? `<figure>${shirtSvg(kitsOf(p.club).home, {back: true, name: p.shirt || p.name.split(/\s+/).slice(-1)[0], number: p.num, size: 110})}<figcaption>${esc(p.club)} #${p.num}</figcaption></figure>` : ""}${v_.number && !v_.retired ? (() => { const nat = v_.nation || String(p.nation || "").split(/\s*\/\s*/)[0]; return `<figure>${shirtSvg(kitsOf(nat).home, {back: true, name: p.shirt || p.name.split(/\s+/).slice(-1)[0], number: v_.number, size: 110})}<figcaption>${esc(nat)} #${v_.number}</figcaption></figure>`; })() : ""}</div></div>` : "";
+  const careerTab = `${p.retired ? "" : transferBox(p)}<div class="pp-grid"><div class="pp-col">
+      <div class="card"><h3><span>Honours</span>${tro.length ? `<span class="mono">${cwSum(tro)}</span>` : ""}</h3>${tro.length ? tro.map(trophyRow).join("") : `<p class="hint">No trophies yet.</p>`}
+        ${hist.filter(h => h.type === "award").length ? `<h4 style="margin-top:12px">Awards</h4><ul class="pp-aw">${hist.filter(h => h.type === "award").map(h => `<li><b>${esc(h.text)}</b><small>${esc(h.season || "")}${h.club ? " · " + esc(h.club) : ""}</small></li>`).join("")}</ul>` : ""}</div>
+      ${tr.length ? `<div class="card"><h3>Transfer history</h3>${transferRows(tr)}</div>` : ""}</div>
+    <div class="pp-col">${dl.length ? `<div class="card"><h3>Development</h3><ul class="pp-dev">${dl.slice(0, 10).map(r => `<li><span>${esc(r.label || "")}</span><em class="${r.o1 > r.o0 ? "up" : r.o1 < r.o0 ? "down" : ""}">${r.o0} ➜ ${r.o1}</em></li>`).join("")}</ul></div>` : ""}${shirts}</div></div>`;
+  const intlTab = nv ? `${ntExtra(q, p)}${(() => { if (!v_.debut && !v_.role && !v_.style && !v_.curve) return ""; return `<div class="card" style="margin-top:16px"><h3>For his country</h3>${v_.debut ? `<p class="hint" style="margin:0 0 6px">Debut: ${esc(v_.debut)}</p>` : ""}${v_.role ? `<p class="hint" style="margin:0 0 6px">${esc({star: "Star man", key: "Key player", regular: "Regular starter", rotation: "Rotation", depth: "Squad depth", prospect: "Prospect"}[v_.role] || v_.role)}</p>` : ""}${v_.style ? `<p class="quote">${esc(v_.style)}</p>` : ""}${v_.curve ? `<div class="ntc-mini">${v_.curve.map((dd, i) => `<span class="${dd > 0 ? "up" : dd < 0 ? "dn" : ""}"><b>${dd > 0 ? "+" : ""}${dd}</b><small>${NTC_LV[i]}</small></span>`).join("")}</div>` : ""}</div>`; })()}
+    <div class="card" style="margin-top:16px"><h3>Attributes for ${esc(natN)}</h3><div class="bars">${Object.entries(q.attrs || {}).map(([k, v]) => bar(k, v)).join("")}</div></div>` : "";
+  const body = PTAB === "stats" ? statsTab : PTAB === "attrs" ? attrsTab : PTAB === "career" ? careerTab : PTAB === "intl" ? intlTab : overview;
+  return `${hero}${nav}<div class="pp-body">${body}</div>`;
 };
 
 let SS = {season: null, league: ""};
@@ -1820,10 +1859,20 @@ function drawResults() {
   });
 }
 
+function loanUntil(l) { return l && l.until ? (/^\d{2}\/\d{2}$/.test(l.until) ? `end of ${l.until}` : l.until) : "end of the season"; }
+function loanRecallBtn(p) { const l = p.loan, par = l && D.clubs.find(c => norm(c.name) === norm(l.from)); return par && canClub(par) ? `<button class="opt sm" type="button" data-recall="${esc(p.id)}" data-rc="${esc(par.id)}">↩ Recall</button>` : ""; }
+document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-recall]"); if (!b) return;
+  const p = D.players.find(x => x.id === b.dataset.recall); if (!p || !confirm(`Call ${p.name} back from his loan at ${p.club}? He goes straight back to ${p.loan.from}.`)) return;
+  b.disabled = true; b.textContent = "Sending…";
+  try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: b.dataset.rc, label: `Recall ${p.name} from loan`, changes: {_recall: p.id}})}); b.textContent = "Recalled. Updates in a minute"; simWatch(b); }
+  catch (err) { alertBox(err.message); b.disabled = false; b.textContent = "↩ Recall"; } });
 V.transfers = () => {
   const list = [...D.transfers].sort((a, b) => b.t - a.t);
+  const loans = D.players.filter(p => p.loan && typeof p.loan === "object" && !p.retired).sort((a, b) => String(a.loan.from).localeCompare(b.loan.from));
   const top = [...D.transfers].filter(t => t.fee).sort((a, b) => b.fee - a.fee).slice(0, 10);
   return `<h1 class="page">Transfers</h1><p class="sub">The transfer window is ${D.window_open ? "open" : "closed"}. ${list.length} moves on record.</p>
+  <div class="card ln-card"><h3><span>Out on loan</span><span class="mono">${loans.length}</span></h3>${loans.length ? `<div class="scroll"><table class="tbl ln-tbl"><thead><tr><th>Player</th><th>Owned by</th><th></th><th>Playing for</th><th>Until</th><th>Buy option</th><th></th></tr></thead><tbody>
+    ${loans.map(p => `<tr><td>${pLink(p.name)} <small class="mute">${esc(p.pos || "")} · ${p.ovr}</small></td><td>${crest(p.loan.from)} ${cLink(p.loan.from)}</td><td class="mute">→</td><td>${crest(p.club)} ${cLink(p.club)}</td><td>${esc(loanUntil(p.loan))}</td><td>${p.loan.buy ? `${money(p.loan.buy)}${p.loan.mandatory ? ' <span class="tag red">obligation</span>' : ""}` : '<span class="mute">–</span>'}</td><td>${loanRecallBtn(p)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">Nobody is out on loan right now.</p>`}</div>
   <div class="grid g2"><div class="card"><h3>Biggest fees</h3><table class="tbl"><tbody>${top.map((t, i) => `<tr><td class="pos">${i + 1}</td><td>${pLink(t.player)}<br><small class="mute">${esc(t.from)} to ${esc(t.to)}</small></td><td class="n fee">${money(t.fee)}</td></tr>`).join("")}</tbody></table></div>
   <div class="card"><h3>All moves</h3>${transferRows(list)}</div></div>`;
 };
