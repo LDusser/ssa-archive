@@ -1881,6 +1881,30 @@ V.trophies = (tab) => {
 let NTQ = "";
 const flagUrl = n => { const v = NATS[natKey(n)]; return v && v[0] ? `https://flagcdn.com/${v[0]}.svg` : ""; };
 const NT_LINES = [["Goalkeepers", ["GK"]], ["Defenders", ["CB", "LB", "RB", "LWB", "RWB"]], ["Midfielders", ["CDM", "CM", "CAM", "LM", "RM"]], ["Forwards", ["LW", "RW", "ST", "CF", "LF", "RF"]]];
+function ntTourneyRank(T, n) {        // how every called-up OC did at the tournament, best first
+  const R = (T.results || []).filter(r => r.a === n || r.b === n), G = {}, A = {};
+  let cs = 0; R.forEach(r => { if ((r.a === n ? r.gb : r.ga) === 0) cs++; (r.sc || []).forEach(([t, s_, a]) => { if (t !== n) return; if (s_) G[s_] = (G[s_] || 0) + 1; if (a) A[a] = (A[a] || 0) + 1; }); });
+  const form = Object.fromEntries((T.wcform || []).filter(x => x.nation === n).map(x => [x.n, x]));
+  const starters = new Set(tmXi(T, n).filter(x => x.p).map(x => x.p.name));
+  const reach = (() => { let k = 0; (T.ko || []).forEach((rnd, i) => rnd.forEach(t => { if (t.a === n || t.b === n) k = i + 1; })); if (T.champion === n) k = (T.ko || []).length + 1; return k; })();
+  const W = R.filter(r => r.w ? r.w === n : (r.a === n ? r.ga > r.gb : r.gb > r.ga)).length, L_ = R.filter(r => r.w ? r.w !== n : (r.a === n ? r.ga < r.gb : r.gb < r.ga)).length;
+  const rows = tmSquadOf(T, n).map(p => { const g = G[p.name] || 0, a = A[p.name] || 0, st = starters.has(p.name), gp = st ? R.length : (g || a ? 1 : 0);
+    const line = p.pos === "GK" ? "GK" : /^(CB|LB|RB|LWB|RWB)$/.test(p.pos) ? "DEF" : "X", f = form[p.name];
+    const contrib = g + a * 0.7 + (st ? cs * (line === "GK" ? 0.55 : line === "DEF" ? 0.3 : 0) : 0);
+    const score = f ? f.score : contrib + reach * 0.5 + (W - L_) * 0.3 + contrib / Math.max(1, gp) * 1.5;
+    // an average match rating: what he did per game (shrunk for players with only a game or two), how the team got on, how far they went
+    const per = contrib / Math.max(1, gp) * (gp / (gp + 1.5)), wr = R.length ? W / R.length : 0;
+    const rt = gp ? Math.max(5.6, Math.min(9.3, 6.25 + per * 1.7 + wr * 0.7 + reach * 0.05 + (p.ovr - 80) * 0.01)) : null;
+    return {p, g, a, gp, st, score, rt, d: f ? f.d : null}; }).sort((x, y) => (y.gp ? 1 : 0) - (x.gp ? 1 : 0) || (y.rt || 0) - (x.rt || 0) || y.p.ovr - x.p.ovr);
+  if (!rows.length) return "";
+  const grade = x => !x.gp ? "–" : x.rt >= 8.2 ? "A+" : x.rt >= 7.6 ? "A" : x.rt >= 7.05 ? "B" : x.rt >= 6.6 ? "C" : "D";
+  const gcls = g => ({"A+": "g-Ap", A: "g-A", B: "g-B", C: "g-C", D: "g-E"})[g] || "";
+  return `<div class="card nt-trk"><h3><span>Player ratings · ${esc(T.name)}${T.edition ? " " + esc(T.edition) : ""}</span><span class="mono">${R.length} game${R.length === 1 ? "" : "s"}</span></h3>
+    <div class="scroll"><table class="tg-t"><thead><tr><th></th><th>Player</th><th>Pos</th><th>Apps</th><th>G</th><th>A</th>${cs ? "<th title=\"Clean sheets while he started\">CS</th>" : ""}<th>Grade</th><th title="Average match rating at the tournament">Rating</th>${Object.keys(form).length ? "<th title=\"Rating change at the next summer development\">Summer</th>" : ""}</tr></thead><tbody>
+    ${rows.map((x, i) => `<tr class="${x.gp ? "" : "nt-trk-off"}"><td>${x.gp ? i + 1 : ""}</td><td class="tg-n"><span class="dv-face" style="${x.p.img ? `background-image:url('${esc(x.p.img)}')` : ""}"></span> <a href="#/player/${encodeURIComponent(x.p.id)}">${esc(x.p.name)}</a>${x.st ? "" : ' <small class="mute">bench</small>'}</td><td>${esc(((x.p.nt || {}).pos || x.p.pos || "").split("/")[0])}</td><td>${x.gp || "–"}</td><td>${x.g || ""}</td><td>${x.a || ""}</td>${cs ? `<td>${x.st && /GK|CB|LB|RB|WB/.test(x.p.pos) ? cs : ""}</td>` : ""}
+      <td><span class="tr-grade sm ${gcls(grade(x))}">${grade(x)}</span></td><td>${x.rt ? `<b class="tmm-rt ${x.rt >= 8 ? "r-hi" : x.rt >= 7 ? "r-good" : x.rt >= 6.4 ? "r-ok" : "r-lo"}">${x.rt.toFixed(1)}</b>` : "–"}</td>${Object.keys(form).length ? `<td>${x.d ? `<i class="nf-d ${x.d > 0 ? "up" : "down"}">${x.d > 0 ? "▲" + x.d : "▼" + -x.d}</i>` : x.gp ? "=" : ""}</td>` : ""}</tr>`).join("")}</tbody></table></div>
+    <p class="hint">Ranked by average rating: goals, assists and clean sheets (keepers and defenders) per game, ${esc(n)}'s results and how far they went. Summer is the rating change he gets at the next summer development. Players who didn't start and didn't score or assist didn't feature.</p></div>`;
+}
 V.nations = (n) => {
   const names = Object.keys(D.nations || {}).filter(k => D.nations[k].squad.length);
   const rate = k => { const L = (INTL_NT && INTL_NT.built === D.built ? INTL_NT.list : null); const x = L && L.find(y => y.k === k); return x ? x.r : null; };
@@ -1921,6 +1945,7 @@ V.nations = (n) => {
         ${Object.keys(t).length ? `<div class="nt-tac">${["mentality", "press", "tempo", "width", "style"].filter(k => t[k]).map(k => `<span>${TAC[k][0]}: <b>${esc(TAC[k][2].find(o => o[0] === t[k])?.[1] || t[k])}</b></span>`).join("")}</div>` : ""}</div>
       ${tnRes.length ? `<div class="card nt-tn"><h3>${esc(TN.name)}${TN.edition ? " " + esc(TN.edition) : ""}</h3><ul>${tnRes.map(r => { const me_ = r.a === cur, gf = me_ ? r.ga : r.gb, ga = me_ ? r.gb : r.ga, opp = me_ ? r.b : r.a, w = r.w ? r.w === cur : gf > ga, d_ = !r.w && gf === ga;
           return `<li class="${w ? "w" : d_ ? "d" : "l"}"><small>${esc(r.stage)}</small><span>${flagImg(opp)} ${esc(opp)}</span><b>${gf}–${ga}</b>${r.note ? `<em>${esc(r.note)}</em>` : ""}</li>`; }).join("")}</ul></div>` : ""}
+      ${TN && tnRes.length ? ntTourneyRank(TN, cur) : ""}
       <div class="nt-grid">
         ${named.length ? `<div class="card nt-xi"><h3><span>${nt.lineup ? "Lineup" : "Best XI"}</span><span class="mono">${esc(f || "")}</span></h3>${pitchView(shape, ps, false)}${nt.lineup ? "" : `<p class="hint">No lineup saved yet, so this is the strongest XI from the squad.</p>`}</div>` : ""}
         <div class="card nt-sq"><h3>Squad</h3>${groups.filter(([, L]) => L.length).map(([lbl, L]) => `<h4>${lbl} <span>${L.length}</span></h4><div class="ntp-list">${L.map(pcard).join("")}</div>`).join("")}

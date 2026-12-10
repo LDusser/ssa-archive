@@ -4537,3 +4537,7 @@ html:root .tm-tabs a.tm-tab-out{margin-left:auto}
 .ap-grid input,.ap-grid select{font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:inherit}
 .ap-foot{display:flex;align-items:center;gap:14px;margin-top:18px}
 .cup-hero-k .cup-tott{align-self:center;margin-left:6px;white-space:nowrap}
+
+.nt-trk{padding:16px 18px;margin:16px 0}.nt-trk h3{display:flex;justify-content:space-between;align-items:center}
+.nt-trk td.tg-n{display:flex;align-items:center;gap:6px}.nt-trk .dv-face{width:26px;height:26px;flex:none}.nt-trk td.tg-n a{color:inherit;text-decoration:none;font-weight:700}
+.nt-trk tr.nt-trk-off td{opacity:.45}
