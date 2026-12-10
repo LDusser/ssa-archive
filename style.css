@@ -4172,3 +4172,23 @@ html:root .tm-tabs a.on{background:var(--blue)!important;color:#fff!important}
 .pview button.on{background:var(--blue,#7aa2ff);color:#0d1020}
 .pview button:focus-visible{outline:2px solid var(--blue,#7aa2ff);outline-offset:2px}
 @media (max-width:640px){.pview{position:static;grid-column:1/-1;justify-self:start}}
+
+/* group view cleanup */
+.tm-groups:not(.mini){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1200px){.tm-groups:not(.mini){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.tm-groups:not(.mini){grid-template-columns:1fr}}
+.tm-g{display:flex;flex-direction:column;padding:16px 18px}
+.tm-gh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;margin-bottom:8px}
+.tm-gh h4{margin:0;white-space:nowrap}
+.tm-gh .tm-tags{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin:0}
+.tm-gh .tm-tags span{font-size:11px;padding:3px 8px;white-space:nowrap}
+.tm-g table{width:100%;table-layout:fixed}
+.tm-g th:first-child,.tm-g td:first-child{width:22px}
+.tm-g th:last-child,.tm-g td:last-child{width:36px;text-align:right}
+.tm-g td.tm-gn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-g td.tm-gn a{text-decoration:none}
+.tm-g td.tm-gn a:hover{text-decoration:underline}
+.tm-g td.tm-gn img{vertical-align:-3px;margin-right:4px}
+.tm-g .tm-ssa{font-size:10px;opacity:.8}
+.tm-g tr td{padding-top:7px;padding-bottom:7px}
+.tm-callwait{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:14px}
