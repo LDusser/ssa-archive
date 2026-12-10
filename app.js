@@ -1886,7 +1886,8 @@ V.nations = (n) => {
   const rate = k => { const L = (INTL_NT && INTL_NT.built === D.built ? INTL_NT.list : null); const x = L && L.find(y => y.k === k); return x ? x.r : null; };
   if (!INTL_NT || INTL_NT.built !== D.built) V.intl && (() => { try { INTL_NT = {built: D.built, list: names.map(k => { const named = ntSquad(k), [xi] = named.length ? currentXi({name: k, lineup: D.nations[k].lineup}, named) : [[]];
     return {k, r: xi.length ? xiScore(xi) : 0, n: D.nations[k].squad.length, mgr: D.nations[k].manager}; }).filter(x => x.r).sort((a, b) => b.r - a.r)}; } catch (e) {} })();
-  names.sort((a, b) => (rate(b) || 0) - (rate(a) || 0) || D.nations[b].squad.length - D.nations[a].squad.length);
+  const RK = (D.tourney || {})._rankings, rkOf = {}; (RK && RK.rows || []).forEach(r => rkOf[r.n] = r);
+  names.sort((a, b) => (rkOf[a] ? 0 : 1) - (rkOf[b] ? 0 : 1) || ((rkOf[b] || {}).pts || 0) - ((rkOf[a] || {}).pts || 0) || (rate(b) || 0) - (rate(a) || 0) || D.nations[b].squad.length - D.nations[a].squad.length);
   const cur = n ? decodeURIComponent(n) : names[0], nt = D.nations[cur];
   if (!nt) return `<h1 class="page">National teams</h1><div class="empty">No national team called ${esc(cur || "")}.</div>`;
   const sq = (nt.squad || []).map(s_ => ({...s_, p: ntView(findP(s_.name))})).sort((a, b) => (b.p?.ovr || 0) - (a.p?.ovr || 0));
@@ -1907,8 +1908,8 @@ V.nations = (n) => {
   const fu = flagUrl(cur);
   return `<header class="pl-hero"><div><h1 class="page">National teams</h1><p class="sub">${names.length} nations with OCs called up, ranked by the strength of their best XI.</p></div>
       <div class="pl-stats"><span><b>${names.length}</b><small>nations</small></span><span><b>${names.reduce((a, k) => a + D.nations[k].squad.length, 0)}</b><small>called up</small></span>${isStaff(me()) ? `<a class="btn" href="#/addnation">+ Add a national team</a>` : ""}</div></header>
-    <section class="nt-rank"><div class="nt-rank-hd"><h2>SSA World Ranking</h2><span>${D.game_date ? new Date(D.game_date + "T12:00:00").toLocaleDateString("en-GB", {month: "long", year: "numeric"}).toUpperCase() : ""}</span></div>
-      <div class="nt-rank-grid">${names.map((k, i) => { const r = rate(k); return `<a class="${k === cur ? "on" : ""}" href="#/nations/${encodeURIComponent(k)}" title="${esc(k)}${r ? " · " + r.toFixed(1) : ""}"><span class="nt-rn">${i + 1}</span><span class="nt-ball">${flagImg(k)}</span><span class="nt-rt"><b>${esc(k)}</b><small>${r ? r.toFixed(1) : "–"}</small></span></a>`; }).join("")}</div></section>
+    <section class="nt-rank">${isStaff(me()) ? `<button class="nt-rank-up" type="button" id="rk-up" title="Recalculate from every recorded tournament">↻ Update Rankings</button><span class="status nt-rank-st" id="rk-st"></span>` : ""}<div class="nt-rank-hd"><h2>SSA World Ranking</h2><span>${(RK && RK.date ? new Date(RK.date + "T12:00:00") : D.game_date ? new Date(D.game_date + "T12:00:00") : null)?.toLocaleDateString("en-GB", {month: "long", year: "numeric"}).toUpperCase() || ""}</span>${RK ? `<small class="nt-rank-sub">Points from squad strength plus every result at ${RK.tournaments} recorded tournament${RK.tournaments === 1 ? "" : "s"}</small>` : ""}</div>
+      <div class="nt-rank-grid">${names.map((k, i) => { const r = rate(k), x = rkOf[k], mv = x && x.prev ? x.prev - x.rank : null; return `<a class="${k === cur ? "on" : ""}" href="#/nations/${encodeURIComponent(k)}" title="${esc(k)}${x ? ` · ${x.pts} points · squad ${x.str}` : r ? " · " + r.toFixed(1) : ""}"><span class="nt-rn">${i + 1}</span><span class="nt-ball">${flagImg(k)}</span><span class="nt-rt"><b>${esc(k)}${x && x.titles ? ` <i class="nt-tt" title="${x.titles} title${x.titles > 1 ? "s" : ""}">🏆${x.titles > 1 ? x.titles : ""}</i>` : ""}</b><small>${x ? `${Math.round(x.pts)} pts` : r ? r.toFixed(1) : "–"}${mv ? ` <em class="${mv > 0 ? "up" : "down"}">${mv > 0 ? "▲" : "▼"}${Math.abs(mv)}</em>` : x && x.prev ? ` <em>–</em>` : ""}</small></span></a>`; }).join("")}</div></section>
     <div class="nt-wrap">
     <section class="nt-main">
       <div class="nt-hero"${fu ? ` style="--flag:url('${fu}')"` : ""}><div class="nt-hero-bg"></div>
@@ -4803,6 +4804,10 @@ function bindNtform() {
   document.querySelectorAll("[data-nfo]").forEach(b => b.onclick = () => { NFQ.only = b.dataset.nfo; keepY(route); });
   const q = $("#nf-q"); if (q) q.oninput = () => { clearTimeout(q._t); q._t = setTimeout(() => { NFQ.q = q.value; keepY(route); const n = $("#nf-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 220); };
 }
+document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("#rk-up"); if (!b) return; const st = $("#rk-st");
+  b.disabled = true; st.textContent = "Updating…";
+  try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "tourney", label: "Update the SSA World Ranking", changes: {_sim: {type: "tourney", op: "rankings", key: "wc"}}})}); st.textContent = "Sent. The new ranking shows in a minute or two."; simWatch(st); }
+  catch (err) { st.textContent = err.message; b.disabled = false; } });
 function bindIntl() {
   { const m = tmOn(), ks = Object.keys(D.tourney || {}).filter(k => TM[k]), k = m ? m.key : ks[0], T = k && (D.tourney || {})[k];
     if (T) { tmDrawCheck(k, T); const w = document.querySelector("[data-tmdwatch]"); if (w) w.onclick = () => tmDrawPlay(k, T); } }
