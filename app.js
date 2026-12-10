@@ -1079,7 +1079,7 @@ V.players = () => {
     <select id="f-nation"><option value="">All nations</option>${nations.map(n => `<option ${PS.nation === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
     <select id="f-own" aria-label="Claimed or unclaimed"><option value="">Claimed and unclaimed</option><option value="un" ${PS.own === "un" ? "selected" : ""}>Unclaimed only</option><option value="cl" ${PS.own === "cl" ? "selected" : ""}>Claimed only</option></select>
     <select id="f-sort" aria-label="Sort by">${[["ovr", -1, "Highest rated"], ["value", -1, "Most valuable"], ["age", 1, "Youngest"], ["name", 1, "A to Z"]].map(([k, d, l]) => `<option value="${k}|${d}" ${PS.sort === k && PS.dir === d ? "selected" : ""}>${l}</option>`).join("")}</select>
-    <label class="pl-ret"><input type="checkbox" id="f-ret" ${PS.ret ? "checked" : ""}> Show retired</label>
+    <label class="pl-ret"><input type="checkbox" id="f-ret" ${PS.ret ? "checked" : ""}> Show retired</label>${isStaff(me()) ? `<a class="btn ap-btn" href="#/addplayer">+ Add player</a>` : ""}
     <span class="seg"><button data-v="album" class="${PS.view === "album" ? "on" : ""}">Album</button><button data-v="cards" class="${PS.view === "cards" ? "on" : ""}">Cards</button><button data-v="table" class="${PS.view === "table" ? "on" : ""}">Table</button></span>
   </div><div id="plist"></div>`;
 };
@@ -1960,6 +1960,37 @@ function bindIrank() {
 }
 // ---- Add a national team (staff)
 let ANT = {name: "", mgr: "", mine: false, pick: [], q: ""};
+V.addplayer = () => {
+  if (!isStaff(me())) return `<h1 class="page">Add a player</h1><div class="empty card">Only SSA staff can add players. Ask in #misc and staff will set them up.</div>`;
+  const POS = ["GK", "RB", "RWB", "CB", "LB", "LWB", "CDM", "CM", "RM", "LM", "CAM", "RW", "LW", "CF", "ST"];
+  const clubs = D.clubs.map(c => c.name).sort(), nats = [...new Set(D.players.flatMap(p => String(p.nation || "").split(/\s*\/\s*/)).filter(Boolean))].sort();
+  return `<header class="pl-hero"><div><h1 class="page">Add a player</h1><p class="sub">Register a new OC. He shows up in the Players tab, his club's squad and the sticker album straight away; add his picture, attributes and traits on his Edit page afterwards.</p></div></header>
+    <form class="card ap-form" id="ap-form" autocomplete="off">
+      <div class="ap-grid">
+        <label class="wide"><span>Name *</span><input name="name" required maxlength="60" placeholder="e.g. Xachi Sïmons"></label>
+        <label><span>Position *</span><select name="pos" required><option value="">Pick one</option>${POS.map(p => `<option>${p}</option>`).join("")}</select></label>
+        <label><span>Also plays</span><input name="alt" placeholder="e.g. CAM, RW"></label>
+        <label><span>Club</span><input name="club" list="ap-clubs" placeholder="Free Agent"><datalist id="ap-clubs">${clubs.map(c => `<option value="${esc(c)}">`).join("")}</datalist></label>
+        <label><span>Nation</span><input name="nation" list="ap-nats" placeholder="e.g. Netherlands or Japan / Korea"><datalist id="ap-nats">${nats.map(c => `<option value="${esc(c)}">`).join("")}</datalist></label>
+        <label><span>OVR *</span><input name="ovr" type="number" min="40" max="99" value="70" required></label>
+        <label><span>Potential</span><input name="pot" type="number" min="40" max="99" placeholder="same as OVR"></label>
+        <label><span>Age</span><input name="age" type="number" min="15" max="45" placeholder="e.g. 19"></label>
+        <label><span>Height</span><input name="height" placeholder="e.g. 5'10"></label>
+        <label><span>Foot</span><select name="foot"><option>Right</option><option>Left</option><option>Both</option></select></label>
+        <label><span>Shirt number</span><input name="number" type="number" min="1" max="99"></label>
+        <label><span>Regen of</span><input name="regen" placeholder="real player he's based on (optional)"></label>
+        <label class="wide"><span>Owner's Discord ID</span><input name="owner" inputmode="numeric" placeholder="optional: who he belongs to"></label>
+      </div>
+      <div class="ap-foot"><button class="btn" type="submit">Add player</button><span class="status" id="ap-st" aria-live="polite"></span></div>
+    </form>`;
+};
+document.addEventListener("submit", async e => { if (!e.target || e.target.id !== "ap-form") return; e.preventDefault();
+  const f = new FormData(e.target), v = Object.fromEntries(f.entries()), st = $("#ap-st"), b = e.target.querySelector("button");
+  v.alt = String(v.alt || "").split(/[,\/\s]+/).filter(Boolean);
+  b.disabled = true; st.textContent = "Sending…";
+  try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "player", id: "new-" + Date.now(), label: `New player: ${v.name}`, changes: {_newp: v}})});
+    st.textContent = `Sent. ${v.name} appears in a minute or two.`; simWatch(st); e.target.reset(); }
+  catch (err) { st.textContent = err.message; } b.disabled = false; });
 V.addnation = () => {
   const u = me();
   if (!u || !isStaff(u)) return `<h1 class="page">Add a national team</h1><div class="empty card">Only SSA staff can add national teams.</div>`;
@@ -2699,9 +2730,12 @@ function totCandidates() {
     const rows = (D.stats[s] || []).filter(r => !TOT.league || r.league === TOT.league);
     rows.forEach(r => add(r.name, r.rating || 0, r.goals, r.assists, r.apps, r.cs, r.club));
     const mx = Math.max(0, ...rows.map(r => r.apps)); minApps = Math.max(3, Math.round(mx * .45));
-  } else if (TOT.kind === "tott") {
-    const comp = TOT.comp; label = comp || "";
-    (D.matches || []).filter(m => compBase(m.comp) === comp).forEach(m => (m.rt || []).forEach(([n, side, r, g, a]) => add(n, r, g, a, 1, 0, m[side])));
+  } else if (TOT.kind === "tott") {       // UCL / UEL / UECL: every game of that competition played by the engine this season
+    const c = ((D.cups || {}).comps || {})[TOT.comp]; label = c ? `${c.name} ${(D.cups || {}).season || ""}`.trim() : "";
+    const mids = new Set(((c || {}).fixtures || []).map(f => f.mid).filter(Boolean)), napp = {};
+    (D.matches || []).filter(m => mids.has(m.id)).forEach(m => { const conc = {home: m.score.away, away: m.score.home};
+      (m.rt || []).forEach(([n, side, r, g, a]) => { add(n, r, g, a, 1, conc[side] === 0 ? 1 : 0, m[side]); napp[n] = (napp[n] || 0) + 1; }); });
+    minApps = Math.max(2, Math.round(Math.max(0, ...Object.values(napp)) * 0.4));
   } else if (TOT.src.startsWith("r")) {
     const rd = (D.rounds || [])[+TOT.src.slice(1)]; if (rd) {
       const rows = rd.rows.filter(x => !TOT.league || x[2] === TOT.league);
@@ -2748,7 +2782,13 @@ function totBuild() {
     return shape.map((pos, i) => [pos, slots[i]]); };
   for (const f of forms) { const xi = pickTot(F[f]), sc = xi.reduce((t, [, s_]) => t + (s_ ? s_[1] : 50), 0); if (!best || sc > best[0]) best = [sc, f, xi]; }
   const [, form, xi] = best, used = new Set(xi.filter(x => x[1]).map(x => x[1][0].id));
-  const bench = pseudo.filter(q => !used.has(q.id)).sort((a, b) => b._x.score - a._x.score).slice(0, 7).map(q => q._x);
+  // a real bench: a keeper, two defenders, two midfielders and two forwards (topped up with the best left if a line is short)
+  const lineOf = q => { const p_ = String(q.pos || "").toUpperCase(); return p_ === "GK" ? "GK" : /^(CB|LB|RB|LWB|RWB)$/.test(p_) ? "DEF" : /^(CDM|CM|CAM|LM|RM)$/.test(p_) ? "MID" : "ATT"; };
+  const left_ = pseudo.filter(q => !used.has(q.id)).sort((a, b) => b._x.score - a._x.score), bpick = [];
+  [["GK", 1], ["DEF", 2], ["MID", 2], ["ATT", 2]].forEach(([ln, k]) => left_.filter(q => lineOf(q) === ln && !bpick.includes(q)).slice(0, k).forEach(q => bpick.push(q)));
+  left_.forEach(q => { if (bpick.length < 7 && !bpick.includes(q)) bpick.push(q); });
+  const LO = {GK: 0, DEF: 1, MID: 2, ATT: 3};
+  const bench = bpick.sort((a, b) => LO[lineOf(a)] - LO[lineOf(b)] || b._x.score - a._x.score).map(q => q._x);
   const order = xi.filter(x => x[1]).map(x => x[1][0]._x).sort((a, b) => b.score - a.score);
   return {label, form, shape: F[form], xi: xi.map(([pos, s_]) => [pos, s_ ? s_[0]._x : null]), bench, star: order[0], rank: new Map(order.map((x, i) => [x.p.id, i]))};
 }
@@ -2761,8 +2801,7 @@ function promoCard(x, kind, pos, i, xy, star) {
     <span class="pr-name">${esc(p.name.split(/\s+/).slice(-1)[0])}</span><span class="pr-rt">★ ${x.r.toFixed(1)}</span><span class="pr-line">${line}</span>${star ? `<span class="pr-crown" aria-label="Player of the ${kind === "totw" ? "week" : kind === "tots" ? "season" : "tournament"}">👑</span>` : ""}</a>`;
 }
 V.tots = () => {
-  if (TOT.kind === "tott") TOT.kind = "totw";
-  const kinds = Object.entries(TOT_INFO).filter(([k]) => k !== "tott").map(([k, [l]]) => `<a href="#" data-tk="${k}" class="${TOT.kind === k ? "on" : ""}">${l}</a>`).join("");
+  const kinds = Object.entries(TOT_INFO).map(([k, [l]]) => `<a href="#" data-tk="${k}" class="${TOT.kind === k ? "on" : ""}">${l}</a>`).join("");
   const leagues = [...new Set([...(D.clubs || []).map(c => c.league).filter(Boolean)])];
   let ctl = "";
   if (TOT.kind === "totw") {
@@ -2775,9 +2814,9 @@ V.tots = () => {
     ctl = `<label class="fld">Season<select id="tot-season">${ss.slice().reverse().map(s => `<option ${TOT.season === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
       <label class="fld">League<select id="tot-lg"><option value="">All leagues</option>${leagues.map(l => `<option ${TOT.league === l ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
   } else {
-    const comps = [...new Set((D.matches || []).filter(m => (m.rt || []).length).map(m => compBase(m.comp)))];
+    const cs = (D.cups || {}).comps || {}, comps = ["ucl", "uel", "uecl"].filter(k => cs[k]);
     if (!comps.includes(TOT.comp)) TOT.comp = comps[0] || "";
-    ctl = `<label class="fld">Competition<select id="tot-comp">${comps.map(c => `<option ${TOT.comp === c ? "selected" : ""}>${esc(c)}</option>`).join("") || "<option>No rated matches yet</option>"}</select></label>`;
+    ctl = `<label class="fld">Competition<select id="tot-comp">${comps.map(k => `<option value="${k}" ${TOT.comp === k ? "selected" : ""}>${esc(cs[k].name)}</option>`).join("") || "<option>No European competitions yet</option>"}</select></label>`;
   }
   const t = totBuild();
   const body = !t.xi ? `<div class="empty card">Not enough rated games here yet. ${TOT.kind === "totw" ? "Team of the Week fills in from <code>/season sim</code> rounds and finished <code>/match</code> games." : TOT.kind === "tott" ? "Team of the Tournament needs finished <code>/match</code> games with ratings in that competition." : "Season stats come from <code>/season sim</code>."}</div>` : (() => {
@@ -4833,7 +4872,7 @@ function bindIntl() {
     try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "tourney", label: `${TM[key].name}: ${op}`, changes: {_sim: {type: "tourney", ...job}}})}); st("Sent. The page updates in a minute or two."); simWatch($("#tm-st")); }
     catch (e) { st(e.message); b.disabled = false; } });
 }
-document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-tk-go]"); if (a) TOT.kind = a.dataset.tkGo; });
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-tk-go]"); if (a) { TOT.kind = a.dataset.tkGo; if (a.dataset.tkc) TOT.comp = a.dataset.tkc; } });
 const JUMPS = [["wc", "FIFA World Cup", "11 Jun"], ["euro", "UEFA Euro", "12 Jun"], ["copa", "Copa América", "20 Jun"], ["gold", "CONCACAF Gold Cup", "16 Jun"],
   ["nations", "Nations League Finals", "4 Jun"], ["cwc", "FIFA Club World Cup", "15 Jun"], ["afcon", "Africa Cup of Nations", "13 Jan"], ["asian", "AFC Asian Cup", "12 Jan"]];
 function jumpHtml() {
@@ -4950,6 +4989,7 @@ V.cups = (k) => {
       ${c ? `<button class="opt${CUPEDIT ? " on" : ""}" id="cup-edit">✏️ ${CUPEDIT ? "Close editing" : `Edit ${esc(c.name)}`}</button>` : ""}</p>
     <p class="hint" id="cup-st">${SIMWAIT ? "Kairo is playing the games. Results show up here in a minute or two…" : ""}</p></div>` : "";
   if (!c) return `<h1 class="page">Cups & Europe</h1><p class="lead">The Champions League, Europa League, Conference League, Super Cup and every domestic cup.</p>${ctrl}<div class="empty">No competitions drawn yet${staff ? "" : ". Staff start them from this page"}.</div>`;
+  const tottLink = ["ucl", "uel", "uecl"].includes(CUPK) ? `<a class="btn cup-tott" href="#/tots" data-tk-go="tott" data-tkc="${esc(CUPK)}">⭐ Team of the Tournament</a>` : "";
   const aggOf = f => { if (f.leg !== 2 || !f.score) return null; const l1 = c.fixtures.find(x => x.stage === f.stage && x.tie === f.tie && x.leg === 1); return l1 && l1.score ? [f.score[0] + l1.score[1], f.score[1] + l1.score[0]] : null; };
   const fxRow = f => { const ag = aggOf(f), note = [f.leg ? `${f.leg === 1 ? "1st" : "2nd"} leg` : "", ag ? `agg ${ag[0]}–${ag[1]}` : "", f.pens ? `${f.pens[0]}–${f.pens[1]} pens` : f.aet ? "aet" : ""].filter(Boolean).join(" · ");
     return `<a class="cup-fx${f.mid ? "" : " nolink"}${f.leg === 1 ? " leg1" : ""}" ${f.mid ? `href="#/sim/${esc(f.mid)}"` : ""}><span class="h">${esc(f.home)}</span><b>${f.score ? `${f.score[0]}–${f.score[1]}` : "v"}</b><span class="a">${esc(f.away)}</span>${note ? `<small>${note}</small>` : ""}${f.mid ? `<i>▶</i>` : ""}</a>`; };
@@ -4993,7 +5033,7 @@ V.cups = (k) => {
     <div class="chips ut-pcats">${keys.map(x => `<a class="opt${x === CUPK ? " on" : ""}" href="#/cups/${encodeURIComponent(x)}">${cupIcon(x)} ${esc(cs[x].name)}${cs[x].champion ? " ✓" : ""}</a>`).join("")}</div>
     ${ctrl}
     <section class="cup-hero" style="--tc:${c.champion ? clubColor(c.champion) : "#2a3f9e"}"><span class="cup-hero-logo">${cupIcon(CUPK)}</span><div><small>${esc(d.season || "")} · ${c.kind === "euro" ? "European competition" : c.kind === "super" ? "Super Cup" : "Domestic cup"}</small><h2>${esc(c.name)}</h2>
-      <div class="cup-hero-k"><span><b>${c.teams.length}</b><small>teams</small></span><span><b>${c.fixtures.filter(f => f.score).length}</b><small>games played</small></span><span><b>${c.fixtures.filter(f => !f.score).length}</b><small>to play</small></span>
+      <div class="cup-hero-k"><span><b>${c.teams.length}</b><small>teams</small></span><span><b>${c.fixtures.filter(f => f.score).length}</b><small>games played</small></span><span><b>${c.fixtures.filter(f => !f.score).length}</b><small>to play</small></span>${tottLink}
       ${c.champion ? `<span class="champ">${crest(c.champion)}<span><small>Champions</small><b>${cLink(c.champion)}</b></span></span>` : `<span><b>${esc((c.fixtures.find(f => !f.score) || {}).stage || "–")}</b><small>next up</small></span>`}</div></div></section>
     ${staff && CUPEDIT ? cupEditor(c) : cupStats(c) + bracket + groups + mds}`;
 };

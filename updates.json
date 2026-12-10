@@ -3274,5 +3274,29 @@
     "Ballon d'Or, Kopa and Yashin shortlists now count the season's international tournament: goals, assists, how far the country went, the title and the tournament awards. Stars who shone there without many league games can make the list too, and each nominee's case mentions their tournament"
    ]
   ]
+ },
+ {
+  "v": "15.18.0",
+  "title": "Add a player",
+  "items": [
+   [
+    "new",
+    "Staff: an Add player button on the Players tab opens a form to register a new OC (name, position, club, nation, rating, potential, age, foot, height, shirt number, regen and owner)"
+   ]
+  ]
+ },
+ {
+  "v": "15.18.1",
+  "title": "European Team of the Tournament",
+  "items": [
+   [
+    "new",
+    "Team of the Tournament for the Champions League, Europa League and Conference League, from every game of that competition this season: open it from the competition's page or the Team of the Week tab"
+   ],
+   [
+    "change",
+    "Team of the Season and Team of the Week benches are now a real bench: a keeper, two defenders, two midfielders and two forwards"
+   ]
+  ]
  }
 ]
