@@ -2924,5 +2924,15 @@
     "NPC nations show in yellow in the tournament groups, matches and bracket"
    ]
   ]
+ },
+ {
+  "v": "15.14.7",
+  "title": "Tournament squads",
+  "items": [
+   [
+    "new",
+    "After the draw, every national team with more than 15 called-up players picks the 15 to 18 they take to the tournament, on the new Squads tab of the tournament hub. The tournament can't start until every squad is in (staff can start without them; then the best 18 are picked automatically). Only the players in the squad count for the team's strength and can score"
+   ]
+  ]
  }
 ]
