@@ -151,7 +151,7 @@ function md(t) {
 function playerTable(list, opts = {}) {
   const cols = opts.cols || ["ovr", "name", "pos", "club", "nation", "age", "value"];
   const H = {ovr: ["OVR", "n"], name: ["Player", ""], pos: ["Pos", ""], club: ["Club", ""], nation: ["Nation", ""], age: ["Age", "n"], value: ["Value", "n"]};
-  const cell = (p, c) => c === "ovr" ? `<td>${ovr(p.ovr)}</td>` : c === "name" ? `<td>${pLink(p.name)} <small class="own-mini"${ownerColor(p) ? ` style="--ownc:${ownerColor(p)}"` : ""}>${esc(ownerTxt(p))}</small> ${hpTag(p, true)}${p.retired ? ' <span class="tag">retired</span>' : ""}${p.for_sale ? ' <span class="tag red">for sale</span>' : ""}${ctState(p) === "up" || ctState(p) === "last" ? " " + ctTag(p) : ""}</td>`
+  const cell = (p, c) => c === "ovr" ? `<td>${ovr(p.ovr)}</td>` : c === "name" ? `<td>${pLink(p.name)} <small class="own-mini"${ownerColor(p) ? ` style="--ownc:${ownerColor(p)}"` : ""}>${esc(ownerTxt(p))}</small> ${hpTag(p, true)}${p.retired ? ' <span class="tag">retired</span>' : ""}${p.for_sale ? ' <span class="tag red">for sale</span>' : ""}${lstTag(p)}${ctState(p) === "up" || ctState(p) === "last" ? " " + ctTag(p) : ""}</td>`
     : c === "pos" ? `<td class="mono">${esc(p.pos || "")}</td>` : c === "club" ? `<td>${cLink(p.club)}</td>` : c === "nation" ? `<td>${natHtml(p.nation)}</td>`
     : c === "age" ? `<td class="n">${p.age ?? "—"}</td>` : `<td class="n">${money(p.value)}</td>`;
   return `<div class="scroll"><table class="tbl"><thead><tr>${cols.map(c => `<th class="${H[c][1]} ${opts.sortable ? "sort" : ""} ${opts.sortKey === c ? "sorted" : ""}" data-k="${c}">${H[c][0]}</th>`).join("")}</tr></thead>
@@ -983,7 +983,7 @@ V.club = (id) => {
       <div><small>Squad value</small><b>${money(X.val)}</b><span>${c.budget ? `${money(c.budget)} to spend` : "no budget set"}</span></div>
       <div><small>Trophies</small><b>${cwSum(tro)}</b><span>${tro.length ? "on record" : "none yet"}</span></div>
     </div></section>`;
-  const tabs = [["overview", "Overview"], ["squad", `Squad <small>${squad.length}</small>`], ["matches", "Matches"], ["transfers", "Transfers"], ["honours", `Honours${tro.length ? ` <small>${cwSum(tro)}</small>` : ""}`], ["club", "Club & kits"]];
+  const tabs = [["overview", "Overview"], ["squad", `Squad <small>${squad.length}</small>`], ["matches", "Matches"], ["transfers", "Transfers & contracts"], ["honours", `Honours${tro.length ? ` <small>${cwSum(tro)}</small>` : ""}`], ["club", "Club & kits"]];
   const bar = `<nav class="pp-tabs cv-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-ctab="${k}" class="${CTAB === k ? "cur" : ""}" aria-selected="${CTAB === k}">${l}</button>`).join("")}</nav>`;
   let body = "";
   if (CTAB === "overview") body = `${X.tiles}
@@ -1003,7 +1003,13 @@ V.club = (id) => {
     const ct = squad.filter(p => ["up", "last"].includes(ctState(p))), spent = tin.reduce((t, x) => t + (x.fee || 0), 0), got = tout.reduce((t, x) => t + (x.fee || 0), 0);
     body = `<div class="pf-tiles"><div class="pf-tile"><small>Bought</small><b>${tin.length}</b><span>${money(spent)} spent</span></div><div class="pf-tile"><small>Sold</small><b>${tout.length}</b><span>${money(got)} received</span></div><div class="pf-tile"><small>Net spend</small><b>${money(Math.abs(spent - got))}</b><span>${spent >= got ? "spent overall" : "profit overall"}</span></div><div class="pf-tile"><small>Budget</small><b>${money(c.budget || 0)}</b><span>to spend now</span></div></div>
       <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Moves</h3>${transferRows([...tin.map(t => ({...t, dir: "in"})), ...tout.map(t => ({...t, dir: "out"}))].sort((a, b) => b.t - a.t))}</div>
-      <div class="card"><h3><span>Contracts running out</span><span class="mono">${ct.length}</span></h3>${ct.length ? ct.map(p => `<p>${pLink(p.name)} <small class="mute">${esc(p.pos || "")} · ${p.ovr}</small> ${ctTag(p)} <small class="mute">${esc(p.ct)}</small> ${ctRenewBtn(p)}</p>`).join("") : '<p class="hint">Everyone is signed beyond this season.</p>'}</div></div>`;
+      <div class="card"><h3><span>Contracts running out</span><span class="mono">${ct.length}</span></h3>${ct.length ? ct.map(p => `<p>${pLink(p.name)} <small class="mute">${esc(p.pos || "")} · ${p.ovr}</small> ${ctTag(p)} <small class="mute">${esc(p.ct)}</small> ${ctRenewBtn(p)}</p>`).join("") : '<p class="hint">Everyone is signed beyond this season.</p>'}</div></div>
+      ${(() => { const L = squad.filter(p => !p.loan || typeof p.loan !== "object").slice().sort((a, b) => (seasonN(a.ct) ?? 99) - (seasonN(b.ct) ?? 99) || b.ovr - a.ovr), mine = canClub(c);
+        const by = {}; L.forEach(p => { const k = p.ct || "none"; (by[k] ||= []).push(p); });
+        return `<div class="card cv-ct" style="margin-top:16px"><h3><span>Contracts</span><span class="mono">${L.length} signed</span></h3>
+        <div class="cv-ctbar">${Object.entries(by).map(([k, a]) => `<span style="flex:${a.length}" class="${k === "none" ? "" : ctState(a[0])}" title="${k === "none" ? "No contract" : `Until ${esc(k)}`}: ${a.length}"><b>${k === "none" ? "–" : esc(k)}</b><small>${a.length}</small></span>`).join("")}</div>
+        <div class="scroll"><table class="tbl"><thead><tr><th>Player</th><th>Pos</th><th class="n">OVR</th><th>Contract until</th><th class="n">Left</th><th class="n">Value</th><th>Status</th>${mine ? "<th></th>" : ""}</tr></thead><tbody>
+        ${L.map(p => `<tr><td>${pLink(p.name)}</td><td>${esc(p.pos || "")}</td><td class="n">${p.ovr}</td><td>${p.ct ? esc(p.ct) : '<span class="mute">–</span>'} ${ctTag(p)}</td><td class="n">${p.ct ? (ctLeft(p) > 0 ? `${ctLeft(p)} season${ctLeft(p) === 1 ? "" : "s"}` : "ran out") : ""}</td><td class="n">${money(p.value)}</td><td>${p.for_sale ? `<span class="tag red">for sale${p.price ? ` · ${money(p.price)}` : ""}</span>` : ""}${lstTag(p)}</td>${mine ? `<td class="cv-act">${ctRenewBtn(p)}${listBtn(p)}</td>` : ""}</tr>`).join("")}</tbody></table></div></div>`; })()}`;
   } else if (CTAB === "honours") body = `<div class="card"><h3><span>Trophy cabinet</span>${tro.length ? `<span class="mono">${cwSum(tro)}</span>` : ""}</h3>${tro.length ? tro.map(trophyRow).join("") : '<div class="empty">No trophies on record yet.</div>'}</div>`;
   else body = `${c.about ? `<div class="card"><h3>About</h3><p class="about">${md(c.about)}</p></div>` : ""}${kitShowcase(c.name)}${tacs ? `<div class="card" style="margin-top:16px"><h3>Tactics</h3>${tacs}</div>` : ""}`;
   return `${hero}${bar}<div class="cv-body">${body}</div>`;
@@ -1932,6 +1938,26 @@ document.addEventListener("click", async e => { const b = e.target.closest && e.
   b.disabled = true; b.textContent = "Sending…";
   try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: b.dataset.rc, label: `New contract for ${p.name}`, changes: {_renew: {player: p.id, years: n}}})}); b.textContent = "Signed. Updates in a minute"; simWatch(b); }
   catch (err) { alertBox(err.message); b.disabled = false; b.textContent = "✍️ Extend"; } });
+const lstTag = p => p.lst === "loan" ? ' <span class="tag ln-tag">for loan</span>' : p.lst === "both" ? ' <span class="tag ln-tag">for loan too</span>' : "";
+const listBtn = p => { const c = p.club && D.clubs.find(x => norm(x.name) === norm(p.club)); return c && canClub(c) && !p.loan && !p.retired && p.club !== "Free Agent" ? `<button class="opt sm" type="button" data-list="${esc(p.id)}" data-rc="${esc(c.id)}">${p.lst ? "🏷️ Listed" : "🏷️ List"}</button>` : ""; };
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-list]"); if (!b) return;
+  const p = D.players.find(x => x.id === b.dataset.list); if (!p) return;
+  let dl = $("#lst-dlg"); if (dl) dl.remove();
+  document.body.insertAdjacentHTML("beforeend", `<dialog id="lst-dlg" class="lst-dlg"><form method="dialog" class="edit" style="gap:12px">
+    <h3 style="margin:0">List ${esc(p.name)}</h3><p class="hint" style="margin:0">${esc(p.pos || "")} · ${p.ovr} OVR · value ${money(p.value)}${p.ct ? ` · contract until ${esc(p.ct)}` : ""}</p>
+    <div class="seg lst-mode" role="radiogroup" aria-label="List him for">${[["sale", "Sale"], ["loan", "Loan"], ["both", "Sale or loan"]].map(([k, l]) => `<label><input type="radio" name="mode" value="${k}" ${(p.lst || "sale") === k ? "checked" : ""}> ${l}</label>`).join("")}</div>
+    <label class="fld lst-price">Asking price in €<input name="price" type="number" min="0" step="any" value="${p.price || p.value || 0}"><small>Leave it at his value if you're not sure.</small></label>
+    <label class="fld">Note (optional)<input name="note" maxlength="120" value="${esc(p.lnote || "")}" placeholder="e.g. swap deals welcome, needs minutes"></label>
+    <div class="actions" style="position:static;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" value="go">${p.lst ? "Update listing" : "List him"}</button>${p.lst ? '<button class="btn ghostbtn" value="off">Take him off the list</button>' : ""}<button class="btn ghostbtn" value="cancel">Cancel</button></div>
+    <p class="hint" style="margin:0">It's posted in #transfer-window so other managers can make offers.</p></form></dialog>`);
+  dl = $("#lst-dlg"); const fm = dl.querySelector("form");
+  const sync = () => { fm.querySelector(".lst-price").hidden = fm.mode.value === "loan"; }; fm.querySelectorAll('input[name="mode"]').forEach(r => r.onchange = sync); sync();
+  dl.addEventListener("close", async () => { const v = dl.returnValue; if (v !== "go" && v !== "off") return;
+    const ch = {player: p.id, mode: v === "off" ? "off" : fm.mode.value, price: +fm.price.value || 0, note: fm.note.value};
+    b.disabled = true; b.textContent = "Sending…";
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: b.dataset.rc, label: `${v === "off" ? "Unlist" : "List"} ${p.name}`, changes: {_list: ch}})}); b.textContent = v === "off" ? "Removed. Updates in a minute" : "Listed. Updates in a minute"; simWatch(b); }
+    catch (err) { alertBox(err.message); b.disabled = false; b.textContent = "🏷️ List"; } });
+  dl.showModal(); });
 function loanUntil(l) { return l && l.until ? (/^\d{2}\/\d{2}$/.test(l.until) ? `end of ${l.until}` : l.until) : "end of the season"; }
 function loanRecallBtn(p) { const l = p.loan, par = l && D.clubs.find(c => norm(c.name) === norm(l.from)); return par && canClub(par) ? `<button class="opt sm" type="button" data-recall="${esc(p.id)}" data-rc="${esc(par.id)}">↩ Recall</button>` : ""; }
 document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-recall]"); if (!b) return;
