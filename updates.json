@@ -3402,5 +3402,15 @@
     "Players under 70 (30 or younger) get a lift each summer while too many sit below 70"
    ]
   ]
+ },
+ {
+  "v": "15.20.1",
+  "title": "OC owners shown everywhere",
+  "items": [
+   [
+    "new",
+    "Every OC now shows who owns it: under the name on its page (with their Discord picture), on its card in the album, and next to its name in tables and squad lists. NPCs and unclaimed OCs say so"
+   ]
+  ]
  }
 ]
