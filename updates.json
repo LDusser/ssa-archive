@@ -3156,5 +3156,19 @@
     "After the second half the card switches to full time, with how it happened, player of the match, top ratings and the full commentary"
    ]
   ]
+ },
+ {
+  "v": "15.17.1",
+  "title": "Put it in the Record Books",
+  "items": [
+   [
+    "new",
+    "Staff: once a tournament is over, one button adds the champions to the History, hands out the Golden Boot, Golden Ball, Golden Glove and Best Young Player, and adds the tournament's caps, goals and assists to every OC's national record"
+   ],
+   [
+    "fix",
+    "The match card after a detailed game no longer gets cut off, and NPC players show as \"Ireland's CM\" instead of \"NPC CM\""
+   ]
+  ]
  }
 ]
