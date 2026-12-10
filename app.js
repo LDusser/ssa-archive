@@ -4422,31 +4422,77 @@ function tmMatchStats(T, r) {     // the sim only keeps the score and scorers, s
   A.saves = Math.max(0, B.sot - r.gb); B.saves = Math.max(0, A.sot - r.ga);
   return [A, B];
 }
-function tmXi(T, n) { const ps = tmSquadOf(T, n); if (!ps.length) return []; const [xi] = currentXi({name: n}, ps); return (xi || []).filter(x => x && x[1]).map(([pos, sl]) => ({p: sl[0], pos})); }
+function tmXi(T, n) { const ps = tmSquadOf(T, n); if (!ps.length) return []; const [xi] = currentXi({name: n}, ps); return (xi || []).map(([pos, sl]) => ({p: sl ? sl[0] : null, pos})); }
+const TM_VENUES = {wc: [["Santiago Bernabéu", "Madrid", 83186], ["Spotify Camp Nou", "Barcelona", 104600], ["Riyadh Air Metropolitano", "Madrid", 70460], ["Estádio da Luz", "Lisbon", 64642], ["Estádio do Dragão", "Porto", 50033], ["Grand Stade Hassan II", "Casablanca", 115000], ["Stade Ibn Batouta", "Tangier", 75600], ["San Mamés", "Bilbao", 53289], ["Estadio La Cartuja", "Seville", 70000], ["Stade Prince Moulay Abdellah", "Rabat", 68700], ["Estadio de Gran Canaria", "Las Palmas", 44000], ["José Alvalade", "Lisbon", 50095]]};
+const TM_FINAL_VENUE = {wc: ["Santiago Bernabéu", "Madrid", 83186]};
 function tmMatchCentre(ix) {
   const T = TM_CUR, r = T && (T.results || [])[ix]; if (!r) return;
+  const key = Object.keys(D.tourney || {}).find(k => D.tourney[k] === T) || "wc", th = TM[key] || {};
+  const rnd = tmRng(tmHash("mc" + r.stage + r.a + r.b)), nz = sd => (rnd() + rnd() + rnd() - 1.5) * sd;
   const [A, B] = tmMatchStats(T, r), od = tmMatchOdds(T, r.a, r.b), win = r.w || (r.ga > r.gb ? r.a : r.gb > r.ga ? r.b : null);
+  const ET = /aet|pens/.test(r.note || ""), FT = ET ? 120 : 90;
   const goals = (r.sc || []).slice().sort((x, y) => (x[3] || 0) - (y[3] || 0));
-  const scorer = g => { const p = g[1] && findP(g[1]); return g[1] ? (p ? `<a href="#/player/${encodeURIComponent(p.id)}">${esc(g[1])}</a>` : esc(g[1])) : `<span class="mute">Goal</span>`; };
-  const tl = goals.map(g => `<li class="${g[0] === r.a ? "h" : "a"}"><span class="tmm-min">${g[3] || ""}'</span><span class="tmm-ev">⚽ <b>${scorer(g)}</b>${g[2] ? `<small>assist ${esc(g[2])}</small>` : ""}</span></li>`).join("");
-  const bar = (l, a, b, fmt = x => x, pct) => { const na = parseFloat(a), nb = parseFloat(b), t = na + nb || 1; return `<div class="tmm-st"><b>${fmt(a)}</b><span>${l}</span><b>${fmt(b)}</b><i><em style="flex:${pct ? na : na / t * 100}"></em><em style="flex:${pct ? nb : nb / t * 100}"></em></i></div>`; };
-  const motm = (() => { const c = {}; (r.sc || []).forEach(g => { if (g[1]) c[g[1]] = (c[g[1]] || 0) + 3; if (g[2]) c[g[2]] = (c[g[2]] || 0) + 2; }); const best = Object.entries(c).sort((x, y) => y[1] - x[1])[0]; if (best) return best[0]; const xi = win ? tmXi(T, win).sort((x, y) => y.p.ovr - x.p.ovr) : []; return xi[0] ? xi[0].p.name : ""; })();
-  const xiCol = n => { const xi = tmXi(T, n); return `<div><h4>${flagImg(n)} ${esc(n)}</h4>${xi.length ? `<ol class="tmm-xi">${xi.map(({p, pos}) => `<li><a href="#/player/${encodeURIComponent(p.id)}">${esc(p.name)}</a><small>${esc(pos)} · ${p.ovr}</small></li>`).join("")}</ol>` : `<p class="hint">NPC squad</p>`}</div>`; };
+  const ht = [goals.filter(g => g[0] === r.a && g[3] <= 45).length, goals.filter(g => g[0] === r.b && g[3] <= 45).length];
+  const ft90 = [goals.filter(g => g[0] === r.a && g[3] <= 90).length, goals.filter(g => g[0] === r.b && g[3] <= 90).length];
+  const vs = TM_VENUES[key] || [], ven = r.stage === "Final" && TM_FINAL_VENUE[key] ? TM_FINAL_VENUE[key] : vs.length ? vs[tmHash(r.a + r.b + r.stage) % vs.length] : null;
+  const att = ven ? Math.round(ven[2] * (0.86 + rnd() * 0.13)) : 0;
+  // lineups + player ratings (built from the result, the same every time)
+  const side = (n, gf, ga, S, won, lost) => { const xi = tmXi(T, n), ssa = (T.teams[n] || {}).ssa;
+    const rows = (xi.length ? xi : ["GK", "RB", "CB", "CB", "LB", "CM", "CM", "CM", "RW", "ST", "LW"].map(pos => ({p: null, pos}))).map(x => ({...x, g: 0, a: 0, y: 0}));
+    const find = nm => { let x = rows.find(y => y.p && y.p.name === nm); if (!x) { const p = findP(nm); x = {p, pos: p ? ((p.nt || {}).pos || p.pos) : "", g: 0, a: 0, y: 0, sub: true, nm}; rows.push(x); } return x; };
+    goals.filter(g => g[0] === n).forEach(g => { if (g[1]) find(g[1]).g++; if (g[2]) find(g[2]).a++; });
+    for (let k = 0; k < S.yel; k++) { const c = rows.filter(x => !x.sub && x.pos !== "GK"); if (c.length) { const x = c[Math.floor(rnd() * c.length)]; x.y++; x.ym = x.ym || Math.floor(10 + rnd() * (FT - 12)); } }
+    rows.forEach(x => { const ovr = x.p ? x.p.ovr : 70, def = /GK|CB|LB|RB|WB/.test(x.pos);
+      let v = 6.4 + (ovr - 76) * 0.025 + (won ? 0.35 : lost ? -0.3 : 0) + x.g * 1.05 + x.a * 0.6 - x.y * 0.15 + nz(0.35);
+      if (x.pos === "GK") v += S.saves * 0.18 - gf * 0 - ga * 0.28 + (ga ? 0 : 0.5); else if (def) v += (ga ? -ga * 0.12 : 0.35);
+      if (x.sub) v -= 0.3; x.r = Math.max(4.6, Math.min(10, Math.round(v * 10) / 10)); });
+    return rows; };
+  const RA = side(r.a, r.ga, r.gb, A, win === r.a, win === r.b), RB = side(r.b, r.gb, r.ga, B, win === r.b, win === r.a);
+  const named = [...RA.map(x => [x, r.a]), ...RB.map(x => [x, r.b])].filter(([x]) => x.p || x.nm);
+  const motmP = named.sort((x, y) => y[0].r - x[0].r)[0];
+  const cards = []; [[RA, r.a], [RB, r.b]].forEach(([rows, n]) => rows.forEach(x => { if (x.y) cards.push([n, x.p ? x.p.name : "NPC", x.ym]); }));
+  const ev = [...goals.map(g => ({t: g[0], m: g[3] || 0, k: "g", g})), ...cards.map(c => ({t: c[0], m: c[2], k: "y", c}))].sort((x, y) => x.m - y.m);
+  const pl = nm => { const p = nm && findP(nm); return nm ? (p ? `<a href="#/player/${encodeURIComponent(p.id)}">${esc(nm)}</a>` : esc(nm)) : `<span class="mute">NPC</span>`; };
+  let sa = 0, sb = 0;
+  const evHtml = ev.map(e => { if (e.k === "g") { e.t === r.a ? sa++ : sb++; }
+    const body = e.k === "g" ? `<span class="tmm-ic">⚽</span><span><b>${pl(e.g[1])}</b>${e.g[2] ? `<small>assist ${pl(e.g[2])}</small>` : ""}</span><em class="tmm-run">${sa}–${sb}</em>` : `<span class="tmm-ic tmm-yc"></span><span><b>${pl(e.c[1] === "NPC" ? "" : e.c[1])}</b><small>yellow card</small></span>`;
+    return `<li class="${e.t === r.a ? "h" : "a"}${e.k === "y" ? " yc" : ""}"><span class="tmm-min">${e.m > 90 && e.m <= 120 && !ET ? "90+" + (e.m - 90) : e.m}'</span><span class="tmm-ev">${body}</span></li>`; });
+  if (ev.some(e => e.m > 45)) { const k = ev.findIndex(e => e.m > 45); evHtml.splice(k < 0 ? evHtml.length : k, 0, `<li class="tmm-div"><span>Half-time ${ht[0]}–${ht[1]}</span></li>`); }
+  if (ET && ev.some(e => e.m > 90)) { const k = ev.findIndex(e => e.m > 90); evHtml.splice(k + (ev.some(e => e.m > 45) ? 1 : 0), 0, `<li class="tmm-div"><span>90 minutes ${ft90[0]}–${ft90[1]} · extra time</span></li>`); }
+  const track = `<div class="tmm-track"><div class="tmm-bar">${[45, ...(ET ? [90, 105] : [])].map(m => `<span class="tmm-tick" style="left:${m / FT * 100}%"><small>${m === 45 ? "HT" : m === 90 ? "90'" : ""}</small></span>`).join("")}
+      ${ev.map(e => `<span class="tmm-dot ${e.t === r.a ? "h" : "a"} ${e.k}" style="left:${Math.min(99, e.m / FT * 100)}%" title="${e.m}' ${esc(e.k === "g" ? (e.g[1] || "Goal") : e.c[1] + " (yellow)")}">${e.k === "g" ? "⚽" : ""}</span>`).join("")}</div><div class="tmm-ends"><small>0'</small><small>${FT}'</small></div></div>`;
+  const bar = (l, a, b, fmt = x => x, pct) => { const na = parseFloat(a), nb = parseFloat(b), t = na + nb || 1, lead = na > nb ? "h" : nb > na ? "a" : ""; return `<div class="tmm-st ${lead}"><b>${fmt(a)}</b><span>${l}</span><b>${fmt(b)}</b><i><em style="flex:${pct ? na : na / t * 100}"></em><em style="flex:${pct ? nb : nb / t * 100}"></em></i></div>`; };
+  const big = [Math.max(r.ga, Math.round(A.sot * 0.45 + nz(0.8))), Math.max(r.gb, Math.round(B.sot * 0.45 + nz(0.8)))];
+  const tck = [Math.round(14 + (50 - A.pos) * 0.2 + nz(3)), Math.round(14 + (50 - B.pos) * 0.2 + nz(3))];
+  const rcls = v => v >= 8 ? "r-hi" : v >= 7 ? "r-good" : v >= 6.3 ? "r-ok" : "r-lo";
+  const lineup = (n, rows) => `<div class="tmm-lu"><h5>${flagImg(n)} ${esc(n)} <small>${(T.teams[n] || {}).ssa ? "" : "NPC nation"}</small></h5><ol>${rows.map(x => `<li class="${x.sub ? "sub" : ""}"><span class="tmm-pos">${esc(x.sub ? "SUB" : x.pos)}</span><span class="tmm-nm">${x.p ? `<a href="#/player/${encodeURIComponent(x.p.id)}">${esc(x.p.name)}</a>` : x.nm ? esc(x.nm) : `<span class="mute">NPC</span>`}${"⚽".repeat(x.g)}${x.a ? `<i class="tmm-as" title="${x.a} assist${x.a > 1 ? "s" : ""}">🅰${x.a > 1 ? "×" + x.a : ""}</i>` : ""}${x.y ? `<i class="tmm-yc sm"></i>` : ""}${motmP && motmP[0] === x ? " ⭐" : ""}</span><b class="tmm-rt ${rcls(x.r)}">${x.r.toFixed(1)}</b></li>`).join("")}</ol></div>`;
+  // what this result means
+  let after = "";
+  if (r.group) { const L = r.group, ts = T.groups[L] || [], upto = (T.results || []).slice(0, ix + 1).filter(x => x.group === L), rows = Object.fromEntries(ts.map(t => [t, {t, P: 0, GD: 0, GF: 0, PTS: 0}]));
+    upto.forEach(x => [[x.a, x.ga, x.gb], [x.b, x.gb, x.ga]].forEach(([t, f, a]) => { const o = rows[t]; o.P++; o.GF += f; o.GD += f - a; o.PTS += f > a ? 3 : f === a ? 1 : 0; }));
+    const tb = tmSort(T, Object.values(rows));
+    after = `<div class="tmm-box"><h4>Group ${L} after this game</h4><table class="tg-t"><thead><tr><th></th><th>Team</th><th>P</th><th>GD</th><th>Pts</th></tr></thead><tbody>${tb.map((x, k) => `<tr class="${x.t === r.a || x.t === r.b ? "tmm-me" : ""}"><td>${k + 1}</td><td class="tg-n">${flagImg(x.t)} ${esc(x.t)}</td><td>${x.P}</td><td>${x.GD > 0 ? "+" : ""}${x.GD}</td><td><b>${x.PTS}</b></td></tr>`).join("")}</tbody></table></div>`; }
+  else if (win) { const ri = (T.rounds || []).indexOf(r.stage), nxt = T.ko[ri + 1], tie = nxt && nxt.find(t => t.a === win || t.b === win), opp = tie ? (tie.a === win ? tie.b : tie.a) : null, rest = (T.rounds || [])[ri + 1];
+    after = `<div class="tmm-box tmm-next"><h4>${r.stage === "Final" ? "🏆 Champions" : "What's next"}</h4>${r.stage === "Final" ? `<p class="tmm-champ">${flagImg(win)} <b>${esc(win)}</b> win the ${esc(T.name)}${T.edition ? " " + esc(T.edition) : ""}.</p>` : `<p>${flagImg(win)} <b>${esc(win)}</b> go through to the <b>${esc(rest || "next round")}</b>${opp ? ` and face ${flagImg(opp)} <b>${esc(opp)}</b>${"w" in tie ? ` (${tie.w === win ? "won" : "lost"} ${tie.a === win ? tie.ga : tie.gb}–${tie.a === win ? tie.gb : tie.ga})` : ""}` : ""}.</p><p class="hint">${esc(win === r.a ? r.b : r.a)} are out.</p>`}</div>`; }
   const prev = (T.results || []).slice(0, ix);
   const road = n => prev.filter(x => x.a === n || x.b === n).map(x => { const f = x.a === n ? x.ga : x.gb, a = x.a === n ? x.gb : x.ga, o = x.a === n ? x.b : x.a, res = x.w ? (x.w === n ? "W" : "L") : f > a ? "W" : f < a ? "L" : "D"; return `<span class="f${res}" title="${esc(x.stage)}: ${f}–${a} v ${esc(o)}">${res}</span>`; }).join("");
-  const ov = document.createElement("div"); ov.className = "tmm-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+  const team = (n, rt) => `<a class="tmm-t${win === n ? " w" : win ? " l" : ""}${tmNpc(n)}" href="#/nations/${encodeURIComponent(n)}"><span class="nt-ball">${flagImg(n)}</span><b>${esc(n)}</b><small>${((T.teams[n] || {}).r || 0).toFixed(1)} rated${(T.teams[n] || {}).ssa ? "" : " · NPC"}</small></a>`;
+  const ov = document.createElement("div"); ov.className = "tmm-ov"; ov.dataset.tm = key; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", `${r.a} ${r.ga}–${r.gb} ${r.b}`);
   ov.innerHTML = `<div class="tmm card"><button class="tmm-x" type="button" aria-label="Close">✕</button>
-    <p class="tmm-stage">${esc(T.name)}${T.edition ? " " + esc(T.edition) : ""} · ${esc(r.stage)}</p>
-    <div class="tmm-sb"><a class="tmm-t${win === r.a ? " w" : ""}${tmNpc(r.a)}" href="#/nations/${encodeURIComponent(r.a)}"><span class="nt-ball">${flagImg(r.a)}</span><b>${esc(r.a)}</b><small>${((T.teams[r.a] || {}).r || 0).toFixed(1)} rated</small></a>
-      <div class="tmm-sc"><b>${r.ga}<i>–</i>${r.gb}</b>${r.note ? `<small>${esc(r.note.replace(/^aet$/, "after extra time").replace("pens", "on penalties"))}</small>` : "<small>Full time</small>"}</div>
-      <a class="tmm-t${win === r.b ? " w" : ""}${tmNpc(r.b)}" href="#/nations/${encodeURIComponent(r.b)}"><span class="nt-ball">${flagImg(r.b)}</span><b>${esc(r.b)}</b><small>${((T.teams[r.b] || {}).r || 0).toFixed(1)} rated</small></a></div>
-    ${goals.length ? `<ul class="tmm-tl">${tl}</ul>` : `<p class="hint tmm-nil">No goals.</p>`}
-    ${motm ? `<p class="tmm-motm">⭐ Player of the match: <b>${esc(motm)}</b></p>` : ""}
-    <div class="tmm-grid"><div class="tmm-box"><h4>Match stats</h4>
-      ${bar("Possession", A.pos, B.pos, x => x + "%", true)}${bar("Expected goals", A.xg, B.xg)}${bar("Shots", A.shots, B.shots)}${bar("On target", A.sot, B.sot)}${bar("Saves", A.saves, B.saves)}${bar("Passes", A.passes, B.passes)}${bar("Pass accuracy", A.acc, B.acc, x => x + "%", true)}${bar("Corners", A.corners, B.corners)}${bar("Fouls", A.fouls, B.fouls)}${bar("Offsides", A.off, B.off)}${bar("Yellow cards", A.yel, B.yel)}</div>
-      <div class="tmm-box"><h4>Before kick-off</h4><div class="tg-mo tmm-odds"><i style="flex:${od[0]}">${Math.round(od[0] * 100)}%</i><i style="flex:${od[1]}">${Math.round(od[1] * 100)}%</i><i style="flex:${od[2]}">${Math.round(od[2] * 100)}%</i></div><p class="hint" style="margin:4px 0 12px">${esc(r.a)} win · draw · ${esc(r.b)} win</p>
-        ${road(r.a) || road(r.b) ? `<div class="tmm-road"><span>${esc(r.a)}</span><span class="tg-f">${road(r.a) || "–"}</span><span>${esc(r.b)}</span><span class="tg-f">${road(r.b) || "–"}</span></div>` : ""}
-        <h4 style="margin-top:14px">Lineups</h4><div class="tmm-xis">${xiCol(r.a)}${xiCol(r.b)}</div></div></div></div>`;
+    <header class="tmm-hero" style="${th.banner ? `--tb:url('${th.banner}')` : ""}"><div class="tmm-top">${th.logo ? `<img src="${th.logo}" alt="">` : `<span>${th.ic || "🏆"}</span>`}<div><b>${esc(T.name)}${T.edition ? " " + esc(T.edition) : ""}</b><small>${esc(r.stage.replace("MD", "Matchday "))}</small></div></div>
+      <div class="tmm-sb">${team(r.a)}<div class="tmm-sc"><b>${r.ga}<i>–</i>${r.gb}</b><small>${r.note ? esc(r.note.replace(/^aet$/, "After extra time").replace(/(\d+-\d+) pens/, "$1 on penalties")) : "Full time"}</small><small class="tmm-ht">HT ${ht[0]}–${ht[1]}${ET ? ` · 90' ${ft90[0]}–${ft90[1]}` : ""}</small></div>${team(r.b)}</div>
+      ${ven ? `<p class="tmm-ven">🏟️ ${esc(ven[0])}, ${esc(ven[1])} · ${att.toLocaleString("en-GB")} fans</p>` : ""}</header>
+    <div class="tmm-body">
+      ${track}
+      ${ev.length ? `<ul class="tmm-tl">${evHtml.join("")}</ul>` : `<p class="hint tmm-nil">Goalless.</p>`}
+      ${motmP ? `<div class="tmm-motm"><span class="dv-face" style="${motmP[0].p && motmP[0].p.img ? `background-image:url('${esc(motmP[0].p.img)}')` : ""}"></span><div><small>⭐ Player of the match</small><b>${esc(motmP[0].p ? motmP[0].p.name : motmP[0].nm)}</b><span>${flagImg(motmP[1])} ${esc(motmP[1])} · ${[motmP[0].g ? `${motmP[0].g} goal${motmP[0].g > 1 ? "s" : ""}` : "", motmP[0].a ? `${motmP[0].a} assist${motmP[0].a > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ") || esc(motmP[0].pos)}</span></div><b class="tmm-rt big ${rcls(motmP[0].r)}">${motmP[0].r.toFixed(1)}</b></div>` : ""}
+      <div class="tmm-grid"><div class="tmm-box"><h4>Match stats</h4><div class="tmm-legend"><span>${flagImg(r.a)} ${esc(r.a)}</span><span>${esc(r.b)} ${flagImg(r.b)}</span></div>
+        ${bar("Possession", A.pos, B.pos, x => x + "%", true)}${bar("Expected goals", A.xg, B.xg)}${bar("Shots", A.shots, B.shots)}${bar("On target", A.sot, B.sot)}${bar("Big chances", big[0], big[1])}${bar("Saves", A.saves, B.saves)}${bar("Passes", A.passes, B.passes)}${bar("Pass accuracy", A.acc, B.acc, x => x + "%", true)}${bar("Tackles", tck[0], tck[1])}${bar("Corners", A.corners, B.corners)}${bar("Fouls", A.fouls, B.fouls)}${bar("Offsides", A.off, B.off)}${bar("Yellow cards", A.yel, B.yel)}</div>
+        <div class="tmm-col">${after}
+          <div class="tmm-box"><h4>Before kick-off</h4><div class="tg-mo tmm-odds"><i style="flex:${od[0]}">${Math.round(od[0] * 100)}%</i><i style="flex:${od[1]}">${Math.round(od[1] * 100)}%</i><i style="flex:${od[2]}">${Math.round(od[2] * 100)}%</i></div><p class="hint" style="margin:4px 0 10px">${esc(r.a)} win · draw · ${esc(r.b)} win${win && od[win === r.a ? 0 : 2] < 0.3 ? ` · <b>an upset</b>` : ""}</p>
+            ${road(r.a) || road(r.b) ? `<div class="tmm-road"><span>${esc(r.a)}</span><span class="tg-f">${road(r.a) || "–"}</span><span>${esc(r.b)}</span><span class="tg-f">${road(r.b) || "–"}</span></div>` : `<p class="hint">Both teams' first game of the tournament.</p>`}</div></div></div>
+      <div class="tmm-box tmm-lus"><h4>Lineups and ratings</h4><div class="tmm-xis">${lineup(r.a, RA)}${lineup(r.b, RB)}</div></div>
+    </div></div>`;
   const close = () => { ov.remove(); document.removeEventListener("keydown", escK); }, escK = e => { if (e.key === "Escape") close(); };
   ov.addEventListener("click", e => { if (e.target === ov || e.target.closest(".tmm-x") || e.target.closest("a")) close(); });
   document.addEventListener("keydown", escK); document.body.appendChild(ov); ov.querySelector(".tmm-x").focus();

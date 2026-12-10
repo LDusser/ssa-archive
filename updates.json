@@ -3082,5 +3082,23 @@
     "A nation whose only called-up OC is a goalkeeper no longer has him score every goal; an NPC team-mate gets them instead. Fixed John's World Cup goals for Australia"
    ]
   ]
+ },
+ {
+  "v": "15.16.0",
+  "title": "Bigger World Cup match centre",
+  "items": [
+   [
+    "change",
+    "The match centre now wears the World Cup look: banner, logo, stadium and crowd, half-time and 90-minute scores"
+   ],
+   [
+    "new",
+    "Minute-by-minute timeline with goals, assists, yellow cards and the running score, plus a match bar showing when everything happened"
+   ],
+   [
+    "new",
+    "Player ratings for both lineups, a player of the match card, more stats (big chances, tackles), what the result means for the group or the next round, and upset alerts"
+   ]
+  ]
  }
 ]
