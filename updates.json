@@ -2831,7 +2831,7 @@
   "items": [
    [
     "new",
-    "Managers can now run training sessions on the Development page: pick the club, the focus and the intensity, choose who trains, and the results appear on the same page. Same rules as /train: each player once every 20 hours"
+    "You can now run training sessions for clubs you've claimed or that one of your managers runs, on the Development page: pick the club, the focus and the intensity, choose who trains, and the results appear on the same page. Same rules as /train: each player once every 20 hours"
    ]
   ]
  }
