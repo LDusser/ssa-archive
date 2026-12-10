@@ -4182,9 +4182,28 @@ function tmBracket(key, T) {
     ${T.champion ? `<div class="kt-winner">${flagImg(T.champion)}<div><small>🏆 Champions</small><b>${esc(T.champion)}</b></div></div>` : ""}</div>
     <div class="cup-bracket kt-bracket">${T.ko.map((rnd, i) => `<div class="cup-col${T.rounds[i] === "Final" ? " kt-final" : ""}"><h4>${esc(T.rounds[i])}</h4><div class="kt-col">${rnd.map(t => tie(t, T.rounds[i] === "Final")).join("")}</div></div>`).join("")}${ghost.join("")}</div></section>`;
 }
+// talking points after the draw: the group of death, the easy ride, the derby...
+const TM_RIVALS = [["England", "Germany"], ["Argentina", "Brazil"], ["Spain", "Portugal"], ["Japan", "South Korea"], ["USA", "Mexico"], ["France", "Italy"], ["Netherlands", "Germany"],
+  ["England", "Scotland"], ["China", "Japan"], ["England", "Argentina"], ["Germany", "Italy"], ["Brazil", "Uruguay"], ["Argentina", "Uruguay"], ["Spain", "Italy"], ["France", "England"], ["Morocco", "Algeria"], ["Egypt", "Algeria"], ["Iran", "Saudi Arabia"], ["Greece", "Türkiye"], ["Serbia", "Croatia"], ["Netherlands", "Belgium"], ["Wales", "England"], ["Australia", "New Zealand"], ["Canada", "USA"], ["Russia", "Ukraine"], ["Denmark", "Sweden"], ["Norway", "Sweden"]];
+function tmGroupTags(T) {
+  const G = Object.entries(T.groups || {}), r = n => (T.teams[n] || {}).r || 0, out = {};
+  if (G.length < 2) return out;
+  const add = (L, ic, t, why) => (out[L] ||= []).push([ic, t, why]);
+  const st = G.map(([L, ts]) => { const rs = ts.map(r).sort((a, b) => b - a); return {L, ts, avg: rs.reduce((a, b) => a + b, 0) / rs.length, gap: rs[0] - rs[1], spread: rs[0] - rs[rs.length - 1], ssa: ts.filter(n => T.teams[n].ssa).length, top: rs[0]}; });
+  const seeds = Object.keys(T.teams).sort((a, b) => r(b) - r(a)).slice(0, 8);
+  const death = st.slice().sort((a, b) => b.avg - a.avg)[0]; add(death.L, "💀", "Group of Death", `The strongest group on paper (average ${death.avg.toFixed(1)})`);
+  const easy = st.filter(x => x.L !== death.L).sort((a, b) => a.avg - b.avg)[0]; add(easy.L, "🍀", "The Easy Ride", `The weakest group on paper (average ${easy.avg.toFixed(1)})`);
+  const open = st.filter(x => !out[x.L]).sort((a, b) => a.spread - b.spread)[0]; if (open) add(open.L, "🎲", "Wide Open", `Only ${open.spread.toFixed(1)} between the best and the worst team`);
+  const horse = st.filter(x => !out[x.L]).sort((a, b) => b.gap - a.gap)[0]; if (horse && horse.gap >= 3) { const fav = horse.ts.slice().sort((a, b) => r(b) - r(a))[0]; add(horse.L, "🐎", "One-Horse Race", `${fav} are ${horse.gap.toFixed(1)} clear of the rest`); }
+  st.forEach(x => { const big = x.ts.filter(n => seeds.includes(n)); if (big.length >= 2) add(x.L, "🥊", "Clash of Giants", `${big.join(" and ")} are both top-8 sides`);
+    TM_RIVALS.forEach(([a, b]) => { if (x.ts.some(n => natKey(n) === natKey(a)) && x.ts.some(n => natKey(n) === natKey(b))) add(x.L, "🔥", "Derby", `${a} vs ${b}`); });
+    if (x.ssa <= x.ts.length - 2) add(x.L, "🟡", "NPC Corner", `${x.ts.length - x.ssa} NPC nations in one group`); });
+  return out;
+}
 function tmGroups(T, mini) {
+  const TAGS = tmGroupTags(T);
   const nq = (T.groups && Object.keys(T.groups).length) ? 2 : 0, thirds = T.thirds || [];
-  return `<div class="tm-groups${mini ? " mini" : ""}">${Object.entries(T.tables || {}).map(([L, rows]) => `<div class="card tm-g"><h4>Group ${L}</h4><table><thead><tr><th></th><th>Team</th>${mini ? "" : "<th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th>"}<th>Pts</th></tr></thead><tbody>
+  return `<div class="tm-groups${mini ? " mini" : ""}">${Object.entries(T.tables || {}).map(([L, rows]) => `<div class="card tm-g${(TAGS[L] || []).some(t => t[1] === "Group of Death") ? " death" : ""}"><h4>Group ${L}</h4>${(TAGS[L] || []).length ? `<div class="tm-tags">${TAGS[L].map(([ic, t, why]) => `<span title="${esc(why)}">${ic} ${esc(t)}</span>`).join("")}</div>` : ""}<table><thead><tr><th></th><th>Team</th>${mini ? "" : "<th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th>"}<th>Pts</th></tr></thead><tbody>
     ${rows.map((x, i) => `<tr class="${i < nq && x.P ? "q" : thirds.includes(x.t) ? "q3" : ""}"><td>${i + 1}</td><td>${flagImg(x.t)} <a class="${T.teams[x.t] && T.teams[x.t].ssa ? "" : "tm-npc"}" href="#/nations/${encodeURIComponent(x.t)}" title="${T.teams[x.t] && T.teams[x.t].ssa ? "" : "NPC nation"}">${esc(x.t)}</a>${T.teams[x.t] && T.teams[x.t].ssa ? ' <i class="tm-ssa" title="SSA national team">★</i>' : ""}</td>${mini ? "" : `<td>${x.P}</td><td>${x.W}</td><td>${x.D}</td><td>${x.L}</td><td>${x.GD > 0 ? "+" : ""}${x.GD}</td>`}<td><b>${x.P ? x.PTS : "–"}</b></td></tr>`).join("")}</tbody></table></div>`).join("")}</div>`;
 }
 let TM_CUR = null;
@@ -4259,6 +4278,7 @@ V.intl = (tab) => {
     : t_ === "bracket" ? tmBracket(key, T) : t_ === "stats" ? tmStats(T) : t_ === "history" ? history + ranking
     : `<div class="tm-ov"><div class="card tm-md"><h3>${last.length ? "Latest results" : "Groups drawn"}</h3>${last.length ? last.map(tmMatchRow).join("") : `<p class="hint">${Object.keys(T.teams).length} nations, ${Object.values(T.teams).filter(x => x.ssa).length} of them SSA national teams. Nothing played yet.</p>`}</div>
         <div>${T.champion ? `<div class="card tm-champ">${flagImg(T.champion)}<div><small>🏆 Champions</small><b>${esc(T.champion)}</b></div></div>` : ""}${tmStats(T).replace('class="tm-stats"', 'class="tm-stats one"').replace(/<div class="card"><h3>🎯[\s\S]*$/, "</div>")}</div></div>
+      ${!(T.results || []).length ? (() => { const tg = tmGroupTags(T), L = Object.entries(tg).flatMap(([g, ts]) => ts.map(t => [g, ...t])); return L.length ? `<h2 class="sec">Talking points from the draw</h2><div class="tm-talk">${L.map(([g, ic, t, why]) => `<a class="card" href="#/intl/groups"><span>${ic}</span><div><b>${esc(t)} · Group ${g}</b><small>${esc(why)}</small><em>${(T.groups[g] || []).map(n => `${flagImg(n)} ${esc(n)}`).join(" · ")}</em></div></a>`).join("")}</div>` : ""; })() : ""}
       ${T.ko.length ? tmBracket(key, T) : `<h2 class="sec">Groups</h2>${tmGroups(T, true)}`}`;
   return `<section class="tm-hero" data-tm="${key}" style="${A.banner ? `--tb:url('${A.banner}')` : ""}">${A.logo ? `<img class="tm-logo" src="${A.logo}" alt="">` : `<span class="tm-ic">${A.ic}</span>`}
       <div><small>${esc(T.edition ? "Edition " + T.edition : "")}${m ? " · tournament mode" : ""}</small><h1>${esc(T.name)}${T.edition ? ` <span>${esc(T.edition)}</span>` : ""}</h1>
