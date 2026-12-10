@@ -4555,6 +4555,45 @@ function tmSquads(key, T) {
     <div class="tsq-grid">${nats.map(card).join("")}</div>`;
 }
 // Team of the Tournament for an international tournament: national rating, goals, assists and how far the team got
+// ---- toughest road: how hard each team's tournament was, from every game they played
+const TM_STAGE_W = {"Round of 32": 1.2, "Round of 16": 1.35, "Quarter-Final": 1.55, "Semi-Final": 1.75, "Final": 2};
+let TM_ROAD_ONLY = "";
+function tmRoad(T) {
+  const R = T.results || [], gAvg = {}; Object.entries(T.groups || {}).forEach(([L, ts]) => gAvg[L] = ts.reduce((a, n) => a + ((T.teams[n] || {}).r || 0), 0) / ts.length);
+  const ranks = Object.values(gAvg).sort((a, b) => b - a), out = {};
+  const rs = Object.values(T.teams || {}).map(t => t.r || 70), mean = rs.reduce((a, b) => a + b, 0) / (rs.length || 1), sd = Math.sqrt(rs.reduce((a, b) => a + (b - mean) ** 2, 0) / (rs.length || 1)) || 4;
+  R.forEach(r => [[r.a, r.b, r.ga, r.gb], [r.b, r.a, r.gb, r.ga]].forEach(([me_, op, f, a]) => {
+    const o = out[me_] ||= {n: me_, games: 0, wsum: 0, hsum: 0, oppR: 0, toughest: null, upsets: 0, close: 0, et: 0, pens: 0, w: 0, d: 0, l: 0, xp: 0, pts: 0};
+    const ko = !r.group, w = ko ? (TM_STAGE_W[r.stage] || 1.3) : 1, opR = (T.teams[op] || {}).r || 70;
+    let pExp; if (ko) pExp = tmAdv(T, me_, op)[0]; else { const [pw, pd] = tmMatchOdds(T, me_, op); pExp = pw + pd * 0.5; }
+    const won = ko ? r.w === me_ : f > a, drew = !ko && f === a;
+    o.games++; o.wsum += w; o.hsum += w * Math.max(0, Math.min(100, 50 + 16 * (opR - mean) / sd)); if (ko) o.ko = (o.ko || 0) + 1; o.oppR += opR; o.xp += pExp; o.pts += won ? 1 : drew ? 0.5 : 0;
+    if (!o.toughest || opR > o.toughest[1]) o.toughest = [op, opR, r.stage, `${f}–${a}`];
+    if (won && pExp < 0.4) o.upsets++; if (Math.abs(f - a) <= 1) o.close++; if (/aet/.test(r.note || "")) o.et++; if (/pens/.test(r.note || "")) o.pens++;
+    won ? o.w++ : drew ? o.d++ : o.l++; }));
+  const reach = {}; (T.ko || []).forEach((rnd, i) => rnd.forEach(t => { reach[t.a] = reach[t.b] = T.rounds[i]; })); if (T.champion) reach[T.champion] = "Champions";
+  const grpOf = n => Object.keys(T.groups || {}).find(L => (T.groups[L] || []).includes(n));
+  const L = Object.values(out).map(o => { const g = grpOf(o.n), gr = g ? ranks.indexOf(gAvg[g]) : 8, grpBonus = Math.max(0, (8 - gr)) * 0.6;
+    const base = o.hsum / o.wsum;      // how strong the teams they faced were, compared with the whole field, knockout games counting more
+    const idx = Math.max(0, Math.min(100, base * 0.72 + (o.ko || 0) * 3.2 + grpBonus + o.close * 0.8 + o.et * 1.2 + o.pens * 2 + o.upsets * 1.5));
+    return {...o, g, idx, avgOpp: o.oppR / o.games, reach: reach[o.n] || "Group stage", over: o.pts - o.xp}; }).sort((a, b) => b.idx - a.idx);
+  const pct = x => L.filter(y => y.idx > x).length / L.length;      // grades go by where a team sits in the field
+  const grade = x => { const p = pct(x); return p < 0.05 ? "A+" : p < 0.15 ? "A" : p < 0.3 ? "B+" : p < 0.5 ? "B" : p < 0.7 ? "C+" : p < 0.85 ? "C" : p < 0.95 ? "D" : "E"; };
+  const blurb = x => { const b = [];
+    if (x.reach === "Champions") b.push("won it all"); else if (x.reach !== "Group stage") b.push(`reached the ${x.reach}`); else b.push("went out in the groups");
+    if (x.upsets) b.push(`${x.upsets} upset${x.upsets > 1 ? "s" : ""} along the way`); if (x.pens) b.push(`${x.pens} shootout${x.pens > 1 ? "s" : ""}`); else if (x.et) b.push(`${x.et} game${x.et > 1 ? "s" : ""} to extra time`);
+    if (x.over >= 1) b.push("beat expectations"); else if (x.over <= -1) b.push("fell short of expectations");
+    return b.join(", ").replace(/^./, c => c.toUpperCase()) + "."; };
+  const rows = L.filter(x => !TM_ROAD_ONLY || (T.teams[x.n] || {}).ssa);
+  if (!rows.length) return `<div class="empty card">No games played yet.</div>`;
+  const top = rows.slice(0, 3);
+  return `<header class="tr-head"><div><h2 class="sec">Toughest roads</h2><p class="hint">How hard each team's tournament has been. Every game counts: how strong the opponent was compared with the whole field, weighted up the further into the knockouts it was. On top: every knockout round survived, how tough their group was, upsets they pulled off, close games, extra time and shootouts. Grades go by where they sit in the field: A+ is the hardest road.</p></div>
+      <div class="seg"><button type="button" data-troad="" class="${TM_ROAD_ONLY ? "" : "on"}">All teams</button><button type="button" data-troad="ssa" class="${TM_ROAD_ONLY ? "on" : ""}">★ SSA only</button></div></header>
+    <div class="tr-top">${top.map((x, i) => `<div class="card tr-pod p${i + 1}"><span class="tr-grade g-${grade(x.idx).replace("+", "p")}">${grade(x.idx)}</span><span class="nt-ball">${flagImg(x.n)}</span><b class="${tmNpc(x.n).trim()}">${esc(x.n)}</b><small>${esc(x.reach)} · ${x.w}W ${x.d}D ${x.l}L</small><em>${x.idx.toFixed(1)}<small>difficulty</small></em><p>${esc(blurb(x))}</p></div>`).join("")}</div>
+    <div class="card tr-tbl"><div class="scroll"><table class="tg-t"><thead><tr><th></th><th>Team</th><th>Grade</th><th>Index</th><th>Went to</th><th>Games</th><th>W-D-L</th><th title="Average rating of the teams they played">Avg opp</th><th>Toughest opponent</th><th title="Won a game they were expected to lose">Upsets</th><th title="Decided by one goal or less">Close</th><th title="Results against expectations">vs exp.</th></tr></thead><tbody>
+    ${rows.map((x, i) => `<tr><td>${i + 1}</td><td class="tg-n">${flagImg(x.n)} <a class="${tmNpc(x.n).trim()}" href="#/nations/${encodeURIComponent(x.n)}">${esc(x.n)}</a>${(T.teams[x.n] || {}).ssa ? ' <i class="tm-ssa">★</i>' : ""}</td><td><span class="tr-grade sm g-${grade(x.idx).replace("+", "p")}">${grade(x.idx)}</span></td><td><b>${x.idx.toFixed(1)}</b><i class="tr-bar"><i style="width:${x.idx}%"></i></i></td><td>${esc(x.reach)}</td><td>${x.games}</td><td>${x.w}-${x.d}-${x.l}</td><td>${x.avgOpp.toFixed(1)}</td><td class="tg-n">${flagImg(x.toughest[0])} ${esc(x.toughest[0])} <small class="mute">${esc(x.toughest[3])}, ${esc(x.toughest[2].replace(/^Group (\w) · MD/, "Grp $1 MD"))}</small></td><td>${x.upsets || ""}</td><td>${x.close || ""}</td><td class="${x.over >= 0.5 ? "up" : x.over <= -0.5 ? "down" : ""}">${x.over > 0 ? "+" : ""}${x.over.toFixed(1)}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-troad]"); if (b) { TM_ROAD_ONLY = b.dataset.troad; keepY(route); } });
 function tmTott(T) {
   const reach = {}; Object.keys(T.teams || {}).forEach(n => reach[n] = 0);
   (T.ko || []).forEach((rnd, i) => rnd.forEach(t => { reach[t.a] = Math.max(reach[t.a] || 0, i + 1); reach[t.b] = Math.max(reach[t.b] || 0, i + 1); }));
@@ -4617,12 +4656,12 @@ V.intl = (tab) => {
   if (!T) return `<header class="pl-hero"><div><h1 class="page">International</h1><p class="sub">National teams, the big tournaments and who won them.${gd ? ` In-game today: ${gd.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})}.` : ""}</p></div></header>
     ${tmStaff(key, T)}${history}${ranking}<p class="intl-more"><a class="opt" href="#/nations">All national teams</a> <a class="opt" href="#/irank">Player rankings</a></p>`;
   TM_CUR = T;
-  const A = TM[key], t_ = ["overview", "squads", "groups", "matches", "bracket", "stats", "tott", "history"].includes(tab) ? tab : "overview";
+  const A = TM[key], t_ = ["overview", "squads", "groups", "matches", "bracket", "stats", "road", "tott", "history"].includes(tab) ? tab : "overview";
   const sqLeft = (T.pos || 0) === 0 ? (T.need || []).filter(n => !(T.squads || {})[n]) : [];
   const last = (T.results || []).slice(-6).reverse(), next = T.champion ? null : T.stages[T.pos];
   const byStage = {}; (T.results || []).forEach(r => { const k = r.group ? r.stage.split(" · ")[1].replace("MD", "Matchday ") : r.stage; (byStage[k] ||= []).push(r); });
   const ssaLeft = T.champion ? [] : Object.keys(T.teams).filter(n => T.teams[n].ssa && (T.ko.length ? T.ko[T.ko.length - 1].some(x => (x.a === n || x.b === n) && !("w" in x) || x.w === n) : true));
-  const body = T.stage === "squads" && !["squads", "history"].includes(t_) ? tmCallWait(T) + (t_ === "overview" ? tmSquads(key, T) : "") : t_ === "squads" ? tmSquads(key, T) : t_ === "tott" ? tmTott(T) : t_ === "groups" ? (T.stage === "squads" ? tmCallWait(T) : tmGroups(T) + tmTalk(T)) : t_ === "matches" ? (Object.keys(byStage).length ? `<div class="tm-mds">${Object.entries(byStage).reverse().map(([k, L]) => `<div class="card tm-md"><h3>${esc(k)}</h3>${L.map(tmMatchRow).join("")}</div>`).join("")}</div>` : `<div class="empty card">No matches played yet.</div>`)
+  const body = T.stage === "squads" && !["squads", "history"].includes(t_) ? tmCallWait(T) + (t_ === "overview" ? tmSquads(key, T) : "") : t_ === "squads" ? tmSquads(key, T) : t_ === "tott" ? tmTott(T) : t_ === "road" ? tmRoad(T) : t_ === "groups" ? (T.stage === "squads" ? tmCallWait(T) : tmGroups(T) + tmTalk(T)) : t_ === "matches" ? (Object.keys(byStage).length ? `<div class="tm-mds">${Object.entries(byStage).reverse().map(([k, L]) => `<div class="card tm-md"><h3>${esc(k)}</h3>${L.map(tmMatchRow).join("")}</div>`).join("")}</div>` : `<div class="empty card">No matches played yet.</div>`)
     : t_ === "bracket" ? tmBracket(key, T) : t_ === "stats" ? istatsTour(T) + `<p class="intl-more"><a class="opt" href="#/istats">All international stats</a></p>` : t_ === "history" ? history + ranking
     : t_ === "overview" && (T.results || []).length ? tmOverview(key, T)
     : `<div class="tm-ov"><div class="card tm-md"><h3>${last.length ? "Latest results" : "Groups drawn"}</h3>${last.length ? last.map(tmMatchRow).join("") : `<p class="hint">${Object.keys(T.teams).length} nations, ${Object.values(T.teams).filter(x => x.ssa).length} of them SSA national teams. Nothing played yet.</p>`}</div>
@@ -4634,7 +4673,7 @@ V.intl = (tab) => {
       <div class="tm-k"><span><b>${Object.keys(T.teams).length}</b><small>nations</small></span><span><b>${(T.results || []).length}</b><small>matches played</small></span><span><b>${(T.results || []).reduce((a, r) => a + r.ga + r.gb, 0)}</b><small>goals</small></span>
         ${T.champion ? `<span class="champ">${flagImg(T.champion)}<span><small>Champions</small><b>${esc(T.champion)}</b></span></span>` : `<span><b>${T.stage === "squads" ? "The draw" : esc(next || "–")}</b><small>next up</small></span>`}
         ${!T.champion && T.ko && T.ko.length ? (() => { const K = tmKoSim(T), f = K && Object.entries(K.odds).sort((a, b) => b[1].win - a[1].win)[0]; return f ? `<span class="fav">${flagImg(f[0])}<span><small>Favourites</small><b>${esc(f[0])} · ${tmPct(f[1].win)}</b></span></span>` : ""; })() : ""}</div></div></section>
-    <nav class="tm-tabs">${[["overview", "🏠", "Overview"], ["squads", "📋", `Squads${sqLeft.length ? ` <i class="tsq-badge">${sqLeft.length}</i>` : ""}`], ["groups", "🔢", "Groups"], ["matches", "⚽", "Matches"], ["bracket", "🏆", "Bracket"], ["stats", "📊", "Stats"], ["tott", "⭐", "Team of the Tournament"], ["history", "📜", "History"]].map(([k, ic, l]) => `<a href="#/intl/${k}" class="${t_ === k ? "cur" : ""}"${t_ === k ? ' aria-current="page"' : ""}><span aria-hidden="true">${ic}</span>${l}</a>`).join("")}<a href="#/nations" class="tm-tab-out"><span aria-hidden="true">🌍</span>National teams</a></nav>
+    <nav class="tm-tabs">${[["overview", "🏠", "Overview"], ["squads", "📋", `Squads${sqLeft.length ? ` <i class="tsq-badge">${sqLeft.length}</i>` : ""}`], ["groups", "🔢", "Groups"], ["matches", "⚽", "Matches"], ["bracket", "🏆", "Bracket"], ["stats", "📊", "Stats"], ["road", "🧗", "Toughest roads"], ["tott", "⭐", "Team of the Tournament"], ["history", "📜", "History"]].map(([k, ic, l]) => `<a href="#/intl/${k}" class="${t_ === k ? "cur" : ""}"${t_ === k ? ' aria-current="page"' : ""}><span aria-hidden="true">${ic}</span>${l}</a>`).join("")}<a href="#/nations" class="tm-tab-out"><span aria-hidden="true">🌍</span>National teams</a></nav>
     ${(T.pos || 0) === 0 && T.stage !== "squads" ? `<button class="opt tmd-watch" type="button" data-tmdwatch="${key}">🎬 Watch the draw</button>` : ""}
     ${sqLeft.length && t_ !== "squads" ? `<a class="tsq-banner" href="#/intl/squads">⏳ The draw waits for ${sqLeft.length} tournament squad${sqLeft.length === 1 ? "" : "s"}: ${sqLeft.slice(0, 6).map(esc).join(", ")}${sqLeft.length > 6 ? "…" : ""}. ${sqLeft.some(n => canNation(n)) ? "<b>Pick yours →</b>" : ""}</a>` : ""}
     ${tmStaff(key, T)}${T.detail && T.detail.phase === "ht" && t_ !== "overview" ? tmDetailCard(key, T) : ""}${body}`;

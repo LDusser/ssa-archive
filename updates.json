@@ -3188,5 +3188,15 @@
     "Goalkeepers no longer pick up assists in tournament games; the wrongly credited ones were removed"
    ]
   ]
+ },
+ {
+  "v": "15.17.3",
+  "title": "Toughest roads",
+  "items": [
+   [
+    "new",
+    "New World Cup tab grading every team's road from A+ (hardest) down: opponent strength against the whole field, knockout rounds survived, group strength, upsets, close games, extra time and shootouts, plus each team's toughest opponent and how they did against expectations"
+   ]
+  ]
  }
 ]
