@@ -150,9 +150,9 @@ function md(t) {
 }
 function playerTable(list, opts = {}) {
   const cols = opts.cols || ["ovr", "name", "pos", "club", "nation", "age", "value"];
-  const H = {ovr: ["OVR", "n"], name: ["Player", ""], pos: ["Pos", ""], club: ["Club", ""], nation: ["Nation", ""], age: ["Age", "n"], value: ["Value", "n"]};
+  const H = {ovr: ["OVR", "n"], name: ["Player", ""], pos: ["Pos", ""], club: ["Club", ""], nation: ["Nation", ""], flag: ["Nat", ""], age: ["Age", "n"], value: ["Value", "n"]};
   const cell = (p, c) => c === "ovr" ? `<td>${ovr(p.ovr)}</td>` : c === "name" ? `<td>${pLink(p.name)} <small class="own-mini"${ownerColor(p) ? ` style="--ownc:${ownerColor(p)}"` : ""}>${esc(ownerTxt(p))}</small> ${hpTag(p, true)}${p.retired ? ' <span class="tag">retired</span>' : ""}${p.for_sale ? ' <span class="tag red">for sale</span>' : ""}${lstTag(p)}${ctState(p) === "up" || ctState(p) === "last" ? " " + ctTag(p) : ""}</td>`
-    : c === "pos" ? `<td class="mono">${esc(p.pos || "")}</td>` : c === "club" ? `<td>${cLink(p.club)}</td>` : c === "nation" ? `<td>${natHtml(p.nation)}</td>`
+    : c === "pos" ? `<td class="mono">${esc(p.pos || "")}</td>` : c === "club" ? `<td>${cLink(p.club)}</td>` : c === "nation" ? `<td>${natHtml(p.nation)}</td>` : c === "flag" ? `<td class="flagc" title="${esc(natSplit(p.nation).map(natName).join(", "))}">${natSplit(p.nation).slice(0, 3).map(n => flagImg(n)).join("")}</td>`
     : c === "age" ? `<td class="n">${p.age ?? "—"}</td>` : `<td class="n">${money(p.value)}</td>`;
   return `<div class="scroll"><table class="tbl"><thead><tr>${cols.map(c => `<th class="${H[c][1]} ${opts.sortable ? "sort" : ""} ${opts.sortKey === c ? "sorted" : ""}" data-k="${c}">${H[c][0]}</th>`).join("")}</tr></thead>
   <tbody>${list.map(p => `<tr class="${me() && p.o === me().id ? "mine" : ""}${p.o ? " owned" : ""}"${p.o ? ` style="--ownc:${ownerColor(p)}"` : ""}>${cols.map(c => cell(p, c)).join("")}</tr>`).join("") || `<tr><td colspan="9" class="empty">Nobody here.</td></tr>`}</tbody></table></div>`;
@@ -996,7 +996,7 @@ V.club = (id) => {
   else if (CTAB === "squad") {
     const bands = [["Goalkeepers", p => p.pos === "GK"], ["Defenders", p => /^(CB|RB|LB|RWB|LWB)$/.test(p.pos)], ["Midfielders", p => /^(CDM|CM|CAM|RM|LM)$/.test(p.pos)], ["Attackers", p => !/^(GK|CB|RB|LB|RWB|LWB|CDM|CM|CAM|RM|LM)$/.test(p.pos)]];
     const ins = D.players.filter(p => p.loan && typeof p.loan === "object" && norm(p.loan.from) === norm(c.name) && !p.retired);
-    body = `<div class="grid g2 cv-squad"><div class="cv-col">${bands.map(([l, f]) => { const L = squad.filter(f); return L.length ? `<div class="card"><h3><span>${l}</span><span class="mono">${L.length}</span></h3>${playerTable(L, {cols: ["ovr", "name", "pos", "age", "value"]})}</div>` : ""; }).join("") || `<div class="card"><p class="hint">Nobody in the squad yet.</p></div>`}</div>
+    body = `<div class="grid g2 cv-squad"><div class="cv-col">${bands.map(([l, f]) => { const L = squad.filter(f); return L.length ? `<div class="card"><h3><span>${l}</span><span class="mono">${L.length}</span></h3>${playerTable(L, {cols: ["ovr", "name", "pos", "flag", "age", "value"]})}</div>` : ""; }).join("") || `<div class="card"><p class="hint">Nobody in the squad yet.</p></div>`}</div>
       <div class="cv-col">${xiCard}${ins.length ? `<div class="card"><h3><span>Out on loan</span><span class="mono">${ins.length}</span></h3>${ins.map(p => `<p>${pLink(p.name)} <small class="mute">${esc(p.pos || "")} · ${p.ovr}</small> at ${cLink(p.club)} <small class="mute">until ${esc(loanUntil(p.loan))}</small> ${loanRecallBtn(p)}</p>`).join("")}</div>` : ""}</div></div>`;
   } else if (CTAB === "matches") body = `${X.form}<div class="grid g2" style="margin-top:16px">${X.splits}${X.leaders}</div>${X.upcoming || X.injCard ? `<div class="grid g2" style="margin-top:16px">${X.upcoming || "<div></div>"}${X.injCard}</div>` : ""}`;
   else if (CTAB === "transfers") {
