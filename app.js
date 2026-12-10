@@ -1035,8 +1035,8 @@ const can = (u, k) => !!u && (isStaff(u) || (((D.perms || {})[u.id] || {}).perms
 const canPlayer = p => { const u = me(); return !!(D.api && u && (isStaff(u) || p.o === u.id)); };
 const canNation = n => { const u = me(), nt = D.nations[n]; return !!(D.api && u && nt && (isStaff(u) || (nt.m && nt.m === u.id))); };
 // a player as his national team sees him: his own international rating, stats and position when he has them
-function ntView(p) { if (!p) return p; const v = p.nt || {}; if (!v.custom && !v.pos) return p;
-  return {...p, ovr: v.custom && v.ovr ? v.ovr : p.ovr, attrs: v.custom && v.attrs ? {...(p.attrs || {}), ...v.attrs} : p.attrs, pos: v.pos || p.pos, alt: v.pos && v.pos !== p.pos ? [p.pos, ...(p.alt || []).filter(a => a !== v.pos)] : p.alt, clubOvr: p.ovr, isNt: true}; }
+function ntView(p) { if (!p) return p; const v = p.nt || {}, fo = +v.form || 0; if (!v.custom && !v.pos && !fo) return p;
+  return {...p, ovr: Math.max(40, Math.min(99, (v.custom && v.ovr ? v.ovr : p.ovr) + fo)), ntForm: fo, attrs: v.custom && v.attrs ? {...(p.attrs || {}), ...v.attrs} : p.attrs, pos: v.pos || p.pos, alt: v.pos && v.pos !== p.pos ? [p.pos, ...(p.alt || []).filter(a => a !== v.pos)] : p.alt, clubOvr: p.ovr, isNt: true}; }
 function ntSquad(n) { const seen = new Set(); return (D.nations[n]?.squad || []).map(r => ntView(findP(r.name))).filter(p => p && !p.retired && !seen.has(p.id) && seen.add(p.id)).sort((a, b) => b.ovr - a.ovr); }
 function ntEligible(n) {
   const called = new Set(Object.values(D.nations).flatMap(x => x.squad.map(r => { const p = findP(r.name); return p ? p.id : norm(r.name); })));
@@ -4157,6 +4157,24 @@ V.intl = (tab) => {
     <nav class="tm-tabs">${[["overview", "Overview"], ["groups", "Groups"], ["matches", "Matches"], ["bracket", "Bracket"], ["stats", "Stats"], ["history", "History"]].map(([k, l]) => `<a href="#/intl/${k}" class="${t_ === k ? "on" : ""}">${l}</a>`).join("")}<a href="#/tots" data-tk-go="tott">Team of the Tournament</a><a href="#/nations">National teams</a></nav>
     ${tmStaff(key, T)}${body}`;
 };
+// ---- National Form (temporary): how each regen's international record moved his rating for his country
+let NFQ = {q: "", only: ""};
+V.ntform = () => {
+  const F = D.ntform; if (!F) return `<h1 class="page">National Form</h1><div class="empty card">Nothing here yet.</div>`;
+  const q = norm(NFQ.q), rows = F.rows.filter(r => (!NFQ.only || (NFQ.only === "up" ? r.d > 0 : NFQ.only === "down" ? r.d < 0 : r.d === 0)) && (!q || norm(r.n + " " + r.regen + " " + r.nation + " " + r.club).includes(q)))
+    .sort((a, b) => b.d - a.d || b.o1 - a.o1);
+  const up = F.rows.filter(r => r.d > 0).length, dn = F.rows.filter(r => r.d < 0).length, eq = F.rows.length - up - dn;
+  return `<header class="pl-hero"><div><h1 class="page">National Form</h1><p class="sub">Every OC with a regen got a boost or a drop for his country, based on how that real player did at international level: tournament heroes go up, players who never carried their club form to the national team go down. It only changes his national team rating, never his club one.</p></div>
+      <div class="pl-stats"><span><b class="up">${up}</b><small>boosted</small></span><span><b class="down">${dn}</b><small>dropped</small></span><span><b>${eq}</b><small>unchanged</small></span></div></header>
+    <div class="dv-filters"><div class="seg">${[["", "Everyone"], ["up", "📈 Boosted"], ["down", "📉 Dropped"], ["eq", "➖ Unchanged"]].map(([k, l]) => `<button type="button" data-nfo="${k}" class="${NFQ.only === k ? "on" : ""}">${l}</button>`).join("")}</div><input id="nf-q" placeholder="Search a player, regen, nation or club" value="${esc(NFQ.q)}"></div>
+    <div class="card nf-tbl"><table><thead><tr><th>Player</th><th>Regen of</th><th>Nation</th><th>Club OVR</th><th>For his country</th><th>Why</th></tr></thead><tbody>
+    ${rows.map(r => { const p = D.players.find(x => x.id === r.id); return `<tr><td><span class="dv-face" style="${p && p.img ? `background-image:url('${esc(p.img)}')` : ""}"></span><a href="#/player/${encodeURIComponent(r.id)}">${esc(r.n)}</a><small>${esc(r.club)}</small></td><td>🧬 ${esc(r.regen)}</td><td>${esc(r.nation)}</td><td>${r.o0}</td>
+      <td><b class="${r.d > 0 ? "up" : r.d < 0 ? "down" : ""}">${r.o1}</b> <i class="nf-d ${r.d > 0 ? "up" : r.d < 0 ? "down" : ""}">${r.d > 0 ? "▲" + r.d : r.d < 0 ? "▼" + -r.d : "="}</i></td><td class="nf-why">${esc(r.why)}</td></tr>`; }).join("") || `<tr><td colspan="6" class="hint">Nobody matches.</td></tr>`}</tbody></table></div>`;
+};
+function bindNtform() {
+  document.querySelectorAll("[data-nfo]").forEach(b => b.onclick = () => { NFQ.only = b.dataset.nfo; keepY(route); });
+  const q = $("#nf-q"); if (q) q.oninput = () => { clearTimeout(q._t); q._t = setTimeout(() => { NFQ.q = q.value; keepY(route); const n = $("#nf-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 220); };
+}
 function bindIntl() {
   const st = t => { const e = $("#tm-st"); if (e) e.textContent = t; };
   document.querySelectorAll("[data-tm]").forEach(b => b.onclick = async () => { const op = b.dataset.tm, key = $("#tm-key").value, edition = ($("#tm-ed") || {}).value || "";
@@ -5986,6 +6004,7 @@ function route() {
   if (page === "dev") bindDev();
   if (page === "nations") bindNations();
   if (page === "intl") bindIntl();
+  if (page === "ntform") bindNtform();
   if (page === "cups") bindCupsPage();
   if (page === "users") { const q = $("#userq"); if (q) { q.oninput = () => { USERQ = q.value; const y = scrollY; route(); const n = $("#userq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); scrollTo(0, y); }; } }
   if (page === "admin") { document.querySelectorAll("[data-admcat]").forEach(b => b.onclick = () => { ADM.cat = b.dataset.admcat; route(); }); document.querySelectorAll("[data-admwho]").forEach(b => b.onclick = () => { ADM.who = b.dataset.admwho; route(); });

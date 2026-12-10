@@ -2860,6 +2860,20 @@
    [
     "improved",
     "The National teams page has a new look: a ranked list of nations you can search, a big header in each country's colours with its rating, squad size and best player, the squad grouped by position with pictures, and their results at the current tournament"
+   ],
+   [
+    "improved",
+    "The rankings at the top of National teams now look like the FIFA World Ranking board"
+   ]
+  ]
+ },
+ {
+  "v": "15.14.2",
+  "title": "National Form",
+  "items": [
+   [
+    "new",
+    "Every OC with a regen got a boost or a drop for his country, based on that real player's international record (World Cup heroes up, players who never carried their club form to their country down). It only changes national team ratings. See who moved and why on International → National Form"
    ]
   ]
  }
