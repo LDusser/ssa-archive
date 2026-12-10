@@ -2910,5 +2910,19 @@
     "International → Player rankings: every OC called up for their country, ranked by national team rating (with National Form), caps, international goals or assists, with a podium for the top three. Filter by position or nation"
    ]
   ]
+ },
+ {
+  "v": "15.14.6",
+  "title": "Team of the Tournament goes international",
+  "items": [
+   [
+    "changed",
+    "Team of the Tournament is now only for international tournaments: it's a tab in the tournament hub, picked from SSA national teams by national rating, goals, assists and how far their country went, with a Player of the Tournament. Team of the Week and Team of the Season stay under Competitions"
+   ],
+   [
+    "improved",
+    "NPC nations show in yellow in the tournament groups, matches and bracket"
+   ]
+  ]
  }
 ]
