@@ -4145,6 +4145,7 @@ V.sim = (id, mode) => {
           <p class="sim-btns"><button class="opt" type="button" id="hold-add"${SIMH.pairs.length * 2 + 2 > T.length || SIMH.pairs.length >= 12 ? " disabled" : ""}>+ Hold back another match</button> <button class="btn" id="sim-hold">Sim the rest</button></p>`; })()}
       ${heldHtml(gw)}
       ${jumpHtml()}
+      ${advHtml()}
       ${(D.sim_undo || []).length ? `<h3>Undo a sim</h3><p class="hint">Puts the tables, player stats, Results, the date and ages back to how they were before the last season sim, held-match sim or time jump (a time jump also puts every player's ratings back). Only the most recent one can be undone; after that, the one before it moves up.</p>
         <div class="undo-row"><span><b>${esc(D.sim_undo[0].label)}</b><small>${new Date(D.sim_undo[0].t * 1000).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"})}${D.sim_undo[0].by ? " · by " + esc(D.sim_undo[0].by) : ""}</small></span><button class="opt" id="sim-undo" data-id="${esc(D.sim_undo[0].id)}">↶ Undo this sim</button></div>
         ${D.sim_undo.length > 1 ? `<p class="hint">Earlier: ${D.sim_undo.slice(1).map(x => esc(x.label)).join(" · ")}</p>` : ""}` : ""}</div>` : ""}
@@ -4912,7 +4913,32 @@ function jumpHtml() {
         <div><h5>📉 Declined</h5><ul>${P.downs.slice(0, 40).map(row).join("") || `<li class="hint">Nobody.</li>`}</ul></div></div>
       <p class="hint">This is exactly what will happen if you confirm now. You can undo it below afterwards.</p></div>` : ""}`;
 }
+function advHtml() {
+  const P = D.adv_prev, gd = D.game_date ? new Date(D.game_date + "T12:00:00") : null, ss = (D.meta && D.meta.season) || "";
+  const row = r => `<li><b>${esc(r.name)}</b><small>${esc(r.club || "")} · ${esc(r.pos || "")}${r.age0 != null ? ` · ${r.age0}${r.age1 !== r.age0 ? "➜" + r.age1 : ""}` : ""}</small><em class="${r.ovr1 > r.ovr0 ? "up" : "down"}">${r.ovr0} ➜ ${r.ovr1}</em></li>`;
+  return `<h3>📅 Start the next season</h3><p class="hint">The same as <code>/season advance</code>: the rest of this season's league games are simmed so the tables are final, the tables are archived and reset, the date moves to the new season's kickoff, players age on their birthdays and grow or decline over the summer (including how they played at the World Cup), loans end and the history book gets a new season page. Preview first; nothing changes until you confirm, and you can undo it below.${gd ? ` Today in-game: <b>${gd.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})}</b>.` : ""}</p>
+    <div class="adv-opts"><label>Kickoff <input type="date" id="adv-ko" value="${gd ? gd.getFullYear() + (gd.getMonth() >= 7 ? 1 : 0) : 2030}-08-15"></label>
+      <label class="opt sm"><input type="checkbox" id="adv-tables" checked> Sim the rest of the season</label><label class="opt sm"><input type="checkbox" id="adv-reset" checked> Archive and reset the tables</label><label class="opt sm"><input type="checkbox" id="adv-book" checked> New history book page</label>
+      <button class="opt" type="button" id="adv-prev">Preview</button> <span class="status" id="adv-st"></span></div>
+    ${P ? `<div class="jump-prev card adv-prev"><header><div><h4>📅 ${esc(P.from_lbl)} ➜ ${esc(P.to_lbl)}</h4><small>Kickoff ${new Date(P.to + "T12:00:00").toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})} · ${P.ups.length} improve · ${P.downs.length} decline · ${P.birthdays} birthdays${P.wc ? ` · ${P.wc} World Cup form changes land` : ""}</small></div>
+        <button class="btn" type="button" id="adv-go">Start season ${esc(P.to_lbl)}</button></header>
+      <div class="jump-cols"><div><h5>📈 Improved</h5><ul>${P.ups.slice(0, 50).map(row).join("") || `<li class="hint">Nobody.</li>`}</ul></div><div><h5>📉 Declined</h5><ul>${P.downs.slice(0, 50).map(row).join("") || `<li class="hint">Nobody.</li>`}</ul></div></div>
+      <p class="hint">This is exactly what happens to the players if you confirm now${P.sim_tables ? "; the remaining league games are simmed when you confirm" : ""}. You can undo it below afterwards.</p></div>` : ""}`;
+}
+function bindAdv() {
+  const pv = $("#adv-prev"); if (!pv) return;
+  const opts = () => ({ko: ($("#adv-ko").value || "").slice(5) || "08-15", tables: $("#adv-tables").checked, reset: $("#adv-reset").checked, book: $("#adv-book").checked});
+  pv.onclick = async () => { const st = $("#adv-st"); pv.disabled = true; st.textContent = "Working out the summer…";
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "season", label: "New season preview", changes: {_sim: {type: "season_preview", ...opts()}}})});
+      st.textContent = "The preview shows up here in a minute or two."; simWatch(st); } catch (e) { st.textContent = e.message; pv.disabled = false; } };
+  const go = $("#adv-go"); if (go) go.onclick = async () => { const P = D.adv_prev;
+    if (!confirm(`Start season ${P.to_lbl}? ${P.sim_tables ? "The rest of this season is simmed, " : ""}${P.ups.length} players improve and ${P.downs.length} decline. You can undo it afterwards.`)) return;
+    go.disabled = true;
+    try { await api("/edit", {method: "POST", body: JSON.stringify({kind: "sim", id: "season", label: `Start season ${P.to_lbl}`, changes: {_sim: {type: "season_go", ko: P.ko, seed: P.seed, tables: P.sim_tables, reset: P.reset_tables, book: P.book}}})});
+      alertBox("Sent. The new season is being set up; the page updates in a minute or two."); simWatch($("#adv-st")); } catch (e) { alertBox(e.message); go.disabled = false; } };
+}
 function bindJump() {
+  bindAdv();
   const k = $("#jump-key"); if (!k) return; const dt = $("#jump-date");
   k.onchange = () => { dt.hidden = k.value !== "date"; };
   const md = () => { if (k.value !== "date") return ""; const v = dt.value; return v ? v.slice(5) : null; };
