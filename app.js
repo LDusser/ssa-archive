@@ -1743,8 +1743,10 @@ function bindBallon() {
     rv.disabled = true; const from = (D.bdor && D.bdor.step) || 0; st("Revealing…");
     try { await bdSend("reveal", {post: $("#bd-post") ? $("#bd-post").checked : true}); } catch (e) { st(e.message); rv.disabled = false; return; }
     const t0 = Date.now(); clearInterval(BD_WATCH);
-    BD_WATCH = setInterval(async () => { await liveLoad(); if ((D.bdor && D.bdor.step || 0) > from) { clearInterval(BD_WATCH); liveStart(); }
-      else if (Date.now() - t0 > 90000) { clearInterval(BD_WATCH); st("It's taking longer than usual. It'll show up on its own."); } }, 2000); };
+    BD_WATCH = setInterval(async () => { await liveLoad(); const sec = Math.round((Date.now() - t0) / 1000);
+      if ((D.bdor && D.bdor.step || 0) > from) { clearInterval(BD_WATCH); st(""); liveStart(); }
+      else if (sec > 240) { clearInterval(BD_WATCH); st("GitHub is slow right now. It'll play on its own as soon as it's published."); }
+      else st(`Revealed. Waiting for GitHub to publish it so it plays for everyone at once (usually 30 to 60 seconds)… ${sec}s`); }, 2000); };
   go("#bd-reset", () => { if (!confirm(D.bdor && D.bdor.test ? "Clear the test run?" : "Clear this ceremony? Votes and results are thrown away. Winners already revealed stay in the history.")) throw new Error("Not cleared."); return bdSend("reset"); });
 }
 let RES_N = 24;
