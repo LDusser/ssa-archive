@@ -4108,3 +4108,6 @@ html[data-tmode="euro"]{--blue:#143cdb;--blue2:#0a2aa8;--bar:#0a1d6e;--cover:#14
 .irk-t{display:flex;flex-direction:column;min-width:0}.irk-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.irk-t small{color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .irk-sub{font-size:11.5px;font-weight:700;color:var(--mute)}.irk-list em{font-style:normal;font:900 22px var(--disp);text-align:right}
 @media (max-width:700px){.irk-pod{grid-template-columns:1fr}.irk-list{grid-template-columns:1fr}}
+.tm-npc,a.tm-npc,.kt-r a.tm-npc,.tm-m .tm-npc{color:#e8b400!important}
+html[data-theme=dark] .tm-npc{color:#ffd400!important}
+.tm-groups::after{content:none}
