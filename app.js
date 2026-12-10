@@ -1567,8 +1567,8 @@ function bdResult(B, k) {
     <ol class="bd-list" start="2">${rows.slice(1, 5).map((r, i) => `<li><span class="bd-n">${i + 2}</span>${bdFace(r[0])}<span class="bd-t"><b>${bdName(r[0])}</b><small>${bdSub(B, r[0], k)}</small></span><em>${r[1]} ${unit}</em></li>`).join("")}</ol></article>`;
 }
 function bdSeenFor(B) {      // how many steps this browser has already watched; anything after that stays hidden until it plays
-  if (!B || !B.steps) return 0; const now = B.step || 0, key = "bd-seen-" + B.season + (B.test ? "-test" : "");
-  let seen = 0; try { seen = +(localStorage.getItem(key) || 0); } catch (e) { return now; }
+  if (!B || !B.steps) return 0; const now = B.step || 0;
+  let seen = 0; try { seen = bdSeenRaw(B); } catch (e) { return now; }
   return now <= seen ? now : (seen > 0 || now <= 3 ? seen : now - 1);
 }
 const BD_RANGE = {"bdor:11": [10, 30], "bdor:6": [5, 10], "bdor:5": [4, 5], "bdor:4": [3, 4], "bdor:top3": [0, 3], "bdor:3": [2, 3], "bdor:2": [1, 2], "bdor:1": [0, 1]};
@@ -1630,6 +1630,8 @@ V.ballon = () => {
 };
 async function bdSend(action, extra = {}) { return api("/edit", {method: "POST", body: JSON.stringify({kind: "club", id: "bdor", label: "Ballon d'Or", changes: {_bdor: {action, ...extra}}})}); }
 /* ---------------- Ballon d'Or reveals, staged like the real night ---------------- */
+const bdKey = B => "bd-seen-" + B.season + (B.test ? "-test" : "") + (B.id ? "-" + B.id : "");   // per ceremony, so a cleared test run can't block the next one
+const bdSeenRaw = B => { const v = +(localStorage.getItem(bdKey(B)) || 0); return v > (B.step || 0) ? 0 : v; };
 const BD_STEP_K = s => s.startsWith("bdor:") ? "bdor" : s;
 function bdStepsShown(B) { return (B.steps || []).slice(0, B.step || 0).map(x => x[0]); }
 function bdRevealPlay(B, steps) {
@@ -1716,7 +1718,7 @@ function bdRevealCheck(B) {
       if (/^#\/ballon/.test(location.hash)) bdRevealCheck(D.bdor && D.bdor.test && !(can(me(), "bdor_run") || can(me(), "bdor_vote")) ? null : D.bdor); }); }
     return;
   }
-  const key = "bd-seen-" + B.season + (B.test ? "-test" : ""), seen = +(localStorage.getItem(key) || 0), now = B.step || 0;
+  const key = bdKey(B), seen = bdSeenRaw(B), now = B.step || 0;
   bdLog(`check: step ${now}, seen ${seen}, hidden ${document.hidden}, overlay ${!!document.getElementById("bdrv")}`);
   if (now > seen) { const sh = bdStepsShown(B), from = bdSeenFor(B); try { localStorage.setItem(key, String(now)); } catch (e) {} BD_HOLD = {from}; bdRevealPlay(B, sh.slice(from)); }
 }
