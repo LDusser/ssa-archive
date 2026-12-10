@@ -4182,6 +4182,58 @@ function tmBracket(key, T) {
     ${T.champion ? `<div class="kt-winner">${flagImg(T.champion)}<div><small>🏆 Champions</small><b>${esc(T.champion)}</b></div></div>` : ""}</div>
     <div class="cup-bracket kt-bracket">${T.ko.map((rnd, i) => `<div class="cup-col${T.rounds[i] === "Final" ? " kt-final" : ""}"><h4>${esc(T.rounds[i])}</h4><div class="kt-col">${rnd.map(t => tie(t, T.rounds[i] === "Final")).join("")}</div></div>`).join("")}${ghost.join("")}</div></section>`;
 }
+// ---- the draw, played out like the real ceremony: pot by pot, ball by ball, into the groups
+let TMD_PLAYING = false;
+function tmDrawPlay(key, T) {
+  if (TMD_PLAYING || !T || !T.groups) return; TMD_PLAYING = true;
+  const A = TM[key] || {}, Ls = Object.keys(T.groups), pots = (T.pots && T.pots.length) ? T.pots : [0, 1, 2, 3].map(i => Ls.map(L => T.groups[L][i]));
+  const npc = n => T.teams[n] && !T.teams[n].ssa;
+  const ov = document.createElement("div"); ov.className = "tmd"; ov.id = "tmd";
+  ov.innerHTML = `<div class="tmd-bg" style="${A.banner ? `--tb:url('${A.banner}')` : ""}"></div><button class="tmd-x" type="button" aria-label="Close">✕</button>
+    <div class="tmd-stage"><header class="tmd-hd">${A.logo ? `<img src="${A.logo}" alt="">` : `<span>${A.ic || "🏆"}</span>`}<div><small>${esc(T.name)}${T.edition ? " " + esc(T.edition) : ""}</small><h2>The Draw</h2></div>
+      <div class="tmd-ctl"><button type="button" data-tmdsp="1" class="on">1×</button><button type="button" data-tmdsp="2.5">2×</button><button type="button" data-tmdsp="skip">Skip ⏭</button></div></header>
+      <div class="tmd-mid"><div class="tmd-bowl"><div class="tmd-potlbl">Pot 1</div><div class="tmd-balls"></div></div><div class="tmd-reveal"></div></div>
+      <div class="tmd-groups">${Ls.map(L => `<div class="tmd-g" data-g="${L}"><h4>Group ${L}</h4>${[0, 1, 2, 3].map(i => `<div class="tmd-slot" data-s="${L}${i}"><span>${i + 1}</span></div>`).join("")}</div>`).join("")}</div></div>`;
+  document.body.appendChild(ov); document.body.style.overflow = "hidden";
+  let sp = 1, skip = false;
+  const wait = ms => new Promise(r => setTimeout(r, skip ? 0 : ms / sp));
+  const fill = (L, i, n) => { const sl = ov.querySelector(`[data-s="${L}${i}"]`); sl.innerHTML = `<span class="tmd-f">${flagImg(n)}</span><b class="${npc(n) ? "tm-npc" : ""}">${esc(n)}</b>`; sl.classList.add("in"); };
+  const close = () => { ov.classList.add("out"); setTimeout(() => { ov.remove(); document.body.style.overflow = ""; TMD_PLAYING = false; }, skip ? 0 : 500); try { localStorage.setItem("tmd-" + key + "-" + T.t, "1"); } catch (e) {} };
+  ov.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.classList.contains("tmd-x")) { skip = true; close(); return; }
+    if (b.dataset.tmdsp === "skip") { skip = true; } else if (b.dataset.tmdsp) { sp = +b.dataset.tmdsp; ov.querySelectorAll("[data-tmdsp]").forEach(x => x.classList.toggle("on", x === b)); } });
+  (async () => {
+    await wait(900);
+    for (let pi = 0; pi < 4; pi++) {
+      const pot = pots[pi] || [], lbl = ov.querySelector(".tmd-potlbl"), balls = ov.querySelector(".tmd-balls"), rv = ov.querySelector(".tmd-reveal");
+      lbl.textContent = `Pot ${pi + 1}`; lbl.classList.remove("pop"); void lbl.offsetWidth; lbl.classList.add("pop");
+      balls.innerHTML = pot.map((_, j) => `<i style="--d:${j * 40}ms;--x:${(j % 6) * 16 - 40}px;--y:${Math.floor(j / 6) * 18}px"></i>`).join("");
+      await wait(1100);
+      for (let j = 0; j < Ls.length; j++) {
+        if (!ov.isConnected) return;
+        const L = Ls[j], n = T.groups[L][pi]; if (!n) continue;
+        const ball = balls.children[balls.children.length - 1]; if (ball) { ball.classList.add("pick"); await wait(380); ball.remove(); }
+        rv.innerHTML = `<div class="tmd-card${npc(n) ? " npc" : ""}"><span class="tmd-big">${flagImg(n)}</span><b>${esc(n)}</b><small>Pot ${pi + 1} · ${T.teams[n] && T.teams[n].ssa ? "★ SSA" : "NPC nation"} · ${((T.teams[n] || {}).r || 0).toFixed(1)}</small><em>➜ Group ${L}</em></div>`;
+        ov.querySelector(`[data-g="${L}"]`).classList.add("hot");
+        await wait(pi === 0 ? 1500 : 1050);
+        fill(L, pi, n); ov.querySelector(`[data-g="${L}"]`).classList.remove("hot"); rv.innerHTML = "";
+        await wait(250);
+      }
+      await wait(600);
+    }
+    if (!ov.isConnected) return;
+    const tags = tmGroupTags(T);
+    Object.entries(tags).forEach(([L, ts]) => { const g = ov.querySelector(`[data-g="${L}"]`); if (g) g.insertAdjacentHTML("beforeend", `<div class="tmd-tag">${ts.map(t => t[0] + " " + esc(t[1])).join(" · ")}</div>`); if (ts.some(t => t[1] === "Group of Death")) g && g.classList.add("death"); });
+    ov.querySelector(".tmd-mid").innerHTML = `<div class="tmd-done"><b>The draw is complete</b><small>${Object.values(tags).flat().some(t => t[1] === "Group of Death") ? "💀 Group " + Object.keys(tags).find(L => tags[L].some(t => t[1] === "Group of Death")) + " is the Group of Death" : ""}</small><button class="btn" type="button" id="tmd-end">See the groups</button></div>`;
+    ov.querySelector("#tmd-end").onclick = () => { skip = true; close(); location.hash = "#/intl/groups"; };
+    if (skip) { skip = false; }
+  })();
+}
+function tmDrawCheck(key, T) {
+  if (!T || (T.pos || 0) > 0 || !T.t) return;
+  let seen = false; try { seen = !!localStorage.getItem("tmd-" + key + "-" + T.t); } catch (e) { seen = true; }
+  if (!seen && Date.now() / 1000 - T.t < 3 * 86400) setTimeout(() => tmDrawPlay(key, T), 300);
+}
 // talking points after the draw: the group of death, the easy ride, the derby...
 const TM_RIVALS = [["England", "Germany"], ["Argentina", "Brazil"], ["Spain", "Portugal"], ["Japan", "South Korea"], ["USA", "Mexico"], ["France", "Italy"], ["Netherlands", "Germany"],
   ["England", "Scotland"], ["China", "Japan"], ["England", "Argentina"], ["Germany", "Italy"], ["Brazil", "Uruguay"], ["Argentina", "Uruguay"], ["Spain", "Italy"], ["France", "England"], ["Morocco", "Algeria"], ["Egypt", "Algeria"], ["Iran", "Saudi Arabia"], ["Greece", "Türkiye"], ["Serbia", "Croatia"], ["Netherlands", "Belgium"], ["Wales", "England"], ["Australia", "New Zealand"], ["Canada", "USA"], ["Russia", "Ukraine"], ["Denmark", "Sweden"], ["Norway", "Sweden"]];
@@ -4285,6 +4337,7 @@ V.intl = (tab) => {
       <div class="tm-k"><span><b>${Object.keys(T.teams).length}</b><small>nations</small></span><span><b>${(T.results || []).length}</b><small>matches played</small></span><span><b>${(T.results || []).reduce((a, r) => a + r.ga + r.gb, 0)}</b><small>goals</small></span>
         ${T.champion ? `<span class="champ">${flagImg(T.champion)}<span><small>Champions</small><b>${esc(T.champion)}</b></span></span>` : `<span><b>${esc(next || "–")}</b><small>next up</small></span>`}</div></div></section>
     <nav class="tm-tabs">${[["overview", "Overview"], ["squads", `Squads${sqLeft.length ? ` <i class="tsq-badge">${sqLeft.length}</i>` : ""}`], ["groups", "Groups"], ["matches", "Matches"], ["bracket", "Bracket"], ["stats", "Stats"], ["tott", "Team of the Tournament"], ["history", "History"]].map(([k, l]) => `<a href="#/intl/${k}" class="${t_ === k ? "on" : ""}">${l}</a>`).join("")}<a href="#/nations">National teams</a></nav>
+    ${(T.pos || 0) === 0 ? `<button class="opt tmd-watch" type="button" data-tmdwatch="${key}">🎬 Watch the draw</button>` : ""}
     ${sqLeft.length && t_ !== "squads" ? `<a class="tsq-banner" href="#/intl/squads">⏳ Waiting for ${sqLeft.length} tournament squad${sqLeft.length === 1 ? "" : "s"}: ${sqLeft.slice(0, 6).map(esc).join(", ")}${sqLeft.length > 6 ? "…" : ""}. ${sqLeft.some(n => canNation(n)) ? "<b>Pick yours →</b>" : ""}</a>` : ""}
     ${tmStaff(key, T)}${body}`;
 };
@@ -4307,6 +4360,8 @@ function bindNtform() {
   const q = $("#nf-q"); if (q) q.oninput = () => { clearTimeout(q._t); q._t = setTimeout(() => { NFQ.q = q.value; keepY(route); const n = $("#nf-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 220); };
 }
 function bindIntl() {
+  { const m = tmOn(), ks = Object.keys(D.tourney || {}).filter(k => TM[k]), k = m ? m.key : ks[0], T = k && (D.tourney || {})[k];
+    if (T) { tmDrawCheck(k, T); const w = document.querySelector("[data-tmdwatch]"); if (w) w.onclick = () => tmDrawPlay(k, T); } }
   const st = t => { const e = $("#tm-st"); if (e) e.textContent = t; };
   const T_ = (D.tourney || {})[(tmOn() || {}).key || Object.keys(D.tourney || {}).filter(k => TM[k])[0]];
   document.querySelectorAll("[data-tsqp]").forEach(x => x.onchange = () => { const n = x.dataset.tsq, p = x.dataset.tsqp, cur = TSQ[n] || ((T_.squads || {})[n] || []).slice();
