@@ -2876,5 +2876,29 @@
     "Every OC with a regen got a boost or a drop for his country, based on that real player's international record (World Cup heroes up, players who never carried their club form to their country down). It only changes national team ratings. See who moved and why on International → National Form"
    ]
   ]
+ },
+ {
+  "v": "15.14.3",
+  "title": "Who plays at tournaments",
+  "items": [
+   [
+    "new",
+    "Staff can leave nations out of international tournaments, from the staff panel on the International page"
+   ],
+   [
+    "changed",
+    "Every SSA national team with a squad now qualifies for a tournament draw; real nations only fill the remaining places, are always rated below the SSA teams and get the worse of it against them, so tournaments are about the teams with OCs"
+   ]
+  ]
+ },
+ {
+  "v": "15.14.4",
+  "title": "Add national teams",
+  "items": [
+   [
+    "new",
+    "Staff can add a national team from the site (International → Add a national team): pick the country, the manager and the first call-ups"
+   ]
+  ]
  }
 ]
