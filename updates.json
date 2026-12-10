@@ -3128,5 +3128,15 @@
     "The bracket fills in every future round instead of one placeholder per round"
    ]
   ]
+ },
+ {
+  "v": "15.16.3",
+  "title": "New staff tournament panel",
+  "items": [
+   [
+    "change",
+    "Staff: the tournament controls are redesigned, with a status pill, a stage tracker, clearer mode / run / scrap sections, and searchable nation chips (with squad sizes) for who's left out"
+   ]
+  ]
  }
 ]
