@@ -3374,5 +3374,15 @@
     "Editing a player's details, attributes or OVR mode saves again"
    ]
   ]
+ },
+ {
+  "v": "15.19.4",
+  "title": "Bigger transfer budgets",
+  "items": [
+   [
+    "change",
+    "Every club's budget went up by 50%, with a new minimum of €200M in the Premier League, €160M in La Liga, Serie A and the Bundesliga, €150M in Ligue 1 and €120M in the Süper Lig"
+   ]
+  ]
  }
 ]
