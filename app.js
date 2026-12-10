@@ -4204,12 +4204,13 @@ function tmDrawPlay(key, T) {
     if (b.dataset.tmdsp === "skip") { skip = true; } else if (b.dataset.tmdsp) { sp = +b.dataset.tmdsp; ov.querySelectorAll("[data-tmdsp]").forEach(x => x.classList.toggle("on", x === b)); } });
   (async () => {
     await wait(900);
-    for (let pi = 0; pi < 4; pi++) {
+    const fillAll = () => Ls.forEach(L => (T.groups[L] || []).forEach((n, i) => { const sl = ov.querySelector(`[data-s="${L}${i}"]`); if (sl && !sl.classList.contains("in")) fill(L, i, n); }));
+    for (let pi = 0; pi < 4 && !skip; pi++) {
       const pot = pots[pi] || [], lbl = ov.querySelector(".tmd-potlbl"), balls = ov.querySelector(".tmd-balls"), rv = ov.querySelector(".tmd-reveal");
       lbl.textContent = `Pot ${pi + 1}`; lbl.classList.remove("pop"); void lbl.offsetWidth; lbl.classList.add("pop");
       balls.innerHTML = pot.map((_, j) => `<i style="--d:${j * 40}ms;--x:${(j % 6) * 16 - 40}px;--y:${Math.floor(j / 6) * 18}px"></i>`).join("");
       await wait(1100);
-      for (let j = 0; j < Ls.length; j++) {
+      for (let j = 0; j < Ls.length && !skip; j++) {
         if (!ov.isConnected) return;
         const L = Ls[j], n = T.groups[L][pi]; if (!n) continue;
         const ball = balls.children[balls.children.length - 1]; if (ball) { ball.classList.add("pick"); await wait(380); ball.remove(); }
@@ -4222,6 +4223,7 @@ function tmDrawPlay(key, T) {
       await wait(600);
     }
     if (!ov.isConnected) return;
+    fillAll(); ov.querySelector(".tmd-reveal") && (ov.querySelector(".tmd-reveal").innerHTML = ""); ov.querySelectorAll(".tmd-g.hot").forEach(g => g.classList.remove("hot"));
     const tags = tmGroupTags(T);
     Object.entries(tags).forEach(([L, ts]) => { const g = ov.querySelector(`[data-g="${L}"]`); if (g) g.insertAdjacentHTML("beforeend", `<div class="tmd-tag">${ts.map(t => t[0] + " " + esc(t[1])).join(" · ")}</div>`); if (ts.some(t => t[1] === "Group of Death")) g && g.classList.add("death"); });
     ov.querySelector(".tmd-mid").innerHTML = `<div class="tmd-done"><b>The draw is complete</b><small>${Object.values(tags).flat().some(t => t[1] === "Group of Death") ? "💀 Group " + Object.keys(tags).find(L => tags[L].some(t => t[1] === "Group of Death")) + " is the Group of Death" : ""}</small><button class="btn" type="button" id="tmd-end">See the groups</button></div>`;

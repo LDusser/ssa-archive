@@ -2944,5 +2944,19 @@
     "After the draw, groups get tagged (Group of Death, The Easy Ride, Wide Open, One-Horse Race, Clash of Giants, Derby, NPC Corner), with a Talking points section on the tournament overview until the first game"
    ]
   ]
+ },
+ {
+  "v": "15.14.9",
+  "title": "The draw, live",
+  "items": [
+   [
+    "new",
+    "Tournament draws now play out like the real ceremony: pot by pot, a ball comes out of the bowl, the nation is revealed and slides into its group, ending with the Group of Death and the other talking points. It plays for everyone once when a new draw lands, at normal or double speed or skipped, and you can watch it again from the tournament hub"
+   ],
+   [
+    "changed",
+    "The World Cup now has 64 nations in 16 groups: every SSA national team, plus NPC nations to make up the numbers. The top two of each group go through to the Round of 32"
+   ]
+  ]
  }
 ]

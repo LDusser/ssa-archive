@@ -4161,3 +4161,5 @@ html:root .tm-tabs a.on{background:var(--blue)!important;color:#fff!important}
 @media (max-width:1000px){.tmd-groups{grid-template-columns:repeat(3,minmax(0,1fr))}.tmd-mid{grid-template-columns:1fr}.tmd-bowl{display:none}}
 .tmd-groups{grid-template-columns:repeat(8,minmax(0,1fr))}.tmd-slot{font-size:12px}
 @media (max-width:1200px){.tmd-groups{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tmd-bg::after{background:radial-gradient(ellipse at 50% 30%,rgba(0,30,110,.82),rgba(0,8,40,.97) 70%)!important}
+.tmd-g{background:rgba(6,20,70,.72)}
