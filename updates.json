@@ -3298,5 +3298,15 @@
     "Team of the Season and Team of the Week benches are now a real bench: a keeper, two defenders, two midfielders and two forwards"
    ]
   ]
+ },
+ {
+  "v": "15.18.2",
+  "title": "Tournament ratings on national team pages",
+  "items": [
+   [
+    "new",
+    "Every national team page now ranks its OCs by how they played at the tournament: apps, goals, assists, clean sheets, a grade, an average rating and the rating change they get at the summer development"
+   ]
+  ]
  }
 ]

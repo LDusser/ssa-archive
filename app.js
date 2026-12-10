@@ -1893,7 +1893,7 @@ function ntTourneyRank(T, n) {        // how every called-up OC did at the tourn
     const contrib = g + a * 0.7 + (st ? cs * (line === "GK" ? 0.55 : line === "DEF" ? 0.3 : 0) : 0);
     const score = f ? f.score : contrib + reach * 0.5 + (W - L_) * 0.3 + contrib / Math.max(1, gp) * 1.5;
     // an average match rating: what he did per game (shrunk for players with only a game or two), how the team got on, how far they went
-    const per = contrib / Math.max(1, gp) * (gp / (gp + 1.5)), wr = R.length ? W / R.length : 0;
+    const per = contrib / Math.max(1, gp) * (gp / (gp + 3)), wr = R.length ? W / R.length : 0;
     const rt = gp ? Math.max(5.6, Math.min(9.3, 6.25 + per * 1.7 + wr * 0.7 + reach * 0.05 + (p.ovr - 80) * 0.01)) : null;
     return {p, g, a, gp, st, score, rt, d: f ? f.d : null}; }).sort((x, y) => (y.gp ? 1 : 0) - (x.gp ? 1 : 0) || (y.rt || 0) - (x.rt || 0) || y.p.ovr - x.p.ovr);
   if (!rows.length) return "";
