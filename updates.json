@@ -3198,5 +3198,33 @@
     "New World Cup tab grading every team's road from A+ (hardest) down: opponent strength against the whole field, knockout rounds survived, group strength, upsets, close games, extra time and shootouts, plus each team's toughest opponent and how they did against expectations"
    ]
   ]
+ },
+ {
+  "v": "15.17.4",
+  "title": "World Cup player form",
+  "items": [
+   [
+    "new",
+    "Every OC who played at the World Cup gets a grade from goals, assists, clean sheets, how far his country went and their results. His value moves straight away and his rating goes up or down at the next summer development (young players gain more, veterans drop harder)"
+   ],
+   [
+    "new",
+    "New Player form tab in the World Cup hub showing every OC's grade, rating change and value change"
+   ],
+   [
+    "change",
+    "Toughest roads only grades SSA nations"
+   ]
+  ]
+ },
+ {
+  "v": "15.17.5",
+  "title": "The trophy",
+  "items": [
+   [
+    "new",
+    "The champions get a gold banner with the World Cup trophy, their final, their road to the title and the award winners; the trophy also sits on top of the bracket"
+   ]
+  ]
  }
 ]
