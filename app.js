@@ -3978,8 +3978,8 @@ const TRN_FOCUS = [["plan", "📋 Individual plans (by position)"], ["shooting",
 const TRN_INT = [["light", "🟢 Light (slower gains, no injury risk)"], ["normal", "🟡 Normal"], ["intense", "🔴 Intense (faster gains, more knocks)"]];
 function trainHtml() {
   const u = me(); if (!u) return "";
-  const staff = isStaff(u), myMgrs = new Set(managersAll().filter(m => String(m.owner || "") === String(u.id)).map(m => norm(m.shown || m.name)));
-  const clubs = D.clubs.filter(c => String(c.m) === String(u.id) || (c.mgr && myMgrs.has(norm(String(c.mgr).replace(/\s*\(.*?\)\s*$/, ""))))).sort((a, b) => a.name.localeCompare(b.name));
+  const staff = isStaff(u), mm = managersAll().filter(m => String(m.owner || "") === String(u.id)), myMgrs = new Set(mm.map(m => norm(m.name))), myClubs = new Set(mm.map(m => norm(m.club || "")).filter(Boolean));
+  const clubs = D.clubs.filter(c => String(c.m) === String(u.id) || myClubs.has(norm(c.name)) || (c.manager && myMgrs.has(norm(String(c.manager).replace(/\s*\(.*?\)\s*$/, ""))))).sort((a, b) => a.name.localeCompare(b.name));
   if (!clubs.length) return "";
   if (!clubs.some(c => c.name === TRN.club)) TRN.club = (clubs.find(c => String(c.m) === String(u.id)) || clubs[0]).name;
   const now = Date.now() / 1000, sq = D.players.filter(p => p.club === TRN.club && !p.retired).sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
