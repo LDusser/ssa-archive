@@ -1856,27 +1856,55 @@ V.trophies = (tab) => {
   <div><h2 class="sec">Most decorated clubs</h2><div class="card"><table class="tbl"><tbody>${most.map(([c, n], i) => `<tr><td class="pos">${i + 1}</td><td>${crest(c)}${cLink(c)}</td><td class="n pts">${n}</td></tr>`).join("")}</tbody></table></div></div></div>`;
 };
 
+let NTQ = "";
+const flagUrl = n => { const v = NATS[natKey(n)]; return v && v[0] ? `https://flagcdn.com/${v[0]}.svg` : ""; };
+const NT_LINES = [["Goalkeepers", ["GK"]], ["Defenders", ["CB", "LB", "RB", "LWB", "RWB"]], ["Midfielders", ["CDM", "CM", "CAM", "LM", "RM"]], ["Forwards", ["LW", "RW", "ST", "CF", "LF", "RF"]]];
 V.nations = (n) => {
-  const names = Object.keys(D.nations || {}).filter(k => D.nations[k].squad.length).sort((a, b) => D.nations[b].squad.length - D.nations[a].squad.length);
+  const names = Object.keys(D.nations || {}).filter(k => D.nations[k].squad.length);
+  const rate = k => { const L = (INTL_NT && INTL_NT.built === D.built ? INTL_NT.list : null); const x = L && L.find(y => y.k === k); return x ? x.r : null; };
+  if (!INTL_NT || INTL_NT.built !== D.built) V.intl && (() => { try { INTL_NT = {built: D.built, list: names.map(k => { const named = ntSquad(k), [xi] = named.length ? currentXi({name: k, lineup: D.nations[k].lineup}, named) : [[]];
+    return {k, r: xi.length ? xiScore(xi) : 0, n: D.nations[k].squad.length, mgr: D.nations[k].manager}; }).filter(x => x.r).sort((a, b) => b.r - a.r)}; } catch (e) {} })();
+  names.sort((a, b) => (rate(b) || 0) - (rate(a) || 0) || D.nations[b].squad.length - D.nations[a].squad.length);
   const cur = n ? decodeURIComponent(n) : names[0], nt = D.nations[cur];
   if (!nt) return `<h1 class="page">National teams</h1><div class="empty">No national team called ${esc(cur || "")}.</div>`;
   const sq = (nt.squad || []).map(s_ => ({...s_, p: ntView(findP(s_.name))})).sort((a, b) => (b.p?.ovr || 0) - (a.p?.ovr || 0));
   const named = ntSquad(cur), elig = ntEligible(cur);
   const [xi, f] = named.length ? currentXi({name: cur, lineup: nt.lineup}, named) : [[], ""];
-  const shape = xi.map(x => x[0]), ps = xi.map(x => x[1] ? x[1][0] : null);
-  const t = nt.tactics || {};
-  return `<h1 class="page">National teams</h1><p class="sub">${names.length} nations with players called up.</p>
-  <div class="chips ntchips">${names.map(k => `<a class="${k === cur ? "on" : ""}" href="#/nations/${encodeURIComponent(k)}">${flagImg(k)} ${esc(k)} <span class="mute">${D.nations[k].squad.length}</span></a>`).join("")}</div>
-  <div class="nt-head">${flagImg(cur).replace('class="flag"', 'class="flag nt-big"')}<div><h2>${esc(cur)}</h2><p class="mute">Manager: <b>${esc(nt.manager || "vacant")}</b> · ${sq.length} called up · ${elig.length} more eligible${named.length ? ` · team rating <b>${luRating(shape, ps).toFixed(1)}</b>` : ""}</p>
-    ${Object.keys(t).length ? `<div class="tacsum" style="margin:6px 0 0">${["mentality", "press", "tempo", "width", "style"].filter(k => t[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === t[k])?.[1] || t[k])}</span>`).join("")}</div>` : ""}</div>
-    <span style="margin-left:auto">${canNation(cur) ? `<a class="btn" href="#/edit/nation/${encodeURIComponent(cur)}">Manage team</a>` : ""}${claimBtn("club", "nation:" + cur, cur, nt.m)}</span></div>
-  <div class="grid g2">
-   ${named.length ? `<div class="card"><h3><span>${nt.lineup ? "Lineup" : "Best XI"}</span><span class="mono">${esc(f || "")}</span></h3>${pitchView(shape, ps, false)}${nt.lineup ? "" : `<p class="hint">No lineup saved yet, so this is the strongest XI from the squad.</p>`}</div>` : ""}
-   ${kitShowcase(cur)}
-   <div class="card"><h3>Squad</h3><div class="scroll"><table class="tbl"><thead><tr><th>OVR</th><th>Player</th><th>Pos</th><th>Club</th></tr></thead><tbody>${sq.map(s_ => `<tr><td>${ovr(s_.p?.ovr)}${s_.p && s_.p.isNt && s_.p.clubOvr !== s_.p.ovr ? `<small class="nt-co" title="His club rating">club ${s_.p.clubOvr}</small>` : ""}</td><td>${pLink(s_.name)}${s_.c ? ' <span class="tag red">C</span>' : ""}</td><td class="mono">${esc((s_.p && s_.p.isNt && (s_.p.nt || {}).pos) || s_.pos || s_.p?.pos || "")}</td><td>${cLink(s_.p?.club || "")}</td></tr>`).join("")}</tbody></table></div>
-   ${elig.length ? `<h4 style="margin-top:18px">Eligible, not called up</h4><p class="hint">${elig.slice(0, 12).map(p => `${pLink(p.name)} ${p.ovr}`).join(" · ")}${elig.length > 12 ? ` and ${elig.length - 12} more` : ""}</p>` : ""}</div>
-  </div>`;
+  const shape = xi.map(x => x[0]), ps = xi.map(x => x[1] ? x[1][0] : null), tr = named.length ? luRating(shape, ps) : null;
+  const t = nt.tactics || {}, rank = names.indexOf(cur) + 1, best = sq.find(x => x.p);
+  const TN = Object.values(D.tourney || {}).find(T => T.teams && T.teams[cur]), grp = TN ? Object.entries(TN.groups || {}).find(([, ts]) => ts.includes(cur)) : null;
+  const tnRes = TN ? (TN.results || []).filter(r => r.a === cur || r.b === cur) : [];
+  const q = norm(NTQ), rail = names.filter(k => !q || norm(k).includes(q));
+  const posOf = s_ => ((s_.p && s_.p.isNt && (s_.p.nt || {}).pos) || s_.pos || s_.p?.pos || "").split(/[\/,]/)[0].trim().toUpperCase();
+  const pcard = s_ => { const p = s_.p; return `<a class="ntp${p ? "" : " ghost"}" href="${p ? `#/player/${encodeURIComponent(p.id)}` : "#"}"><span class="ntp-face" style="${p && p.img ? `background-image:url('${esc(p.img)}')` : ""}"></span>
+      <span class="ntp-t"><b>${esc(s_.name)}${s_.c ? ' <i class="ntp-c" title="Captain">C</i>' : ""}</b><small>${esc(posOf(s_))}${p && p.club ? " · " + esc(p.club) : ""}</small></span>
+      <span class="ntp-o">${p ? p.ovr : "–"}${p && p.isNt && p.clubOvr !== p.ovr ? `<small title="His club rating">club ${p.clubOvr}</small>` : ""}</span></a>`; };
+  const groups = NT_LINES.map(([lbl, P]) => [lbl, sq.filter(s_ => P.includes(posOf(s_)))]);
+  const other = sq.filter(s_ => !NT_LINES.some(([, P]) => P.includes(posOf(s_))));
+  if (other.length) groups.push(["Other", other]);
+  const fu = flagUrl(cur);
+  return `<header class="pl-hero"><div><h1 class="page">National teams</h1><p class="sub">${names.length} nations with OCs called up, ranked by the strength of their best XI.</p></div>
+      <div class="pl-stats"><span><b>${names.length}</b><small>nations</small></span><span><b>${names.reduce((a, k) => a + D.nations[k].squad.length, 0)}</b><small>called up</small></span></div></header>
+    <div class="nt-wrap"><aside class="nt-rail"><input id="nt-q" type="search" placeholder="Find a nation" value="${esc(NTQ)}">
+      <ol>${rail.map(k => { const r = rate(k); return `<li><a class="${k === cur ? "on" : ""}" href="#/nations/${encodeURIComponent(k)}"><span class="nt-rk">${names.indexOf(k) + 1}</span>${flagImg(k)}<b>${esc(k)}</b><small>${D.nations[k].squad.length}</small>${r ? `<em>${r.toFixed(1)}</em>` : ""}</a></li>`; }).join("") || `<li class="hint">No nation matches.</li>`}</ol></aside>
+    <section class="nt-main">
+      <div class="nt-hero"${fu ? ` style="--flag:url('${fu}')"` : ""}><div class="nt-hero-bg"></div>
+        <div class="nt-hero-in">${fu ? `<img class="nt-flag" src="${fu}" alt="">` : `<span class="nt-flag none"></span>`}
+          <div class="nt-id"><small>#${rank} of ${names.length}${TN ? ` · ${esc(TN.name)}${TN.edition ? " " + esc(TN.edition) : ""}${grp ? ", Group " + grp[0] : ""}${TN.champion === cur ? " · 🏆 Champions" : ""}` : ""}</small><h2>${esc(cur)}</h2>
+            <p>Manager: <b>${esc(nt.manager || "vacant")}</b></p></div>
+          <div class="nt-acts">${canNation(cur) ? `<a class="btn" href="#/edit/nation/${encodeURIComponent(cur)}">Manage team</a>` : ""}${claimBtn("club", "nation:" + cur, cur, nt.m)}</div></div>
+        <div class="nt-tiles"><span><b>${tr != null ? tr.toFixed(1) : "–"}</b><small>team rating</small></span><span><b>${sq.length}</b><small>called up</small></span><span><b>${elig.length}</b><small>more eligible</small></span>${best ? `<span><b>${best.p.ovr}</b><small>${esc(best.name)}</small></span>` : ""}</div>
+        ${Object.keys(t).length ? `<div class="nt-tac">${["mentality", "press", "tempo", "width", "style"].filter(k => t[k]).map(k => `<span>${TAC[k][0]}: <b>${esc(TAC[k][2].find(o => o[0] === t[k])?.[1] || t[k])}</b></span>`).join("")}</div>` : ""}</div>
+      ${tnRes.length ? `<div class="card nt-tn"><h3>${esc(TN.name)}${TN.edition ? " " + esc(TN.edition) : ""}</h3><ul>${tnRes.map(r => { const me_ = r.a === cur, gf = me_ ? r.ga : r.gb, ga = me_ ? r.gb : r.ga, opp = me_ ? r.b : r.a, w = r.w ? r.w === cur : gf > ga, d_ = !r.w && gf === ga;
+          return `<li class="${w ? "w" : d_ ? "d" : "l"}"><small>${esc(r.stage)}</small><span>${flagImg(opp)} ${esc(opp)}</span><b>${gf}–${ga}</b>${r.note ? `<em>${esc(r.note)}</em>` : ""}</li>`; }).join("")}</ul></div>` : ""}
+      <div class="nt-grid">
+        ${named.length ? `<div class="card nt-xi"><h3><span>${nt.lineup ? "Lineup" : "Best XI"}</span><span class="mono">${esc(f || "")}</span></h3>${pitchView(shape, ps, false)}${nt.lineup ? "" : `<p class="hint">No lineup saved yet, so this is the strongest XI from the squad.</p>`}</div>` : ""}
+        <div class="card nt-sq"><h3>Squad</h3>${groups.filter(([, L]) => L.length).map(([lbl, L]) => `<h4>${lbl} <span>${L.length}</span></h4><div class="ntp-list">${L.map(pcard).join("")}</div>`).join("")}
+          ${elig.length ? `<h4>Eligible, not called up <span>${elig.length}</span></h4><p class="nt-elig">${elig.slice(0, 16).map(p => `<a href="#/player/${encodeURIComponent(p.id)}">${esc(p.name)} <i>${p.ovr}</i></a>`).join("")}${elig.length > 16 ? `<span class="hint">and ${elig.length - 16} more</span>` : ""}</p>` : ""}</div>
+        ${kitShowcase(cur)}
+      </div></section></div>`;
 };
+function bindNations() { const q = $("#nt-q"); if (q) q.oninput = () => { clearTimeout(q._t); q._t = setTimeout(() => { NTQ = q.value; keepY(route); const n = $("#nt-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 200); }; }
 
 V.history = (ch) => {
   const C = D.chapters || [];
@@ -5881,6 +5909,7 @@ function route() {
   if (page === "ut") bindUt();
   if (page === "sim") bindSim();
   if (page === "dev") bindDev();
+  if (page === "nations") bindNations();
   if (page === "cups") bindCupsPage();
   if (page === "users") { const q = $("#userq"); if (q) { q.oninput = () => { USERQ = q.value; const y = scrollY; route(); const n = $("#userq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); scrollTo(0, y); }; } }
   if (page === "admin") { document.querySelectorAll("[data-admcat]").forEach(b => b.onclick = () => { ADM.cat = b.dataset.admcat; route(); }); document.querySelectorAll("[data-admwho]").forEach(b => b.onclick = () => { ADM.who = b.dataset.admwho; route(); });
