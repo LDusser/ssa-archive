@@ -4362,7 +4362,7 @@ function tmOdds(T) {
   TM_ODDS = {key, odds, status, left: left.length, base};
   return TM_ODDS;
 }
-const tmPct = p => p >= 0.995 ? ">99%" : p <= 0.005 ? (p > 0 ? "<1%" : "0%") : Math.round(p * 100) + "%";
+const tmPct = p => p >= 1 ? "100%" : p >= 0.995 ? ">99%" : p <= 0.005 ? (p > 0 ? "<1%" : "0%") : Math.round(p * 100) + "%";
 const TM_ST = {won: ["🥇", "Won the group", "st-won"], q: ["✅", "Through to the Round of 32", "st-q"], out: ["❌", "Out", "st-out"]};
 function tmRace(T) {
   const O = tmOdds(T), tabs = {}; Object.entries(O.base).forEach(([L, G]) => tabs[L] = tmSort(T, Object.values(G)));
