@@ -311,9 +311,16 @@ function transferBox(p) {
    <div class="card"><h3>Would he fit?</h3><select id="fitclub" class="selbig"><option value="">Pick a club…</option>${opts.map(c => `<option value="${esc(c.id)}" ${def && def.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select><div id="fitout" style="margin-top:12px"></div><p><a class="btn" href="#/fit/${encodeURIComponent(p.id)}/best">Best fit</a> <a class="btn" id="fitfull" href="#/fit/${encodeURIComponent(p.id)}${def ? "/" + encodeURIComponent(def.id) : ""}">Full fit report</a></p></div>
    ${D.api && u && mine.length ? `<div class="card"><h3>Make an offer</h3>${p.loan ? `<p class="hint">He's on loan, so offers for him go through Discord.</p>` :
      `<form id="offer" class="edit" style="gap:12px">${!D.window_open && !isStaff(u) ? `<p class="hint">The transfer window is closed right now.</p>` : ""}
+      <div class="seg of-kind" role="radiogroup" aria-label="Offer type"><label><input type="radio" name="kind" value="buy" checked> Transfer</label><label><input type="radio" name="kind" value="loan"> Loan</label></div>
       <label class="fld">Your club<select name="club">${mine.map(c => `<option value="${esc(c.name)}">${esc(c.name)} · ${money(c.budget)} to spend</option>`).join("")}</select></label>
-      <label class="fld">Fee in €<input name="fee" type="number" min="0" step="500000" value="${p.price || p.value || 0}"><small>${p.price ? `Asking price ${money(p.price)}. ` : ""}Value ${money(p.value)}. Way below value gets marked as a lowball.</small></label>
-      <label class="fld">Weekly wage in € (optional)<input name="wage" type="number" min="0" step="1000" value=""></label>
+      <div class="of-loan" hidden>${(() => { const ss = D.season || (Object.keys(D.stats || {}).slice(-1)[0]) || "30/31", y = +ss.slice(0, 2); const seasons = [0, 1, 2].map(i => `${String((y + i) % 100).padStart(2, "0")}/${String((y + i + 1) % 100).padStart(2, "0")}`);
+        return `<label class="fld">Loan until the end of<select name="until">${seasons.map((x, i) => `<option value="${x}">${x}${i === 0 ? " (this season)" : ""}</option>`).join("")}</select></label>
+        <label class="fld">Loan fee in €<input name="lfee" type="number" min="0" step="500000" value="0"></label>
+        <label class="fld">Option to buy in € (optional)<input name="buy" type="number" min="0" step="1000000" value=""><small>What you can pay to make it permanent when the loan ends.</small></label>
+        <label class="pl-ret"><input type="checkbox" name="mandatory"> Make it an obligation (paid automatically when the loan ends)</label>
+        <label class="fld">Note (optional)<input name="note" maxlength="120" placeholder="e.g. needs minutes, wage split 50/50"></label>`; })()}</div>
+      <div class="of-buy"><label class="fld">Fee in €<input name="fee" type="number" min="0" step="500000" value="${p.price || p.value || 0}"><small>${p.price ? `Asking price ${money(p.price)}. ` : ""}Value ${money(p.value)}. Way below value gets marked as a lowball.</small></label>
+      <label class="fld">Weekly wage in € (optional)<input name="wage" type="number" min="0" step="1000" value=""></label></div>
       <p class="hint" style="margin:0">Everyone involved has to agree in #transfer-window, and SSA staff can veto any deal.</p>
       <div class="actions" style="position:static"><button class="btn" type="submit">Send offer</button><span class="status" role="status"></span></div>
       <p class="hint">It's posted in #transfer-window with the usual buttons. His club and his owner accept or turn it down there.</p></form>`}</div>` : ""}
@@ -6818,12 +6825,14 @@ function route() {
     const draw = () => { const c = D.clubs.find(x => x.id === $("#fitclub").value); $("#fitout").innerHTML = c ? fitHtml(p, c) : '<p class="hint">Pick a club to see where he\'d play and who he\'d replace.</p>'; $("#fitfull").href = `#/fit/${encodeURIComponent(p.id)}${c ? "/" + encodeURIComponent(c.id) : ""}`; };
     $("#fitclub").onchange = draw; draw();
     const of = $("#offer");
+    if (of) of.querySelectorAll('input[name="kind"]').forEach(r => r.onchange = () => { const ln = of.querySelector('input[name="kind"]:checked').value === "loan"; of.querySelector(".of-loan").hidden = !ln; of.querySelector(".of-buy").hidden = ln; of.querySelector('button[type="submit"]').textContent = ln ? "Send loan offer" : "Send offer"; });
     if (of) of.onsubmit = async e => {
       e.preventDefault();
-      const st = of.querySelector(".status"), btn = of.querySelector("button"), fd = new FormData(of);
+      const st = of.querySelector(".status"), btn = of.querySelector("button[type=submit]"), fd = new FormData(of), ln = fd.get("kind") === "loan";
       btn.disabled = true; st.textContent = "Sending…";
       try {
-        await api("/edit", {method: "POST", body: JSON.stringify({kind: "player", id: p.id, label: `Offer for ${p.name}`, changes: {_offer: {club: fd.get("club"), fee: +fd.get("fee") || 0, wage: +fd.get("wage") || 0}}})});
+        const o = ln ? {club: fd.get("club"), loan: true, until: fd.get("until"), fee: +fd.get("lfee") || 0, buy: +fd.get("buy") || 0, mandatory: !!fd.get("mandatory"), note: fd.get("note") || ""} : {club: fd.get("club"), fee: +fd.get("fee") || 0, wage: +fd.get("wage") || 0};
+        await api("/edit", {method: "POST", body: JSON.stringify({kind: "player", id: p.id, label: `${ln ? "Loan offer" : "Offer"} for ${p.name}`, changes: {_offer: o}})});
         st.innerHTML = "Sent. Within a minute or two Kairo posts it in #transfer-window for everyone involved to accept. Track it in <a href='#/settings'>Settings</a>.";
       } catch (err) { st.textContent = err.message; btn.disabled = false; }
     };

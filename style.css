@@ -4577,3 +4577,6 @@ html:root .tm-tabs a.tm-tab-out{margin-left:auto}
 
 .pp-loan{margin:0 0 8px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13.5px;padding:6px 12px;border-radius:10px;background:color-mix(in srgb,#e8b400 14%,transparent);width:fit-content}.pp-loan a{color:inherit}.pp-loan img{width:18px;height:18px}
 .ln-card{margin-bottom:16px}.ln-tbl td{white-space:nowrap}.ln-tbl img{width:18px;height:18px;vertical-align:-4px}
+
+.of-kind{display:inline-flex}.of-kind label{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;cursor:pointer;font-weight:700}.of-kind label:has(input:checked){background:var(--blue,#2f6fe4);color:#fff}.of-kind input{position:absolute;opacity:0}
+.of-loan,.of-buy{display:flex;flex-direction:column;gap:12px}.of-loan[hidden],.of-buy[hidden]{display:none}

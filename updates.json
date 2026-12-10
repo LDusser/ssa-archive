@@ -3350,5 +3350,15 @@
     "Transfers has an Out on loan overview, and the parent club's manager (or staff) can recall a player from there or from his page"
    ]
   ]
+ },
+ {
+  "v": "15.19.2",
+  "title": "Loan offers on the website",
+  "items": [
+   [
+    "new",
+    "The offer box on a player's page can now send a loan offer: pick until which season, a loan fee, an optional buy option (or obligation) and a note. It goes to #transfer-window like any deal, for his club, the player and your club to accept"
+   ]
+  ]
  }
 ]
