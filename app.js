@@ -928,53 +928,86 @@ function clubExtra(c, squad) {
   const inj = squad.filter(p => p.hp && p.hp.s !== "fit"), fx = [];
   for (const [k, cp] of Object.entries((D.cups || {}).comps || {})) for (const f of cp.fixtures || []) if (!f.score && (norm(f.home) === norm(c.name) || norm(f.away) === norm(c.name))) fx.push({cup: cp.name, k, ...f});
   const chip = x => `<a class="form-chip res-${x.res}" href="${x.m.id && (x.m.plays || []).length ? `#/sim/${esc(x.m.id)}` : "#/results"}" title="${esc(`${x.home ? "" : "@ "}${x.them} ${x.gf}–${x.ga} · ${x.comp}${x.stage ? " " + x.stage : ""}`)}">${x.res}</a>`;
-  return `<div class="pf-tiles">${pos ? tile("League", `${pos}${["st", "nd", "rd"][pos - 1] || "th"}`, `${row.PTS} pts · ${row.W}-${row.D}-${row.L} · GD ${row.GD > 0 ? "+" : ""}${row.GD}`) : tile("League", esc(c.league || "–"))}
+  const upcoming = fx.length ? `<div class="card"><h3>Coming up</h3>${fx.slice(0, 8).map(f => `<p><a href="#/cups/${esc(f.k)}">${esc(f.cup)}</a> · ${esc(f.stage.replace("League Phase MD", "Matchday "))}<br>${norm(f.home) === norm(c.name) ? "vs" : "@"} ${cLink(norm(f.home) === norm(c.name) ? f.away : f.home)}</p>`).join("")}</div>` : "";
+  const injCard = inj.length ? `<div class="card"><h3>Unavailable or doubtful</h3>${inj.map(p => `<p>${pLink(p.name)} ${hpTag(p)}</p>`).join("")}</div>` : "";
+  return {tiles: `<div class="pf-tiles">${pos ? tile("League", `${pos}${["st", "nd", "rd"][pos - 1] || "th"}`, `${row.PTS} pts · ${row.W}-${row.D}-${row.L} · GD ${row.GD > 0 ? "+" : ""}${row.GD}`) : tile("League", esc(c.league || "–"))}
     ${tile("Form (last 5)", last.length ? `${pts} pts` : "–", last.length ? last.slice(0, 5).map(x => x.res).join(" ") : "no games yet")}
     ${tile("All games on record", T.P, T.P ? `${T.W}-${T.D}-${T.L} · ${T.GF} scored, ${T.GA} conceded` : "")}${tile("Clean sheets", T.CS, T.P ? `${Math.round(T.CS / T.P * 100)}% of games` : "")}
     ${tile("Squad", `${squad.length} players`, `avg rating ${squad.length ? Math.round(squad.reduce((t, p) => t + (p.ovr || 0), 0) / squad.length) : "–"} · avg age ${avgAge ? avgAge.toFixed(1) : "–"}`)}${tile("Squad value", money(val), c.budget ? `${money(c.budget)} to spend` : "")}
-    ${tile("Fitness", inj.length ? `${inj.length} unavailable` : "All fit", inj.slice(0, 3).map(p => p.name.split(" ").slice(-1)[0]).join(", "))}</div>
-  <div class="card" style="margin-top:16px"><h3>Form <small class="mute">newest first · RP'd and simmed games</small></h3>
+    ${tile("Fitness", inj.length ? `${inj.length} unavailable` : "All fit", inj.slice(0, 3).map(p => p.name.split(" ").slice(-1)[0]).join(", "))}</div>`,
+    form: `  <div class="card"><h3>Form <small class="mute">newest first · RP'd and simmed games</small></h3>
     ${last.length ? `<div class="form-row">${last.map(chip).join("")}</div>
     <div class="scroll"><table class="tbl pf-log"><tbody>${ms.slice(0, CLUBLOG).map(x => `<tr><td class="mute">${x.t ? new Date(x.t * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short"}) : ""}</td><td>${esc(x.comp)}${x.stage ? ` <small class="mute">${esc(x.stage)}</small>` : ""}</td><td>${x.home ? "vs" : "@"} ${cLink(x.them)}</td>
       <td class="n"><span class="res res-${x.res}">${x.res}</span> ${x.gf}–${x.ga}</td><td class="mute">${x.m.motm && !/^NPC/.test(x.m.motm) ? `⭐ ${esc(x.m.motm)}` : ""}</td><td class="mute">${x.site ? "sim" : "RP"}</td><td>${x.m.id && (x.m.plays || []).length ? `<a href="#/sim/${esc(x.m.id)}">▶</a>` : ""}</td></tr>`).join("")}</tbody></table></div>
-    ${ms.length > CLUBLOG ? `<p><button class="opt" id="cl-more">Show all ${ms.length}</button></p>` : ""}` : `<p class="hint">No finished matches on record yet.</p>`}</div>
-  <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Home and away</h3><table class="tbl"><thead><tr><th></th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GF</th><th class="n">GA</th><th class="n">CS</th></tr></thead><tbody>
+    ${ms.length > CLUBLOG ? `<p><button class="opt" id="cl-more">Show all ${ms.length}</button></p>` : ""}` : `<p class="hint">No finished matches on record yet.</p>`}</div>`,
+    splits: `  <div class="card"><h3>Home and away</h3><table class="tbl"><thead><tr><th></th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">GF</th><th class="n">GA</th><th class="n">CS</th></tr></thead><tbody>
       ${[["Home", H], ["Away", A], ["Total", T]].map(([l, x]) => `<tr><td><b>${l}</b></td><td class="n">${x.P}</td><td class="n">${x.W}</td><td class="n">${x.D}</td><td class="n">${x.L}</td><td class="n">${x.GF}</td><td class="n">${x.GA}</td><td class="n">${x.CS}</td></tr>`).join("")}</tbody></table>
       <h3 style="margin-top:16px">By competition</h3><table class="tbl"><thead><tr><th>Competition</th><th class="n">P</th><th class="n">W-D-L</th><th class="n">GF</th><th class="n">GA</th></tr></thead><tbody>
       ${row ? `<tr><td>${esc(c.league)} <small class="mute">table</small></td><td class="n">${row.P}</td><td class="n">${row.W}-${row.D}-${row.L}</td><td class="n">${row.GF}</td><td class="n">${row.GA}</td></tr>` : ""}
-      ${Object.entries(byComp).sort((a, b) => b[1].P - a[1].P).map(([k, x]) => `<tr><td>${esc(k)}</td><td class="n">${x.P}</td><td class="n">${x.W}-${x.D}-${x.L}</td><td class="n">${x.GF}</td><td class="n">${x.GA}</td></tr>`).join("")}</tbody></table></div>
-    <div class="card"><h3>Leaders</h3><div class="cl-leaders">
+      ${Object.entries(byComp).sort((a, b) => b[1].P - a[1].P).map(([k, x]) => `<tr><td>${esc(k)}</td><td class="n">${x.P}</td><td class="n">${x.W}-${x.D}-${x.L}</td><td class="n">${x.GF}</td><td class="n">${x.GA}</td></tr>`).join("")}</tbody></table></div>`,
+    leaders: `    <div class="card"><h3>Leaders</h3><div class="cl-leaders">
       ${lead(`League goals <small class="mute">${esc(season || "")}</small>`, srows.filter(r => r.goals).sort((a, b) => b.goals - a.goals).slice(0, 5), x => x.goals)}
       ${lead("League assists", srows.filter(r => r.assists).sort((a, b) => b.assists - a.assists).slice(0, 5), x => x.assists)}
       ${lead("Goals in simmed games", SL.filter(x => x.g).sort((a, b) => b.g - a.g).slice(0, 5), x => x.g)}
       ${lead("Best average rating <small class=mute>simmed, 2+ games</small>", SL.filter(x => x.apps >= 2).sort((a, b) => b.rs / b.apps - a.rs / a.apps).slice(0, 5), x => (x.rs / x.apps).toFixed(2))}
-      ${lead("Player of the match", SL.filter(x => x.motm).sort((a, b) => b.motm - a.motm).slice(0, 5), x => x.motm)}</div></div></div>
-  ${fx.length || inj.length ? `<div class="grid g2" style="margin-top:16px">${fx.length ? `<div class="card"><h3>Coming up</h3>${fx.slice(0, 8).map(f => `<p><a href="#/cups/${esc(f.k)}">${esc(f.cup)}</a> · ${esc(f.stage.replace("League Phase MD", "Matchday "))}<br>${norm(f.home) === norm(c.name) ? "vs" : "@"} ${cLink(norm(f.home) === norm(c.name) ? f.away : f.home)}</p>`).join("")}</div>` : "<div></div>"}
-    ${inj.length ? `<div class="card"><h3>Unavailable or doubtful</h3>${inj.map(p => `<p>${pLink(p.name)} ${hpTag(p)}</p>`).join("")}</div>` : ""}</div>` : ""}`;
+      ${lead("Player of the match", SL.filter(x => x.motm).sort((a, b) => b.motm - a.motm).slice(0, 5), x => x.motm)}</div></div>`,
+    upcoming, injCard, chip, last, ms, pos, row, pts, val, avgAge, T, fx, inj};
 }
 let CLUBLOG = 10;
 document.addEventListener("click", e => { if (e.target && e.target.id === "cl-more") { CLUBLOG = 999; route(); } });
+let CTAB = "overview", CTAB_ID = "";
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ctab]"); if (b) { e.preventDefault(); CTAB = b.dataset.ctab; keepY(route); } });
 V.club = (id) => {
   const c = D.clubs.find(x => x.id === decodeURIComponent(id));
   if (!c) return `<div class="empty">Club not found.</div>`;
+  if (CTAB_ID !== c.id) { CTAB_ID = c.id; CTAB = "overview"; }
   const squad = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired)
     .sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.ovr - a.ovr);
   const avg = squad.length ? Math.round(squad.reduce((s, p) => s + (p.ovr || 0), 0) / squad.length) : 0;
   const tro = D.cabinet.filter(e => norm(e.club) === norm(c.name));
   const tin = D.transfers.filter(t => norm(t.to) === norm(c.name)), tout = D.transfers.filter(t => norm(t.from) === norm(c.name));
-  const row = D.tables[c.league]?.findIndex(r => norm(r.team) === norm(c.name));
-  return `<h1 class="page">${crest(c.name)}${esc(c.name)}</h1><a class="btn ghostbtn" href="#/changes/club/${encodeURIComponent(c.id)}">📈 What changed</a> ${canClub(c) ? `<a class="btn" href="#/manage/${encodeURIComponent(c.id)}">🧠 Manager view</a> <a class="btn ghostbtn" href="#/edit/club/${encodeURIComponent(c.id)}">Edit club</a>` : ""}${claimBtn("club", c.id, c.name, c.m)}
-  ${c.about ? `<p class="about">${md(c.about)}</p>` : ""}
-  ${kitShowcase(c.name)}
-  ${Object.keys(c.tactics || {}).length ? `<div class="tacsum">${["mentality", "press", "tempo", "width", "style"].filter(k => c.tactics[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === c.tactics[k])?.[1] || c.tactics[k])}</span>`).join("")}${["captain", "penalties", "free_kicks", "corners"].filter(k => c.tactics[k]).map(k => `<span class="tag">${{captain: "Captain", penalties: "Penalties", free_kicks: "Free kicks", corners: "Corners"}[k]}: ${esc(c.tactics[k])}</span>`).join("")}</div>` : ""}
-  <p class="sub">${row >= 0 ? `<b>${row + 1}${["st", "nd", "rd"][row] || "th"}</b> in the ${esc(c.league)}. ` : c.league ? esc(c.league) + ". " : ""}${c.manager ? `Managed by <b>${esc(c.manager)}</b>. ` : ""}${squad.length} players with an average rating of ${avg || "—"}${c.budget ? `, and ${money(c.budget)} to spend` : ""}.</p>
-  ${clubExtra(c, squad)}
-  <div class="grid g2" style="margin-top:16px">
-   <div class="card"><h3>Squad</h3>${playerTable(squad, {cols: ["ovr", "name", "pos", "nation", "age", "value"]})}</div>
-   <div>${c.lineup && c.lineup.players ? (() => { const sq = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired), [xi, f] = currentXi(c, sq), shape = xi.map(x => x[0]), ps = xi.map(x => x[1] ? x[1][0] : null); return `<div class="card"><h3><span>Lineup</span><span class="mono">${esc(f || "")} · ${luRating(shape, ps).toFixed(1)}</span></h3>${pitchView(shape, ps, false)}</div>`; })() : ""}
-    <div class="card" style="margin-top:16px"><h3><span>Trophy cabinet</span>${tro.length ? `<span class="mono">${cwSum(tro)}</span>` : ""}</h3>${tro.length ? tro.map(trophyRow).join("") : '<div class="empty">No trophies on record yet.</div>'}</div>
-    <div class="card" style="margin-top:16px"><h3>Transfers</h3>${transferRows([...tin.map(t => ({...t, dir: "in"})), ...tout.map(t => ({...t, dir: "out"}))].sort((a, b) => b.t - a.t))}</div>
-   </div></div>`;
+  const X = clubExtra(c, squad), run = c.m && (D.users || {})[c.m];
+  const xiCard = (() => { if (!(c.lineup && c.lineup.players)) return ""; const [xi, f] = currentXi(c, squad), shape = xi.map(x => x[0]), ps = xi.map(x => x[1] ? x[1][0] : null); return `<div class="card"><h3><span>Lineup</span><span class="mono">${esc(f || "")} · ${luRating(shape, ps).toFixed(1)}</span></h3>${pitchView(shape, ps, false)}</div>`; })();
+  const tacs = Object.keys(c.tactics || {}).length ? `<div class="tacsum">${["mentality", "press", "tempo", "width", "style"].filter(k => c.tactics[k]).map(k => `<span class="tag blue">${TAC[k][0]}: ${esc(TAC[k][2].find(o => o[0] === c.tactics[k])?.[1] || c.tactics[k])}</span>`).join("")}${["captain", "penalties", "free_kicks", "corners"].filter(k => c.tactics[k]).map(k => `<span class="tag">${{captain: "Captain", penalties: "Penalties", free_kicks: "Free kicks", corners: "Corners"}[k]}: ${esc(c.tactics[k])}</span>`).join("")}</div>` : "";
+  const ord = (n) => `${n}${["st", "nd", "rd"][n - 1] || "th"}`;
+  const stars = squad.slice().sort((a, b) => b.ovr - a.ovr).slice(0, 3);
+  const hero = `<section class="cv-hero" style="--clubc:${clubColor(c.name)}">
+    <div class="cv-crest">${crest(c.name)}</div>
+    <div class="cv-id">
+      <p class="cv-kick">${c.league ? `<a href="#/tables">${esc(c.league)}</a>` : "No league"}${X.pos ? ` <span class="cv-pos">${ord(X.pos)}</span>` : ""}</p>
+      <h1>${esc(c.name)}</h1>
+      <p class="cv-run">${c.manager ? `Manager <b>${esc(c.manager.replace(/\s*\(.*\)\s*$/, ""))}</b>` : `<span class="mute">No manager</span>`}${run ? ` <span class="cv-by">${run.avatar ? `<img src="${esc(run.avatar)}" alt="">` : ""}run by ${esc(run.name)}</span>` : ""}</p>
+      <div class="cv-acts">${canClub(c) ? `<a class="btn" href="#/manage/${encodeURIComponent(c.id)}">🧠 Manager view</a><a class="btn ghostbtn" href="#/edit/club/${encodeURIComponent(c.id)}">✏️ Edit club</a>` : ""}<a class="btn ghostbtn" href="#/changes/club/${encodeURIComponent(c.id)}">📈 What changed</a>${claimBtn("club", c.id, c.name, c.m)}</div>
+    </div>
+    <div class="cv-nums">
+      <div><small>Squad rating</small><b>${avg || "–"}</b><span>${squad.length} in the squad</span></div>
+      <div><small>Squad value</small><b>${money(X.val)}</b><span>${c.budget ? `${money(c.budget)} to spend` : "no budget set"}</span></div>
+      <div><small>Trophies</small><b>${cwSum(tro)}</b><span>${tro.length ? "on record" : "none yet"}</span></div>
+    </div></section>`;
+  const tabs = [["overview", "Overview"], ["squad", `Squad <small>${squad.length}</small>`], ["matches", "Matches"], ["transfers", "Transfers"], ["honours", `Honours${tro.length ? ` <small>${cwSum(tro)}</small>` : ""}`], ["club", "Club & kits"]];
+  const bar = `<nav class="pp-tabs cv-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-ctab="${k}" class="${CTAB === k ? "cur" : ""}" aria-selected="${CTAB === k}">${l}</button>`).join("")}</nav>`;
+  let body = "";
+  if (CTAB === "overview") body = `${X.tiles}
+    <div class="grid g2" style="margin-top:16px"><div class="cv-col">
+      <div class="card"><h3><span>Form</span><a class="mono" href="#" data-ctab="matches">All matches</a></h3>${X.last.length ? `<div class="form-row">${X.last.map(X.chip).join("")}</div>` : `<p class="hint">No games on record yet.</p>`}
+        ${X.ms.slice(0, 4).map(x => `<p class="cv-res"><span class="res res-${x.res}">${x.res}</span> <b>${x.gf}–${x.ga}</b> ${x.home ? "vs" : "@"} ${cLink(x.them)} <small class="mute">${esc(x.comp)}</small></p>`).join("")}</div>
+      <div class="card"><h3>Best players</h3><div class="cv-stars">${stars.map(sticker).join("") || '<p class="hint">Nobody here yet.</p>'}</div></div>
+      ${X.upcoming}${X.injCard}</div>
+      <div class="cv-col">${xiCard || `<div class="card"><h3>Lineup</h3><p class="hint">No lineup set yet.${canClub(c) ? ` Set one in the <a href="#/manage/${encodeURIComponent(c.id)}">Manager view</a>.` : ""}</p></div>`}${tacs ? `<div class="card"><h3>Tactics</h3>${tacs}</div>` : ""}</div></div>`;
+  else if (CTAB === "squad") {
+    const bands = [["Goalkeepers", p => p.pos === "GK"], ["Defenders", p => /^(CB|RB|LB|RWB|LWB)$/.test(p.pos)], ["Midfielders", p => /^(CDM|CM|CAM|RM|LM)$/.test(p.pos)], ["Attackers", p => !/^(GK|CB|RB|LB|RWB|LWB|CDM|CM|CAM|RM|LM)$/.test(p.pos)]];
+    const ins = D.players.filter(p => p.loan && typeof p.loan === "object" && norm(p.loan.from) === norm(c.name) && !p.retired);
+    body = `<div class="grid g2 cv-squad"><div class="cv-col">${bands.map(([l, f]) => { const L = squad.filter(f); return L.length ? `<div class="card"><h3><span>${l}</span><span class="mono">${L.length}</span></h3>${playerTable(L, {cols: ["ovr", "name", "pos", "nation", "age", "value"]})}</div>` : ""; }).join("") || `<div class="card"><p class="hint">Nobody in the squad yet.</p></div>`}</div>
+      <div class="cv-col">${xiCard}${ins.length ? `<div class="card"><h3><span>Out on loan</span><span class="mono">${ins.length}</span></h3>${ins.map(p => `<p>${pLink(p.name)} <small class="mute">${esc(p.pos || "")} · ${p.ovr}</small> at ${cLink(p.club)} <small class="mute">until ${esc(loanUntil(p.loan))}</small> ${loanRecallBtn(p)}</p>`).join("")}</div>` : ""}</div></div>`;
+  } else if (CTAB === "matches") body = `${X.form}<div class="grid g2" style="margin-top:16px">${X.splits}${X.leaders}</div>${X.upcoming || X.injCard ? `<div class="grid g2" style="margin-top:16px">${X.upcoming || "<div></div>"}${X.injCard}</div>` : ""}`;
+  else if (CTAB === "transfers") {
+    const ct = squad.filter(p => ["up", "last"].includes(ctState(p))), spent = tin.reduce((t, x) => t + (x.fee || 0), 0), got = tout.reduce((t, x) => t + (x.fee || 0), 0);
+    body = `<div class="pf-tiles"><div class="pf-tile"><small>Bought</small><b>${tin.length}</b><span>${money(spent)} spent</span></div><div class="pf-tile"><small>Sold</small><b>${tout.length}</b><span>${money(got)} received</span></div><div class="pf-tile"><small>Net spend</small><b>${money(Math.abs(spent - got))}</b><span>${spent >= got ? "spent overall" : "profit overall"}</span></div><div class="pf-tile"><small>Budget</small><b>${money(c.budget || 0)}</b><span>to spend now</span></div></div>
+      <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Moves</h3>${transferRows([...tin.map(t => ({...t, dir: "in"})), ...tout.map(t => ({...t, dir: "out"}))].sort((a, b) => b.t - a.t))}</div>
+      <div class="card"><h3><span>Contracts running out</span><span class="mono">${ct.length}</span></h3>${ct.length ? ct.map(p => `<p>${pLink(p.name)} <small class="mute">${esc(p.pos || "")} · ${p.ovr}</small> ${ctTag(p)} <small class="mute">${esc(p.ct)}</small> ${ctRenewBtn(p)}</p>`).join("") : '<p class="hint">Everyone is signed beyond this season.</p>'}</div></div>`;
+  } else if (CTAB === "honours") body = `<div class="card"><h3><span>Trophy cabinet</span>${tro.length ? `<span class="mono">${cwSum(tro)}</span>` : ""}</h3>${tro.length ? tro.map(trophyRow).join("") : '<div class="empty">No trophies on record yet.</div>'}</div>`;
+  else body = `${c.about ? `<div class="card"><h3>About</h3><p class="about">${md(c.about)}</p></div>` : ""}${kitShowcase(c.name)}${tacs ? `<div class="card" style="margin-top:16px"><h3>Tactics</h3>${tacs}</div>` : ""}`;
+  return `${hero}${bar}<div class="cv-body">${body}</div>`;
 };
 function pitch(lu) {
   // rows by role band, GK at the bottom
