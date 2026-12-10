@@ -3020,5 +3020,37 @@
     "International → Stats: Golden Boot, assists, goal involvements, records, hat-tricks and team stats for the tournament, plus all-time caps, goals, assists and goals per cap"
    ]
   ]
+ },
+ {
+  "v": "15.15.5",
+  "title": "Best runners-up and thirds go through",
+  "items": [
+   [
+    "change",
+    "World Cup knockouts: all 16 group winners, the 8 best runners-up and the 8 best third-placed teams make the Round of 32"
+   ],
+   [
+    "new",
+    "Race for the knockouts: live tables of the runners-up and third-placed teams, with the cut-off line"
+   ]
+  ]
+ },
+ {
+  "v": "15.15.6",
+  "title": "World Cup odds",
+  "items": [
+   [
+    "new",
+    "Group tables show each team's chance of winning the group and of reaching the knockouts, from 3,000 simulations"
+   ],
+   [
+    "new",
+    "Win / draw / win odds under every fixture still to play"
+   ],
+   [
+    "new",
+    "🥇 Won the group, ✅ Through and ❌ Out tags once it's settled for certain"
+   ]
+  ]
  }
 ]
