@@ -3264,5 +3264,15 @@
     "Staff: an Update Rankings button in the corner of the ranking board, with arrows showing who moved up or down and trophies for title winners"
    ]
   ]
+ },
+ {
+  "v": "15.17.9",
+  "title": "The World Cup counts for the Ballon d'Or",
+  "items": [
+   [
+    "change",
+    "Ballon d'Or, Kopa and Yashin shortlists now count the season's international tournament: goals, assists, how far the country went, the title and the tournament awards. Stars who shone there without many league games can make the list too, and each nominee's case mentions their tournament"
+   ]
+  ]
  }
 ]
