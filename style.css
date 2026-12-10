@@ -3860,7 +3860,7 @@ html:root .bd-page .bd-test-l{display:inline-flex;align-items:center;gap:6px;hei
 .bdrv-conf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .bdrv-conf i{position:absolute;top:-20px;width:8px;height:14px;border-radius:2px;animation:bdFall linear both}
 .bd-replay{margin-left:auto}
-.bdrv.still *,.bdrv.still{animation:none!important}.bdrv.still .bdrv-drum{color:rgba(243,234,214,.85)}
+.bdrv.still::before{animation:none}.bdrv.still .bdrv-trophy,.bdrv.still .bdrv-crown{animation:bdIn .8s ease both}.bdrv.still .bdrv-conf{display:none}
 @keyframes bdIn{from{opacity:0}}@keyframes bdOut{to{opacity:0}}
 @keyframes bdUp{from{opacity:0;transform:translateY(18px)}}
 @keyframes bdPop{from{opacity:0;transform:scale(.4)}}

@@ -1635,7 +1635,7 @@ function bdRevealPlay(B, steps) {
   if (!steps.length || document.getElementById("bdrv")) { if (!steps.length) BD_HOLD = null; return; }
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ov = document.createElement("div"); ov.id = "bdrv"; ov.className = "bdrv" + (reduce ? " still" : ""); document.body.appendChild(ov);
-  const wait = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 300) : ms));
+  const wait = ms => new Promise(r => setTimeout(r, ms));   // the ceremony keeps its pacing even with reduced motion on; only the movement is toned down
   let skip = false; const after = () => { BD_HOLD = null; if (/^#\/ballon/.test(location.hash)) keepY(route); };
   ov.addEventListener("click", e => { if (e.target.closest(".bdrv-x")) { skip = true; ov.remove(); after(); } });
   const face = n => bdFace(n, true), sub = n => esc(((B.info || {})[n] || {}).club || (findP(n) || {}).club || "");
