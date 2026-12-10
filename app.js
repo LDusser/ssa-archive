@@ -1885,8 +1885,9 @@ V.nations = (n) => {
   const fu = flagUrl(cur);
   return `<header class="pl-hero"><div><h1 class="page">National teams</h1><p class="sub">${names.length} nations with OCs called up, ranked by the strength of their best XI.</p></div>
       <div class="pl-stats"><span><b>${names.length}</b><small>nations</small></span><span><b>${names.reduce((a, k) => a + D.nations[k].squad.length, 0)}</b><small>called up</small></span></div></header>
-    <div class="nt-wrap"><aside class="nt-rail"><input id="nt-q" type="search" placeholder="Find a nation" value="${esc(NTQ)}">
-      <ol>${rail.map(k => { const r = rate(k); return `<li><a class="${k === cur ? "on" : ""}" href="#/nations/${encodeURIComponent(k)}"><span class="nt-rk">${names.indexOf(k) + 1}</span>${flagImg(k)}<b>${esc(k)}</b><small>${D.nations[k].squad.length}</small>${r ? `<em>${r.toFixed(1)}</em>` : ""}</a></li>`; }).join("") || `<li class="hint">No nation matches.</li>`}</ol></aside>
+    <section class="nt-rank"><div class="nt-rank-hd"><h2>SSA World Ranking</h2><span>${D.game_date ? new Date(D.game_date + "T12:00:00").toLocaleDateString("en-GB", {month: "long", year: "numeric"}).toUpperCase() : ""}</span></div>
+      <div class="nt-rank-grid">${names.map((k, i) => { const r = rate(k); return `<a class="${k === cur ? "on" : ""}" href="#/nations/${encodeURIComponent(k)}" title="${esc(k)}${r ? " · " + r.toFixed(1) : ""}"><span class="nt-rn">${i + 1}</span><span class="nt-ball">${flagImg(k)}</span><span class="nt-rt"><b>${esc(k)}</b><small>${r ? r.toFixed(1) : "–"}</small></span></a>`; }).join("")}</div></section>
+    <div class="nt-wrap">
     <section class="nt-main">
       <div class="nt-hero"${fu ? ` style="--flag:url('${fu}')"` : ""}><div class="nt-hero-bg"></div>
         <div class="nt-hero-in">${fu ? `<img class="nt-flag" src="${fu}" alt="">` : `<span class="nt-flag none"></span>`}
