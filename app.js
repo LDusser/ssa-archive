@@ -317,6 +317,19 @@ function fitHtml(p, c) {
   ${f.notes.map(n => `<p class="hint">${n}</p>`).join("")}
   <p class="hint">Compared with ${esc(c.name)}'s ${f.src === "saved" ? "saved lineup" : `best XI (${esc(f.form)})`}. Same check as <code>/transfer fit</code>.</p>`;
 }
+// an OC's individual awards: one tile per award, with every season he won it
+const AW_MAJOR = ["ballon d'or", "golden boy", "kopa trophy", "gerd müller trophy", "yashin trophy", "golden boot", "playmaker of the year", "sócrates award", "johan cruyff trophy"];
+function awardsCard(hist) {
+  const aw = hist.filter(h => h.type === "award"); if (!aw.length) return "";
+  const G = {};
+  aw.forEach(h => { const full = String(h.text || ""), name = full.split(" · ")[0].replace(/^[^\p{L}]+/u, "").replace(/\s+\d{2}\/\d{2}$/, "").trim() || full, g = G[name] ||= {name, wins: [], note: ""};
+    g.wins.push({s: h.season || "", club: h.club || ""}); if (full.includes(" · ")) g.note ||= full.split(" · ").slice(1).join(" · "); });
+  const rank = g => { const n = g.name.toLowerCase(), i = AW_MAJOR.indexOf(n); return /world cup|euro |copa /.test(n) ? 20 : i >= 0 ? i : 40; };
+  const icon = n => /ballon/i.test(n) ? "🥇" : /golden boy|kopa|young/i.test(n) ? "🌟" : /boot|müller|scorer/i.test(n) ? "👟" : /playmaker|assist/i.test(n) ? "🎯" : /glove|yashin/i.test(n) ? "🧤" : /player of the|golden ball/i.test(n) ? "⭐" : "🏅";
+  const L = Object.values(G).sort((a, b) => rank(a) - rank(b) || b.wins.length - a.wins.length || a.name.localeCompare(b.name));
+  return `<div class="card aw-card"><h3><span>Awards</span><span class="mono">${aw.length}</span></h3><div class="aw-grid">${L.map(g => { const major = rank(g) < 40;
+    return `<div class="aw ${major ? "aw-major" : ""}"><span class="aw-ic" aria-hidden="true">${icon(g.name)}</span><div class="aw-t"><b>${esc(g.name)}</b>${g.note ? `<small>${esc(g.note)}</small>` : ""}<span class="aw-s">${g.wins.sort((x, y) => String(x.s).localeCompare(String(y.s))).map(w => `<i title="${esc(w.club)}">${esc(w.s)}${w.club ? ` <em>${esc(w.club)}</em>` : ""}</i>`).join("")}</span></div>${g.wins.length > 1 ? `<span class="aw-n">×${g.wins.length}</span>` : ""}</div>`; }).join("")}</div></div>`;
+}
 function transferBox(p) {
   const u = me(), mine = myClubs().filter(c => norm(c.name) !== norm(p.club));
   const managed = u ? D.clubs.filter(c => c.m === u.id && norm(c.name) !== norm(p.club)) : [];
@@ -1391,8 +1404,8 @@ V.player = (id) => {
   const dl = (D.devlog || []).flatMap(e => (e.rows || []).filter(r => norm(r.n) === norm(p.name)).map(r => ({...r, label: e.label, t: e.t, src: e.src}))).reverse();
   const shirts = p.num || (v_.number && !v_.retired) ? `<div class="card pl-shirts"><h3>Shirts</h3><div class="kitshow-row">${p.num ? `<figure>${shirtSvg(kitsOf(p.club).home, {back: true, name: p.shirt || p.name.split(/\s+/).slice(-1)[0], number: p.num, size: 110})}<figcaption>${esc(p.club)} #${p.num}</figcaption></figure>` : ""}${v_.number && !v_.retired ? (() => { const nat = v_.nation || String(p.nation || "").split(/\s*\/\s*/)[0]; return `<figure>${shirtSvg(kitsOf(nat).home, {back: true, name: p.shirt || p.name.split(/\s+/).slice(-1)[0], number: v_.number, size: 110})}<figcaption>${esc(nat)} #${v_.number}</figcaption></figure>`; })() : ""}</div></div>` : "";
   const careerTab = `${p.retired ? "" : transferBox(p)}<div class="pp-grid"><div class="pp-col">
-      <div class="card"><h3><span>Honours</span>${tro.length ? `<span class="mono">${cwSum(tro)}</span>` : ""}</h3>${tro.length ? tro.map(trophyRow).join("") : `<p class="hint">No trophies yet.</p>`}
-        ${hist.filter(h => h.type === "award").length ? `<h4 style="margin-top:12px">Awards</h4><ul class="pp-aw">${hist.filter(h => h.type === "award").map(h => `<li><b>${esc(h.text)}</b><small>${esc(h.season || "")}${h.club ? " · " + esc(h.club) : ""}</small></li>`).join("")}</ul>` : ""}</div>
+      <div class="card"><h3><span>Honours</span>${tro.length ? `<span class="mono">${cwSum(tro)}</span>` : ""}</h3>${tro.length ? tro.map(trophyRow).join("") : `<p class="hint">No trophies yet.</p>`}</div>
+      ${awardsCard(hist)}
       ${tr.length ? `<div class="card"><h3>Transfer history</h3>${transferRows(tr)}</div>` : ""}</div>
     <div class="pp-col">${dl.length ? `<div class="card"><h3>Development</h3><ul class="pp-dev">${dl.slice(0, 10).map(r => `<li><span>${esc(r.label || "")}</span><em class="${r.o1 > r.o0 ? "up" : r.o1 < r.o0 ? "down" : ""}">${r.o0} ➜ ${r.o1}</em></li>`).join("")}</ul></div>` : ""}${shirts}</div></div>`;
   const intlTab = nv ? `${ntExtra(q, p)}${(() => { if (!v_.debut && !v_.role && !v_.style && !v_.curve) return ""; return `<div class="card" style="margin-top:16px"><h3>For his country</h3>${v_.debut ? `<p class="hint" style="margin:0 0 6px">Debut: ${esc(v_.debut)}</p>` : ""}${v_.role ? `<p class="hint" style="margin:0 0 6px">${esc({star: "Star man", key: "Key player", regular: "Regular starter", rotation: "Rotation", depth: "Squad depth", prospect: "Prospect"}[v_.role] || v_.role)}</p>` : ""}${v_.style ? `<p class="quote">${esc(v_.style)}</p>` : ""}${v_.curve ? `<div class="ntc-mini">${v_.curve.map((dd, i) => `<span class="${dd > 0 ? "up" : dd < 0 ? "dn" : ""}"><b>${dd > 0 ? "+" : ""}${dd}</b><small>${NTC_LV[i]}</small></span>`).join("")}</div>` : ""}</div>`; })()}

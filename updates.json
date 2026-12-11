@@ -3582,5 +3582,15 @@
     "The search and filter bar stays at the top of the screen while you scroll the list"
    ]
   ]
+ },
+ {
+  "v": "16.2.2",
+  "title": "Awards stand out on OC pages",
+  "items": [
+   [
+    "change",
+    "Awards on an OC's Career tab have their own card: one tile per award with every season he won it, a count when he won it more than once, and the big ones (Ballon d'Or, Golden Boy, Golden Boot and so on) in gold at the top"
+   ]
+  ]
  }
 ]
