@@ -1364,19 +1364,18 @@ V.player = (id) => {
   const hero = `<section class="pp-hero" style="--clubc:${clubColor(p.club)}">
     <div class="pp-stk">${sticker(q)}</div>
     <div class="pp-id">
-      <p class="pp-kick">${p.club && p.club !== "Free Agent" ? `${crest(p.club)} ${cLink(p.club)}` : "Free agent"}${p.num ? ` <span class="pp-num">#${p.num}</span>` : ""}</p>${p.loan && typeof p.loan === "object" ? `<p class="pp-loan">🔁 On loan from ${crest(p.loan.from)} ${cLink(p.loan.from)}${p.loan.since ? ` since ${esc(p.loan.since)}` : ""} until <b>${esc(loanUntil(p.loan))}</b>${p.loan.buy ? ` · ${p.loan.mandatory ? "must be bought" : "option to buy"} for ${money(p.loan.buy)}` : ""} ${loanRecallBtn(p)}</p>` : p.loan ? `<p class="pp-loan">🔁 On loan</p>` : ""}
+      <p class="pp-kick">${p.club && p.club !== "Free Agent" ? `${crest(p.club)} ${cLink(p.club)}` : "Free agent"}${p.num ? ` <span class="pp-num">#${p.num}</span>` : ""}<span class="pp-own">${ownerOf(p) ? "<i>OC of</i>" : ""}${ownerChip(p)}</span></p>${p.loan && typeof p.loan === "object" ? `<p class="pp-loan">🔁 On loan from ${crest(p.loan.from)} ${cLink(p.loan.from)}${p.loan.since ? ` since ${esc(p.loan.since)}` : ""} until <b>${esc(loanUntil(p.loan))}</b>${p.loan.buy ? ` · ${p.loan.mandatory ? "must be bought" : "option to buy"} for ${money(p.loan.buy)}` : ""} ${loanRecallBtn(p)}</p>` : p.loan ? `<p class="pp-loan">🔁 On loan</p>` : ""}
       <h1>${esc(p.name)}</h1>
-      <p class="pp-owner">${ownerOf(p) ? "OC of " : ""}${ownerChip(p)}</p>
-      <p class="pp-pos"><b>${esc(nv && v_.pos ? v_.pos : p.pos || "")}</b>${(p.alt || []).length ? ` <span>also ${(p.alt || []).map(esc).join(", ")}</span>` : ""}</p>
-      <div class="pp-facts">${fact("Nation", p.nation ? natHtml(p.nation, "name", 3) : "")}${fact("Age", p.age ? p.age : "")}${fact("Height", esc(p.height || ""))}${fact("Foot", esc(p.foot || ""))}${fact("Regen of", p.regen ? esc(p.regen) : "")}${fact("Contract", ctText(p) ? `${ctText(p)} ${ctRenewBtn(p)}` : "")}</div>
-      <div class="pp-tags">${ctTag(p)}${hpTag(p)}${devTag}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}</div>
-      <div class="pp-acts">${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">✏️ Edit</a>` : ""}<a class="btn ghostbtn" href="#/changes/player/${encodeURIComponent(p.id)}">📈 What changed</a>${claimBtn("player", p.id, p.name, p.o)}</div>
+      <p class="pp-line"><b>${esc(nv && v_.pos ? v_.pos : p.pos || "")}</b>${(p.alt || []).length ? `<span class="pp-alt" title="Can also play here">${(p.alt || []).map(esc).join(" · ")}</span>` : ""}${p.nation ? `<span class="pp-nat">${natHtml(p.nation, "name", 3)}</span>` : ""}</p>
+      <div class="pp-facts">${fact("Age", p.age ? p.age : "")}${fact("Height", esc(p.height || ""))}${fact("Foot", esc(p.foot || ""))}${fact("Regen of", p.regen ? esc(p.regen) : "")}${fact("Contract", ctText(p))}</div>
     </div>
     <div class="pp-big">
       <div class="pp-ovr"><small>${nv ? "For " + esc(natN) : "Rating"}</small><b>${q.ovr ?? "–"}</b>${nv && q.ovr !== p.ovr ? `<span>club ${p.ovr}</span>` : p.pot && p.pot !== p.ovr ? `<span>potential ${p.pot}</span>` : ""}</div>
       <div class="pp-val"><small>Value</small><b>${money(p.value)}</b></div>
       ${lg ? `<div class="pp-val"><small>${esc(season)}</small><b>${lg.goals}G ${lg.assists}A</b><span>${lg.apps} apps${lg.rating ? " · " + (+lg.rating).toFixed(2) : ""}</span></div>` : ""}
     </div>
+    <div class="pp-foot"><div class="pp-tags">${ctTag(p)}${hpTag(p)}${devTag}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}</div>
+      <div class="pp-acts">${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">✏️ Edit</a>` : ""}<a class="btn ghostbtn" href="#/changes/player/${encodeURIComponent(p.id)}">📈 What changed</a>${ctRenewBtn(p)}${claimBtn("player", p.id, p.name, p.o)}</div></div>
   </section>${p.farewell ? `<p class="farewell">“${esc(p.farewell)}”</p>` : ""}`;
   const tabs = [["overview", "Overview"], ["stats", "Stats"], ["attrs", "Attributes"], ["career", "Career"], ...(natN ? [["intl", `${flagImg(natN)} ${esc(natN)}`]] : [])];
   const nav = `<nav class="pp-tabs" aria-label="Player sections">${tabs.map(([k, l]) => `<button type="button" data-ptab="${k}" class="${PTAB === k ? "cur" : ""}" aria-pressed="${PTAB === k}">${l}</button>`).join("")}</nav>`;

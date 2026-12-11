@@ -3592,5 +3592,15 @@
     "Awards on an OC's Career tab have their own card: one tile per award with every season he won it, a count when he won it more than once, and the big ones (Ballon d'Or, Golden Boy, Golden Boot and so on) in gold at the top"
    ]
   ]
+ },
+ {
+  "v": "16.2.3",
+  "title": "Tidier top of the OC page",
+  "items": [
+   [
+    "change",
+    "The top of an OC's page is cleaner: position and nation share one line, the facts sit in one even row, rating, value and season are one panel, and the tags and buttons have their own strip along the bottom"
+   ]
+  ]
  }
 ]
