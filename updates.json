@@ -3550,5 +3550,37 @@
     "A loan can have a start year and an exact end date. He goes back to his club when the calendar passes it"
    ]
   ]
+ },
+ {
+  "v": "16.2.0",
+  "title": "A smoother site",
+  "items": [
+   [
+    "change",
+    "Moving between pages and switching tabs on OC and club pages now fades instead of snapping, and going back puts you where you were on the page"
+   ],
+   [
+    "change",
+    "The first load shows the shape of the page while the data arrives, and the page no longer shifts sideways when its length changes"
+   ],
+   [
+    "fix",
+    "Opening the site on a page other than Home could throw an error before the data had loaded"
+   ]
+  ]
+ },
+ {
+  "v": "16.2.1",
+  "title": "Players page, reworked",
+  "items": [
+   [
+    "change",
+    "OC cards show the artwork without a thick frame. The owner colour is a strip along the bottom, and hovering a card lifts it and shows value, age and owner"
+   ],
+   [
+    "change",
+    "The search and filter bar stays at the top of the screen while you scroll the list"
+   ]
+  ]
  }
 ]

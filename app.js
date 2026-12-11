@@ -94,7 +94,7 @@ function pcard(p) {
   return `<a title="${esc(ownerTxt(p))}" class="plc plc-${t}${mine_ ? " mine" : ""}${p.retired ? " ret" : ""}${oc_ ? " owned" : ""}" style="--clubc:${clubColor(p.club)}${oc_ ? `;--ownc:${oc_}` : ""}" href="#/player/${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}, ${p.ovr} rated ${esc(p.pos || "")}">
     <span class="plc-art${p.img ? "" : " none"}"${p.img ? ` style="background-image:url('${esc(p.img)}')"` : ""}>${p.img ? "" : `<span class="plc-ini">${esc(ini)}</span>${fa ? "" : `<span class="plc-wm">${crest(p.club)}</span>`}`}</span>
     <span class="plc-top"><span class="plc-ovr"><b>${p.ovr ?? "–"}</b><small>${esc(p.pos || "")}</small></span><span class="plc-nat">${natSplit(p.nation).slice(0, 2).map(n => flagImg(n)).join("")}</span></span>
-    <span class="plc-foot">${mine_ ? `<span class="plc-tag you">Yours</span>` : p.retired ? `<span class="plc-tag">Retired</span>` : p.for_sale ? `<span class="plc-tag sale">For sale</span>` : ""}<b>${esc(p.name)}</b><span class="plc-club">${fa ? "🆓" : crest(p.club)}<span>${esc(p.club || "Free Agent")}</span></span></span></a>`;
+    <span class="plc-foot">${mine_ ? `<span class="plc-tag you">Yours</span>` : p.retired ? `<span class="plc-tag">Retired</span>` : p.for_sale ? `<span class="plc-tag sale">For sale</span>` : ""}<b>${esc(p.name)}</b><span class="plc-club">${fa ? "🆓" : crest(p.club)}<span>${esc(p.club || "Free Agent")}</span></span><span class="plc-meta">${money(p.value)}${p.age ? ` · ${p.age} yrs` : ""}${ownerOf(p) ? ` · ${esc(ownerOf(p).name)}` : ""}</span></span></a>`;
 }
 // title odds: play out the rest of the season 5,000 times from points per game and goal difference per game
 const _odds = {};
@@ -955,7 +955,7 @@ function clubExtra(c, squad) {
 let CLUBLOG = 10;
 document.addEventListener("click", e => { if (e.target && e.target.id === "cl-more") { CLUBLOG = 999; route(); } });
 let CTAB = "overview", CTAB_ID = "";
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ctab]"); if (b) { e.preventDefault(); CTAB = b.dataset.ctab; keepY(route); } });
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ctab]"); if (b) { e.preventDefault(); CTAB = b.dataset.ctab; vt(() => { const y = window.scrollY; route(); window.scrollTo(0, y); }); } });
 V.club = (id) => {
   const c = D.clubs.find(x => x.id === decodeURIComponent(id));
   if (!c) return `<div class="empty">Club not found.</div>`;
@@ -1324,7 +1324,7 @@ function ntExtra(q, p) {
 }
 document.addEventListener("click", e => { if (e.target && e.target.id === "pf-more") { PFLOG = 999; route(); } });
 let PTAB = "overview", PTAB_ID = "";
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ptab]"); if (b) { PTAB = b.dataset.ptab; PVIEW = PTAB === "intl" ? "nat" : "club"; keepY(route); } });
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ptab]"); if (b) { PTAB = b.dataset.ptab; PVIEW = PTAB === "intl" ? "nat" : "club"; vt(() => { const y = window.scrollY; route(); window.scrollTo(0, y); }); } });
 V.player = (id) => {
   const p = D.players.find(x => x.id === decodeURIComponent(id));
   if (!p) return `<div class="empty">Player not found.</div>`;
@@ -6891,6 +6891,7 @@ V.settings = () => {
 function route() {
   const tm = location.hash.match(/^#\/login\?token=([^&]+)/);
   if (tm) { try { localStorage.setItem("ssa-session", decodeURIComponent(tm[1])); } catch (e) {} location.replace("#/settings"); return; }
+  if (!D) return;       // data still loading: the first load draws the page when it arrives
   const [, rawPage = "", arg, arg2] = (location.hash || "#/").split("/");
   const page = rawPage.split("?")[0];
   const fn = V[page || "home"] || V.home;
@@ -7064,7 +7065,17 @@ document.querySelectorAll(".tabbar [data-sheet]").forEach(b => b.onclick = () =>
 document.addEventListener("click", e => { if (e.target.id === "menu-scrim" || (e.target.closest && e.target.closest("#nav a, .tabbar a"))) menuSet(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#nav").classList.contains("open")) { const sh = $("#nav").dataset.sheet; menuSet(false); (sh ? document.querySelector(`.tabbar [data-sheet="${sh}"]`) : $("#burger")).focus(); } });
 { let lastY = 0; addEventListener("scroll", () => { const y = scrollY, t = $("#top"); if (t) t.classList.toggle("scrolled", y > 8); lastY = y; }, {passive: true}); }
-window.addEventListener("hashchange", route);
+/* v18 smooth */
+function vt(f) {      // cross-fade between two states of the page, where the browser can
+  if (!document.startViewTransition || SET.motion === "off" || document.hidden) return f();
+  try { const t = document.startViewTransition(f); t.ready.catch(() => {}); t.finished.catch(() => {}); } catch (e) { f(); }
+}
+const SCY = {}; let NAVBACK = false, LASTHASH = location.hash;
+if (window.navigation && navigation.addEventListener) navigation.addEventListener("navigate", e => { NAVBACK = e.navigationType === "traverse"; });
+window.addEventListener("hashchange", () => {
+  SCY[LASTHASH] = window.scrollY; const back = NAVBACK, h = location.hash; NAVBACK = false; LASTHASH = h;
+  vt(() => { route(); if (back && SCY[h] != null) window.scrollTo(0, SCY[h]); });     // going back lands where you were
+});
 fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
   (d.players || []).forEach(p => { if (!p.img) { p.img = NOFACE; p.noface = true; } });   // placeholder silhouette for anyone without a picture
   D = d; LEAGUES = [...new Set([...LEAGUES, ...(d.leagues_extra || [])])]; idx();

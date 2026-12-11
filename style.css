@@ -4958,6 +4958,35 @@ html:where(:not([data-design=legacy])).menu-open{overflow:hidden}
 :where(html:not([data-design=legacy])) .tb-right{min-width:0}
 @media (max-width:1000px){:where(html:not([data-design=legacy])) .tb-refresh{display:none}:where(html:not([data-design=legacy])) .tb-brand small{display:none}:where(html:not([data-design=legacy])) .tbar-in{gap:10px;padding:0 16px}:where(html:not([data-design=legacy])) .tb-link{padding:0 8px}}
 
+/* ---------- smoother to use ---------- */
+:where(html:not([data-design=legacy])) .clc,:where(html:not([data-design=legacy])) .lg-tile,:where(html:not([data-design=legacy])) .cp,:where(html:not([data-design=legacy])) .rc,:where(html:not([data-design=legacy])) .tp-hero,:where(html:not([data-design=legacy])) .nw-i,:where(html:not([data-design=legacy])) .res-item,:where(html:not([data-design=legacy])) .lgb-r,:where(html:not([data-design=legacy])) .hb-res,:where(html:not([data-design=legacy])) .hb-counts a,:where(html:not([data-design=legacy])) .lg-favr,:where(html:not([data-design=legacy])) .ntp,:where(html:not([data-design=legacy])) .mg-l a,:where(html:not([data-design=legacy])) .tbl tbody tr td{transition:transform .16s ease,box-shadow .16s ease,background-color .14s ease,border-color .14s ease}
+@media (hover:hover){:where(html:not([data-design=legacy])) .clc:hover,:where(html:not([data-design=legacy])) .lg-tile:hover,:where(html:not([data-design=legacy])) .cp:hover,:where(html:not([data-design=legacy])) .nw-i:hover,:where(html:not([data-design=legacy])) .res-item:hover,:where(html:not([data-design=legacy])) .lg-favr:hover{transform:translateY(-3px)}}
+:where(html:not([data-design=legacy])) .btn:active,:where(html:not([data-design=legacy])) .opt:active,:where(html:not([data-design=legacy])) .tb-menu:active,:where(html:not([data-design=legacy])) .chips a:active,:where(html:not([data-design=legacy])) .lg-nav a:active,:where(html:not([data-design=legacy])) .pp-tabs button:active,:where(html:not([data-design=legacy])) .tabbar a:active,:where(html:not([data-design=legacy])) .tabbar button:active{transform:scale(.97)}
+:where(html:not([data-design=legacy])) .opt,:where(html:not([data-design=legacy])) .chips a,:where(html:not([data-design=legacy])) .lg-nav a,:where(html:not([data-design=legacy])) .pp-tabs button,:where(html:not([data-design=legacy])) .seg button,:where(html:not([data-design=legacy])) .tb-ic,:where(html:not([data-design=legacy])) .tb-link,:where(html:not([data-design=legacy])) .tb-me{transition:background-color .14s ease,color .14s ease,box-shadow .14s ease,transform .1s ease}
+:where(html:not([data-design=legacy])) .plc{content-visibility:auto;contain-intrinsic-size:auto 260px}
+
+/* ---------- Players page, reworked ---------- */
+@media (min-width:821px){
+  :where(html:not([data-design=legacy])) .pl-filters{position:sticky;top:calc(var(--top-h) + 10px);z-index:6;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--sheet) 84%,transparent)}
+}
+:where(html:not([data-design=legacy])) .plc-grid{gap:16px}
+:where(html:not([data-design=legacy])) .plc{border-radius:18px;box-shadow:0 0 0 1px color-mix(in srgb,var(--tier) 45%,transparent),0 14px 30px -18px rgba(0,0,0,.6);transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s ease}
+:where(html:not([data-design=legacy])) .plc.owned::before{box-shadow:none}
+:where(html:not([data-design=legacy])) .plc.owned::after{height:5px}
+:where(html:not([data-design=legacy])) .plc-top{padding:10px}
+:where(html:not([data-design=legacy])) .plc-ovr{border-radius:12px;box-shadow:0 6px 14px -6px rgba(0,0,0,.6)}
+:where(html:not([data-design=legacy])) .plc-foot{padding:14px 13px 13px;gap:5px;background:linear-gradient(180deg,transparent,rgba(4,7,18,.82) 38%,rgba(4,7,18,.94))}
+:where(html:not([data-design=legacy])) .plc-foot::before{display:none}
+:where(html:not([data-design=legacy])) .plc-foot>b{font-family:var(--disp);font-stretch:106%;font-size:15.5px!important;letter-spacing:-.01em}
+:where(html:not([data-design=legacy])) .plc-meta{display:block;font-size:11.5px;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:0;opacity:0;transition:max-height .2s ease,opacity .2s ease}
+@media (hover:hover){
+  :where(html:not([data-design=legacy])) .plc:hover{transform:translateY(-5px);box-shadow:0 0 0 2px var(--ownc,var(--tier)),0 22px 40px -18px rgba(0,0,0,.7)}
+  :where(html:not([data-design=legacy])) .plc:hover .plc-meta{max-height:18px;opacity:1}
+}
+:where(html:not([data-design=legacy])) .plc:focus-visible .plc-meta{max-height:18px;opacity:1}
+:where(html:not([data-design=legacy])) .own-legend button{border-width:1.5px;font-weight:650}
+:where(html:not([data-design=legacy])) .pl-count{font-size:13.5px}
+
 /* ===================== Matchday: bright sports-app look with a side menu ===================== */
 :root:where([data-design=matchday]){--disp:'Barlow',system-ui,sans-serif;--body:'Barlow',system-ui,sans-serif;--side:252px;
   --page:#f3f5fa;--page2:#e9edf6;--sheet:#ffffff;--ink:#101a36;--ink2:#47516e;--mute:#7c859f;--line:#e3e7f0;
@@ -5192,3 +5221,24 @@ html:where(:not([data-design=legacy])).menu-open{overflow:hidden}
 .dzp-matchday{background:#eef1f8;grid-template-columns:26% 1fr 1fr;grid-template-rows:38% 1fr}.dzp-matchday i{background:#fff;box-shadow:0 1px 3px rgba(20,30,70,.15)}.dzp-matchday i:nth-child(1){grid-column:1;grid-row:1/-1;margin:-8% 0 -8% -20%;border-radius:0;background:#fff}.dzp-matchday i:nth-child(2){grid-column:2/-1;background:linear-gradient(120deg,#2d5bff,#6d8cff)}
 .dzp-tv{background:repeating-linear-gradient(135deg,#15171d 0 6px,#111318 6px 12px)}.dzp-tv i{background:#1d2029;border-radius:0;border-top:2px solid #ffd400}.dzp-tv i:nth-child(1){background:#ffd400;border:0;transform:skewX(-12deg);margin:-6% 40% 0 -6%}.dzp-tv i:nth-child(2){background:#1d2029;border-top:2px solid #19c8f0}
 .dzp-legacy{background:#eef2f8}.dzp-legacy i{background:#fff;box-shadow:0 0 0 1px #d5dcea}.dzp-legacy i:nth-child(1){background:#1b3a94;box-shadow:none;border-radius:0}.dzp-legacy i:nth-child(2){background:#2346b0}
+/* page-to-page fade; the bars stay put */
+.tbar,header.mast{view-transition-name:ssa-bar}
+.tabbar{view-transition-name:ssa-tabs}
+@media (prefers-reduced-motion:no-preference){
+  ::view-transition-old(root){animation:ssavtout .13s ease-in both}
+  ::view-transition-new(root){animation:ssavtin .24s cubic-bezier(.2,.7,.2,1) both}
+}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+::view-transition-group(ssa-bar),::view-transition-group(ssa-tabs){animation:none}
+::view-transition-old(ssa-bar),::view-transition-old(ssa-tabs){display:none}
+::view-transition-new(ssa-bar),::view-transition-new(ssa-tabs){animation:none}
+@keyframes ssavtout{to{opacity:0}}
+@keyframes ssavtin{from{opacity:0;transform:translateY(10px)}}
+html{scrollbar-gutter:stable}
+.plc-meta{display:none}
+/* first load: grey blocks in the shape of a page instead of a line of text */
+.sk{max-width:1272px;margin:0 auto;display:grid;gap:16px}
+.sk i{display:block;border-radius:16px;background:linear-gradient(100deg,rgba(128,140,180,.14) 30%,rgba(128,140,180,.26) 50%,rgba(128,140,180,.14) 70%) 0 0/200% 100%;animation:sksh 1.2s linear infinite}
+.sk i:nth-child(1){height:44px;width:min(360px,60%)}.sk i:nth-child(2){height:260px}.sk-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.sk-row i{height:150px}
+@keyframes sksh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk i{animation:none}}
