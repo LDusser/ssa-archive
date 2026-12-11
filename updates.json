@@ -3514,5 +3514,41 @@
     "Tabs, filters, club and OC headers and match scores are laid out to fit a phone screen"
    ]
   ]
+ },
+ {
+  "v": "16.1.0",
+  "title": "Pick your design",
+  "items": [
+   [
+    "new",
+    "Two more designs next to Stadium night. Matchday is bright, with the whole menu down the side like a sports app. Broadcast is TV graphics: sharp panels, big condensed capitals and a strip showing every page of the section you are in"
+   ],
+   [
+    "new",
+    "Legacy brings back the site exactly as it looked before the redesign, old top bar and old styles included"
+   ],
+   [
+    "new",
+    "Choose under Settings, Design, or in the \"pick your look\" box that shows once. Every design has light and dark, and your choice is saved in your browser"
+   ]
+  ]
+ },
+ {
+  "v": "16.1.1",
+  "title": "League titles and awards on OC pages",
+  "items": [
+   [
+    "new",
+    "When a league is won, every OC who played for the champions that season gets the title on his page, and so do OCs out on loan from them"
+   ],
+   [
+    "new",
+    "Each league now gives out a Golden Boot, Playmaker, Golden Glove and Player of the Season at the end of the season. 28/29 and 29/30 have been filled in"
+   ],
+   [
+    "new",
+    "A loan can have a start year and an exact end date. He goes back to his club when the calendar passes it"
+   ]
+  ]
  }
 ]

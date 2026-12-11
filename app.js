@@ -1038,19 +1038,26 @@ function transferRows(list) {
   return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}${t.years ? `<br><small class="mute">${t.years}-season deal</small>` : ""}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-const SET_DEF = {sound: "auto", vol: "medium", cBar: "", cAccent: "", cPage: "", cCard: "", bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "dark", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", resview: "ft", league: "", club: ""};
+const SET_DEF = {sound: "auto", vol: "medium", cBar: "", cAccent: "", cPage: "", cCard: "", design: "night", ldesign: "classic", bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "dark", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", resview: "ft", league: "", club: ""};
 const LOOK_KEYS = ["bgdim", "bgblur", "theme", "accent", "font", "size", "bg", "stk", "motion", "density", "corners", "contrast", "pitch", "bars", "head", "stksize", "zebra", "mine"];
 const SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem("ssa-settings") || "{}")); } catch (e) { return {...SET_DEF}; } })();
 /* v16 shell */
-if (SET.look !== 16) { if (SET.theme !== "light") SET.theme = "dark"; SET.look = 16; delete SET.design; }
+/* v17 designs */
+const DZN = [["night", "Stadium night", "Dark navy and floodlight glow. One Menu button opens everything."], ["matchday", "Matchday", "Bright and airy, with the whole menu down the side like a sports app."], ["tv", "Broadcast", "TV graphics: sharp panels, big condensed capitals and a section strip."], ["legacy", "Legacy", "The site as it looked before the redesign."]];
+if (SET.look !== 17) { const od = SET.design; if (!(SET.look >= 16) && SET.theme !== "light") SET.theme = "dark"; SET.ldesign = ["clean", "broadcast", "teletext"].includes(od) ? od : "classic"; SET.design = "night"; SET.look = 17; }
+if (!DZN.some(x => x[0] === SET.design)) SET.design = "night";
 const themeNow = () => SET.theme === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : (SET.theme || "dark");
-document.documentElement.dataset.theme = themeNow(); delete document.documentElement.dataset.design;
+function applyDesign() { const r = document.documentElement; r.dataset.theme = themeNow(); r.dataset.design = SET.design; if (SET.design === "legacy" && SET.ldesign && SET.ldesign !== "classic") r.dataset.ldesign = SET.ldesign; else delete r.dataset.ldesign; }
+applyDesign();
+setTimeout(() => { saveSet.last = SET.design; }, 0);
 applyBg(); applyColors();
 function saveSet() {
   try { localStorage.setItem("ssa-settings", JSON.stringify(SET)); } catch (e) {}
   const r = document.documentElement;
   for (const k of LOOK_KEYS) { if (k === "theme") continue; if (SET[k] === SET_DEF[k]) delete r.dataset[k]; else r.dataset[k] = SET[k]; }
-  r.dataset.theme = themeNow();
+  if (SET.design !== saveSet.last) { SET.theme = {night: "dark", matchday: "light", tv: "dark"}[SET.design] || SET.theme; saveSet.last = SET.design; try { localStorage.setItem("ssa-settings", JSON.stringify(SET)); } catch (e) {} }
+  applyDesign();
+  if ((SET.design === "legacy") !== !!document.querySelector("header.mast")) { location.reload(); return; }   // Legacy has its own top bar
   applyBg(); applyColors();
 }
 const SCHEMES = [["Chelsea night", "#001489", "#dba111", "#0b1230", "#141d45"], ["Red devils", "#a50f18", "#ffd200", "#170a0c", "#241215"], ["Pitch", "#0e5e3a", "#f4d03f", "#0b1d15", "#12281e"],
@@ -1344,7 +1351,7 @@ V.player = (id) => {
   const hero = `<section class="pp-hero" style="--clubc:${clubColor(p.club)}">
     <div class="pp-stk">${sticker(q)}</div>
     <div class="pp-id">
-      <p class="pp-kick">${p.club && p.club !== "Free Agent" ? `${crest(p.club)} ${cLink(p.club)}` : "Free agent"}${p.num ? ` <span class="pp-num">#${p.num}</span>` : ""}</p>${p.loan && typeof p.loan === "object" ? `<p class="pp-loan">🔁 On loan from ${crest(p.loan.from)} ${cLink(p.loan.from)} until <b>${esc(loanUntil(p.loan))}</b>${p.loan.buy ? ` · ${p.loan.mandatory ? "must be bought" : "option to buy"} for ${money(p.loan.buy)}` : ""} ${loanRecallBtn(p)}</p>` : p.loan ? `<p class="pp-loan">🔁 On loan</p>` : ""}
+      <p class="pp-kick">${p.club && p.club !== "Free Agent" ? `${crest(p.club)} ${cLink(p.club)}` : "Free agent"}${p.num ? ` <span class="pp-num">#${p.num}</span>` : ""}</p>${p.loan && typeof p.loan === "object" ? `<p class="pp-loan">🔁 On loan from ${crest(p.loan.from)} ${cLink(p.loan.from)}${p.loan.since ? ` since ${esc(p.loan.since)}` : ""} until <b>${esc(loanUntil(p.loan))}</b>${p.loan.buy ? ` · ${p.loan.mandatory ? "must be bought" : "option to buy"} for ${money(p.loan.buy)}` : ""} ${loanRecallBtn(p)}</p>` : p.loan ? `<p class="pp-loan">🔁 On loan</p>` : ""}
       <h1>${esc(p.name)}</h1>
       <p class="pp-owner">${ownerOf(p) ? "OC of " : ""}${ownerChip(p)}</p>
       <p class="pp-pos"><b>${esc(nv && v_.pos ? v_.pos : p.pos || "")}</b>${(p.alt || []).length ? ` <span>also ${(p.alt || []).map(esc).join(", ")}</span>` : ""}</p>
@@ -4389,7 +4396,7 @@ const tmTitle = m => `${TM[m.key].name}${m.edition ? " " + m.edition : ""}`;
 function tmApply() {      // tournament mode: retheme the site around the tournament that's on
   const m = tmOn(), h = document.documentElement;
   if (m) h.dataset.tmode = m.key; else delete h.dataset.tmode;
-  const b = document.querySelector('.mg[data-g="intl"] .mg-t');
+  const b = document.querySelector('.mg[data-g="intl"] .mg-t, .ngroup[data-g="intl"] .ngbtn');
   if (b) b.innerHTML = m ? `${TM[m.key].logo ? `<img class="tm-navlogo" src="${TM[m.key].logo}" alt="">` : TM[m.key].ic + " "}${esc(tmTitle(m))}` : "International";
 }
 function tmBanner() {
@@ -6821,7 +6828,9 @@ V.settings = () => {
    ${D.api ? `<div class="card"><h3>Your account</h3>${me() ? `<div class="acct">${me().avatar ? `<img src="${esc(me().avatar)}" alt="">` : ""}<div><b>${esc(me().name)}</b><p>You can edit ${isStaff(me()) ? "every player and club, as SSA staff" : "your own players, and clubs you manage"}. Look for the Edit button on their pages.</p></div><button class="opt" id="logout">Log out</button></div><div id="mine" class="mine"></div>` : `<p>Log in with Discord to edit your players and clubs. The site only sees your Discord name and ID.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`}</div>` : ""}
 
    <h2 class="sec">Look</h2>
-   ${sec("Theme", "Dark is the stadium at night. Light works too.",
+   <div class="card"><h3>Design</h3><p>The whole look and layout of the site. Everything below works on top of it.</p><div class="dz-grid">${DZN.map(([k, n, d]) => `<button class="opt dz-opt ${SET.design === k ? "on" : ""}" data-k="design" data-v="${k}" aria-pressed="${SET.design === k}"><span class="dzp dzp-${k}"><i></i><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join("")}</div></div>
+   ${SET.design === "legacy" ? `<div class="card"><h3>Legacy style</h3><p>The four older styles.</p><div class="designs">${DESIGNS.map(([k, n, d]) => `<button class="opt design-opt ${SET.ldesign === k ? "on" : ""}" data-k="ldesign" data-v="${k}" aria-pressed="${SET.ldesign === k}"><span class="dprev dp-${k}"><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join("")}</div></div>` : ""}
+   ${sec("Theme", "Dark or light. Every design has both.",
      opt("theme", "dark", "Dark", '<span class="prev" style="background:#080d1f"></span>') + opt("theme", "light", "Light", '<span class="prev" style="background:#eef2f8"></span>') + opt("theme", "system", "Match device", '<span class="prev" style="background:linear-gradient(90deg,#eef2f8 50%,#080d1f 50%)"></span>'))}
    ${sec("Colour", "The top bar, buttons and links.",
      opt("accent", "blue", "Album blue", sw("#2346b0")) + opt("accent", "red", "Red card", sw("#c22b36")) + opt("accent", "green", "Pitch green", sw("#168a57")) + opt("accent", "purple", "Purple", sw("#6233c2")) + opt("accent", "orange", "Sunset", sw("#d2601a")) + opt("accent", "teal", "Teal", sw("#0f8586")) + opt("accent", "rose", "Rose", sw("#c2336f")) + opt("accent", "slate", "Slate", sw("#2c3550")))}
@@ -6962,7 +6971,9 @@ function route() {
     }).catch(() => {});
   }
   document.querySelectorAll("#nav a, .tb-right a").forEach(a => { const h = a.getAttribute("href").split("/")[1]; a.classList.toggle("on", h === page || (h === "" && !page) || (h === "players" && page === "player") || (h === "clubs" && page === "club") || (h === "profile" && page === "edit")); });
-  document.querySelectorAll("#nav .mg").forEach(g => g.classList.toggle("on", !!g.querySelector("a.on:not([data-hardrefresh])")));
+  document.querySelectorAll(".ngroup").forEach(g => { g.classList.toggle("on", !!g.querySelector(".ngmenu a.on")); g.classList.remove("open"); g.querySelector(".ngbtn").setAttribute("aria-expanded", "false"); });
+  document.querySelectorAll("#nav .mg").forEach(g => g.classList.toggle("on", !!g.querySelector("a.on:not([data-hardrefresh]):not(.mg-look)")));
+  document.querySelectorAll("#nav .mg-look").forEach(a => a.classList.remove("on"));
   { const hr = document.querySelector("#nav [data-hardrefresh]"); if (hr) hr.classList.remove("on");
     const g = [...document.querySelectorAll("#nav .mg.on")].find(x => x.dataset.g !== "more") || document.querySelector("#nav .mg.on"), cur = g && g.querySelector("a.on b");
     const tab = !page || page === "home" ? "home" : g ? g.dataset.g : "more";
@@ -7034,6 +7045,21 @@ function menuSet(open, sheet) {
   document.querySelectorAll(".tabbar [data-sheet]").forEach(b => { const on = !!open && b.dataset.sheet === sheet; b.setAttribute("aria-expanded", String(on)); b.classList.toggle("open", on); });
 }
 $("#burger").onclick = () => menuSet(!$("#nav").classList.contains("open"));
+document.querySelectorAll(".ngbtn").forEach(b => b.onclick = e => {
+  e.stopPropagation(); const g = b.parentElement, open = !g.classList.contains("open");
+  document.querySelectorAll(".ngroup").forEach(x => { x.classList.remove("open"); x.querySelector(".ngbtn").setAttribute("aria-expanded", "false"); });
+  g.classList.toggle("open", open); b.setAttribute("aria-expanded", String(open));
+});
+document.addEventListener("click", e => { if (!e.target.closest(".ngroup")) document.querySelectorAll(".ngroup.open").forEach(x => { x.classList.remove("open"); x.querySelector(".ngbtn").setAttribute("aria-expanded", "false"); }); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".ngroup.open").forEach(x => { x.classList.remove("open"); x.querySelector(".ngbtn").setAttribute("aria-expanded", "false"); x.querySelector(".ngbtn").focus(); }); });
+function lookPick() {
+  if (SET.lookseen || $("#look-pick")) return;
+  document.body.insertAdjacentHTML("beforeend", `<aside id="look-pick" class="look-pick" aria-label="Pick a design"><b>New: pick your look</b><p>The site has new designs. Try them here, or keep the old one with Legacy.</p><div>${DZN.map(([k, n]) => `<button type="button" class="${SET.design === k ? "on" : ""}" data-look="${k}">${n}</button>`).join("")}</div><button type="button" class="look-x" data-look="">Done</button></aside>`);
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-look]"); if (!b) return;
+  if (b.dataset.look) { SET.design = b.dataset.look; saveSet(); document.querySelectorAll("#look-pick [data-look]").forEach(x => x.classList.toggle("on", x.dataset.look === SET.design)); if (location.hash.startsWith("#/settings")) route(); }
+  else { SET.lookseen = 1; saveSet(); const lp = $("#look-pick"); if (lp) lp.remove(); } });
+setTimeout(lookPick, 1500);
 document.querySelectorAll(".tabbar [data-sheet]").forEach(b => b.onclick = () => { const n = $("#nav"); menuSet(!(n.classList.contains("open") && n.dataset.sheet === b.dataset.sheet), b.dataset.sheet); });
 document.addEventListener("click", e => { if (e.target.id === "menu-scrim" || (e.target.closest && e.target.closest("#nav a, .tabbar a"))) menuSet(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#nav").classList.contains("open")) { const sh = $("#nav").dataset.sheet; menuSet(false); (sh ? document.querySelector(`.tabbar [data-sheet="${sh}"]`) : $("#burger")).focus(); } });

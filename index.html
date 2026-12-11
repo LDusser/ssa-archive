@@ -10,9 +10,9 @@
 <meta name="description" content="Players, clubs, tables, stats, trophies and history of the SSA FC football universe.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=84bc5225b4">
-<script>try{var s=JSON.parse(localStorage.getItem("ssa-settings")||"{}"),d={accent:"blue",font:"sporty",size:"normal",bg:"plain",stk:"tiers",motion:"on",density:"comfortable",corners:"round",contrast:"normal",pitch:"classic",bars:"tiers",head:"full",stksize:"normal",zebra:"off",mine:"on",bgdim:"medium",bgblur:"off"},r=document.documentElement;for(var k in d)if(s[k]&&s[k]!==d[k])r.dataset[k]=s[k];var t=s.look===16?(s.theme||"dark"):(s.theme==="light"?"light":"dark");if(t==="system")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=t;var b=s.bg==="custom"&&localStorage.getItem("ssa-bg");if(b){r.style.setProperty("--bgimg",'url("'+b.replace(/"/g,"%22")+'")');r.dataset.bgimg="1"}}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&family=VT323&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=84fcb68a93">
+<script>try{var s=JSON.parse(localStorage.getItem("ssa-settings")||"{}"),d={accent:"blue",font:"sporty",size:"normal",bg:"plain",stk:"tiers",motion:"on",density:"comfortable",corners:"round",contrast:"normal",pitch:"classic",bars:"tiers",head:"full",stksize:"normal",zebra:"off",mine:"on",bgdim:"medium",bgblur:"off"},r=document.documentElement;for(var k in d)if(s[k]&&s[k]!==d[k])r.dataset[k]=s[k];var t=s.look>=16?(s.theme||"dark"):(s.theme==="light"?"light":"dark");if(t==="system")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=t;var z=s.look===17&&/^(night|matchday|tv|legacy)$/.test(s.design)?s.design:"night";r.dataset.design=z;if(z==="legacy"){var l=s.look===17?s.ldesign:s.design;if(/^(clean|broadcast|teletext)$/.test(l))r.dataset.ldesign=l}var b=s.bg==="custom"&&localStorage.getItem("ssa-bg");if(b){r.style.setProperty("--bgimg",'url("'+b.replace(/"/g,"%22")+'")');r.dataset.bgimg="1"}}catch(e){document.documentElement.dataset.theme="dark";document.documentElement.dataset.design="night"}</script>
 <link rel="icon" href="logo-dark.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,6 +21,7 @@
 <meta name="theme-color" content="#080d1f">
 </head>
 <body>
+<template id="shell-new">
 <header class="tbar" id="top">
   <div class="tbar-in">
     <a class="tb-brand" href="#/" aria-label="SSA Archive, home">
@@ -88,6 +89,7 @@
           <a href="#/news"><b>News</b><small>Media posts, deals and headlines</small></a>
           <a href="#/ut" class="mg-ut"><b>Ultimate Team</b><small>Packs, squads and the market</small></a>
           <a href="#/updates"><b>Updates</b><small>What's new on the site</small></a>
+          <a href="#/settings" class="mg-look"><b>Change the look</b><small>Pick a design, colours and theme</small></a>
           <a href="#/profile" class="mg-phone"><b>Profile</b><small>Your OCs, clubs and edits</small></a>
           <a href="#/approvals" class="mg-phone" data-mirror="nav-appr" hidden><b>Approvals</b><small>Claims waiting for an answer</small></a>
           <a href="#/admin" class="mg-phone" data-mirror="nav-admin" hidden><b>Changelog</b><small>Staff: every edit made on the site</small></a>
@@ -99,11 +101,6 @@
   </div>
 </header>
 <div class="menu-scrim" id="menu-scrim" hidden></div>
-<main id="app"><div class="loading">Loading the archive…</div></main>
-<footer class="foot">
-  <span>SSA FC · fan-made archive of the sHORT sTORY ARCHIVE football RP</span>
-  <span id="built"></span>
-</footer>
 <div class="tabbar" id="tabbar" role="navigation" aria-label="Sections">
   <a href="#/" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V20h-5.2v-5.4H9.2V20H4z"/></svg><span>Home</span></a>
   <button type="button" data-tab="play" data-sheet="play" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4 4 6.6l1.6 3.6 2-.8V20h8.8V9.4l2 .8L20 6.6 15.500 4a3.6 3.6 0 0 1-7 0z"/></svg><span>Players</span></button>
@@ -111,6 +108,81 @@
   <button type="button" data-tab="intl" data-sheet="intl" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.600 2.400 2.600 13.600 0 16M12 4c-2.600 2.400-2.600 13.600 0 16"/></svg><span>International</span></button>
   <button type="button" data-tab="more" data-sheet="more" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg><span>More</span></button>
 </div>
-<script src="app.js?v=bf4c0a8d07"></script>
+</template>
+<template id="shell-legacy">
+<header class="mast">
+  <div class="mast-in">
+    <a class="brand" href="#/">
+      <img class="brand-logo" src="logo-white.png" alt="SSA FC" width="74" height="64">
+      <span class="brand-txt"><b>Archive</b><small id="season-line">loading…</small></span>
+    </a>
+    <button class="burger" id="burger" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav id="nav" aria-label="Main">
+      <span class="nav-main">
+      <a href="#/" data-p="home" class="nav-top">Home</a>
+      <a href="#/live" data-p="live" class="nav-top nav-live" id="nav-live" hidden><i></i>Live</a>
+      <div class="ngroup" data-g="play">
+        <button class="nav-top ngbtn" type="button" aria-expanded="false">Players &amp; clubs</button>
+        <div class="ngmenu">
+          <a href="#/players"><b>Players</b><small>Every footballer, as stickers or a table</small></a>
+          <a href="#/clubs"><b>Clubs</b><small>Squads, lineups, tactics and budgets</small></a>
+          <a href="#/managers"><b>Managers</b><small>Every manager, their record and trophies</small></a>
+          <a href="#/transfers"><b>Transfers</b><small>Every move, newest first</small></a>
+          <a href="#/dev"><b>Development</b><small>Who went up or down in training, time jumps and the summer</small></a>
+          <a href="#/h2h"><b>Head to Head</b><small>Compare players, clubs and national teams, and build a combined XI</small></a>
+          <a href="#/fit"><b>Fit check</b><small>Would he start? Best fit for any player</small></a>
+          <a href="#/users"><b>Users</b><small>Everyone's OCs, clubs and national teams</small></a>
+        </div>
+      </div>
+      <div class="ngroup" data-g="comp">
+        <button class="nav-top ngbtn" type="button" aria-expanded="false">Competitions</button>
+        <div class="ngmenu">
+          <a href="#/leagues"><b>Leagues</b><small>Tables for every league</small></a>
+          <a href="#/cups"><b>Cups & Europe</b><small>Champions League, Europa League, Conference League and domestic cups</small></a>
+          <a href="#/sim"><b>Simulation</b><small>Play matches with the real engine and watch replays</small></a>
+          <a href="#/live"><b>Live match</b><small>Follow the match being played in Discord, roll by roll</small></a>
+          <a href="#/rolls"><b>How rolls work</b><small>Every /moment command and what changes the odds</small></a>
+          <a href="#/results"><b>Results</b><small>Scores from simmed and played matches</small></a>
+          <a href="#/stats"><b>Stats</b><small>Goals, assists, ratings, clean sheets</small></a>
+          <a href="#/ballon"><b>Ballon d'Or</b><small>The season's awards, the vote and every past winner</small></a>
+          <a href="#/tots"><b>Team of the Week</b><small>Team of the Week and Team of the Season</small></a>
+          <a href="#/trophies"><b>Trophies</b><small>Who won what, every season</small></a>
+          <a href="#/history"><b>History</b><small>The SSA history book</small></a>
+        </div>
+      </div>
+      <div class="ngroup" data-g="intl">
+        <button class="nav-top ngbtn" type="button" aria-expanded="false">International</button>
+        <div class="ngmenu">
+          <a href="#/intl"><b>Overview</b><small>Tournament winners, awards and the strongest national teams</small></a>
+          <a href="#/nations"><b>National teams</b><small>Squads, lineups and managers</small></a>
+          <a href="#/irank"><b>Player rankings</b><small>The best players for their country, most caps, top scorers</small></a>
+          <a href="#/istats"><b>Stats</b><small>Tournament scorers, assists, team stats and records, plus all-time caps and goals</small></a>
+          <a href="#/intl/tott"><b>Team of the Tournament</b><small>The best XI from the international tournament</small></a>
+          <a href="#/addnation"><b>Add a national team</b><small>Staff: set up a new country and call up its players</small></a>
+          <a href="#/ntform"><b>National Form</b><small>Who got a boost or a drop for their country, and why</small></a>
+        </div>
+      </div>
+      <a href="#/news" data-p="news" class="nav-top">News</a>
+      <a href="#/updates" data-p="updates" class="nav-top">Updates</a>
+      </span>
+      <a href="#/ut" data-p="ut" class="nav-top nav-ut">Ultimate Team</a>
+      <span class="nav-right">
+        <button type="button" class="nav-top nav-refresh" id="hard-refresh" title="Reload everything fresh (like Ctrl+F5)">⟳ <span>Hard refresh</span></button>
+        <a href="#/approvals" class="nav-top nav-appr" id="nav-appr" hidden>Approvals</a>
+        <a href="#/admin" class="nav-top" id="nav-admin" hidden>Changelog</a>
+        <a href="#/profile" class="nav-top nav-me" id="nav-me">Profile</a>
+        <a href="#/settings" class="nav-top nav-gear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4L10.7 6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L4.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.3 2.5h4l.3-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg><span class="nav-gear-t">Settings</span></a>
+      </span>
+    </nav>
+  </div>
+</header>
+</template>
+<script>(function(){var t=document.getElementById(document.documentElement.dataset.design==="legacy"?"shell-legacy":"shell-new");document.currentScript.insertAdjacentHTML("beforebegin",t.innerHTML)})()</script>
+<main id="app"><div class="loading">Loading the archive…</div></main>
+<footer class="foot">
+  <span>SSA FC · fan-made archive of the sHORT sTORY ARCHIVE football RP</span>
+  <span id="built"></span>
+</footer>
+<script src="app.js?v=65ed421ad4"></script>
 </body>
 </html>
