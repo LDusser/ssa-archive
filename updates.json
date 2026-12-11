@@ -3478,5 +3478,41 @@
     "Everyone starts from neutral form again. Form now builds up from new match ratings only; older ratings still count towards stats and history"
    ]
   ]
+ },
+ {
+  "v": "16.0.0",
+  "title": "Stadium night: a new look for the whole site",
+  "items": [
+   [
+    "new",
+    "The whole site has one new look, dark first: deep navy, floodlight glow, wider headline type, cleaner cards, tables, buttons and tabs on every page"
+   ],
+   [
+    "new",
+    "New top bar: one Menu button opens every section of the site at once, and the bar shows where you are"
+   ],
+   [
+    "change",
+    "The old Classic, Clean, Broadcast and Teletext designs are retired. Light and dark, accent colours, fonts and your own background picture still work in Settings"
+   ]
+  ]
+ },
+ {
+  "v": "16.0.1",
+  "title": "Built for phones",
+  "items": [
+   [
+    "new",
+    "Phones get a tab bar at the bottom: Home, Players, Competitions, International and More, each opening its own list of pages"
+   ],
+   [
+    "new",
+    "Long stacks of cards are now rows you swipe through (title races, cups, leaders, results, rankings), so pages are less than half as long"
+   ],
+   [
+    "change",
+    "Tabs, filters, club and OC headers and match scores are laid out to fit a phone screen"
+   ]
+  ]
  }
 ]

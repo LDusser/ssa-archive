@@ -1038,14 +1038,19 @@ function transferRows(list) {
   return `<div class="scroll"><table class="tbl"><tbody>${list.map(t => `<tr><td>${t.dir ? `<span class="tag ${t.dir === "in" ? "in" : "red"}">${t.dir === "in" ? "In" : "Out"}</span>` : ""}${pLink(t.player)}${t.loan ? ' <span class="tag">loan</span>' : ""}</td><td>${cLink(t.from)} to ${cLink(t.to)}</td><td class="n fee">${t.fee ? money(t.fee) : "Free"}${t.years ? `<br><small class="mute">${t.years}-season deal</small>` : ""}</td><td class="n mute">${date(t.t)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-const SET_DEF = {sound: "auto", vol: "medium", cBar: "", cAccent: "", cPage: "", cCard: "", design: "classic", bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "system", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", resview: "ft", league: "", club: ""};
-const LOOK_KEYS = ["design", "bgdim", "bgblur", "theme", "accent", "font", "size", "bg", "stk", "motion", "density", "corners", "contrast", "pitch", "bars", "head", "stksize", "zebra", "mine"];
+const SET_DEF = {sound: "auto", vol: "medium", cBar: "", cAccent: "", cPage: "", cCard: "", bgdim: "medium", bgblur: "off", corners: "round", contrast: "normal", pitch: "classic", bars: "tiers", head: "full", stksize: "normal", zebra: "off", mine: "on", money: "short", start: "home", nat: "name", theme: "dark", accent: "blue", font: "sporty", size: "normal", bg: "plain", stk: "tiers", motion: "on", density: "comfortable", view: "album", resview: "ft", league: "", club: ""};
+const LOOK_KEYS = ["bgdim", "bgblur", "theme", "accent", "font", "size", "bg", "stk", "motion", "density", "corners", "contrast", "pitch", "bars", "head", "stksize", "zebra", "mine"];
 const SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(localStorage.getItem("ssa-settings") || "{}")); } catch (e) { return {...SET_DEF}; } })();
+/* v16 shell */
+if (SET.look !== 16) { if (SET.theme !== "light") SET.theme = "dark"; SET.look = 16; delete SET.design; }
+const themeNow = () => SET.theme === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : (SET.theme || "dark");
+document.documentElement.dataset.theme = themeNow(); delete document.documentElement.dataset.design;
 applyBg(); applyColors();
 function saveSet() {
   try { localStorage.setItem("ssa-settings", JSON.stringify(SET)); } catch (e) {}
   const r = document.documentElement;
-  for (const k of LOOK_KEYS) { if (SET[k] === SET_DEF[k]) delete r.dataset[k]; else r.dataset[k] = SET[k]; }
+  for (const k of LOOK_KEYS) { if (k === "theme") continue; if (SET[k] === SET_DEF[k]) delete r.dataset[k]; else r.dataset[k] = SET[k]; }
+  r.dataset.theme = themeNow();
   applyBg(); applyColors();
 }
 const SCHEMES = [["Chelsea night", "#001489", "#dba111", "#0b1230", "#141d45"], ["Red devils", "#a50f18", "#ffd200", "#170a0c", "#241215"], ["Pitch", "#0e5e3a", "#f4d03f", "#0b1d15", "#12281e"],
@@ -4384,7 +4389,7 @@ const tmTitle = m => `${TM[m.key].name}${m.edition ? " " + m.edition : ""}`;
 function tmApply() {      // tournament mode: retheme the site around the tournament that's on
   const m = tmOn(), h = document.documentElement;
   if (m) h.dataset.tmode = m.key; else delete h.dataset.tmode;
-  const b = document.querySelector('.ngroup[data-g="intl"] .ngbtn');
+  const b = document.querySelector('.mg[data-g="intl"] .mg-t');
   if (b) b.innerHTML = m ? `${TM[m.key].logo ? `<img class="tm-navlogo" src="${TM[m.key].logo}" alt="">` : TM[m.key].ic + " "}${esc(tmTitle(m))}` : "International";
 }
 function tmBanner() {
@@ -6816,13 +6821,12 @@ V.settings = () => {
    ${D.api ? `<div class="card"><h3>Your account</h3>${me() ? `<div class="acct">${me().avatar ? `<img src="${esc(me().avatar)}" alt="">` : ""}<div><b>${esc(me().name)}</b><p>You can edit ${isStaff(me()) ? "every player and club, as SSA staff" : "your own players, and clubs you manage"}. Look for the Edit button on their pages.</p></div><button class="opt" id="logout">Log out</button></div><div id="mine" class="mine"></div>` : `<p>Log in with Discord to edit your players and clubs. The site only sees your Discord name and ID.</p><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`}</div>` : ""}
 
    <h2 class="sec">Look</h2>
-   <div class="card"><h3>Design</h3><p>The whole look of the site. Every other setting below works on top of it.</p><div class="designs">${DESIGNS.map(([k, n, d]) => `<button class="opt design-opt ${SET.design === k ? "on" : ""}" data-k="design" data-v="${k}" aria-pressed="${SET.design === k}"><span class="dprev dp-${k}"><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join("")}</div></div>
-   ${sec("Theme", "Light, dark, or match your device.",
-     opt("theme", "system", "Match device", '<span class="prev" style="background:linear-gradient(90deg,#eef2f8 50%,#0d1430 50%)"></span>') + opt("theme", "light", "Light", '<span class="prev" style="background:#eef2f8"></span>') + opt("theme", "dark", "Dark", '<span class="prev" style="background:#0d1430"></span>'))}
+   ${sec("Theme", "Dark is the stadium at night. Light works too.",
+     opt("theme", "dark", "Dark", '<span class="prev" style="background:#080d1f"></span>') + opt("theme", "light", "Light", '<span class="prev" style="background:#eef2f8"></span>') + opt("theme", "system", "Match device", '<span class="prev" style="background:linear-gradient(90deg,#eef2f8 50%,#080d1f 50%)"></span>'))}
    ${sec("Colour", "The top bar, buttons and links.",
      opt("accent", "blue", "Album blue", sw("#2346b0")) + opt("accent", "red", "Red card", sw("#c22b36")) + opt("accent", "green", "Pitch green", sw("#168a57")) + opt("accent", "purple", "Purple", sw("#6233c2")) + opt("accent", "orange", "Sunset", sw("#d2601a")) + opt("accent", "teal", "Teal", sw("#0f8586")) + opt("accent", "rose", "Rose", sw("#c2336f")) + opt("accent", "slate", "Slate", sw("#2c3550")))}
    ${sec("Headline font", "",
-     opt("font", "sporty", '<span style="font-family:\'Big Shoulders Display\';font-weight:900;font-size:19px">Stadium</span>') + opt("font", "editorial", '<span style="font-family:Fraunces,serif;font-weight:700;font-size:18px">Matchday programme</span>') + opt("font", "clean", '<span style="font-family:Barlow;font-weight:700;font-size:17px">Clean</span>') +
+     opt("font", "sporty", '<span style="font-family:Archivo;font-stretch:118%;font-weight:800;font-size:16px">Stadium</span>') + opt("font", "poster", '<span style="font-family:\'Big Shoulders Display\';font-weight:900;font-size:19px">Poster</span>') + opt("font", "editorial", '<span style="font-family:Fraunces,serif;font-weight:700;font-size:18px">Matchday programme</span>') + opt("font", "clean", '<span style="font-family:Barlow;font-weight:700;font-size:17px">Clean</span>') +
      opt("font", "kit-twente", '<span style="font-family:\'SSA Twente\';font-size:20px">Twente 24/25</span>') + opt("font", "kit-milan", '<span style="font-family:\'SSA Milan\';font-size:20px">AC Milan 18/19</span>') +
      opt("font", "kit-denmark", '<span style="font-family:\'SSA Denmark\';font-size:20px">Denmark Euro</span>') + opt("font", "kit-ea", '<span style="font-family:\'SSA EA\';font-size:19px">EA Sports</span>'))}
    ${sec("Text size", "", opt("size", "normal", "Normal") + opt("size", "large", '<span style="font-size:18px">Larger</span>'))}
@@ -6957,11 +6961,17 @@ function route() {
       $("#mine").innerHTML = rows.length ? `<h4>Your recent edits</h4><ul>${rows.join("")}</ul>` : "";
     }).catch(() => {});
   }
-  document.querySelectorAll("nav a").forEach(a => { const h = a.getAttribute("href").split("/")[1]; a.classList.toggle("on", h === page || (h === "" && !page) || (h === "players" && page === "player") || (h === "clubs" && page === "club") || (h === "profile" && page === "edit")); });
-  document.querySelectorAll(".ngroup").forEach(g => { g.classList.toggle("on", !!g.querySelector(".ngmenu a.on")); g.classList.remove("open"); g.querySelector(".ngbtn").setAttribute("aria-expanded", "false"); });
+  document.querySelectorAll("#nav a, .tb-right a").forEach(a => { const h = a.getAttribute("href").split("/")[1]; a.classList.toggle("on", h === page || (h === "" && !page) || (h === "players" && page === "player") || (h === "clubs" && page === "club") || (h === "profile" && page === "edit")); });
+  document.querySelectorAll("#nav .mg").forEach(g => g.classList.toggle("on", !!g.querySelector("a.on:not([data-hardrefresh])")));
+  { const hr = document.querySelector("#nav [data-hardrefresh]"); if (hr) hr.classList.remove("on");
+    const g = [...document.querySelectorAll("#nav .mg.on")].find(x => x.dataset.g !== "more") || document.querySelector("#nav .mg.on"), cur = g && g.querySelector("a.on b");
+    const tab = !page || page === "home" ? "home" : g ? g.dataset.g : "more";
+    document.querySelectorAll(".tabbar [data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+    const wh = $("#tb-where"); if (wh) wh.innerHTML = g && cur && tab !== "home" ? `<span>${g.querySelector(".mg-t").textContent}</span><b>${cur.textContent}</b>` : "";
+    document.querySelectorAll("[data-mirror]").forEach(a => { const o = document.getElementById(a.dataset.mirror); a.hidden = !o || o.hidden; }); }
   const u_ = me(), nm = $("#nav-me");
   if (nm) nm.innerHTML = u_ ? `${u_.avatar ? `<img src="${esc(u_.avatar)}" alt="">` : `<span class="nav-av">${esc((u_.name || "?")[0].toUpperCase())}</span>`}<span>${esc(u_.name)}</span>` : (D.api ? "Log in" : "Profile");
-  $("#nav").classList.remove("open"); $("#burger").setAttribute("aria-expanded", "false");
+  menuSet(false);
   if (page === "changes") document.querySelectorAll(".ch-span button").forEach(b => b.onclick = () => { CHP.span = +b.dataset.span; route(); });
   if (page === "ballon") bindBallon();
   if (page === "match") document.querySelectorAll(".mt-tabs button").forEach(b => b.onclick = () => { MT = b.dataset.mt; document.querySelectorAll(".mt-tabs button").forEach(x => x.classList.toggle("on", x === b)); document.querySelectorAll(".mt-pane").forEach(p => p.hidden = p.dataset.p !== MT); });
@@ -7015,14 +7025,19 @@ function route() {
   }
   window.scrollTo(0, 0);
 }
-document.querySelectorAll(".ngbtn").forEach(b => b.onclick = e => {
-  e.stopPropagation(); const g = b.parentElement, open = !g.classList.contains("open");
-  document.querySelectorAll(".ngroup").forEach(x => { x.classList.remove("open"); x.querySelector(".ngbtn").setAttribute("aria-expanded", "false"); });
-  g.classList.toggle("open", open); b.setAttribute("aria-expanded", String(open));
-});
-document.addEventListener("click", e => { if (!e.target.closest(".ngroup")) document.querySelectorAll(".ngroup.open").forEach(x => { x.classList.remove("open"); x.querySelector(".ngbtn").setAttribute("aria-expanded", "false"); }); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".ngroup.open").forEach(x => { x.classList.remove("open"); x.querySelector(".ngbtn").setAttribute("aria-expanded", "false"); x.querySelector(".ngbtn").focus(); }); });
-$("#burger").onclick = () => { const o = $("#nav").classList.toggle("open"); $("#burger").setAttribute("aria-expanded", o); };
+function menuSet(open, sheet) {
+  const n = $("#nav"); if (!n) return;
+  n.classList.toggle("open", !!open); if (open && sheet) n.dataset.sheet = sheet; else delete n.dataset.sheet;
+  $("#burger").setAttribute("aria-expanded", String(!!open && !sheet));
+  document.documentElement.classList.toggle("menu-open", !!open);
+  const sc = $("#menu-scrim"); if (sc) sc.hidden = !open;
+  document.querySelectorAll(".tabbar [data-sheet]").forEach(b => { const on = !!open && b.dataset.sheet === sheet; b.setAttribute("aria-expanded", String(on)); b.classList.toggle("open", on); });
+}
+$("#burger").onclick = () => menuSet(!$("#nav").classList.contains("open"));
+document.querySelectorAll(".tabbar [data-sheet]").forEach(b => b.onclick = () => { const n = $("#nav"); menuSet(!(n.classList.contains("open") && n.dataset.sheet === b.dataset.sheet), b.dataset.sheet); });
+document.addEventListener("click", e => { if (e.target.id === "menu-scrim" || (e.target.closest && e.target.closest("#nav a, .tabbar a"))) menuSet(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#nav").classList.contains("open")) { const sh = $("#nav").dataset.sheet; menuSet(false); (sh ? document.querySelector(`.tabbar [data-sheet="${sh}"]`) : $("#burger")).focus(); } });
+{ let lastY = 0; addEventListener("scroll", () => { const y = scrollY, t = $("#top"); if (t) t.classList.toggle("scrolled", y > 8); lastY = y; }, {passive: true}); }
 window.addEventListener("hashchange", route);
 fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
   (d.players || []).forEach(p => { if (!p.img) { p.img = NOFACE; p.noface = true; } });   // placeholder silhouette for anyone without a picture
