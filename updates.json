@@ -3602,5 +3602,25 @@
     "The top of an OC's page is cleaner: position and nation share one line, the facts sit in one even row, rating, value and season are one panel, and the tags and buttons have their own strip along the bottom"
    ]
   ]
+ },
+ {
+  "v": "16.2.4",
+  "title": "Notes on transfers",
+  "items": [
+   [
+    "new",
+    "A transfer can carry a short note, shown under the clubs in transfer lists: loan-to-buy deals that were made permanent, how long a loan runs, recalls"
+   ]
+  ]
+ },
+ {
+  "v": "16.2.5",
+  "title": "New trait: Stays Forward",
+  "items": [
+   [
+    "new",
+    "Stays Forward, under Defending: he is kept up the pitch for the attack, so he tackles and defends worse (−7 and −5, and −4 as the second man in a 2 on 1). Same effect as Doesn't Track Back, but it is an instruction, not a weakness"
+   ]
+  ]
  }
 ]
