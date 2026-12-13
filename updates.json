@@ -3654,5 +3654,15 @@
     "The award cards on the Team of the Week and Team of the Tournament pages are back to their proper size"
    ]
   ]
+ },
+ {
+  "v": "16.2.8",
+  "title": "More permissions to hand out",
+  "items": [
+   [
+    "new",
+    "Seven more jobs can be given to one person without making them staff: add OCs, edit any OC, set injuries and condition, add clubs, edit any club, add national teams and manage any national team"
+   ]
+  ]
  }
 ]

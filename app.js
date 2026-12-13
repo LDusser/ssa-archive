@@ -923,12 +923,12 @@ V.clubs = () => {
       ${r ? `<span class="clc-pos${i === 0 ? " top" : i < 4 ? " ucl" : ""}">${i + 1}<small>${["st", "nd", "rd"][i] || "th"}</small></span>` : ""}${mine ? `<span class="clc-you">Yours</span>` : ""}</a>`; };
   const order2 = (l, L) => CLUBS_V.sort === "az" ? L.sort((a, b) => a.name.localeCompare(b.name)) : L.sort((a, b) => { const R = D.tables[l] || [], ia = R.findIndex(r => norm(r.team) === norm(a.name)), ib = R.findIndex(r => norm(r.team) === norm(b.name)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.name.localeCompare(b.name); });
   return `<section class="lg-hero clubs-hero"><div class="lg-hero-t"><small>Season ${esc(D.season)}</small><h1>Clubs</h1><p>${n} clubs run in SSA across ${order.filter(l => by[l]).length} leagues${ns ? `, plus ${ns} real-league clubs waiting for someone to take them on` : ""}.</p></div>
-    <div class="clubs-ctl"><input id="cl-q" type="search" placeholder="Find a club…" value="${esc(CLUBS_V.q)}" aria-label="Find a club"><div class="chips">${[["table", "By table"], ["az", "A to Z"]].map(([k, l]) => `<a href="#" data-cls="${k}" class="${CLUBS_V.sort === k ? "on" : ""}">${l}</a>`).join("")}</div>${isStaff(u) ? `<a class="btn" href="#/addclub">+ Add a club</a>` : ""}</div></section>
+    <div class="clubs-ctl"><input id="cl-q" type="search" placeholder="Find a club…" value="${esc(CLUBS_V.q)}" aria-label="Find a club"><div class="chips">${[["table", "By table"], ["az", "A to Z"]].map(([k, l]) => `<a href="#" data-cls="${k}" class="${CLUBS_V.sort === k ? "on" : ""}">${l}</a>`).join("")}</div>${can(u, "add_clubs") ? `<a class="btn" href="#/addclub">+ Add a club</a>` : ""}</div></section>
   ${true ? `<nav class="lg-nav">${order.filter(l => by[l]).map(l => `<a href="#cl-${slug(l)}" data-jump="cl-${slug(l)}">${LEAGUES.includes(l) ? lgFlag(l) : ""}${esc(l)}</a>`).join("")}</nav>` : ""}
   ${order.filter(l => by[l]).map(l => { const L = order2(l, by[l].filter(c => !q || norm(c.name).includes(q) || norm(c.manager || "").includes(q))), S = (shells[l] || []).filter(c => !q || norm(c.name).includes(q)); if (!L.length && !S.length) return "";
     return `<section class="clg" id="cl-${slug(l)}"><header class="clg-h">${LEAGUES.includes(l) ? `<span class="clg-logo">${lgFlag(l)}</span>` : ""}<h2>${esc(l)}</h2><small>${by[l].length} in SSA${(shells[l] || []).length ? ` · ${(shells[l] || []).length} not yet` : ""}</small>${LEAGUES.includes(l) ? `<a href="#/leagues/${slug(l)}">Table →</a>` : ""}</header>
       <div class="clg-grid">${L.map(c => card(c, l)).join("")}</div>
-      ${S.length ? `<details class="clg-sh"${q ? " open" : ""}><summary>${S.length} real ${esc(l)} club${S.length === 1 ? "" : "s"} nobody runs yet</summary><div>${S.sort((a, b) => a.name.localeCompare(b.name)).map(c => isStaff(u) ? `<a href="#/addclub/${encodeURIComponent(c.id)}">${crest(c.name)}<span>${esc(c.name)}</span></a>` : `<span>${crest(c.name)}<span>${esc(c.name)}</span></span>`).join("")}</div></details>` : ""}</section>`; }).join("")}`;
+      ${S.length ? `<details class="clg-sh"${q ? " open" : ""}><summary>${S.length} real ${esc(l)} club${S.length === 1 ? "" : "s"} nobody runs yet</summary><div>${S.sort((a, b) => a.name.localeCompare(b.name)).map(c => can(u, "add_clubs") ? `<a href="#/addclub/${encodeURIComponent(c.id)}">${crest(c.name)}<span>${esc(c.name)}</span></a>` : `<span>${crest(c.name)}<span>${esc(c.name)}</span></span>`).join("")}</div></details>` : ""}</section>`; }).join("")}`;
 };
 function bindClubs() {
   const q = $("#cl-q"); if (q) q.oninput = () => { CLUBS_V.q = q.value; const pos = q.selectionStart, y = scrollY; route(); scrollTo(0, y); const q2 = $("#cl-q"); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } };
@@ -1013,7 +1013,7 @@ V.club = (id) => {
       <p class="cv-kick">${c.league ? `<a href="#/tables">${esc(c.league)}</a>` : "No league"}${X.pos ? ` <span class="cv-pos">${ord(X.pos)}</span>` : ""}</p>
       <h1>${esc(c.name)}</h1>
       <p class="cv-run">${c.manager ? `Manager <b>${esc(c.manager.replace(/\s*\(.*\)\s*$/, ""))}</b>` : `<span class="mute">No manager</span>`}${run ? ` <span class="cv-by">${run.avatar ? `<img src="${esc(run.avatar)}" alt="">` : ""}run by ${esc(run.name)}</span>` : ""}</p>
-      <div class="cv-acts">${canClub(c) ? `<a class="btn" href="#/manage/${encodeURIComponent(c.id)}">🧠 Manager view</a><a class="btn ghostbtn" href="#/edit/club/${encodeURIComponent(c.id)}">✏️ Edit club</a>` : ""}<a class="btn ghostbtn" href="#/changes/club/${encodeURIComponent(c.id)}">📈 What changed</a>${claimBtn("club", c.id, c.name, c.m)}</div>
+      <div class="cv-acts">${canClub(c) ? `<a class="btn" href="#/manage/${encodeURIComponent(c.id)}">🧠 Manager view</a>` : ""}${canClubEdit(c) ? `<a class="btn ghostbtn" href="#/edit/club/${encodeURIComponent(c.id)}">✏️ Edit club</a>` : ""}<a class="btn ghostbtn" href="#/changes/club/${encodeURIComponent(c.id)}">📈 What changed</a>${claimBtn("club", c.id, c.name, c.m)}</div>
     </div>
     <div class="cv-nums">
       <div><small>Squad rating</small><b>${avg || "–"}</b><span>${squad.length} in the squad</span></div>
@@ -1141,9 +1141,13 @@ function me() {
 }
 const isStaff = u => !!u && (D.staff || []).includes(u.id);
 const PERM_KEYS = [["bdor_vote", "Vote on the Ballon d'Or", "Cast the top-10 staff ballot for the Ballon d'Or itself"], ["bdor_run", "Run the Ballon d'Or ceremony", "Edit the shortlist, choose the Sócrates Award, open and close voting, reveal the awards"],
-  ["claims", "Approve claims", "Approve or turn down claims for OCs, clubs, managers and national teams"], ["updates", "Post updates", "Post updates on the site"], ["home", "Pick the games on Home", "Pin the games shown on Home"]];
+  ["claims", "Approve claims", "Approve or turn down claims for OCs, clubs, managers and national teams"], ["updates", "Post updates", "Post updates on the site"], ["home", "Pick the games on Home", "Pin the games shown on Home"],
+  ["add_players", "Add OCs", "Register a new OC from the Players page, with his club, rating and owner"], ["edit_players", "Edit any OC", "Change any OC's details, ratings, attributes and traits, the way his owner can"],
+  ["health", "Injuries and condition", "Set, change or clear an OC's injury and match condition"],
+  ["add_clubs", "Add clubs", "Add a club, and a new league for it if it needs one"], ["edit_clubs", "Edit any club", "Change any club's logo, colour, kits, manager and tactics. The Manager view stays with whoever runs the club"],
+  ["add_nations", "Add national teams", "Add a national team to the International page"], ["edit_nations", "Manage any national team", "Pick the squad, lineup and captain of any national team"]];
 const can = (u, k) => !!u && (isStaff(u) || (((D.perms || {})[u.id] || {}).perms || []).includes(k));
-const canPlayer = p => { const u = me(); return !!(D.api && u && (isStaff(u) || p.o === u.id)); };
+const canPlayer = p => { const u = me(); return !!(D.api && u && (isStaff(u) || p.o === u.id || can(u, "edit_players"))); };
 const canNation = n => { const u = me(), nt = D.nations[n]; return !!(D.api && u && nt && (isStaff(u) || (nt.m && nt.m === u.id))); };
 // a player as his national team sees him: his own international rating, stats and position when he has them
 function ntView(p) { if (!p) return p; const v = p.nt || {}, fo = +v.form || 0; if (!v.custom && !v.pos && !fo) return p;
@@ -1154,6 +1158,9 @@ function ntEligible(n) {
   return D.players.filter(p => !p.retired && !p.npc && !called.has(p.id) && !(p.nt || {}).retired && (!(p.nt || {}).nation || natKey(p.nt.nation) === natKey(n)) && natSplit(p.nation).some(x => natKey(x) === natKey(n))).map(ntView).sort((a, b) => b.ovr - a.ovr);
 }
 const canClub = c => { const u = me(); return !!(D.api && u && (isStaff(u) || c.m === u.id)); };
+// the edit forms also open for someone given "Edit any club" / "Manage any national team"; running the side stays with its manager
+const canClubEdit = c => canClub(c) || !!(D.api && can(me(), "edit_clubs"));
+const canNationEdit = n => canNation(n) || !!(D.api && D.nations[n] && can(me(), "edit_nations"));
 async function api(path, opts = {}) {
   const u = me();
   const r = await fetch(D.api + path, {...opts, headers: {...(opts.headers || {}), ...(u ? {Authorization: "Bearer " + u.token} : {}), ...(opts.body ? {"Content-Type": "application/json"} : {})}});
@@ -1190,7 +1197,7 @@ V.players = () => {
     <select id="f-nation"><option value="">All nations</option>${nations.map(n => `<option ${PS.nation === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
     <select id="f-own" aria-label="Claimed or unclaimed"><option value="">Claimed and unclaimed</option><option value="un" ${PS.own === "un" ? "selected" : ""}>Unclaimed only</option><option value="cl" ${PS.own === "cl" ? "selected" : ""}>Claimed only</option>${Object.keys(ownerColors()).map(id => `<option value="u:${esc(id)}" ${PS.own === "u:" + id ? "selected" : ""}>Only ${esc(((D.users || {})[id] || {}).name || "Unknown owner")}'s</option>`).join("")}</select>
     <select id="f-sort" aria-label="Sort by">${[["ovr", -1, "Highest rated"], ["value", -1, "Most valuable"], ["age", 1, "Youngest"], ["name", 1, "A to Z"]].map(([k, d, l]) => `<option value="${k}|${d}" ${PS.sort === k && PS.dir === d ? "selected" : ""}>${l}</option>`).join("")}</select>
-    <label class="pl-ret"><input type="checkbox" id="f-ret" ${PS.ret ? "checked" : ""}> Show retired</label>${isStaff(me()) ? `<a class="btn ap-btn" href="#/addplayer">+ Add player</a>` : ""}
+    <label class="pl-ret"><input type="checkbox" id="f-ret" ${PS.ret ? "checked" : ""}> Show retired</label>${can(me(), "add_players") ? `<a class="btn ap-btn" href="#/addplayer">+ Add player</a>` : ""}
     <span class="seg"><button data-v="album" class="${PS.view === "album" ? "on" : ""}">Album</button><button data-v="cards" class="${PS.view === "cards" ? "on" : ""}">Cards</button><button data-v="table" class="${PS.view === "table" ? "on" : ""}">Table</button></span>
   </div>${(() => { const oc = ownerColors(), n = {}; act.forEach(p => { if (p.o) n[p.o] = (n[p.o] || 0) + 1; });
     const ids = Object.keys(oc).filter(id => n[id]).sort((a, b) => n[b] - n[a]);
@@ -1260,7 +1267,7 @@ function hpCard(p) {
     ${h.risk ? `<p class="hint">Injury risk: ${h.risk >= 1.5 ? "high" : h.risk >= 1.15 ? "above average" : h.risk <= .85 ? "low" : "average"} (×${(+h.risk).toFixed(2)})</p>` : ""}
     ${(h.hist || []).length ? `<details><summary>Injury history (${h.hist.length})</summary><ul class="hp-hist">${h.hist.slice().reverse().map(i => `<li><b>${esc(i.name || "Injury")}</b> · ${i.since ? hpDate(i.since) : ""}${i.until ? ` to ${hpDate(i.until)}` : ""}${i.src ? `<br><small class="mute">${esc(i.src)}</small>` : ""}</li>`).join("")}</ul></details>` : ""}
     <p class="hint">As of the last site update.</p>
-    ${isStaff(me()) && D.api ? `<details class="hp-edit"><summary>✏️ Edit health (staff)</summary>
+    ${can(me(), "health") && D.api ? `<details class="hp-edit"><summary>✏️ Edit health</summary>
       <label>Change<select id="hp-act"><option value="">Nothing (just condition / history)</option><option value="fit">Make him fit (clear the injury)</option><option value="injure">Injure him</option>${inj && left ? `<option value="return">Move his return date</option>` : ""}</select></label>
       <div class="hp-inj"><label>Injury<input id="hp-name" placeholder="e.g. Hamstring strain" value=""></label><label>Area<input id="hp-area" placeholder="e.g. thigh"></label>
         <label>Severity<select id="hp-tier">${["knock", "minor", "moderate", "serious", "severe"].map(t => `<option${t === "moderate" ? " selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -2131,7 +2138,7 @@ V.nations = (n) => {
   if (other.length) groups.push(["Other", other]);
   const fu = flagUrl(cur);
   return `<header class="pl-hero"><div><h1 class="page">National teams</h1><p class="sub">${names.length} nations with OCs called up, ranked by the strength of their best XI.</p></div>
-      <div class="pl-stats"><span><b>${names.length}</b><small>nations</small></span><span><b>${names.reduce((a, k) => a + D.nations[k].squad.length, 0)}</b><small>called up</small></span>${isStaff(me()) ? `<a class="btn" href="#/addnation">+ Add a national team</a>` : ""}</div></header>
+      <div class="pl-stats"><span><b>${names.length}</b><small>nations</small></span><span><b>${names.reduce((a, k) => a + D.nations[k].squad.length, 0)}</b><small>called up</small></span>${can(me(), "add_nations") ? `<a class="btn" href="#/addnation">+ Add a national team</a>` : ""}</div></header>
     <section class="nt-rank">${isStaff(me()) ? `<button class="nt-rank-up" type="button" id="rk-up" title="Recalculate from every recorded tournament">↻ Update Rankings</button><span class="status nt-rank-st" id="rk-st"></span>` : ""}<div class="nt-rank-hd"><h2>SSA World Ranking</h2><span>${(RK && RK.date ? new Date(RK.date + "T12:00:00") : D.game_date ? new Date(D.game_date + "T12:00:00") : null)?.toLocaleDateString("en-GB", {month: "long", year: "numeric"}).toUpperCase() || ""}</span>${RK ? `<small class="nt-rank-sub">Points from squad strength plus every result at ${RK.tournaments} recorded tournament${RK.tournaments === 1 ? "" : "s"}</small>` : ""}</div>
       <div class="nt-rank-grid">${names.map((k, i) => { const r = rate(k), x = rkOf[k], mv = x && x.prev ? x.prev - x.rank : null; return `<a class="${k === cur ? "on" : ""}" href="#/nations/${encodeURIComponent(k)}" title="${esc(k)}${x ? ` · ${x.pts} points · squad ${x.str}` : r ? " · " + r.toFixed(1) : ""}"><span class="nt-rn">${i + 1}</span><span class="nt-ball">${flagImg(k)}</span><span class="nt-rt"><b>${esc(k)}${x && x.titles ? ` <i class="nt-tt" title="${x.titles} title${x.titles > 1 ? "s" : ""}">🏆${x.titles > 1 ? x.titles : ""}</i>` : ""}</b><small>${x ? `${Math.round(x.pts)} pts` : r ? r.toFixed(1) : "–"}${mv ? ` <em class="${mv > 0 ? "up" : "down"}">${mv > 0 ? "▲" : "▼"}${Math.abs(mv)}</em>` : x && x.prev ? ` <em>–</em>` : ""}</small></span></a>`; }).join("")}</div></section>
     <div class="nt-wrap">
@@ -2140,7 +2147,7 @@ V.nations = (n) => {
         <div class="nt-hero-in">${fu ? `<img class="nt-flag" src="${fu}" alt="">` : `<span class="nt-flag none"></span>`}
           <div class="nt-id"><small>#${rank} of ${names.length}${TN ? ` · ${esc(TN.name)}${TN.edition ? " " + esc(TN.edition) : ""}${grp ? ", Group " + grp[0] : ""}${TN.champion === cur ? " · 🏆 Champions" : ""}` : ""}</small><h2>${esc(cur)}</h2>
             <p>Manager: <b>${esc(nt.manager || "vacant")}</b></p></div>
-          <div class="nt-acts">${canNation(cur) ? `<a class="btn" href="#/edit/nation/${encodeURIComponent(cur)}">Manage team</a>` : ""}${claimBtn("club", "nation:" + cur, cur, nt.m)}</div></div>
+          <div class="nt-acts">${canNationEdit(cur) ? `<a class="btn" href="#/edit/nation/${encodeURIComponent(cur)}">Manage team</a>` : ""}${claimBtn("club", "nation:" + cur, cur, nt.m)}</div></div>
         <div class="nt-tiles"><span><b>${tr != null ? tr.toFixed(1) : "–"}</b><small>team rating</small></span><span><b>${sq.length}</b><small>called up</small></span><span><b>${elig.length}</b><small>more eligible</small></span>${best ? `<span><b>${best.p.ovr}</b><small>${esc(best.name)}</small></span>` : ""}</div>
         ${Object.keys(t).length ? `<div class="nt-tac">${["mentality", "press", "tempo", "width", "style"].filter(k => t[k]).map(k => `<span>${TAC[k][0]}: <b>${esc(TAC[k][2].find(o => o[0] === t[k])?.[1] || t[k])}</b></span>`).join("")}</div>` : ""}</div>
       ${tnRes.length ? `<div class="card nt-tn"><h3>${esc(TN.name)}${TN.edition ? " " + esc(TN.edition) : ""}</h3><ul>${tnRes.map(r => { const me_ = r.a === cur, gf = me_ ? r.ga : r.gb, ga = me_ ? r.gb : r.ga, opp = me_ ? r.b : r.a, w = r.w ? r.w === cur : gf > ga, d_ = !r.w && gf === ga;
@@ -2186,7 +2193,7 @@ function bindIrank() {
 // ---- Add a national team (staff)
 let ANT = {name: "", mgr: "", mine: false, pick: [], q: ""};
 V.addplayer = () => {
-  if (!isStaff(me())) return `<h1 class="page">Add a player</h1><div class="empty card">Only SSA staff can add players. Ask in #misc and staff will set them up.</div>`;
+  if (!can(me(), "add_players")) return `<h1 class="page">Add a player</h1><div class="empty card">Only SSA staff can add players. Ask in #misc and staff will set them up.</div>`;
   const POS = ["GK", "RB", "RWB", "CB", "LB", "LWB", "CDM", "CM", "RM", "LM", "CAM", "RW", "LW", "CF", "ST"];
   const clubs = D.clubs.map(c => c.name).sort(), nats = [...new Set(D.players.flatMap(p => String(p.nation || "").split(/\s*\/\s*/)).filter(Boolean))].sort();
   return `<header class="pl-hero"><div><h1 class="page">Add a player</h1><p class="sub">Register a new OC. He shows up in the Players tab, his club's squad and the sticker album straight away; add his picture, attributes and traits on his Edit page afterwards.</p></div></header>
@@ -2218,7 +2225,7 @@ document.addEventListener("submit", async e => { if (!e.target || e.target.id !=
   catch (err) { st.textContent = err.message; } b.disabled = false; });
 V.addnation = () => {
   const u = me();
-  if (!u || !isStaff(u)) return `<h1 class="page">Add a national team</h1><div class="empty card">Only SSA staff can add national teams.</div>`;
+  if (!can(u, "add_nations")) return `<h1 class="page">Add a national team</h1><div class="empty card">Only SSA staff can add national teams.</div>`;
   const have = new Set(Object.keys(D.nations || {}).map(natKey)), nm = ANT.name.trim(), exists = nm && have.has(natKey(nm));
   const opts = Object.keys(NATS).filter(k => !have.has(k)).map(k => k.replace(/\b\w/g, c => c.toUpperCase())).sort();
   const elig = nm ? D.players.filter(p => !p.retired && !p.npc && natSplit(p.nation).some(x => natKey(x) === natKey(nm))) : [];
@@ -2329,7 +2336,7 @@ V.edit = (kind, id) => {
   }
   if (kind === "nation") {
     const n = decodeURIComponent(id), nt = D.nations[n];
-    if (!nt || !canNation(n)) return `<div class="empty">Only ${esc(n)}'s manager or SSA staff can manage this team.</div>`;
+    if (!nt || !canNationEdit(n)) return `<div class="empty">Only ${esc(n)}'s manager or SSA staff can manage this team.</div>`;
     const sq = ntSquad(n), el = ntEligible(n), cap = (nt.squad.find(r => r.c) || {}).name || "";
     const row = (p, kind) => `<label class="ntrow"><input type="checkbox" name="${kind}" value="${esc(p.name)}"><span class="ntrow-o">${p.ovr}</span><span class="ntrow-n"><b>${esc(p.name)}</b><small>${esc(p.pos)}${altsOf(p).length ? " · " + altsOf(p).join(" ") : ""} · ${esc(p.club)}${p.age ? " · " + p.age : ""}</small></span>${kind === "drop" ? `<span class="ntrow-cap" title="Captain"><input type="radio" name="captain" value="${esc(p.name)}" ${norm(cap) === norm(p.name) ? "checked" : ""}>C</span><span class="ntrow-act">Drop</span>` : `<span class="ntrow-act">Call up</span>`}</label>`;
     return `<a class="back" href="#/nations/${encodeURIComponent(n)}">Back to ${esc(n)}</a><h1 class="page">${flagImg(n).replace('class="flag"', 'class="flag nt-flag"')}Manage ${esc(n)}</h1>
@@ -2350,7 +2357,7 @@ V.edit = (kind, id) => {
   }
   if (kind === "club") {
     const c = D.clubs.find(x => x.id === decodeURIComponent(id));
-    if (!c || !canClub(c)) return `<div class="empty">Only this club's manager or SSA staff can edit it.</div>`;
+    if (!c || !canClubEdit(c)) return `<div class="empty">Only this club's manager or SSA staff can edit it.</div>`;
     return `<a class="back" href="#/club/${encodeURIComponent(c.id)}">Back to ${esc(c.name)}</a><h1 class="page">Edit ${esc(c.name)}</h1>
     <form class="edit" data-kind="club" data-id="${esc(c.id)}" data-label="${esc(c.name)}">
       <div class="card"><h3>Logo</h3><div class="imgrow">${crest(c.name)}<label class="file">Upload a logo<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label></div><p class="hint">A square picture with a transparent background works best.</p></div>
@@ -6532,7 +6539,7 @@ V.addclub = (pre) => {
   const u = me();
   if (!D.api) return `<div class="empty">Editing isn't switched on yet.</div>`;
   if (!u) return `<h1 class="page">Log in first</h1><a class="btn big" href="${esc(D.api)}/login">Log in with Discord</a>`;
-  if (!isStaff(u)) return `<div class="empty">Only SSA staff can add clubs.</div>`;
+  if (!can(u, "add_clubs")) return `<div class="empty">Only SSA staff can add clubs.</div>`;
   const users = Object.entries(D.users || {}).sort((a, b) => a[1].name.localeCompare(b[1].name));
   const shells = D.clubs.filter(c => c.shell), P0 = pre ? D.clubs.find(c => c.id === decodeURIComponent(pre) && c.shell) : null;
   return `<h1 class="page">Add a club</h1><p class="sub">The club joins SSA right away. It starts its league on 0 points until it plays.</p>
