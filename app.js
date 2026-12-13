@@ -329,18 +329,28 @@ function clubAwards(c, troAll) {
   const rank = n => { const i = AW_MAJOR.indexOf(n.toLowerCase()); return i >= 0 ? i : 40; };
   return L.sort((a, b) => String(a.season).localeCompare(String(b.season)) || rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
 }
-// an OC's individual awards: one tile per award, with every season he won it
+// honour tiles: one tile per trophy or award, with every season it was won
 const AW_MAJOR = ["ballon d'or", "golden boy", "kopa trophy", "gerd müller trophy", "yashin trophy", "golden boot", "playmaker of the year", "sócrates award", "johan cruyff trophy"];
-function awardsCard(hist) {
-  const aw = hist.filter(h => h.type === "award"); if (!aw.length) return "";
+function awardsCard(wins, title, team) {
+  if (!wins.length) return "";
   const G = {};
-  aw.forEach(h => { const full = String(h.text || ""), name = full.split(" · ")[0].replace(/^[^\p{L}]+/u, "").replace(/\s+\d{2}\/\d{2}$/, "").trim() || full, g = G[name] ||= {name, wins: [], note: ""};
-    g.wins.push({s: h.season || "", club: h.club || ""}); if (full.includes(" · ")) g.note ||= full.split(" · ").slice(1).join(" · "); });
-  const rank = g => { const n = g.name.toLowerCase(), i = AW_MAJOR.indexOf(n); return /world cup|euro |copa /.test(n) ? 20 : i >= 0 ? i : 40; };
-  const icon = n => /ballon/i.test(n) ? "🥇" : /golden boy|kopa|young/i.test(n) ? "🌟" : /boot|müller|scorer/i.test(n) ? "👟" : /playmaker|assist/i.test(n) ? "🎯" : /glove|yashin/i.test(n) ? "🧤" : /player of the|golden ball/i.test(n) ? "⭐" : "🏅";
-  const L = Object.values(G).sort((a, b) => rank(a) - rank(b) || b.wins.length - a.wins.length || a.name.localeCompare(b.name));
-  return `<div class="card aw-card"><h3><span>Awards</span><span class="mono">${aw.length}</span></h3><div class="aw-grid">${L.map(g => { const major = rank(g) < 40;
-    return `<div class="aw ${major ? "aw-major" : ""}"><span class="aw-ic" aria-hidden="true">${icon(g.name)}</span><div class="aw-t"><b>${esc(g.name)}</b>${g.note ? `<small>${esc(g.note)}</small>` : ""}<span class="aw-s">${g.wins.sort((x, y) => String(x.s).localeCompare(String(y.s))).map(w => `<i title="${esc(w.club)}">${esc(w.s)}${w.club ? ` <em>${esc(w.club)}</em>` : ""}</i>`).join("")}</span></div>${g.wins.length > 1 ? `<span class="aw-n">×${g.wins.length}</span>` : ""}</div>`; }).join("")}</div></div>`;
+  wins.forEach(w => { const g = G[w.name] ||= {name: w.name, wins: [], n: 0}; g.wins.push(w); g.n += w.n || 1; });
+  const big = n => /champions league|world cup|european championship|^euro\b|copa am/i.test(n) || D.clubs.some(c => c.league && norm(c.league) === norm(n));
+  const rank = g => { const n = g.name.toLowerCase(), i = AW_MAJOR.indexOf(n); return team ? (big(g.name) ? 0 : 40) : /world cup|euro |copa /.test(n) ? 20 : i >= 0 ? i : 40; };
+  const icon = n => team ? "🏆" : /ballon/i.test(n) ? "🥇" : /golden boy|kopa|young/i.test(n) ? "🌟" : /boot|müller|scorer/i.test(n) ? "👟" : /playmaker|assist/i.test(n) ? "🎯" : /glove|yashin/i.test(n) ? "🧤" : /player of the|golden ball/i.test(n) ? "⭐" : "🏅";
+  const L = Object.values(G).sort((a, b) => rank(a) - rank(b) || b.n - a.n || a.name.localeCompare(b.name));
+  return `<div class="card aw-card"><h3><span>${title}</span><span class="mono">${L.reduce((t, g) => t + g.n, 0)}</span></h3><div class="aw-grid">${L.map(g => { const major = rank(g) < 40, one = g.wins.length === 1 ? g.wins[0] : null;
+    return `<div class="aw ${major ? "aw-major" : ""}"><span class="aw-ic" aria-hidden="true">${icon(g.name)}</span><div class="aw-t"><b>${esc(g.name)}</b>${one && one.note ? `<small>${esc(one.note)}</small>` : ""}<span class="aw-s">${g.wins.sort((x, y) => String(x.s).localeCompare(String(y.s))).map(w => `<i title="${esc([w.club, w.note].filter(Boolean).join(" · "))}">${esc(w.s)}${(w.n || 1) > 1 ? ` ×${w.n}` : ""}${w.club ? ` <em>${esc(w.club)}</em>` : ""}</i>`).join("")}</span></div>${g.n > 1 ? `<span class="aw-n">×${g.n}</span>` : ""}</div>`; }).join("")}</div></div>`;
+}
+// an OC's honours: the team trophies he is named in, and his individual awards from the cabinet and the timeline, each kept once
+function playerHonours(p) {
+  const mine = D.cabinet.filter(e => (e.players || []).some(n => norm(n) === norm(p.name)));
+  const win = e => ({name: awName(e.trophy), s: e.season || "", club: e.club || e.nation || "", note: String(e.note || "").trim(), n: Math.max(1, +e.count || 1)});
+  const M = new Map(), key = w => `${w.s}|${norm(String(w.name).replace(/\b(19|20)\d{2}\b/g, ""))}`;
+  const add = w => { const o = M.get(key(w)); if (o) { o.club ||= w.club; o.note ||= w.note; } else M.set(key(w), w); };
+  mine.filter(e => e.kind === "individual").forEach(e => add(win(e)));
+  (D.timeline || []).filter(h => h.type === "award" && h.who && norm(h.who) === norm(p.name)).forEach(h => { const note = awNote(h.text); add({name: awName(h.text), s: h.season || "", club: h.club || "", note: /^also /i.test(note) ? "" : note, n: 1}); });
+  return {team: mine.filter(e => e.kind === "team" || !e.kind).map(win), ind: [...M.values()]};
 }
 function transferBox(p) {
   const u = me(), mine = myClubs().filter(c => norm(c.name) !== norm(p.club));
@@ -1362,8 +1372,7 @@ V.player = (id) => {
   const A = p.attrs || {}, labels = {pace: "Pace", shooting: "Shooting", passing: "Passing", dribbling: "Dribbling", defending: "Defending", physical: "Physical", mental: "Mental", diving: "Diving", handling: "Handling", kicking: "Kicking", reflexes: "Reflexes", speed: "Speed", positioning: "Positioning"};
   const bar = (k, v) => `<div><span>${labels[k] || esc(k)}</span><span class="bar"><i class="${v >= 90 ? "top" : v >= 80 ? "hi" : v < 50 ? "lo" : ""}" style="width:${Math.max(0, Math.min(99, v))}%"></i></span><b class="mono">${v}</b></div>`;
   const stats = Object.entries(D.stats || {}).map(([s_, rows]) => [s_, rows.find(r => norm(r.name) === norm(p.name))]).filter(x => x[1]);
-  const tro = D.cabinet.filter(e => (e.players || []).some(n => norm(n) === norm(p.name)));
-  const hist = (D.timeline || []).filter(h => h.who && norm(h.who) === norm(p.name));
+  const hon = playerHonours(p), honSum = L => L.reduce((t, w) => t + w.n, 0), honN = honSum(hon.team) + honSum(hon.ind);
   const tr = D.transfers.filter(t => norm(t.player) === norm(p.name)).sort((a, b) => b.t - a.t);
   const sub = Object.entries(p.sub || {});
   const ms = pMatches(p), season = Object.keys(D.stats || {}).slice(-1)[0], lg = season && (D.stats[season] || []).find(r => norm(r.name) === norm(p.name));
@@ -1391,7 +1400,7 @@ V.player = (id) => {
     <div class="pp-foot"><div class="pp-tags">${ctTag(p)}${hpTag(p)}${devTag}${p.tier ? `<span class="tag">${esc(p.tier)}</span>` : ""}${p.retired ? '<span class="tag red">Retired</span>' : ""}${p.for_sale ? '<span class="tag red">For sale</span>' : ""}</div>
       <div class="pp-acts">${canPlayer(p) ? `<a class="btn" href="#/edit/player/${encodeURIComponent(p.id)}">✏️ Edit</a>` : ""}<a class="btn ghostbtn" href="#/changes/player/${encodeURIComponent(p.id)}">📈 What changed</a>${ctRenewBtn(p)}${claimBtn("player", p.id, p.name, p.o)}</div></div>
   </section>${p.farewell ? `<p class="farewell">“${esc(p.farewell)}”</p>` : ""}`;
-  const tabs = [["overview", "Overview"], ["stats", "Stats"], ["attrs", "Attributes"], ["career", "Career"], ...(natN ? [["intl", `${flagImg(natN)} ${esc(natN)}`]] : [])];
+  const tabs = [["overview", "Overview"], ["stats", "Stats"], ["attrs", "Attributes"], ["career", "Career"], ["honours", `Honours${honN ? ` <small>${honN}</small>` : ""}`], ...(natN ? [["intl", `${flagImg(natN)} ${esc(natN)}`]] : [])];
   const nav = `<nav class="pp-tabs" aria-label="Player sections">${tabs.map(([k, l]) => `<button type="button" data-ptab="${k}" class="${PTAB === k ? "cur" : ""}" aria-pressed="${PTAB === k}">${l}</button>`).join("")}</nav>`;
   // ---- sections
   const traits = `<div class="card pp-traits"><h3>Traits and playstyles</h3>${p.traits.length || p.playstyles.length ? `${p.traits.map(t => `<span class="tag">${esc(t)}</span>`).join("")}${p.playstyles.length ? `<div class="pp-ps">${p.playstyles.map(t => `<span class="tag blue">${esc(t)}</span>`).join("")}</div>` : ""}` : `<p class="hint">None yet.</p>`}</div>`;
@@ -1399,7 +1408,7 @@ V.player = (id) => {
   const radar = `<div class="card pf-radar pp-radar"><h3>${nv ? "For " + esc(natN) : "At a glance"}</h3>${radarSvg(q.attrs || {}, keys)}
     ${best.length && !nv ? `<div class="pf-best"><div><h4>Best at</h4>${best.slice(0, 5).map(([k, v]) => `<span class="tag hp-fit">${esc(lbl(k))} ${v}</span>`).join("")}</div><div><h4>Weakest at</h4>${best.slice(-4).reverse().map(([k, v]) => `<span class="tag hp-out">${esc(lbl(k))} ${v}</span>`).join("")}</div></div>` : ""}</div>`;
   const overview = `<div class="pp-grid"><div class="pp-col">${radar}${p.personality ? `<div class="card"><h3>Personality</h3><p class="quote">${esc(p.personality)}</p></div>` : ""}</div>
-    <div class="pp-col">${formCard}${hpCard(p) || ""}${traits}${tro.length ? `<div class="card"><h3><span>Honours</span><span class="mono">${cwSum(tro)}</span></h3>${tro.slice(0, 4).map(trophyRow).join("")}${tro.length > 4 ? `<p><button class="opt sm" type="button" data-ptab="career">All ${tro.length} honours</button></p>` : ""}</div>` : ""}</div></div>`;
+    <div class="pp-col">${formCard}${hpCard(p) || ""}${traits}</div></div>`;
   const tile = (l, v, sub_) => `<div class="pf-tile"><small>${l}</small><b>${v}</b>${sub_ ? `<span>${sub_}</span>` : ""}</div>`;
   const byComp = {}; ms.forEach(x => { const c = byComp[x.comp] ||= {apps: 0, g: 0, a: 0, rs: 0, motm: 0, W: 0, D: 0, L: 0}; c.apps++; c.g += x.g; c.a += x.a; c.rs += x.r; c.motm += x.motm ? 1 : 0; c[x.res]++; });
   const statsTab = `<div class="pf-tiles">${tile("This season", lg ? `${lg.apps} apps` : "–", lg ? `${lg.goals} G · ${lg.assists} A` : "league")}${tile("Career (league)", `${car.apps} apps`, `${car.g} G · ${car.a} A${car.apps ? ` · ${((car.g + car.a) / car.apps).toFixed(2)} per game` : ""}`)}${tile("Simmed matches", ms.length, ms.length ? `${avgR.toFixed(2)} avg rating` : "")}${tile("Player of the match", motm, ms.length ? `${Math.round(motm / ms.length * 100)}% of games` : "")}</div>
@@ -1417,13 +1426,16 @@ V.player = (id) => {
   const dl = (D.devlog || []).flatMap(e => (e.rows || []).filter(r => norm(r.n) === norm(p.name)).map(r => ({...r, label: e.label, t: e.t, src: e.src}))).reverse();
   const shirts = p.num || (v_.number && !v_.retired) ? `<div class="card pl-shirts"><h3>Shirts</h3><div class="kitshow-row">${p.num ? `<figure>${shirtSvg(kitsOf(p.club).home, {back: true, name: p.shirt || p.name.split(/\s+/).slice(-1)[0], number: p.num, size: 110})}<figcaption>${esc(p.club)} #${p.num}</figcaption></figure>` : ""}${v_.number && !v_.retired ? (() => { const nat = v_.nation || String(p.nation || "").split(/\s*\/\s*/)[0]; return `<figure>${shirtSvg(kitsOf(nat).home, {back: true, name: p.shirt || p.name.split(/\s+/).slice(-1)[0], number: v_.number, size: 110})}<figcaption>${esc(nat)} #${v_.number}</figcaption></figure>`; })() : ""}</div></div>` : "";
   const careerTab = `${p.retired ? "" : transferBox(p)}<div class="pp-grid"><div class="pp-col">
-      <div class="card"><h3><span>Honours</span>${tro.length ? `<span class="mono">${cwSum(tro)}</span>` : ""}</h3>${tro.length ? tro.map(trophyRow).join("") : `<p class="hint">No trophies yet.</p>`}</div>
-      ${awardsCard(hist)}
-      ${tr.length ? `<div class="card"><h3>Transfer history</h3>${transferRows(tr)}</div>` : ""}</div>
+      <div class="card"><h3>Transfer history</h3>${tr.length ? transferRows(tr) : `<p class="hint">No transfers on record yet.</p>`}</div></div>
     <div class="pp-col">${dl.length ? `<div class="card"><h3>Development</h3><ul class="pp-dev">${dl.slice(0, 10).map(r => `<li><span>${esc(r.label || "")}</span><em class="${r.o1 > r.o0 ? "up" : r.o1 < r.o0 ? "down" : ""}">${r.o0} ➜ ${r.o1}</em></li>`).join("")}</ul></div>` : ""}${shirts}</div></div>`;
   const intlTab = nv ? `${ntExtra(q, p)}${(() => { if (!v_.debut && !v_.role && !v_.style && !v_.curve) return ""; return `<div class="card" style="margin-top:16px"><h3>For his country</h3>${v_.debut ? `<p class="hint" style="margin:0 0 6px">Debut: ${esc(v_.debut)}</p>` : ""}${v_.role ? `<p class="hint" style="margin:0 0 6px">${esc({star: "Star man", key: "Key player", regular: "Regular starter", rotation: "Rotation", depth: "Squad depth", prospect: "Prospect"}[v_.role] || v_.role)}</p>` : ""}${v_.style ? `<p class="quote">${esc(v_.style)}</p>` : ""}${v_.curve ? `<div class="ntc-mini">${v_.curve.map((dd, i) => `<span class="${dd > 0 ? "up" : dd < 0 ? "dn" : ""}"><b>${dd > 0 ? "+" : ""}${dd}</b><small>${NTC_LV[i]}</small></span>`).join("")}</div>` : ""}</div>`; })()}
     <div class="card" style="margin-top:16px"><h3>Attributes for ${esc(natN)}</h3><div class="bars">${Object.entries(q.attrs || {}).map(([k, v]) => bar(k, v)).join("")}</div></div>` : "";
-  const body = PTAB === "stats" ? statsTab : PTAB === "attrs" ? attrsTab : PTAB === "career" ? careerTab : PTAB === "intl" ? intlTab : overview;
+  const honBest = (() => { const by = {}; [...hon.team, ...hon.ind].forEach(w => { if (w.s) by[w.s] = (by[w.s] || 0) + w.n; }); return Object.entries(by).sort((a, b) => b[1] - a[1] || String(b[0]).localeCompare(String(a[0])))[0]; })();
+  const honTop = hon.ind.map(w => w.name).filter(n => AW_MAJOR.includes(n.toLowerCase())).sort((a, b) => AW_MAJOR.indexOf(a.toLowerCase()) - AW_MAJOR.indexOf(b.toLowerCase()))[0];
+  const honSides = new Set(hon.team.map(w => norm(w.club)).filter(Boolean)).size;
+  const honoursTab = honN ? `<div class="pf-tiles">${tile("Team trophies", honSum(hon.team), hon.team.length ? `with ${honSides || 1} team${honSides > 1 ? "s" : ""}` : "none yet")}${tile("Individual awards", honSum(hon.ind), hon.ind.length ? (honTop ? `including the ${esc(honTop)}` : "") : "none yet")}${honBest ? tile("Best season", esc(honBest[0]), `${honBest[1]} honour${honBest[1] === 1 ? "" : "s"}`) : ""}</div>
+    <div class="hn-stack">${awardsCard(hon.team, "Team trophies", true) || `<div class="card"><h3>Team trophies</h3><p class="hint">No team trophies yet.</p></div>`}${awardsCard(hon.ind, "Individual awards") || `<div class="card"><h3>Individual awards</h3><p class="hint">No individual awards yet.</p></div>`}</div>` : `<div class="card"><div class="empty">No honours on record yet.</div></div>`;
+  const body = PTAB === "stats" ? statsTab : PTAB === "attrs" ? attrsTab : PTAB === "career" ? careerTab : PTAB === "honours" ? honoursTab : PTAB === "intl" ? intlTab : overview;
   return `${hero}${nav}<div class="pp-body">${body}</div>`;
 };
 

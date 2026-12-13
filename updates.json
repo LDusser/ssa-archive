@@ -3636,5 +3636,23 @@
     "Individual awards have their own small dropdown under the trophy cabinet. It shows the awards OCs and managers won while they were at that club, Ballon d'Or night included"
    ]
   ]
+ },
+ {
+  "v": "16.2.7",
+  "title": "Honours tab on OC pages",
+  "items": [
+   [
+    "new",
+    "Every OC page has its own Honours tab: team trophies and individual awards as tiles, each with the seasons and the club it was won at, and a quick count along the top"
+   ],
+   [
+    "change",
+    "The honours cards moved out of the Overview and Career tabs into the new tab, and awards that were only in the trophy cabinet now show up too"
+   ],
+   [
+    "fix",
+    "The award cards on the Team of the Week and Team of the Tournament pages are back to their proper size"
+   ]
+  ]
  }
 ]
