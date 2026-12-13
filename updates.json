@@ -3622,5 +3622,19 @@
     "Stays Forward, under Defending: he is kept up the pitch for the attack, so he tackles and defends worse (−7 and −5, and −4 as the second man in a 2 on 1). Same effect as Doesn't Track Back, but it is an instruction, not a weakness"
    ]
   ]
+ },
+ {
+  "v": "16.2.6",
+  "title": "Team honours on club pages",
+  "items": [
+   [
+    "change",
+    "A club's Honours tab now lists team honours only, and the trophy count at the top of the club page counts those"
+   ],
+   [
+    "new",
+    "Individual awards have their own small dropdown under the trophy cabinet. It shows the awards OCs and managers won while they were at that club, Ballon d'Or night included"
+   ]
+  ]
  }
 ]

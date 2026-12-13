@@ -317,6 +317,18 @@ function fitHtml(p, c) {
   ${f.notes.map(n => `<p class="hint">${n}</p>`).join("")}
   <p class="hint">Compared with ${esc(c.name)}'s ${f.src === "saved" ? "saved lineup" : `best XI (${esc(f.form)})`}. Same check as <code>/transfer fit</code>.</p>`;
 }
+// award text as stored: optional emoji, the name, optional season, then " · note"
+const awName = t => { const full = String(t || ""); return full.split(" · ")[0].replace(/^[^\p{L}]+/u, "").replace(/\s+\d{2}\/\d{2}$/, "").trim() || full; };
+const awNote = t => String(t || "").split(" · ").slice(1).join(" · ").trim();
+// individual awards won while at a club: the cabinet's individual entries plus the award lines of the timeline, each kept once
+function clubAwards(c, troAll) {
+  const seen = new Set(), L = [];
+  const add = (season, name, who, note) => { const k = `${season}|${norm(name)}|${norm(who)}`; if (seen.has(k)) return; seen.add(k); L.push({season, name, who, note}); };
+  troAll.filter(e => e.kind === "individual").forEach(e => ((e.players || []).length ? e.players : [""]).forEach(w => add(e.season || "", awName(e.trophy), w, String(e.note || "").trim())));
+  (D.timeline || []).filter(h => h.type === "award" && norm(h.club) === norm(c.name) && norm(h.who) !== norm(c.name)).forEach(h => add(h.season || "", awName(h.text), h.who || "", awNote(h.text)));
+  const rank = n => { const i = AW_MAJOR.indexOf(n.toLowerCase()); return i >= 0 ? i : 40; };
+  return L.sort((a, b) => String(a.season).localeCompare(String(b.season)) || rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+}
 // an OC's individual awards: one tile per award, with every season he won it
 const AW_MAJOR = ["ballon d'or", "golden boy", "kopa trophy", "gerd müller trophy", "yashin trophy", "golden boot", "playmaker of the year", "sócrates award", "johan cruyff trophy"];
 function awardsCard(hist) {
@@ -976,7 +988,9 @@ V.club = (id) => {
   const squad = D.players.filter(p => norm(p.club) === norm(c.name) && !p.retired)
     .sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.ovr - a.ovr);
   const avg = squad.length ? Math.round(squad.reduce((s, p) => s + (p.ovr || 0), 0) / squad.length) : 0;
-  const tro = D.cabinet.filter(e => norm(e.club) === norm(c.name));
+  const troAll = D.cabinet.filter(e => norm(e.club) === norm(c.name));
+  const tro = troAll.filter(e => e.kind === "team" || !e.kind).concat((D.timeline || []).filter(h => h.type === "award" && norm(h.who) === norm(c.name)).map(h => ({trophy: awName(h.text), season: h.season || "", club: c.name, kind: "team", note: awNote(h.text), players: [], count: 1}))).sort((a, b) => String(a.season).localeCompare(String(b.season)));
+  const indAw = clubAwards(c, troAll);
   const tin = D.transfers.filter(t => norm(t.to) === norm(c.name)), tout = D.transfers.filter(t => norm(t.from) === norm(c.name));
   const X = clubExtra(c, squad), run = c.m && (D.users || {})[c.m];
   const xiCard = (() => { if (!(c.lineup && c.lineup.players)) return ""; const [xi, f] = currentXi(c, squad), shape = xi.map(x => x[0]), ps = xi.map(x => x[1] ? x[1][0] : null); return `<div class="card"><h3><span>Lineup</span><span class="mono">${esc(f || "")} · ${luRating(shape, ps).toFixed(1)}</span></h3>${pitchView(shape, ps, false)}</div>`; })();
@@ -1023,7 +1037,7 @@ V.club = (id) => {
         <div class="cv-ctbar">${Object.entries(by).map(([k, a]) => `<span style="flex:${a.length}" class="${k === "none" ? "" : ctState(a[0])}" title="${k === "none" ? "No contract" : `Until ${esc(k)}`}: ${a.length}"><b>${k === "none" ? "–" : esc(k)}</b><small>${a.length}</small></span>`).join("")}</div>
         <div class="scroll"><table class="tbl"><thead><tr><th>Player</th><th>Pos</th><th class="n">OVR</th><th>Contract until</th><th class="n">Left</th><th class="n">Value</th><th>Status</th>${mine ? "<th></th>" : ""}</tr></thead><tbody>
         ${L.map(p => `<tr><td>${pLink(p.name)}</td><td>${esc(p.pos || "")}</td><td class="n">${p.ovr}</td><td>${p.ct ? esc(p.ct) : '<span class="mute">–</span>'} ${ctTag(p)}</td><td class="n">${p.ct ? (ctLeft(p) > 0 ? `${ctLeft(p)} season${ctLeft(p) === 1 ? "" : "s"}` : "ran out") : ""}</td><td class="n">${money(p.value)}</td><td>${p.for_sale ? `<span class="tag red">for sale${p.price ? ` · ${money(p.price)}` : ""}</span>` : ""}${lstTag(p)}</td>${mine ? `<td class="cv-act">${ctRenewBtn(p)}${listBtn(p)}</td>` : ""}</tr>`).join("")}</tbody></table></div></div>`; })()}`;
-  } else if (CTAB === "honours") body = `<div class="card"><h3><span>Trophy cabinet</span>${tro.length ? `<span class="mono">${cwSum(tro)}</span>` : ""}</h3>${tro.length ? tro.map(trophyRow).join("") : '<div class="empty">No trophies on record yet.</div>'}</div>`;
+  } else if (CTAB === "honours") body = `<div class="card"><h3><span>Trophy cabinet</span>${tro.length ? `<span class="mono">${cwSum(tro)}</span>` : ""}</h3>${tro.length ? tro.map(trophyRow).join("") : '<div class="empty">No team trophies on record yet.</div>'}</div>${indAw.length ? `<details class="card hn-ind"><summary><span>Individual awards</span><span class="mono">${indAw.length}</span></summary><p class="hint">Won while at ${esc(c.name)}.</p>${indAw.map(a => `<div class="trophy"><span class="yr">${esc(a.season)}</span><span><b>${esc(a.name)}</b><small>${a.who ? pLink(a.who) : ""}${a.note ? (a.who ? " · " : "") + esc(a.note) : ""}</small></span></div>`).join("")}</details>` : ""}`;
   else body = `${c.about ? `<div class="card"><h3>About</h3><p class="about">${md(c.about)}</p></div>` : ""}${kitShowcase(c.name)}${tacs ? `<div class="card" style="margin-top:16px"><h3>Tactics</h3>${tacs}</div>` : ""}`;
   return `${hero}${bar}<div class="cv-body">${body}</div>`;
 };
